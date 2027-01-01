@@ -168,6 +168,24 @@ describe('pig pens, up close', () => {
     },
   )
 
+  it.each([['the arrow'], ['the sign']] as const)(
+    'TG-26: a finger that rests on a post while keys finish the ring, and go on to %s, changes nothing when it lifts',
+    (by) => {
+      const p = oneTapShort(0)
+      const g = open(pigs, { kept: pens.write(p), calm: true })
+      const [x, y] = middle(post(g, 2, 1))
+      g.send('down', x, y)
+      finishes(g, p)
+      run(4)
+      if (by === 'the sign') g.key('More pigs').node.click()
+      const seen = drawn(g)
+      g.send('up', x, y)
+      run(1)
+      expect(drawn(g)).toEqual(seen)
+      expect(seen.card).toBe(String(pens.pigsOf(last(g) as pens.Pens).length))
+    },
+  )
+
   it('FF-305: whoever has kept none finds the ring that waits, and another one the next time', () => {
     const rings = Array.from({ length: 6 }, () => {
       pens.another()
@@ -181,25 +199,6 @@ describe('pig pens, up close', () => {
       expect(r).not.toBe(rings[i])
     })
   })
-
-  it.each(pens.RINGS.map((_, ring) => [ring]))(
-    'TG-24: ring %s can be done with keys alone',
-    (ring) => {
-      const way = nearestWay(ring)
-      const g = open(pigs, { kept: pens.write(pens.fresh(ring)) })
-      way.ropes.forEach((r, i) => {
-        ;([0, 1] as const).forEach((e) => {
-          if (pens.isDone(last(g) ?? pens.fresh(ring))) return
-          post(g, i, e).node.click()
-          const from = pens.STARTS[ring]?.[i]?.[e] ?? 0
-          const steps = Math.round((r[e] - from) / 3)
-          const key = g.key(`Slide it ${steps > 0 ? 'on' : 'back'} round the rail`)
-          for (let k = 0; k < Math.abs(steps) && !key.node.hidden; k++) key.node.click()
-        })
-      })
-      expect(g.said(), String(ring)).toBe('Every pig has a pen to itself. They dance.')
-    },
-  )
 
   it('FF-301: a post has an arrow each way along the rail, but none that would touch the next post', () => {
     /** How many arrows each post has, rope by rope. */

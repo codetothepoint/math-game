@@ -67,6 +67,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     'More pigs',
     'More pigs',
     () => {
+      held = null
+      down = false
       now = rules.next(now)
       done = false
       dance = 0
@@ -142,6 +144,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   // ── the drawing ──
   let held: { rope: number; end: 0 | 1 | null; dx: number; dy: number } | null = null
+  /** A finger is on this ring, and it isn't done. One that came down on the sign isn't: the ring it asked for stays when it comes up. */
+  let down = false
   let picked: { rope: number; end: 0 | 1 } | null = null
   /** How far into the dance they are, and how far the first post slides to show how. */
   let dance = done ? 1 : 0
@@ -347,6 +351,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
   /** FF-303: every pig is alone, and they dance. */
   function finish(): void {
+    held = null
+    down = false
     done = true
     picked = null
     hisako.mood('glad', true)
@@ -373,8 +379,6 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   // ── by hand ──
   let before = now
-  /** A finger is on the ring. One that came down on the sign isn't: the ring it asked for stays when it comes up. */
-  let down = false
   /** What a finger takes hold of: the nearest post, or else the rope it is on. */
   function grab(p: Point): NonNullable<typeof held> | null {
     let best: NonNullable<typeof held> | null = null

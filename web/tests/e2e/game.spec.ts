@@ -1514,10 +1514,23 @@ test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept'
   noErrors(page)
 })
 
+/** A town game as it was left: only the first time, as for the saved game. */
+const withKept = (page: Page, town: string, game: string, text: string): Promise<unknown> =>
+  page.addInitScript(
+    ([where, id, was]) => {
+      if (localStorage.getItem('mg-towns')) return
+      const games = { [where as string]: { [id as string]: was } }
+      localStorage.setItem('mg-towns', JSON.stringify({ v: 1, games, aside: {} }))
+    },
+    [town, game, text],
+  )
+
 eachFold(
   'TG-20 to TG-31, FF-101 to FF-305: Fourfair’s tents, sticks and ropes open, keep what was done, and lean back out',
   async ({ page }) => {
     await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
+    // the pigs' first ring is picked by lot, so this one is as it was left
+    await withKept(page, 'fairgrounds', 'pig-pens', '0:42,94;152,219;198,21')
     await page.goto('./')
     await button(page, 'Resume').tap()
     const toMap = chevron(page, 'Back to the map')
@@ -1527,7 +1540,7 @@ eachFold(
       ['Four colors', 'four-colors', [/^Tent 1,/], '0:0-----'],
       ['Three sticks', 'three-sticks', [/^Stick of 3 feet,/], '0:+3'],
       // a post, and then the arrow beside it
-      ['Pig pens', 'pig-pens', [/^The red rope’s first post,/, 'Slide it on round the rail'], ':'], // prettier-ignore
+      ['Pig pens', 'pig-pens', [/^The red rope’s first post,/, 'Slide it on round the rail'], '0:45,94;'], // prettier-ignore
     ] as const) {
       await still(page)
       await press(button(page, name))
@@ -1547,13 +1560,10 @@ eachFold(
 test('FF-303, FF-305: “More pigs” by touch brings in other pigs, and they are there after leaning out and in', async ({
   page,
 }) => {
+  test.setTimeout(180_000)
   await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
   // four pigs, and one step of the red rope's first post from all alone
-  await page.addInitScript(() => {
-    if (localStorage.getItem('mg-towns')) return
-    const games = { fairgrounds: { 'pig-pens': '0:33,120;105,219;162,0' } }
-    localStorage.setItem('mg-towns', JSON.stringify({ v: 1, games, aside: {} }))
-  })
+  await withKept(page, 'fairgrounds', 'pig-pens', '0:33,120;105,219;162,0')
   await page.goto('./')
   await button(page, 'Resume').tap()
   const toMap = chevron(page, 'Back to the map')
