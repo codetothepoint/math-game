@@ -127,7 +127,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       margherita.at(right + 128, y - 6, Math.min(1.9, (y - at.y - 372) / 112), -0.3)
       top = view.top + 44
     } else {
-      const k = Math.min(73, (h - 538) / S)
+      const k = Math.min(76, (h - 538) / S)
       // what is left over goes between its four rows
       const gap = Math.max(0, h - 538 - S * k) / 4
       want = { x: 30, y: 50 + gap * 0.4, k: 27 }
@@ -212,7 +212,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { x, y, k } = at
     const [a, b] = { book: [5.1, 2], down: [4, 4.62], corner: [2.15, 4.5], twice: [5.1, 2], thrice: [5.1, 2] }[f] as [number, number] // prettier-ignore
     const [cx, cy] = [x + a * k, y + b * k]
-    return rect(cx - 32, cy - 17, 64, 33, 10, { fill: '#2f6fb5', w: 4 }) + text(cx, cy + 7, 20, 'fold', '#ffffff') // prettier-ignore
+    // what a finger does, until it has done it: in the empty part, clear of the paper
+    const [tx, ty] = { book: [6, 4.2], down: [4, 6.1], corner: [2.1, 5.9], twice: [6, 4.2], thrice: [5.8, 5] }[f] as [number, number] // prettier-ignore
+    const size = Math.max(20, k * 0.42)
+    return (
+      rect(cx - 32, cy - 17, 64, 33, 10, { fill: '#2f6fb5', w: 4 }) +
+      text(cx, cy + 7, 20, 'fold', '#ffffff') +
+      (now.cut.length
+        ? ''
+        : ['Tap a square', 'to snip it out'].map((t, i) => text(x + tx * k, y + ty * k + i * size * 1.2, size, t, '#6b3d1a')).join('')) // prettier-ignore
+    )
   }
   function above(): void {
     const flying = bits

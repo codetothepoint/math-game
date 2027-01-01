@@ -1,6 +1,7 @@
 // How Eulerwick's puzzles can be done, found by trying (specs/games/w04-compass-point.md, Proofs).
 import * as lanes from '../../src/town-games/lamplighter/lanes.ts'
 import * as light from '../../src/town-games/bouncing-light/light.ts'
+import * as paper from '../../src/town-games/fold-and-snip/paper.ts'
 
 /** A walk over every lane that is left, from where he is: null where there is none. */
 export function walked(w: lanes.Walk): lanes.Walk | null {
@@ -58,4 +59,21 @@ export function lit(board: number, most: number): light.Play[] {
   }
   follow(...from.p, from.way, new Map(), new Set(), new Set(), 120)
   return found.map((all) => ({ board, mirrors: light.fresh(board).mirrors.map((_, i) => all[i] ?? null) })) // prettier-ignore
+}
+
+/** The snips that make a picture with one of its folds, as few as that fold needs: null where it can't. */
+export function snipped(picture: number, fold: paper.Fold): paper.Play | null {
+  const want = paper.holes(paper.picture(picture))
+  const cut = [...new Set(paper.ALL.filter((p) => want.has(paper.key(p))).map((p) => paper.key(paper.under(fold, p))))] // prettier-ignore
+  const open = paper.opened(fold, cut)
+  if (open.size !== want.size || [...open].some((k) => !want.has(k))) return null
+  return { picture, fold, cut, open: true }
+}
+/** One that the player's snips are enough for. */
+export function made(picture: number): paper.Play {
+  for (const fold of paper.picture(picture).folds) {
+    const p = snipped(picture, fold)
+    if (p && p.cut.length <= paper.picture(picture).snips) return p
+  }
+  throw new Error(`no fold makes picture ${String(picture)}`)
 }

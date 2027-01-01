@@ -37,7 +37,7 @@ export const PICTURES: readonly Picture[] = [
   { name: 'Crown', snips: 6, folds: FOUR, paper: '#ffd76a', rows: '.##..##. .##..##. ........ ........ ........ .#.##.#. ........ ........' }, // prettier-ignore
   { name: 'T-shirt', snips: 9, folds: FOUR, paper: '#8db8f0', rows: '...##... ........ ........ ........ ##....## ##....## ##....## ##....##' }, // prettier-ignore
   { name: 'Turtle', snips: 10, folds: FOUR, paper: '#9bd18c', rows: '.##..##. ........ #......# #..##..# #......# #......# ........ .######.' }, // prettier-ignore
-  { name: 'Ice crystal', snips: 5, folds: ALL, paper: '#dff1ff', rows: '#.####.# .#....#. #..##..# #.#..#.# #.#..#.# #..##..# .#....#. #.####.#' }, // prettier-ignore
+  { name: 'Ice star', snips: 5, folds: ALL, paper: '#dff1ff', rows: '#.####.# .#....#. #..##..# #.#..#.# #.#..#.# #..##..# .#....#. #.####.#' }, // prettier-ignore
   { name: 'Robot', snips: 9, folds: ALL, paper: '#b9d3da', rows: '###..### #......# ........ .#.##.#. ........ ..#..#.. ...##... #......#' }, // prettier-ignore
   { name: 'Frog', snips: 7, folds: FOUR, paper: '#9ad66f', rows: '#..##..# .#....#. ........ ........ .#....#. ..####.. ........ #......#' }, // prettier-ignore
   { name: 'Mushroom', snips: 9, folds: FOUR, paper: '#f0928a', rows: '##....## #..##..# ........ .#....#. ........ ........ ##....## ##....##' }, // prettier-ignore

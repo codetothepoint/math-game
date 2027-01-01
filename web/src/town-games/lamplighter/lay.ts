@@ -102,21 +102,23 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
       ...water.map((l) => nearest(l, x, y).d - RIVER / 2 - 4),
       ...corners.map(([a, b], i) => (map.shops?.[i] ? Math.hypot(a - x, Math.max(0, Math.abs(b - 50 - y) - 50)) - 52 : Math.hypot(a - x, b - y) - r - 8)), // prettier-ignore
       ...lamps.map(([a, b]) => Math.hypot(Math.max(0, Math.abs(a - x) - 10), Math.max(0, Math.abs(b - 30 - y) - 30)) - 6), // prettier-ignore
-      ...taken.map(([a, b, q]) => Math.hypot(a - x, b - y) - q),
       ...keep.map((q) => Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)) - 4), // prettier-ignore
       x - all.x + 6,
       all.x + all.w + 6 - x,
       y - all.y + 6,
       all.y + all.h + 6 - y,
     )
-  const spots: [number, number][] = []
-  for (let i = 0; i * 16 < all.w; i++)
-    for (let j = 0; j * 16 < all.h; j++) spots.push([all.x + 8 + i * 16, all.y + 8 + j * 16])
+  const spots: [x: number, y: number, room: number][] = []
+  for (let i = 0; i * 18 < all.w; i++)
+    for (let j = 0; j * 18 < all.h; j++) {
+      const [x, y] = [all.x + 8 + i * 18, all.y + 8 + j * 18]
+      spots.push([x, y, Math.min(70, room(x, y)) + ((x * 7 + y * 13) % 11) * 0.6])
+    }
   const best = (least: number): [number, number] | null => {
     let [p, most]: [[number, number] | null, number] = [null, least]
-    for (const s of spots) {
-      const d = Math.min(70, room(...s)) + ((s[0] * 7 + s[1] * 13) % 11) * 0.6
-      if (d > most) [p, most] = [s, d]
+    for (const [x, y, free] of spots) {
+      const d = free > most ? Math.min(free, ...taken.map(([a, b, q]) => Math.hypot(a - x, b - y) - q)) : 0 // prettier-ignore
+      if (d > most) [p, most] = [[x, y], d]
     }
     return p
   }

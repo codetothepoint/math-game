@@ -5,7 +5,7 @@ import { INK, oval } from '../draw.ts'
 import { card, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
-import { ease, makeStage, type Point, type View } from '../stage.ts'
+import { ease, makeStage, near, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import * as rules from './lanes.ts'
 import { along, type Lie, lieOf, nearest, RIVER, type Room } from './lay.ts'
@@ -51,6 +51,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const lit = stage.group()
   const rings = stage.group()
   const stands = stage.group()
+  const air = stage.group()
   const side = stage.group()
   const lewis = makeOnlooker(stage, host, CAST.lewis)
   const more = makeSign(
@@ -147,7 +148,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const been = rules.corners(now)
     const busy = on !== null
     const ahead = busy || rules.isDone(now) ? [] : rules.open(now).map((l) => rules.over(map, l, at ?? 0)) // prettier-ignore
-    const beat = host.calm ? 0.5 : 0.5 + 0.5 * Math.sin(pulse * 4)
+    const beat = host.calm || played ? 0.5 : 0.5 + 0.5 * Math.sin(pulse * 4)
     put(
       rings,
       lie.corners
@@ -179,7 +180,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         return [y - 20, shop(id, x, y - (id === 'kites' ? 26 : 19), been.includes(i) || glow > 0.3, sheet.shape === 'wide' ? 0.8 : 1)] // prettier-ignore
       }),
     ]
-    put(stands, things.sort((a, b) => a[0] - b[0]).map(([, s]) => s).join('') + flies()) // prettier-ignore
+    put(stands, things.sort((a, b) => a[0] - b[0]).map(([, s]) => s).join('')) // prettier-ignore
+    put(air, flies())
     beside()
     person()
   }
@@ -197,14 +199,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           .join('')
       : ''
   let pulse = 0
+  /** Where he is seen: he catches up with the finger that leads him. */
+  let seen: Spot | null = null
   function person(): void {
     const p = spot()
     lewis.show(p !== null)
-    if (!p) return
+    if (!p) return void (seen = null)
+    seen = seen && walk?.to === null ? seen : p
     const k = sheet.shape === 'wide' ? (rules.mapOf(now).shops ? 0.64 : 0.76) : sheet.shape === 'roomy' ? 0.94 : 0.98
     const hop = glow > 0 && glow < 1 && !host.calm ? Math.abs(Math.sin(glow * Math.PI * 3)) * 12 : 0
     lewis.step(walk && !host.calm ? stride % 1 : null)
-    lewis.at(p[0], p[1] + 6 - hop, k, phi)
+    lewis.at(seen[0], seen[1] + 6 - hop, k, phi)
   }
   function beside(): void {
     const { x, y, w, h } = count
@@ -369,30 +374,27 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function lead(p: Point): void {
     const at = rules.where(now)
     if (at === null || rules.isDone(now)) return
-    if (!walk || walk.t < 0.22) {
-      const here = walk?.from ?? at
-      const last = walk ? undefined : now.way.at(-1)
-      let best: { lane: number; d: number; t: number; back: boolean } | null = null
-      for (const lane of [...rules.open(now), ...(last === undefined ? [] : [last])]) {
-        const { d, t } = nearest(from(lane, here), p.x, p.y)
-        const back = lane === last
-        if (t < (back ? 0.2 : 0.015)) continue
-        if (!best || d < best.d - 0.5) best = { lane, d, t, back }
-      }
-      if (!best) {
-        if (walk) walk.t = 0
-        return
-      }
-      if (best.back) {
-        // back the way he came: that lane is his to walk again, from its other end
-        now = rules.back(now)
-        walk = { lane: best.lane, from: rules.where(now) ?? 0, t: 1 - best.t, to: null }
-        label()
-      } else walk = { lane: best.lane, from: here, t: Math.min(best.t, (walk?.lane === best.lane ? walk.t : 0) + 0.3), to: null } // prettier-ignore
-    } else {
-      walk.to = null
-      walk.t = nearest(from(walk.lane, walk.from), p.x, p.y).t
+    const here = walk?.from ?? at
+    const last = now.way.at(-1)
+    let best: { lane: number; d: number; t: number; back: boolean } | null = null
+    for (const lane of [...rules.open(now), ...(last === undefined ? [] : [last])]) {
+      const { d, t } = nearest(from(lane, here), p.x, p.y)
+      const back = lane === last
+      if (t < (back ? 0.2 : 0.015)) continue
+      // he keeps to the lane he is on till the finger is clearly nearer to another
+      const far = d - (lane === walk?.lane ? 12 * dp() : 0)
+      if (!best || far < best.d - 0.5) best = { lane, d: far, t, back }
     }
+    if (!best) {
+      if (walk) walk.t = 0
+      return
+    }
+    if (best.back) {
+      // back the way he came: that lane is his to walk again, from its other end
+      now = rules.back(now)
+      walk = { lane: best.lane, from: rules.where(now) ?? 0, t: 1 - best.t, to: null }
+      label()
+    } else walk = { lane: best.lane, from: here, t: best.t, to: null }
     if (walk.t > 0.93) take(walk.lane, 1)
     else if (!played) {
       played = true
@@ -406,9 +408,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (more.hit(p) || undo.hit(p) || lift.hit(p)) return
       if (rules.isDone(now)) return
       const me = spot()
-      const near = !!me && (Math.hypot(p.x - me[0], p.y - me[1]) < BODY * dp() || (Math.abs(p.x - me[0]) < 30 * dp() && p.y < me[1] && p.y > me[1] - 90)) // prettier-ignore
+      const mine = !!me && (Math.hypot(p.x - me[0], p.y - me[1]) < BODY * dp() || (Math.abs(p.x - me[0]) < 30 * dp() && p.y < me[1] && p.y > me[1] - 90)) // prettier-ignore
       // a lane that goes from here takes the finger too, and so does where he could start
-      const leads = near || laneAt(p, rules.open(now)) !== undefined
+      const leads = mine || laneAt(p, rules.open(now)) !== undefined
       grip = { start: p, leads }
     },
     move(p, start) {
@@ -496,9 +498,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         phi = 0.35
       }
     }
+    const p = spot()
+    if (p && seen && walk?.to === null) seen = [near(seen[0], p[0], dt, 26), near(seen[1], p[1], dt, 26)]
     draw()
     const going = walk !== null || wobble.t > 0 || stage.reacting()
-    return going || !host.calm
+    return going || (!host.calm && (!played || glow > 0))
   })
   return stage.game({
     rest() {

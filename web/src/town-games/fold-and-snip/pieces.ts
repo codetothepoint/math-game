@@ -283,7 +283,7 @@ export const DRAWN: Readonly<Record<string, string>> = {
   Crown: dot(15, 55, 4.2, '#e4573d') + oval(40, 55, 8, 4.2, { fill: '#4f97de', w: 0 }) + dot(65, 55, 4.2, '#e4573d') + pen('M2 42H78M2 68H78') + spark(40, 6, 5, '#fff3b0') + spark(5, 4, 4, '#fff3b0') + spark(75, 4, 4, '#fff3b0'), // prettier-ignore
   'T-shirt': pen('M30 2q10 14 20 0', 2) + pen('M2 25H19M61 25H78') + path('M40 32v26M33 38h14M28 48q3 11 12 11q9 0 12 -11', { ink: '#ffffff', w: 3.5 }) + oval(40, 29, 3.5, 3.5, { ink: '#ffffff', w: 2.6 }), // prettier-ignore
   Turtle: dot(36, 5, 1.8) + dot(44, 5, 1.8) + pen('M30 20L30 60M50 20V60M12 30H68M12 50H68M30 20q10 -6 20 0') + pen('M34 12q6 3 12 0', 1.3), // prettier-ignore
-  'Ice crystal': spark(40, 40, 8) + spark(5, 40, 4) + spark(75, 40, 4) + spark(40, 5, 4) + spark(40, 75, 4),
+  'Ice star': spark(40, 40, 8) + spark(5, 40, 4) + spark(75, 40, 4) + spark(40, 5, 4) + spark(40, 75, 4),
   Robot: pen('M40 0V-10', 2.4) + dot(40, -12, 4, '#e4573d') + pen('M0 30h-7v14h7M80 30h7v14h-7', 2.4) + dot(8, 62, 1.6) + dot(72, 62, 1.6) + pen('M26 22h28', 1.5), // prettier-ignore
   Frog: blush(42, 10) + pen('M36 36v3M44 36v3', 2) + pen('M14 8q5 -5 10 -2M66 8q-5 -5 -10 -2') + pen('M22 66q18 8 36 0', 1.5),
   Mushroom: pen('M20 60H60', 2.2) + pen('M30 64v12M40 64v12M50 64v12', 1.3) + pen('M8 82q4 -10 6 0q2 -14 6 0M62 82q4 -12 6 0q3 -9 6 0', 2), // prettier-ignore
