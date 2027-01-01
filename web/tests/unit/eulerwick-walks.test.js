@@ -17,7 +17,7 @@ describe('Eulerwick: how long it takes', () => {
     while (!there && n < 300) await run(0.1, () => n++)
     return n / 10
   }
-  it('§3: next door is about six seconds, and the farthest about fourteen', async () => {
+  it('§3: next door is five or six seconds away, and the farthest twelve', async () => {
     await open(makeCompassPoint)
     for (const f of probe().folk) f.fig.visible = false
     const { stalls } = probe().town,
@@ -40,8 +40,8 @@ describe('Eulerwick: how long it takes', () => {
     ]) {
       // prettier-ignore
       expect(time(a, b), `${a}–${b}`).toBeGreaterThan(4)
-      expect(time(a, b), `${a}–${b}`).toBeLessThan(7.5)
+      expect(time(a, b), `${a}–${b}`).toBeLessThan(6.6)
     }
-    expect(Math.max(...all.map(([t]) => t))).toBeLessThan(15)
+    expect(Math.max(...all.map(([t]) => t))).toBeLessThan(13)
   }, 30_000)
 })

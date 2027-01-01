@@ -34,7 +34,7 @@ export const BENCHES = [
   [-53.4, -3.2, 0.95],
 ]
 export const LAMPS = [
-  ...[[-5.2, 31.2], [-20.6, 4.6], [20.8, 2], [0.6, -31.6], [-34.4, -25.8], [20.2, -29.5]], // prettier-ignore
+  ...[[-5.2, 31.2], [-20.6, 4.6], [27.2, 5.4], [0.6, -31.6], [-34.4, -25.8], [20.2, -29.5]], // prettier-ignore
   ...[[-7.6, -1.6], [8.4, -1.6], [-33.6, 1.5], [37.3, -26.4]], // prettier-ignore
 ]
 /** [r, u, [name, the way its arrow points: from east towards north]] */

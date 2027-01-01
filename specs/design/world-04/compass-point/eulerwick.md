@@ -30,32 +30,32 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 | Thing | Where (x, z) | Notes |
 |-------|--------------|-------|
 | The middle floor | (0, 0), radius 5.6 | A compass: 36 stones round, ten degrees each, in two tones, a coral point to the true north and N, E, S and W at its rim, with the tile band (`../look.md` §2.1) round it. In its middle, on a round plinth, a brass octahedron with panes of colored glass, twice as tall as AST-3R, which throws spots of color on the floor |
-| **Lighthouse** | door about (21.5, -23.5), facing south-west | On the headland. White with coral bands, 15 high, with a brass gallery and a lamp that turns. A low keeper's house is joined to it |
-| **Stained Glass** | door about (-5, -17), facing south-west | A small whitewashed hall with a steep slate roof and a tall pointed window of colored glass, the same on both its halves, over the door |
-| **Road Crew** | door about (17, 5), facing south-west | A long low yard shed with an orange and cream front, a steam roller beside it, a rack of signposts |
-| **Kite Shop** | door about (-13.5, 13.5), facing south-west | A narrow house of three floors, teal, with a loft door and a pole, and kites of every shape flying over its roof |
-| **Surveyor's Tent** | door about (-33, -9), facing south-west | Honey-colored canvas, square, with a brass theodolite on its tripod beside it and a weathervane on its pole |
-| **Skate Ramp** | door about (9, 33), facing south-west | A half pipe of planks with coral ends and a small ticket booth, whose door it is |
-| **Slide Repair** | counter about (-26, -37), facing south-west | The playground: a round of sand, 7 across from the middle, with the tall broken blue slide, a pair of swings and a rocking gull, and the repair cart with its awning |
-| The paper table | (-7, 2.5) | On the green between the Kite Shop and the middle, under a striped parasol |
-| The lamplighter's cart | (-19, 6) | On the lane from the Surveyor's Tent to the Kite Shop, near the Kite Shop |
-| The cave | (30, -10) | In a knoll of chalk on the headland, its mouth toward the usual view |
-| The lawn of the cat | (12, -17) | Before the lighthouse, within its light |
-| The beach | along the east and south-east, about x 30 to 40, z 8 to 36 | 1.2 lower than the town, under a low white chalk cliff. The rock pool and the crab are on it |
-| **The landing** | a stage from the beach into the sea, about (43, 27) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way says "Eulerwick" on both sides |
+| **Lighthouse** | door (21.6, -23.7), facing south-west | On the headland. White with coral bands, 15 high, with a brass gallery and a lamp that turns. A low keeper's house is joined to it |
+| **Stained Glass** | door (-6.1, -17.1), facing south-west | A small whitewashed hall with a steep slate roof and a tall pointed window of colored glass, the same on both its halves, over the door |
+| **Road Crew** | door (15.6, 7.1), facing south-west | A long low yard shed with an orange and cream front, a steam roller beside it, a rack of signposts |
+| **Kite Shop** | door (-15.7, 16.3), facing south-west | A narrow house of three floors, teal, with a loft door and a pole, and kites of every shape on strings from its roof, out on the wind and clear of the middle floor |
+| **Surveyor's Tent** | door (-32.5, -10.6), facing south-west | Honey-colored canvas, square, with a brass theodolite on its tripod beside it and a weathervane on its pole |
+| **Skate Ramp** | door (7.8, 32.5), facing south-west | A half pipe of planks with coral ends and a small ticket booth, whose door it is |
+| **Slide Repair** | counter (-27.9, -35.7), facing south-west | The playground: a round of sand, 7 across from the middle, with the tall broken blue slide, a pair of swings and a rocking gull, and the repair cart with its awning |
+| The paper table | (-12.2, 3.4) | On the green between the Kite Shop and the middle, under a striped parasol |
+| The lamplighter's cart | (-24.3, 7.3) | Beside the lane from the Surveyor's Tent to the Kite Shop, half way |
+| The cave | (36.1, -10) | In a knoll of chalk on the headland, its mouth toward the usual view |
+| The lawn of the cat | (10.3, -10.6) | Before the lighthouse, within its light |
+| The beach | along the east and south-east, about x 35 to 50, z 2 to 60 | 1.2 lower than the town, under a low white chalk cliff. The rock pool (46.4, 24.3), the crab (42.6, 19.1) and an old boat are on it |
+| **The landing** | a stage from the beach into the sea, from (39.2, 33.6) to (52.4, 33.6) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way says "Eulerwick" on both sides |
 | The way down | from Skate Ramp's apron to the beach | One smooth curve, 1 in 14 or less, as wide as a lane, with a low wall on its sea side. AST-3R uses it every time it comes or goes |
 | Homes | five cottages, whitewashed, with slate roofs, at the edges, well clear | Not stalls |
 | Roads out | north-west, and south | To Fourfair and to Port Myriad. A signpost stands where each leaves the town |
 
-**Room** (TS-45). It is the largest town of the world, and the emptiest for its size. From any shop's door the next is 28 to 31 away; in Octus Valley that is 13 to 19, and in Fourfair 17 to 30. At least twelve units are clear between any two buildings, and at least three between a building and any lane that isn't its own. The green between the lanes stays open grass, with a tree, a bench or one small game to each field, never two. **Long walks don't drag:** on a way of more than twelve units AST-3R gets up to twice its usual speed, and slows down before it arrives, so that the next shop is about six seconds away and the farthest about fourteen.
+**Room** (TS-45). It is the largest town of the world, and the emptiest for its size. From any shop's door the shops it has a short lane to are 25 to 35 away; in Octus Valley the nearest is 13 to 25, and in Fourfair 17 to 30. At least twelve units are clear between any two buildings, and at least two and a half between a building and any lane that isn't its own. The green between the lanes stays open grass, with a tree, a bench or one small game to each field, never two. **Long walks don't drag:** on a way of more than twelve units AST-3R gets up to twice its usual speed, and slows down before it arrives, so that the next shop is five or six seconds away and the farthest twelve. From the landing it is ten seconds to Skate Ramp, the nearest, and 22 to Slide Repair, the farthest.
 
 **All level** but for the way down to the beach. There is no step anywhere.
 
-**The bluff.** The cliff is white chalk, 1.2 over the beach and up to 5 over the sea at the headland, drawn in a few flat bands with grass hanging over its edge. A low rail of white posts and rope runs along it wherever AST-3R could come near.
+**The bluff.** The cliff is white chalk, 1.2 over the beach, two over the sea at the headland, and about five where the knoll of the cave stands at its edge, drawn in a few flat bands with grass hanging over its edge. A low rail of white posts and rope runs along it wherever AST-3R could come near. The wind blows out to sea: the trees lean with it, and the flags and the kites stream that way. Three gulls ride it along the cliff, and two sit on the posts of the landing and look at whoever comes.
 
 **Nothing stands there only to be tried in vain** (as `../fairgrounds/fourfair.md` §3). What looks usable is a game of §6, or part of a shop, so that a tap goes to its door (the theodolite, the steam roller, the signposts, the kites, the slide), or answers a tap in some small way of its own:
 - The brass octahedron turns once round, and its spots of color go round the floor.
-- The steamer's own bell, the swings (one swings by itself and squeaks), the rocking gull, and the telescope on the headland, which shows a whale's tail out at sea.
+- The steamer's bell, on its post on the landing, the swings (one swings by itself and squeaks), the rocking gull, and the telescope on the headland, which shows a whale's tail out at sea.
 
 **Around it** (TS-46): the open sea from the north-east round to the south, with a buoy, a few sails, a row of small rocks with seals, and far out an island with a house on it; heath with gorse and grazing sheep to the north, hedged fields to the west, a pine wood to the south-west.
 
@@ -94,10 +94,10 @@ Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
-| 1 | Lamplighter | (-19, 6) | Lewis's cart, with lanterns hanging on it |
-| 2 | Bouncing light | (30, -10) | The cave in the knoll, with a lamp on a post before it |
-| 3 | Fold and snip | (-7, 2.5) | Margherita's paper table |
-| 4 | Cat and the light | (12, -17) | The lawn before the lighthouse |
-| 5 | Square crab | on the beach, about (35, 16) | The sand |
-| 6 | Cartwheeling starfish | on the beach, about (38, 20) | The rock pool |
+| 1 | Lamplighter | (-24.3, 7.3) | Lewis's cart, with lanterns hanging on it |
+| 2 | Bouncing light | (36.1, -10) | The cave in the knoll, with a lamp on a post before it |
+| 3 | Fold and snip | (-12.2, 3.4) | Margherita's paper table |
+| 4 | Cat and the light | (10.3, -10.6) | The lawn before the lighthouse |
+| 5 | Square crab | on the beach, (42.6, 19.1) | The sand |
+| 6 | Cartwheeling starfish | on the beach, (46.4, 24.3) | The rock pool |
 | 7 | Weathervane gulls | on the Surveyor's Tent | Its weathervane |
