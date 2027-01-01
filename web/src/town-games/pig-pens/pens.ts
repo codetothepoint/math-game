@@ -1,4 +1,7 @@
 // The rules of the pig pens (specs/games/w04-fairgrounds.md FF-301 to FF-305): a ring, its pigs, and three straight ropes across it.
+import { RINGS, STARTS } from './rings.ts'
+
+export { RINGS, STARTS }
 export type P2 = readonly [x: number, y: number]
 /** The show ring: two straight sides and two half circles, so that no straight rope leaves it. */
 export const RING = { w: 100, h: 56 } as const
@@ -13,27 +16,9 @@ const ROOM = 7.6
 /** How far from the rail it stays. */
 const WALL = 7
 
-/** Where the pigs stand, ring by ring: 4 to 7 of them (FF-303). With seven there is one way. */
-export const RINGS: readonly (readonly P2[])[] = [
-  [[19, 16], [85.5, 35], [61, 10.5], [46, 42.5]], // prettier-ignore
-  [[54, 15.5], [13.5, 16.5], [32.5, 43.5], [69.5, 37], [82, 15]], // prettier-ignore
-  [[26, 20], [90, 32], [50, 8], [70, 48], [72, 20]], // prettier-ignore
-  [[16, 14], [22, 46], [64, 48], [62, 14], [86, 40], [90, 18]], // prettier-ignore
-  [[46, 22], [90, 34], [70, 8], [8, 34], [58, 44], [22, 48]], // prettier-ignore
-  [[20, 34], [20, 10], [40, 10], [42, 46], [46, 26], [70, 38], [86, 14]], // prettier-ignore
-]
 /** Where a rope's two posts are on the rail: how far round, clockwise from the top left, in the ring's own measure. */
 export type Rope = readonly [a: number, b: number]
 export const ROPES = 3
-/** Where the ropes are when the pigs come in, ring by ring: none lies across a pig, and every post has room for its arrows. */
-export const STARTS: readonly (readonly Rope[])[] = [
-  [[42, 94], [152, 219], [198, 21]], // prettier-ignore
-  [[93, 143], [172, 224], [199, 5]], // prettier-ignore
-  [[150, 228], [55, 122], [31, 83]], // prettier-ignore
-  [[173, 26], [87, 211], [2, 149]], // prettier-ignore
-  [[29, 228], [53, 120], [159, 256]], // prettier-ignore
-  [[41, 120], [198, 80], [100, 153]], // prettier-ignore
-]
 export interface Pens {
   readonly ring: number
   readonly ropes: readonly Rope[]
@@ -109,8 +94,28 @@ export const alone = (p: Pens): number => statesOf(p).filter((s) => s === 'alone
 export const isDone = (p: Pens): boolean => alone(p) === pigsOf(p).length
 
 export const fresh = (ring: number): Pens => ({ ring, ropes: STARTS[ring] ?? [] })
-export const NEW: Pens = fresh(0)
-export const next = (p: Pens): Pens => fresh((p.ring + 1) % RINGS.length)
+/** How many pigs there are, from the fewest to the most, and the rings with so many. */
+const MANY = [4, 5, 6, 7] as const
+const WITH = MANY.map((n) => RINGS.flatMap((r, i) => (r.length === n ? [i] : [])))
+/** FF-303: one pig more each time, and after seven four again, in rings that haven't been yet till all of them have. */
+export function next(p: Pens): Pens {
+  const row = MANY.findIndex((n) => n === pigsOf(p).length)
+  const up = (row + 1) % MANY.length
+  const [mine = [], more = []] = [WITH[row], WITH[up]]
+  return fresh(more[(mine.indexOf(p.ring) + (up ? 0 : 1)) % more.length] ?? 0)
+}
+/** A ring of the fewest pigs, by lot, but not that one again. */
+export function lot(but: number, roll: () => number = Math.random): number {
+  const from = (WITH[0] ?? []).filter((i) => i !== but)
+  return from[Math.floor(roll() * from.length)] ?? 0
+}
+let ready = lot(-1)
+/** The ring for whoever has kept none: the one that is seen from the town is the one that opens (FF-305). */
+export const waiting = (): Pens => fresh(ready)
+/** Another one waits, each time the town is set out. */
+export const another = (roll?: () => number): void => {
+  ready = lot(ready, roll)
+}
 /** To a tenth, so that what is kept is what was seen. */
 const tenth = (d: number): number => Math.round(on(d) * 10) / 10
 /** Slides one end of a rope to a place on the rail. */
@@ -175,7 +180,7 @@ export function carry(p: Pens, rope: number, through: P2): Pens {
 export const write = (p: Pens): string =>
   `${String(p.ring)}:${p.ropes.map((r) => r.join()).join(';')}`
 export function read(text: string): Pens | null {
-  const [, n, all] = /^(\d):([\d.,;]+)$/.exec(text) ?? []
+  const [, n, all] = /^(\d{1,3}):([\d.,;]+)$/.exec(text) ?? []
   if (!all || !RINGS[Number(n)]) return null
   const ropes = all.split(';').map((r) => r.split(',').map(Number))
   if (ropes.length !== ROPES || ropes.some((r) => r.length !== 2)) return null

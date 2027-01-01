@@ -20,11 +20,17 @@ beforeEach(() => {
     () => new DOMRect(0, 0, ...screen.size),
   )
 })
-afterEach(() => {
+/** The real one, whatever a test puts in its place. */
+const later = globalThis.setTimeout
+afterEach(async () => {
   for (const g of games) g.stop()
+  games = []
+  frames = []
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  // the pretend browser lets go of what was open only once it has had a turn: without one, a file of many games fills the memory
+  await new Promise((done) => later(done, 0))
 })
 
 /** Whether anything is still moving. */

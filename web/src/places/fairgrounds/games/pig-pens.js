@@ -1,4 +1,4 @@
-import { NEW, pigsOf, rail, read, RING, ROPES } from '../../../town-games/pig-pens/pens.ts' // prettier-ignore
+import { another, pigsOf, rail, read, RING, ROPES, waiting } from '../../../town-games/pig-pens/pens.ts' // prettier-ignore
 import { put, span } from '../../town/copies.js'
 import { SPOTS, YAW } from '../land.js'
 // The show ring's pigs and its three ropes, as the player left them (specs/games/w04-fairgrounds.md FF-301, FF-305). The ring is round
@@ -95,12 +95,14 @@ export function make({ many, calm, play }) {
       const [c, ink] = COLORS[Math.floor(i / 2)]
       k.ball(0, 0, 0, 0.13, { c, ink, n: 10, m: 7, w: 0.75 })
     }, ROPES * 2)
-  let now = NEW,
+  // each time the town is set out other pigs wait for whoever has kept none, here and up close
+  another()
+  let now = waiting(),
     stir = 9,
     who = 0
   return {
     show(text) {
-      now = (text && read(text)) || NEW
+      now = (text && read(text)) || waiting()
     },
     // one of them hops
     stir() {

@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { makeFairgrounds } from '../../src/places/fairgrounds/fairgrounds.js'
 import { PLACES } from '../../src/places/fairgrounds/games/funhouse-mirrors.js'
+import { make as makePens } from '../../src/places/fairgrounds/games/pig-pens.js'
 import { SPOTS } from '../../src/places/fairgrounds/land.js'
+import { pigsOf, waiting, write } from '../../src/town-games/pig-pens/pens.ts'
 import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
 import { open, opened, probe, run } from '../town-stand.js'
 
@@ -143,4 +145,36 @@ describe('its surprises, at play', () => {
       expect(its[top].y).toBeCloseTo(ends, 3)
     }
   }, 30_000)
+})
+
+describe('FF-305: the ring seen from the town', () => {
+  /** Sets the town's ring out, and tells where its pigs and its posts are when that is kept. */
+  function setOut() {
+    const sets = []
+    const many = (_, n) => {
+      const at = Array.from({ length: n }, () => null)
+      sets.push(at)
+      return { put: (i, m) => void (at[i] = m && JSON.stringify(m)) }
+    }
+    const ring = makePens({ many, calm: true, play: () => undefined })
+    return (kept) => {
+      ring.show(kept)
+      ring.step(0, 0)
+      return sets.map((s) => [...s])
+    }
+  }
+  it('is the one that opens, for whoever has kept none, and another one each time the town is set out', () => {
+    let before = null
+    for (let i = 0; i < 5; i++) {
+      const seen = setOut()
+      const none = seen(null)
+      expect(none[0].filter(Boolean)).toHaveLength(pigsOf(waiting()).length)
+      expect(none).toEqual(seen(write(waiting())))
+      expect(none).not.toEqual(before)
+      before = none
+      // and one that is kept is that one
+      expect(seen('5:41,120;198,80;100,153')[0].filter(Boolean)).toHaveLength(7)
+      expect(seen(null)).toEqual(none)
+    }
+  })
 })
