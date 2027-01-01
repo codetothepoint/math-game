@@ -82,7 +82,7 @@ The piece drops into the gap and is bolted to the slide above it, and where it f
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
 | 1 | Three names | Mouths at 20, 90 and 170 | "Under 90° is *acute*. 90° is a *right* *angle*. Over 90° is *obtuse*." |
-| 2 | One degree at a time | The ten degrees from 20 to 30, large | "From 20 to 30 there are ten small steps. This side points to 24°." |
+| 2 | One degree at a time | The ten degrees from 20 to 30, large, beside the protractor. Where that is small it has every other number, and just 0 on its edge | "From 20 to 30 there are ten small steps. This side points to 24°." |
 | 3 | From the other end | A mouth at 10, and the same counted from the other end | "From the other end, 10° looks like 170°. Together they make 180°." |
 
 - SR-26: No round has a corner, a piece or a plan of 10, 20, 24, 90 or 170 degrees.
