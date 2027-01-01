@@ -11,7 +11,7 @@ import { open, type Job, type Work } from './rounds.ts'
 import { LABELS, MARKED, moreOf } from './words.ts'
 
 const BROWN = '#5a3414'
-/** SW-23: the arrow in the empty half of a pane that a tap turns. */
+/** SW-23: the arrow in the empty half of a pane that a tap turns, the way a clock goes: down at its right. */
 function turner(p: Pane, s: number): string {
   const c = cornerOf(p)
   if (c === null) return ''
@@ -22,8 +22,8 @@ function turner(p: Pane, s: number): string {
   return at(
     x,
     y,
-    path('M-6.4 -2.4A7 7 0 1 1 -3.4 6', { ink: '#5b6b80', w: 3 }) +
-      path('M-10.4 -5.6L-6.6 -1L-1.6 -4.4', { ink: '#5b6b80', w: 3 }),
+    path('M6.4 -2.4A7 7 0 1 0 3.4 6', { ink: '#5b6b80', w: 3 }) +
+      path('M10.4 -5.6L6.6 -1L1.6 -4.4', { ink: '#5b6b80', w: 3 }),
     k,
   )
 }

@@ -1,7 +1,9 @@
 // specs/stalls/w04-stained-glass.md SW-23 and §3: half panes, and what a result shows.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Level } from '../../src/stalls/shop/climb.ts'
+import { art as lesson } from '../../src/stalls/stained-glass/lessons.ts'
 import { ROUNDS, type Work } from '../../src/stalls/stained-glass/rounds.ts'
+import { piece } from '../../src/stalls/stained-glass/tray.ts'
 import { LABELS, OPENINGS, RESULT } from '../../src/stalls/stained-glass/words.ts'
 import { run, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 import {
@@ -35,6 +37,30 @@ const wide: Size = [927, 400]
 const TOUCH = { pointerType: 'touch' } as const
 
 describe('half panes (SW-23)', () => {
+  it('have an arrow that goes round the way a tap turns them', () => {
+    for (const p of ['y0', 'y1', 'y2', 'y3']) {
+      // The arc begins at the arrow's head, and the head's point lies on it.
+      const [, x0, y0, sweep] =
+        /M([-\d.]+) ([-\d.]+)A7 7 0 1 ([01]) /.exec(piece(p, 0, 0, 54, { loose: true })) ?? []
+      const [, x1, y1] =
+        /M[-\d.]+ [-\d.]+L([-\d.]+) ([-\d.]+)L/.exec(
+          piece(p, 0, 0, 54, { loose: true }).split('A7 7')[1] ?? '',
+        ) ?? []
+      expect([x0, y0, x1, y1].every((v) => v !== undefined)).toBe(true)
+      expect(Math.hypot(Number(x0) - Number(x1), Number(y0) - Number(y1))).toBeLessThan(2)
+      // Away from the head it goes back, against the clock: 0 in the drawing's own words.
+      expect(sweep).toBe('0')
+    }
+  })
+  it('SW-33: folded shut, the S has a paler back over what sticks out', () => {
+    const shut = lesson(1, 2, { x: 0, y: 0, w: 220, h: 200 }, 2400, false)
+    const open = lesson(1, 2, { x: 0, y: 0, w: 220, h: 200 }, 0, false)
+    const inks = (s: string): number =>
+      new Set([...s.matchAll(/<path[^>]*M26 -30[^>]*>/g)].map((m) => m[0])).size
+    expect([inks(open), inks(shut)]).toEqual([2, 3])
+    // Where nothing moves it is shown shut.
+    expect(inks(lesson(1, 2, { x: 0, y: 0, w: 220, h: 200 }, 0, true))).toBe(3)
+  })
   it('a tap turns one a quarter round and picks it, on the tray and in the window', () => {
     const j = job(4)
     const g = stand(4, wide)

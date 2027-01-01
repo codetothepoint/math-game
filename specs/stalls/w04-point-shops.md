@@ -2,7 +2,7 @@
 
 Status: **draft v1** — Jan 1, 2027. The owner played a rough build of all seven and of the town's small games (Dec 30), and asked for the whole town. What he said of each is in its own file and marked **(owner, Dec 30)**. All seven are as he played them. The levels past the three rounds he played, the words, the keepers and the buildings, and everything without a mark, are a **proposal**, his to accept, change or drop.
 
-They are shops of the kind Octus Valley has: `w04-octus-shops.md` §2 to §7 and §9 (**SH-nn**) hold for them, and so do PT-01 to PT-04 and PT-06 of `w04-port-shops.md`, EW-01 to EW-04 of `w04-wheel-shops.md` and FR-01 to FR-07 of `w04-fair-shops.md`. This file says what is added. The town is `specs/design/world-04/compass-point/eulerwick.md`.
+They are shops of the kind Octus Valley has: `w04-octus-shops.md` §2 to §7 and §9 (**SH-nn**) hold for them, and so do PT-01 to PT-04 and PT-06 of `w04-port-shops.md`, EW-01 to EW-04 of `w04-wheel-shops.md` (but not EW-02 and EW-03 at Road Crew: its ticks show while the player works, and its button is only live when all is right, RC-05 and RC-08) and FR-01 to FR-07 of `w04-fair-shops.md`. This file says what is added. The town is `specs/design/world-04/compass-point/eulerwick.md`.
 
 ## 1. Seven different things to do
 | Stall | Keeper | The player | The decision | Spec |
