@@ -172,9 +172,16 @@ function plan(r: Rect, deg: number): string {
 function order(c: Cart, s: Slide, o: Offers): string {
   const r = c.order
   const deg = s.corners[1]?.deg ?? 0
-  const big = Math.max(24, Math.min(44, r.h * 0.42, r.w * 0.2))
+  const big = Math.max(24, Math.min(64, r.h * 0.42, r.w * 0.24))
   let out = paper(r)
-  const text = { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: r.h - big * 1.25 - 6 }
+  // On a tall sheet the words and their number stay together in the middle.
+  const spare = Math.max(0, r.h - big * 1.25 - 84) / 2
+  const text = {
+    x: r.x + 8,
+    y: r.y + 4 + spare,
+    w: r.w - 16,
+    h: r.h - big * 1.25 - 6 - spare * 2,
+  }
   const tight = r.h < 84
   if (tight)
     out +=
@@ -188,8 +195,8 @@ function order(c: Cart, s: Slide, o: Offers): string {
       )
   else
     out +=
-      note(text, ORDER, 19, 12.5) +
-      word(r.x + r.w / 2, r.y + r.h - 9 - big * 0.16, big, degrees(deg), MADE)
+      note(text, ORDER, 23, 12.5) +
+      word(r.x + r.w / 2, r.y + r.h - 9 - big * 0.16 - spare, big, degrees(deg), MADE)
   for (const [q, name, which] of [
     [c.less, LESS, 'less'],
     [c.more, MORE, 'more'],

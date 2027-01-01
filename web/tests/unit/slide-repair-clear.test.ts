@@ -2,10 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
-import { ROUNDS, tilts } from '../../src/stalls/slide-repair/rounds.ts'
-import { gripAt } from '../../src/stalls/slide-repair/scene.ts'
-import { GRIP, gripOn } from '../../src/stalls/slide-repair/spots.ts'
-import { boxOf, keep } from '../../src/stalls/slide-repair/tool.ts'
+import { fresh, ROUNDS, tilts } from '../../src/stalls/slide-repair/rounds.ts'
+import { gripAt, lensR, names, type Seen } from '../../src/stalls/slide-repair/scene.ts'
+import {
+  benchLens,
+  CLEAR,
+  GRIP,
+  gripOn,
+  lensSpot,
+  spotOf,
+} from '../../src/stalls/slide-repair/spots.ts'
+import { boxOf, keep, offBox, offTool, protractor } from '../../src/stalls/slide-repair/tool.ts'
 import { run, setUp, tidy, type Stand } from '../shop-stand.ts'
 import { ALL, laid, planOf, slideOf, stand, type Size } from '../slide-hands.ts'
 
@@ -85,5 +92,38 @@ describe('FR-03: what a finger drags has its way to itself', () => {
     g.send('up', [v.x + 60, v.y + 60])
     run(0.2)
     expect(text()).toContain('New pieces')
+  })
+  it('SR-20: the lens hangs clear of the protractor and of the names beside it', () => {
+    for (const size of Object.values(ALL))
+      for (const s of ROUNDS.pool(5)) {
+        const { ground, scene } = planOf(s, size)
+        const t = { ...spotOf(ground, 0), turn: s.corners[0]!.a }
+        const seen = { slide: s, work: fresh(s), ground } as unknown as Seen
+        const shown = names(seen)
+          .map((l) => l.at)
+          .filter((b) => offBox(t, ground.r, b) >= CLEAR)
+        const lens = lensSpot(ground, t, lensR(ground), s.corners[0]!.deg, shown)
+        const why = `${s.id} ${String(size)}`
+        expect(offTool(t, ground.r, lens.at), why).toBeGreaterThan(lens.r)
+        for (const b of shown) {
+          const x = Math.max(b.x, Math.min(b.x + b.w, lens.at.x))
+          const y = Math.max(b.y, Math.min(b.y + b.h, lens.at.y))
+          expect(Math.hypot(lens.at.x - x, lens.at.y - y), why).toBeGreaterThan(lens.r)
+        }
+        for (const l of [lens, benchLens(ground, lensR(ground))])
+          expect(
+            l.at.x - l.r >= scene.x &&
+              l.at.x + l.r <= scene.x + scene.w &&
+              l.at.y - l.r >= scene.y &&
+              l.at.y + l.r <= scene.y + scene.h,
+            why,
+          ).toBe(true)
+      }
+  })
+  it('SR-04: the lamp lights a number only where one is printed', () => {
+    const art = (looked: number): string =>
+      protractor({ x: 200, y: 200, turn: 0 }, 120, { marks: 5, deg: looked, looked: null })
+    const lamps = (d: number): number => art(d).split('stroke="#9a6a00"').length - 1
+    expect([140, 130, 180].map(lamps)).toEqual([1, 0, 0])
   })
 })

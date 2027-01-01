@@ -22,7 +22,7 @@ export const TINTS = [
   ['#f2c230', '#c08d0c', '#7a5500'],
 ] as const
 /** What the player bends on the bench. */
-export const OWN = ['#e9803a', '#b9561a', '#8a3a08'] as const
+export const OWN = ['#e4573d', '#a8341f', '#8a2312'] as const
 
 export const n = (v: number): string => String(Math.round(v * 10) / 10)
 export const pt = (p: Point): string => `${n(p.x)} ${n(p.y)}`

@@ -192,7 +192,7 @@ export function over(s: Seen): string {
     held: s.held === 'knob',
     looked: glass ? tenOf(c.deg) : null,
   })
-  if (c && s.on !== null) out += through(spotOf(g, s.on), c, g.r, t.turn)
+  if (c && s.on !== null) out += through(t, spotOf(g, s.on), c, g.r)
   if (s.on !== null && s.piece && waits(s.on))
     out += oval(t.x, t.y, 20 + s.beat * 5, 20 + s.beat * 5, { ink: GREEN, w: 5 })
   const all =
@@ -209,7 +209,13 @@ export function over(s: Seen): string {
     )
   }
   if (glass && s.held !== 'tool') {
-    const spot = lensSpot(g, t, lensR(g), c.deg)
+    const spot = lensSpot(
+      g,
+      t,
+      lensR(g),
+      c.deg,
+      all.map((l) => l.at),
+    )
     out += join(spot.at, spot.r, t, g.r, c.deg) + lens(spot.at, spot.r, t, g.r, c.deg, 'sr-lens')
   }
   const grip = d.job === 'build' ? gripAt(g, d) : null
@@ -218,9 +224,9 @@ export function over(s: Seen): string {
   return out
 }
 /** SR-02: the sides of the corner over the protractor: off its numbers, and then to its rim. */
-function through(v: Point, c: Corner, r: number, start: number): string {
+function through(t: Laid, v: Point, c: Corner, r: number): string {
   return [c.from, c.to]
-    .filter((d) => apart(d, start) > 3)
+    .filter((d) => apart(d, t.turn) > 3 && offBody(t, r, go(v, d, r * 0.8)) === 0)
     .map(
       (d) => dashes(go(v, d, 12), go(v, d, r * 0.64)) + mark(go(v, d, r * 0.9), go(v, d, r + 10)),
     )

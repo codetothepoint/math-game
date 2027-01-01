@@ -88,7 +88,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
   if (lit !== null) {
     const [a, b] = [go(c, turn + lit, r - 1), go(c, turn + lit, r * (1 - LONG.ten))]
     out += path(`M${pt(a)}L${pt(b)}`, { ink: GOLD, w: 8 })
-    if (lit % 20 === 0) {
+    if (lit % 20 === 0 && lit < 180) {
       const p = go(c, turn + lit, numbers)
       const w = wide(String(lit), big) + big * 0.6
       out += `<rect x="${n(p.x - w / 2)}" y="${n(p.y - big * 0.68)}" width="${n(w)}" height="${n(big * 1.36)}" rx="${n(big * 0.5)}" fill="${GOLD}" stroke="#9a6a00" stroke-width="2"/>`

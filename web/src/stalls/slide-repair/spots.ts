@@ -129,11 +129,14 @@ const findName = (
 }
 
 /** SR-20: as near to the rim as it goes without touching the protractor, off the rest where that can be. */
+const offRect = (b: Rect, p: Point): number =>
+  Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))
 const findLens = (
   g: Ground,
   t: Laid,
   rl: number,
   deg: number,
+  shown: readonly Rect[],
 ): { readonly at: Point; readonly r: number } => {
   const c = g.scene
   const rim = go(t, t.turn + deg, g.r)
@@ -147,10 +150,11 @@ const findLens = (
           y: c.y + r + 6 + ((c.h - 2 * r - 14) * j) / 20,
         }
         if (offTool(t, g.r, p) < r + CLEAR) continue
+        if (shown.some((b) => offRect(b, p) < r + CLEAR)) continue
         let cost = Math.hypot(p.x - rim.x, p.y - rim.y) * 0.5
         for (const [k, v] of g.way.entries())
-          if (k > 0 && k + 1 < g.way.length && Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
-        if (offSlide(g, p) < r * 0.6) cost += 24
+          if (k > 0 && Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
+        if (offSlide(g, p) < r * 0.6) cost += 40
         if (cost < least) [best, least] = [p, cost]
       }
     if (best) return { at: best, r }
@@ -170,8 +174,21 @@ export const nameSpot: typeof findName = (g, corners, i, text, size, taken = [])
     ].join('|'),
     () => findName(g, corners, i, text, size, taken),
   )
-export const lensSpot: typeof findLens = (g, t, rl, deg) =>
-  once(g, ['lens', t.x, t.y, t.turn, rl, deg].join('|'), () => findLens(g, t, rl, deg))
+/** Where the lens hangs: off the protractor and off the names that are `shown`. */
+export const lensSpot: typeof findLens = (g, t, rl, deg, shown) =>
+  once(
+    g,
+    [
+      'lens',
+      t.x,
+      t.y,
+      t.turn,
+      rl,
+      deg,
+      shown.map((b) => `${String(b.x)} ${String(b.y)} ${String(b.w)}`).join(),
+    ].join('|'),
+    () => findLens(g, t, rl, deg, shown),
+  )
 /** On the bench: under the protractor, where its arm never comes. */
 export function benchLens(g: Ground, rl: number): { readonly at: Point; readonly r: number } {
   const { at } = g.bench
