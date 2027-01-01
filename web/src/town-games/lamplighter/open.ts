@@ -2,7 +2,7 @@
 import { CAST } from '../../places/compass-point/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { INK, oval } from '../draw.ts'
-import { card, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, legible, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
@@ -231,6 +231,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       done ? ['Every lamp is lit!', slim ? 19 : 25, '#2f7a43'] : ['Each lane only once', slim ? 17 : 23, INK], // prettier-ignore
       ...(w > 400 && does.length ? [does.join(' ')] : does).map((t): [string, number, string] => [t, slim ? 18 : 23, '#a8431f']), // prettier-ignore
     ]
+    const least = legible(dp())
+    for (const row of rows) row[1] = Math.max(row[1], least)
     const gap = slim ? 9 : 8
     const high = slim && !does.length ? 150 : h
     let foot = y + 4 + (high - rows.reduce((s, [, size]) => s + size + gap, -gap)) / 2

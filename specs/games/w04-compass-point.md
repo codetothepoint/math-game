@@ -12,7 +12,7 @@ Status: **v1** — Jan 1, 2027. Three puzzles and four surprises around Eulerwic
 | 6 | Cartwheeling starfish | touch | The rock pool, and the sand beside it | None. Five fifths of a turn are a whole one |
 | 7 | Weathervane gulls | touch | On top of the Surveyor's Tent | Surveyor's Tent: the way something points |
 
-What each number and thing on a puzzle's screen is called is said with it (TG-29). Turning the window in the middle of a drag lets go of what the finger holds, as a cancelled touch does.
+What each number and thing on a puzzle's screen is called is said with it (TG-29). Every letter and number on the three puzzles is at least 13 dp high, as in the shops (SH-31), in every window from a folded phone to a tablet, whichever way it is held. Turning the window in the middle of a drag lets go of what the finger holds, as a cancelled touch does.
 
 ## 1. Lamplighter
 A lamp stands along every lane, and it is getting dark. Walk Lewis down each lane once, and it lights as he goes by.
@@ -24,7 +24,7 @@ Opening line (TG-27): "Light every lamp. Walk each lane only once".
 - CO-104: There are twelve maps, of 6 to 15 lanes, each with another number of lanes than the one before it, and after the last the first comes round again. No two lanes cross. The second is Eulerwick itself as the town's usual view shows it, with its six doors and its twelve lanes (`eulerwick.md` §3), and its shops, small, stand each beside its own circle, with flat stones from there to the door; a tap on a shop is one on its circle. One has a river with an island in it, and eight bridges. On eight of them Lewis starts at a circle that is given. On four the player picks it: "Tap a circle for Lewis to start", and every circle has its ring. There **Other start** lifts him off again as long as he has walked no lane, and on some of them only some circles will do, as a house drawn in one line comes out only from the corners of its floor.
 - CO-105: When every lamp burns the windows of all the cottages and shops light up, fireflies come out over the circles, Lewis hops, and **More lanes** comes up.
 - CO-106: Meanwhile a cottage puts its lights on once the two lamps nearest to it burn, and a shop once he has been at its door. The card counts "Lamps lit: 6 of 12", and has "Each lane only once" under it from the start until the last lamp burns. What CO-103 and CO-104 say there comes under that, in red.
-- CO-107: Kept: which map, where he set out, and the lanes he has walked, one after another. Of the seven lanterns on his cart in the town as many burn as he has lit of his map, in the same proportion.
+- CO-107: Kept: which map, where he set out, and the lanes he has walked, one after another. Of the seven lanterns on his cart in the town as many burn as he has lit of his map, in the same proportion, and the last only once every lamp of it burns.
 
 ## 2. Bouncing light
 A lamp shines into a hollow of rocks, and somebody sits in the dark of a cave in the middle of it. Set mirrors in the light's way until it shines in.
@@ -71,6 +71,7 @@ Four gulls sit in a row on the arrow of the Surveyor's Tent's weathervane. Three
 - CO-701: Tap them, and the wind swings the arrow all the way round with them on it, flapping. Three look into the wind again, and the one still looks the other way.
 - CO-702: At the next tap it blows harder: that one is blown off, flaps head over heels all round the tent, lands in its place again, and is still the wrong way round. Then the first again. A tap meanwhile ends it.
 - CO-703: Kept: what the wind does next.
+- CO-704: They sit too high to be seen from the tent's door. So they stir by themselves (TG-10) only while they are on the screen: one of them looks over its shoulder. From beside the tent, a little behind it, they are in sight in every window.
 
 Under reduce motion a tap on one of these four shows one still moment of it for two or three seconds, and then how it ends (TG-50): the cat low before a leap and the light elsewhere; the crab across from where it began, with half of its square behind it; the starfish at the far end, bowing; the gulls half way round, or one of them in the air.
 

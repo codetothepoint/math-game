@@ -13,10 +13,13 @@ import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
 import { places, POUNCES } from '../../src/town-games/lamp-cat/cat.ts'
+import { fresh, setOut as startAt, write } from '../../src/town-games/lamplighter/lanes.ts'
+import { MAPS } from '../../src/town-games/lamplighter/maps.ts'
 import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
 import { along, CORNERS, SIDES } from '../../src/town-games/square-crab/square.ts'
 import { R, roll, STEP, STEPS } from '../../src/town-games/starfish/star.ts'
 import { GULLS, WRONG } from '../../src/town-games/weathervane-gulls/gulls.ts'
+import { walkedFrom } from './eulerwick-solve.ts'
 
 const WHEELS = SIZE.wheels.room
 const built = gamesOf(BUILT_GAMES, WORLDS, 4, 'compass-point')
@@ -182,7 +185,7 @@ describe('Eulerwick’s surprises', () => {
   const far = { x: 60, z: 60, dir: 0, path: [], go: nothing }
   let spare
   /** These alone in the town, and everything they did. */
-  function some(ids, { calm = false, kept = {}, me = far } = {}) {
+  function some(ids, { calm = false, kept = {}, me = far, inView = () => true } = {}) {
     const did = []
     const aside = {}
     const own = (spare ??= buildTown(makeRender()))
@@ -230,6 +233,7 @@ describe('Eulerwick’s surprises', () => {
       },
       person: nothing,
       player: (mood) => did.push(`me: ${mood}`),
+      inView,
     })
     let clock = 0
     return {
@@ -315,6 +319,28 @@ describe('Eulerwick’s surprises', () => {
       expect(did.length).toBeLessThan(25)
     },
   )
+
+  it('CO-107: of the seven lanterns on the cart as many burn as he has lit of his map, the last only once it is done', () => {
+    const { drawn, games, kept, run } = some(['lamplighter'], { kept: {} })
+    const [lanterns] = drawn
+    /** The dark ones are drawn first, then the lit ones, each in its own place. */
+    const lit = (text) => {
+      kept.lamplighter = text
+      games.show('lamplighter')
+      run(0.04)
+      const [dark, bright] = [lanterns.slice(0, 7), lanterns.slice(7)].map((l) => l.filter(Boolean).length) // prettier-ignore
+      expect([lanterns.length, dark + bright]).toEqual([14, 7])
+      return bright
+    }
+    for (const [i, { lanes }] of MAPS.entries()) {
+      const { start, way } = walkedFrom(i).find((s) => s.way)
+      for (let n = 0; n <= lanes.length; n++) {
+        const on = lit(write({ ...startAt(fresh(i), start), way: way.slice(0, n) }))
+        expect(on === 7, `map ${i}, ${n} lit`).toBe(n === lanes.length)
+        expect(Math.abs(on - (7 * n) / lanes.length), `map ${i}, ${n} lit`).toBeLessThan(1)
+      }
+    }
+  })
 
   describe('the cat (CO-401 to CO-403)', () => {
     it('every time it comes down the light has just been there, and in the end it sits on it', () => {
@@ -430,7 +456,16 @@ describe('Eulerwick’s surprises', () => {
     })
   })
 
-  describe('the gulls (CO-701 to CO-703)', () => {
+  describe('the gulls (CO-701 to CO-704)', () => {
+    it('stir by themselves only while they are on the screen', () => {
+      const me = { ...far, x: SPOTS.vane.x, z: SPOTS.vane.z }
+      for (const seen of [true, false]) {
+        const { did, run } = some(['weathervane-gulls'], { me, inView: () => seen })
+        run(60)
+        expect(did.includes('gull')).toBe(seen)
+      }
+    })
+
     const birds = (nodes) => nodes.filter((_, i) => i % 3 === 0)
     /** Which way each looks, against the first. */
     const looks = (nodes) => birds(nodes).map((b) => Math.cos(b.rotation.y - birds(nodes)[0].rotation.y)) // prettier-ignore

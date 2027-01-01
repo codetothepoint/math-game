@@ -153,6 +153,9 @@ export function bunting(x: number, y: number, w: number, sag: number, pale = tru
   )
 }
 
+/** How big letters are to be at the least, in the drawing's units, so that they can be read: 13 dp, and a hair more. */
+export const legible = (dp: number): number => 13.2 * dp
+
 /** A card of paper, pinned up, for a count and its name (TG-29). */
 export const card = (x: number, y: number, w: number, h: number): string =>
   rect(x, y + 5, w, h, 14, { fill: '#c79a62', w: 4.5 }) +

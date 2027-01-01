@@ -5,6 +5,7 @@ import { Kit } from '../../drawing/kit.js'
 //   box     what a tap on it hits
 //   stand   where AST-3R stops beside it (TG-11): a toy, a puzzle, or a touch that leans in (TG-20)
 //   near    how near AST-3R has to be for it to stir by itself, where that is further than usual: one out on the water
+//   high    how high it is, for one so far up that AST-3R can be near it with it off the screen: then it doesn't stir by itself
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
@@ -21,7 +22,7 @@ const NEAR = 8.5, // how near AST-3R has to be for one to stir
  * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind }], state(id), keep(id, text),
  * setAside(id, text): what can't be read (TG-31),
  * person(id, mood, seconds, wait) and player(mood, seconds, lamp): how somebody in town, and AST-3R, take it; soot(seconds): AST-3R
- * is covered in it for so long
+ * is covered in it for so long; inView(x, y, z): whether a place is on the screen
  */
 export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
   function setOut({
@@ -37,6 +38,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     person,
     player,
     soot = () => undefined,
+    inView = () => true,
   }) {
     const all = new Map(),
       all3D = newKit(),
@@ -53,7 +55,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     for (const { id, name, kind } of list) {
       const prop = props[id]
       if (!prop) throw new Error(`${id} has no place in the town`)
-      const { at, stand, box, near = NEAR } = prop
+      const { at, stand, box, near = NEAR, high } = prop
       at.y = town.height(at.x, at.z)
       if (prop.still) all3D.at(at.x, at.y, at.z, prop.still)
       town.solids.push(...(prop.solids ?? []))
@@ -63,6 +65,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
         kind,
         at,
         near,
+        high,
         ...(box && { box: { ...box, y: at.y } }),
         ...(stand && {
           stand,
@@ -104,7 +107,10 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
         wait = REST[0] + Math.random() * (REST[1] - REST[0])
         const close = [...all.values()].filter(
           (g) =>
-            g.live.stir && g.id !== lastOne && Math.hypot(g.at.x - me.x, g.at.z - me.z) < g.near,
+            g.live.stir &&
+            g.id !== lastOne &&
+            Math.hypot(g.at.x - me.x, g.at.z - me.z) < g.near &&
+            (g.high === undefined || inView(g.at.x, g.high, g.at.z)),
         )
         const one = close[Math.floor(Math.random() * close.length)]
         lastOne = one?.id ?? null
