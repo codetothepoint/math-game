@@ -262,7 +262,7 @@ export const REAL = {
   panels: [
     {
       head: 'Two answers at a time',
-      text: 'To name a wild plant, people use a key. It gives two choices, then two more, until one plant is left.',
+      text: 'To name a wild plant, people use a key. It gives two choices, then two more, until one is left.',
     },
     {
       head: 'A kite began a bridge',

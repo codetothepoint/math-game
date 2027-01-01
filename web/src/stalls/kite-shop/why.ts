@@ -76,25 +76,23 @@ export function why(s: Scene, i: number, t: number): string {
     const y0 = list.y + (list.h - each * asks.length) / 2
     const rr = clamp(each * 0.24, 8, 15)
     const ls = clamp(each * 0.34, small ? 11 : 14, 22)
+    const x = beside ? list.x + rr : list.x + list.w / 2 - Math.min(list.w * 0.38, 150)
+    const long = list.x + list.w - x - rr * 1.7
+    // All are as big as the longest can be, in one row where that isn't too small.
+    const facts = asks.map((a) => says(a, answer(job, a)))
+    const most = Math.min(...facts.map((t) => (wide(t, 15) < long ? fitted(t, ls, long, 15) : ls)))
+    const sets = facts.map((t) => rowsIn(t, long, each - 2, most, 10, 2))
+    const same = Math.min(...sets.map((q) => q.size))
     art =
       title +
       large(s, i, pic, asks, true) +
-      asks
-        .map((a, j) => {
+      facts
+        .map((t, j) => {
           const y = y0 + each * (j + 0.5)
-          const x = beside ? list.x + rr : list.x + list.w / 2 - Math.min(list.w * 0.38, 150)
-          const [what, room1] = [says(a, answer(job, a)), list.x + list.w - x - rr * 1.7]
-          const set = rowsIn(
-            what,
-            room1,
-            each - 2,
-            wide(what, 15) < room1 ? fitted(what, ls, room1, 15) : ls,
-            10,
-            2,
-          )
+          const { rows: lines } = rowsIn(t, long, each - 2, same, same, 2)
           return fade(
             part(rows, j / (asks.length + 1), (j + 1) / (asks.length + 1)),
-            tick(x, y, rr) + block(x + rr * 1.7, y, set.size, set.rows, INK, 'start'),
+            tick(x, y, rr) + block(x + rr * 1.7, y, same, lines, INK, 'start'),
           )
         })
         .join('')

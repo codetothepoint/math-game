@@ -59,7 +59,7 @@ const POOLS: Readonly<Record<Level, readonly Job[]>> = {
     'lo.re.hx.eq.fl:PSWET:3>3',
   ].map(jobOf),
   2: [
-    'rk.re.fl.sq45.ho.te.pg:PSWET:3>6',
+    'rk.re.fl330.sq45.ho.te.pg:PSWET:3>6',
     're345.hx30.rt90.fl330.eq45.ct340.sl330:PSWTM:3>0',
     'wi45.lo30.bo.kq45.ho330.sl340.eq20:PSWEM:3>2',
     'pg30.di45.wi45.kq330.hx15.ho340.te:PSWEM:3>1',
@@ -128,7 +128,7 @@ const POOLS: Readonly<Record<Level, readonly Job[]>> = {
 export const ROUNDS: Rounds<Job> = {
   fixed: {
     1: 'sq.te.pg.rt.ho:PSWET:3>4',
-    2: 'rk.re.fl.sq45.ho.te.pg:PSWET:3>6',
+    2: 'rk.re.fl330.sq45.ho.te.pg:PSWET:3>6',
     3: 'rt20.te.fl330.ri225.eq15.ob330:SWNIE:3>3',
     4: 'rh75.sq20.rt300.tz180.pg15.te105.re15.ct75.fl:PDRWE:4n>4',
     5: 'rh105.pg345.rk300.fl120.ct240.pa120.rt105.ir345.ge345:PSETM:4>6',

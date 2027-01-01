@@ -8,15 +8,15 @@ It was a windy day, and Gertrude's wall is full of kites that came down around t
 **The decision** (TS-10) is which question to ask, and which kites its answer rules out. A question that only one kite out of seven answers with yes most likely leaves six. One that splits them three and four never leaves more than four.
 
 ## 2. One round
-- KS-01: **The wall** has five to ten kites, each on a card that hangs from a line by a wooden peg. A kite is a plain shape in one bright color with a bold edge, a funny face, and a tail with bows at its lowest corner. Nothing else is on it that could be taken for a side. Over them the wall says how many face the player: "Kites left: 5", and "Leave just one".
-- KS-02: **The questions** are on a board of their own, which says "Questions left: 3". Each is a button with what it asks, what that means in plain words where there is room for it, and a small drawing of it. All are in sight from the start, so that the player can weigh them.
+- KS-01: **The wall** has five to ten kites, each on a card that hangs from a line by a wooden peg. A kite is a plain shape in one bright color with a bold edge, a funny face, and a tail with bows at its lowest corner, or at the middle of a side that lies level at its foot. Nothing else is on it that could be taken for a side. One corner of each card stands up a little, so that it is seen that it can be turned. Over them the wall says how many face the player: "Kites left: 5", and "Leave just one". In a wide window this and the count of questions stand on tabs in the top bar, each on the board that it is about.
+- KS-02: **The questions** are on a board of their own, which says "Questions left: 3". Each is a button with what it asks, what that means in plain words, and a small drawing of it. In a narrow window a question of two rows, and in a low one "Two pairs of parallel sides?", leaves the plain words out. All are in sight from the start, so that the player can weigh them.
 - KS-03: **Asking.** A tap on a question asks it. The child nods or shakes its head, and answers in a whole sentence in a bubble of its own: "Yes. It has parallel sides." The question keeps its answer, a big "Yes" on green or "No" on orange, in place of its drawing. A question is asked once. When as many are asked as there are, the board says "No questions left" and the others are pale and can't be pressed.
 - KS-04: **Turning over.** A tap on a card turns the kite over. Its back is brown paper, with the kite's outline in thin dashes, so that it can be thought about again, and the count over the wall goes down. Another tap turns it back. A card can be turned at any time, also before the first question. Nothing says whether it was right to turn it (EW-02).
 - KS-05: The button says **"Hand it over"** (SH-36). It is live when one kite, and only one, faces the player.
-- KS-06: **The child** is another animal from round to round, in a shirt. Before the first question it says "My kite blew away. It’s one of these." A tap on it makes it hop, with a sound of its own. The string in its hand hangs down with a loose end.
-- KS-07: **Gertrude** sits in her red wheelchair at the left of a wide window with the child beside her. In the others she is at the bottom left, and the child stands at the board with the questions.
-- KS-08: There is nothing to drag. Everything is a tap, on the thing itself or up to 16 dp beside it, the nearest one if there are two, and nothing that is pressed has another thing over it or within 4 dp of it.
-- KS-09: **The smallest phones** (FR-07). Gertrude is left out of a low window but for her words, the questions have no second row, and the cards stand closer together.
+- KS-06: **The child** is another animal from round to round, in a shirt. Before the first question it says "My kite blew away. It’s one of these." A tap on it makes it hop, with a sound of its own. It is a frog, a pig, a cat, a dog, a mouse, a sheep, a goat, a bear or a hen. The string in its hand hangs down with a loose end.
+- KS-07: **Gertrude** sits in her red wheelchair at the left of a wide window with the child beside her. In the others she is at the bottom left, in her chair as well, and the child stands on the board with the questions.
+- KS-08: There is nothing to drag. Everything is a tap, on the thing itself or up to 16 dp beside it, the nearest one if there are two, and nothing that is pressed has another thing over it or within 2 dp of it.
+- KS-09: **The smallest phones** (FR-07). In a low window Gertrude is left out but for her words, which are over the child, and so is "Leave just one", since the count and the button say it. The questions have no plain words and the cards stand closer together. Where "parallelogram" has no room in one row it has two.
 
 ## 3. What happens
 The last kite comes off its peg and sails across the shop to the child, who takes it by the string.
@@ -41,17 +41,17 @@ The last kite comes off its peg and sails across the shop to the child, who take
 | Three sides | "Not yet. That one has just three sides. The lost kite has more." | "Not yet. That one has more than three sides. The lost kite has three." |
 | More than four | "Not yet. That one has more than four sides. The lost kite has fewer." | "Not yet. That one has four sides or fewer. The lost kite has more." |
 
-- KS-11: **Why.** A big card comes down over the wall. After a right result it says "The lost kite", with the kite large and every answer marked on it: parallel sides in one color with arrowheads, square corners with a small square, wide and narrow ones with an arc, equal sides with a small stroke across each, and sides that are counted with their numbers. Beside it stands each answer in words with a green tick: "parallel sides", "no square corner". After a miss it says "This kite", with that one large and the one thing marked on it, beside a card with a question mark, "The lost kite". Under each stands how it is there: "a square corner" and "no square corner". Which kite is the lost one isn’t shown.
+- KS-11: **Why.** A big card comes down over the wall. After a right result it says "The lost kite", with the kite large and every answer marked on it: each lot of parallel sides in a color of its own with arrowheads, square corners with a small square, wide and narrow ones with an arc, equal sides with a small stroke across each, and sides that are counted with their numbers. Beside it, or under it, stands each answer in words with a green tick: "parallel sides", "no square corner". Where nothing was asked it has as many of the board’s questions as could have been. After a miss it says "This kite", with that one large and the one thing marked on it, beside a card with a question mark, "The lost kite". Under each stands how it is there: "a square corner" and "no square corner". Which kite is the lost one isn’t shown.
 - KS-12: After a miss **Again** is called **"Change it"**, and gives the round back with the answers and the turned cards as they were. It counts for nothing (as TE-13).
 
 ## 4. Levels
 | Level | Kites | Questions | What is new | First round |
 |-------|-------|-----------|-------------|-------------|
 | 1 | 5, all upright | 3 of 5 | Sides and corners tell shapes apart | A square, an isosceles triangle, a parallelogram, a right triangle and a house. The house is the lost one |
-| 2 | 7, many of them turned | 3 of 5 | A square on its point is still a square, and a good question splits the kites evenly | One with two square corners, a rectangle, a wide triangle, a square on its point, a house, a narrow triangle and a parallelogram. The parallelogram |
+| 2 | 7, some or most of them turned | 3 of 5 | A square on its point is still a square, and a good question splits the kites evenly | One with two square corners, a rectangle, a wide triangle, a square on its point, a house, a narrow triangle and a parallelogram. The parallelogram |
 | 3 | 6, all triangles | 3 of 4 or 5 | Right, acute and obtuse triangles, and equal sides | One of each. The right one with two equal sides |
-| 4 | 9, each with its name | 4 of 5 | Perpendicular sides, two pairs of parallel sides, and the names of shapes | Nine of those of KS-27. The parallelogram |
-| 5 | 9 or 10 | 4 of 5 | Only as many questions as it takes when each is the best one to ask | Nine. A rhombus |
+| 4 | 9, each with its name | 4 of 5 | Perpendicular sides, two pairs of parallel sides, and the names of shapes | Nine of the shapes of KS-27. The parallelogram |
+| 5 | 9 or 10 | 4 of 5 | Only as many questions as it takes when each is the best one to ask | Nine. A right triangle |
 
 - KS-20: **What can be asked:**
 
@@ -75,7 +75,7 @@ The last kite comes off its peg and sails across the shop to the child, who take
 - KS-25: **Level 1.** In every round any of the five questions can come first. **Level 2.** The kites lie at any angle. **Level 3.** The six kinds of triangle are there, one of each: right, acute and obtuse, with equal sides and without, and with three equal ones. An acute one with no equal sides isn’t, because it can’t be told by eye.
 - KS-26: At level 1 the boards ask about parallel sides, square corners, wide corners, equal sides, and three sides or more than four. At level 2 the same. "Two pairs of parallel sides?" is never asked where a kite has more than two pairs.
 - KS-27: **Level 4.** Under each kite stands what it is called: "square", "rectangle", "rhombus", "parallelogram", "trapezoid" or "triangle". It has the narrowest name that fits. The names may help, and they don’t answer everything: one trapezoid has square corners and the other has none.
-- KS-28: **Level 5.** No names, and every kind of shape. With nine or ten kites and four questions, two of the five or more are bad ones to begin with: after them the other three can’t always do it.
+- KS-28: **Level 5.** No names, and every kind of shape. With nine or ten kites and four questions, two or more of the five are bad ones to begin with: after them three others can’t always do it.
 - KS-29: Every level has fourteen rounds or more. The same kites never make two rounds of a level but at level 3, where the lost one, the questions and how they lie are others.
 
 ## 5. Words
@@ -102,11 +102,11 @@ The last kite comes off its peg and sails across the shop to the child, who take
 
 | Card | Drawn | Words |
 |------|-------|-------|
-| Two answers at a time | Somebody with a leaf and a book, and a path that forks | "To name a wild plant, people use a key. It gives two choices, then two more, until one plant is left." |
+| Two answers at a time | Somebody with a leaf and a book, and a path that forks | "To name a wild plant, people use a key. It gives two choices, then two more, until one is left." |
 | A kite began a bridge | A boy, a gorge with a waterfall, and a kite over it | "In 1848 a boy’s kite took the first string across the Niagara Gorge. Thicker lines followed, then a bridge." |
 | Triangles in the air | A wall of small red pyramids over a lake | "In 1907 a kite made of 3,393 little pyramids lifted a man over a lake. Alexander Graham Bell built it." |
 
   Under them, with the round’s own number on a chip: "You have 3 questions. How many kites can 3 yes-or-no answers tell apart?" Sources: University of Wisconsin–Green Bay, Cofrin Center for Biodiversity, *Dichotomous Keys*: they "continually ask statements with two choices that lead you to a—usually tentative—species identification". History Nebraska, "Homan J. Walsh and the Kite that Helped Build a Bridge", and the Niagara Falls National Heritage Area, "Homan Walsh and His Kite": the contest of January 1848, the string tied to a tree on the American shore, the heavier lines and then a wire cable. The Henry Ford, "Getting into the Air: Alexander Graham Bell’s Aerial Experiment Association": nearly 3,400 cells, Thomas Selfridge aboard for about seven minutes on December 6, 1907, over Bras d’Or Lake; the exact number, 3,393, is in Wikipedia, "AEA Cygnet". **Simplified:** the kite of 1907 was towed by a boat, and a plant’s name from a key is checked afterwards.
 
 ## 6. Hidden in it (AD-12)
-Each yes or no cuts what is left in two, so three questions are enough for eight kites and four for sixteen, and ten for more than a thousand. That is the **bit** of every computer. Whoever turns over a kite with a reason is writing a proof. Gertrude is named after Gertrude Blanch, mathematician, who led the largest team of human computers of her time.
+Each yes or no cuts what is left in two, so three questions are enough for eight kites and four for sixteen, and ten for more than a thousand. That is the **bit** of every computer. Whoever turns over a kite with a reason is writing a proof. Gertrude is named after Gertrude Blanch, mathematician, who directed the calculations of the Mathematical Tables Project in New York, done by hundreds of people by hand.
