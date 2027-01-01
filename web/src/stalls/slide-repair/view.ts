@@ -4,7 +4,7 @@ import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { cartArt } from './cart.ts'
-import { dirOf, gap, go, KNOB, type Ground } from './ground.ts'
+import { dirOf, gap, go, knobOf, type Ground } from './ground.ts'
 import { art } from './lessons.ts'
 import { away, inside, offLine, patch } from './pen.ts'
 import { clamp, fit, place, plan, rect, type Plan } from './plan.ts'
@@ -60,7 +60,13 @@ function make(shop: Shop): ShopGame<Slide> {
     SVGGElement,
     SVGGElement,
   ]
-  const showG = { back: stage.group(), ride: stage.group(), front: stage.group(), cart: cartG }
+  const showG = {
+    gull: stage.group(),
+    back: stage.group(),
+    ride: stage.group(),
+    front: stage.group(),
+    cart: cartG,
+  }
 
   let round: Slide | null = null
   let work: Work | null = null
@@ -251,7 +257,7 @@ function make(shop: Shop): ShopGame<Slide> {
       set(k, yard && corners()[i] ? about(spotOf(g, i), 26) : null, NAME.lay(s, i), on === i)
     })
     const t = knobAt(tool, g.r)
-    set(turnKey, yard ? about(t, KNOB.r) : null, NAME.turn, undefined, on !== null)
+    set(turnKey, yard ? about(t, knobOf(g.r).r) : null, NAME.turn, undefined, on !== null)
     set(onKey, yard ? about(go(tool, tool.turn + 60, g.r * 0.6), 24) : null, NAME.on)
     set(backKey, yard ? about(go(tool, tool.turn + 120, g.r * 0.6), 24) : null, NAME.back)
     pieceKeys.forEach((k, i) => {
@@ -408,7 +414,7 @@ function make(shop: Shop): ShopGame<Slide> {
     } else {
       const k = knobAt(tool, g.r)
       // The nearest, and of two that are both under the finger the smaller one.
-      all.push({ what: 'knob', i: 0, d: near1(k, a, KNOB.r) - 3, c: k })
+      all.push({ what: 'knob', i: 0, d: near1(k, a, knobOf(g.r).r) - 3, c: k })
       all.push({ what: 'tool', i: 0, d: offBody(tool, g.r, a), c: tool })
       const c = s.job === 'build' ? gripAt(g, s) : null
       if (c) all.push({ what: 'grip', i: 0, d: near1(c, a, GRIP) - 4, c })

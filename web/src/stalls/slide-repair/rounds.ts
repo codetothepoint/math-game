@@ -315,10 +315,9 @@ function level4(): Slide[] {
     })
   })
 }
-/** SR-20: one that is 2 away, one that is 10 away, and one counted from the wrong ten. */
+/** SR-20: one that is 2 away, one that is 10 away, and one counted the wrong way from the nearest ten. */
 function degrees(d: number, by: number): number[] {
-  const ten = Math.floor(d / 10) * 10
-  const back = ten + 10 - (d - ten)
+  const back = 2 * Math.round(d / 10) * 10 - d
   const two = by % 2 ? d + 2 : d - 2
   return [d, two === back ? (by % 2 ? d - 2 : d + 2) : two, by % 4 < 2 ? d + 10 : d - 10, back]
 }

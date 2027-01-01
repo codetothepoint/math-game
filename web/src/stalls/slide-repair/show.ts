@@ -28,6 +28,7 @@ interface Given {
   plan(): Plan
   readonly shop: Shop
   readonly groups: {
+    readonly gull: Element
     readonly back: Element
     readonly ride: Element
     readonly front: Element
@@ -41,7 +42,7 @@ interface Ride {
   down: number
 }
 /** How long feet wave and wings clap once it is over, in seconds. */
-const WAVES = 5
+const WAVES = 3
 
 export function begin(g: Given): Show {
   const { slide: d, work: w, end, who, shop, groups } = g
@@ -269,10 +270,10 @@ export function begin(g: Given): Show {
       : over !== Infinity && clock - over > WAVES
         ? 0.5
         : 0.35 + 0.65 * Math.abs(Math.sin(clock * 11))
+    patch(groups.gull, watcher(f, Math.round(up * 8) / 8, claps))
     patch(
       groups.back,
-      watcher(f, up, claps) +
-        yard(f, d, cornersOf(d, w.steep), true) +
+      yard(f, d, cornersOf(d, w.steep), true) +
         pieces
           .map((q, i) =>
             q.down > 0 ? fitted({ slide: d, work: w, ground: f }, i, ease(q.down), q.bolts) : '',

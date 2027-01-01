@@ -83,7 +83,8 @@ export function cartArt(c: Cart, o: Offers): string {
     // Its number is beside it where its card is low.
     const flat = r.h < 62
     const top = flat ? r.y + r.h / 2 : r.y + 5 + size * 0.5
-    const nx = flat ? r.x + 8 + wide(degrees(deg), size) / 2 : r.x + r.w / 2
+    const bare = flat && r.w - 18 - wide(degrees(deg), size) <= 26
+    const nx = flat && !bare ? r.x + 8 + wide(degrees(deg), size) / 2 : r.x + r.w / 2
     out += word(nx, top + size * 0.36, size, degrees(deg), GIVEN)
     const art = flat
       ? {
@@ -92,7 +93,7 @@ export function cartArt(c: Cart, o: Offers): string {
           h: r.h - 10,
         }
       : { x: r.x + 5, w: r.w - 10, h: r.h - size - 13 - low }
-    if (o.held !== i && art.w > 20)
+    if (o.held !== i && art.w > 26)
       out += at(
         art.x + art.w / 2,
         r.y + r.h - 5 - low,
@@ -136,7 +137,11 @@ function plan(r: Rect, deg: number): string {
     }) +
     path(`M${n(top.x)} ${n(top.y)}V${n(foot.y)}`, { ink: '#e4573d', w: 5 }) +
     pipe([top, foot], 13, WHOLE)
-  const mid = go(foot, deg * 0.44, rr + size * 1.1)
+  // In the corner, or where that is narrow, past the post.
+  const mid =
+    deg > 42
+      ? { x: top.x + size * 1.35, y: foot.y - size * 0.9 }
+      : go(foot, deg * 0.44, rr + size * 1.1)
   out += word(mid.x + 2, mid.y + size * 0.36, size * 1.1, degrees(deg), '#8a5a00')
   const words = { x: broad ? r.x + r.w * 0.5 : r.x + 8, w: broad ? r.w * 0.48 : r.w - 16 }
   const cx = words.x + words.w / 2

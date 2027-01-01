@@ -19,7 +19,7 @@ import {
   nameSpot,
   spotOf,
 } from './spots.ts'
-import { beams, lens, offBody, offBox, protractor, tenOf, type Laid } from './tool.ts'
+import { beams, lens, offBody, offBox, offTool, protractor, tenOf, type Laid } from './tool.ts'
 import { labelOf, pieceTag, PULL } from './words.ts'
 import {
   dashes,
@@ -248,9 +248,9 @@ function pointer(s: Seen, corners: readonly Corner[]): string {
   // From the edge of the protractor on, so that no number is under it.
   const dir = -a
   let edge = 12
-  while (edge < d && offBody(s.tool, s.ground.r, go(s.tool, dir, edge)) < 3) edge += 3
-  const from = Math.max(12, Math.min(edge, d - 78)) + s.beat * 4
-  const long = Math.max(34, Math.min(70, d - from - 24))
+  while (edge < d && offTool(s.tool, s.ground.r, go(s.tool, dir, edge)) < 3) edge += 3
+  const from = Math.max(12, Math.min(edge, d - 46)) + s.beat * 4
+  const long = Math.max(26, Math.min(70, d - from - 18))
   return at(
     s.tool.x,
     s.tool.y,

@@ -14,11 +14,18 @@ export const dirOf = (from: Point, to: Point): number =>
   ((Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI + 360) % 360
 export const gap = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y)
 
-/** The knob: how far over the rim its middle is, and how big it is. Under the START edge is a band as broad as `BAND`. */
-export const KNOB = { out: 12, r: 24 } as const
+/** The knob: how far over the rim its middle is, and how big it is. A little less on the smallest phones (SR-09). */
+export interface Knob {
+  readonly out: number
+  readonly r: number
+}
+const KNOB: Knob = { out: 12, r: 24 }
+const LESS: Knob = { out: 6, r: 22.5 }
+export const knobOf = (r: number): Knob => (r < 74 ? LESS : KNOB)
+/** Under the START edge is a band as broad as this. */
 export const BAND = 23
 /** All the protractor takes, turned any way. */
-export const reach = (r: number): number => r + KNOB.out + KNOB.r + 3
+export const reach = (r: number): number => r + knobOf(r).out + knobOf(r).r + 3
 
 export interface Ground {
   readonly scene: Rect
@@ -82,7 +89,7 @@ export function solve(scene: Rect, shore: number, s: Slide, steep: number | null
   if (two) {
     const want = miss * 2 + thick * 2.2
     const has = (): number => Math.min(room().x / Math.max(cx, 0.01), room().y / Math.max(cy, 0.01))
-    while (has() < want && r > 62) r -= 1
+    while (has() < want && r > 48) r -= 1
     long = Math.min(has(), 250 * k)
   }
   const c = reach(r)

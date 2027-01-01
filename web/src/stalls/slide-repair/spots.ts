@@ -2,7 +2,7 @@
 // protractor before it is used, the names at the corners, and the lens.
 import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
-import { go, KNOB, type Ground } from './ground.ts'
+import { go, type Ground } from './ground.ts'
 import { offLine, tagSize } from './pen.ts'
 import { footOfPulled, type Corner, type Slide } from './rounds.ts'
 import { boxOf, keep, offBox, offTool, type Laid } from './tool.ts'
@@ -11,6 +11,15 @@ import { boxOf, keep, offBox, offTool, type Laid } from './tool.ts'
 export const AT_FIRST = 20
 /** FR-03: what is kept clear round what a finger drags. */
 export const CLEAR = 8
+
+/** What was worked out for a slide as it stands is worked out once: these are asked for in every drawing. */
+const known = new WeakMap<Ground, Map<string, unknown>>()
+function once<T>(g: Ground, key: string, work: () => T): T {
+  const all = known.get(g) ?? new Map<string, unknown>()
+  known.set(g, all)
+  if (!all.has(key)) all.set(key, work())
+  return all.get(key) as T
+}
 
 export const cornersOf = (s: Slide, steep: number): readonly Corner[] =>
   s.job === 'build' ? [footOfPulled(steep)] : s.corners
@@ -42,18 +51,25 @@ export function homeOf(g: Ground, labels: readonly Rect[]): Laid {
   const { scene: c, r } = g
   let best: Laid = { x: c.x + c.w / 2, y: c.y + c.h / 3, turn: AT_FIRST }
   let least = Infinity
-  for (let i = 0; i <= 16; i++)
-    for (let j = 0; j <= 14; j++) {
-      const at = keep({ x: c.x + (c.w * i) / 16, y: c.y + (c.h * j) / 14, turn: AT_FIRST }, r, c)
+  for (let i = 0; i <= 11; i++)
+    for (let j = 0; j <= 9; j++) {
+      const at = keep({ x: c.x + (c.w * i) / 11, y: c.y + (c.h * j) / 9, turn: AT_FIRST }, r, c)
       const b = boxOf(at, r)
       let cost = 0
-      for (const p of dots(b, r / 5)) {
+      for (const p of dots(b, r / 3.6)) {
         if (offTool(at, r, p) > 0) continue
         const d = offSlide(g, p)
         if (d < 8) cost += 5
+        // Least of all over whoever sits there.
+        if (Math.hypot(p.x - g.seat.x, p.y - g.seat.y + 30 * g.k) < 40 * g.k) cost += 30
         if (p.y > g.stand + 20) cost += 0.25
       }
-      for (const l of labels) if (offBox(at, r, l) < CLEAR) cost += 40
+      const first = g.way[1] as Point
+      for (const l of labels) {
+        if (offBox(at, r, l) < CLEAR) cost += 40
+        // The arrow to the first corner lies over no name either.
+        if (offLine({ x: l.x + l.w / 2, y: l.y + l.h / 2 }, at, first) < l.h / 2 + 20) cost += 30
+      }
       for (let k = 1; k + 1 < g.way.length; k++) {
         const v = g.way[k] as Point
         const d = offTool(at, r, v)
@@ -66,14 +82,14 @@ export function homeOf(g: Ground, labels: readonly Rect[]): Laid {
 }
 
 /** SR-01: a name beside a corner, on its outside, off the slide and off the protractor as it should lie. */
-export function nameSpot(
+const findName = (
   g: Ground,
   corners: readonly Corner[],
   i: number,
   text: string,
   size: number,
   taken: readonly Rect[] = [],
-): Rect {
+): Rect => {
   const c = corners[i] as Corner
   const v = spotOf(g, i)
   const [w, h] = tagSize(text, size)
@@ -105,7 +121,7 @@ export function nameSpot(
           cost += 80
       if (g.run) {
         const { from, to } = g.run
-        for (const q of near) if (offLine(q, from, to) < 34) cost += 12
+        for (const q of near) if (offLine(q, from, to) < 34) cost += 30
       }
       if (cost < least - 1e-9) [best, least] = [b, cost]
     }
@@ -113,12 +129,12 @@ export function nameSpot(
 }
 
 /** SR-20: as near to the rim as it goes without touching the protractor, off the rest where that can be. */
-export function lensSpot(
+const findLens = (
   g: Ground,
   t: Laid,
   rl: number,
   deg: number,
-): { readonly at: Point; readonly r: number } {
+): { readonly at: Point; readonly r: number } => {
   const c = g.scene
   const rim = go(t, t.turn + deg, g.r)
   for (let r = rl; r >= 40; r -= 4) {
@@ -141,6 +157,21 @@ export function lensSpot(
   }
   return { at: { x: c.x + 46, y: c.y + c.h - 46 }, r: 40 }
 }
+export const nameSpot: typeof findName = (g, corners, i, text, size, taken = []) =>
+  once(
+    g,
+    [
+      'name',
+      i,
+      text,
+      size,
+      corners.map((c) => c.a + c.deg / 1000).join(),
+      taken.map((t) => `${String(t.x)} ${String(t.y)}`).join(),
+    ].join('|'),
+    () => findName(g, corners, i, text, size, taken),
+  )
+export const lensSpot: typeof findLens = (g, t, rl, deg) =>
+  once(g, ['lens', t.x, t.y, t.turn, rl, deg].join('|'), () => findLens(g, t, rl, deg))
 /** On the bench: under the protractor, where its arm never comes. */
 export function benchLens(g: Ground, rl: number): { readonly at: Point; readonly r: number } {
   const { at } = g.bench
@@ -152,4 +183,4 @@ export function benchLens(g: Ground, rl: number): { readonly at: Point; readonly
 /** How far along the free arm its grip is. */
 export const ARM = 30
 export const gripOn = (g: Ground, bend: number): Point => go(g.bench.at, bend, g.bench.r + ARM)
-export const GRIP = KNOB.r + 1
+export const GRIP = 25

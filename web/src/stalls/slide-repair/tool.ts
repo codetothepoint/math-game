@@ -2,7 +2,7 @@
 import { oval, path, word } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
-import { BAND, go, KNOB } from './ground.ts'
+import { BAND, go, knobOf } from './ground.ts'
 import { at, BLUE, GOLD, GREEN, INK, n, offLine, pt, RED, SLICE, wide } from './pen.ts'
 
 export interface Laid {
@@ -50,15 +50,15 @@ const head = (p: Point, dir: number, k: number, ink: string): string =>
     -dir,
   )
 
-export const knobAt = (t: Laid, r: number): Point => go(t, t.turn, r + KNOB.out)
+export const knobAt = (t: Laid, r: number): Point => go(t, t.turn, r + knobOf(r).out)
 /** How long the marks are, from the rim in. */
 const LONG = { ten: 0.135, five: 0.082, one: 0.05 } as const
 
 export function protractor(t: Laid, r: number, s: Shows): string {
   const { turn } = t
   const c: Point = t
-  const big = Math.max(12.5, Math.min(21, r * 0.145))
-  const numbers = r * (1 - LONG.ten) - big * 0.86
+  const big = r < 74 ? 10.5 : Math.max(12.5, Math.min(21, r * 0.145))
+  const numbers = r * (1 - LONG.ten) - big * (r < 74 ? 0.7 : 0.86)
   const down = turn - 90
   const low = (p: Point): Point => go(p, down, BAND)
   const [e, g] = [go(c, turn, r), go(c, turn + 180, r)]
@@ -117,7 +117,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
       path(`M${arc(c, way, turn + 12, turn + 66)}`, { ink: GREEN, w: r * 0.045 }) +
       head(go(c, turn + 68, way), turn + 68 + 82, r * 0.08, GREEN)
   // Between the red dot and the knob.
-  const [from, to] = [12, r + KNOB.out - KNOB.r - 2]
+  const [from, to] = [12, r + knobOf(r).out - knobOf(r).r - 2]
   const name = Math.min(15.5, BAND * 0.68, (to - from) * 0.235)
   const plate = go(go(c, turn, (from + to) / 2), down, BAND / 2)
   // It stands on its head when START points to the left, so it is written the other way up there.
@@ -133,11 +133,10 @@ export function protractor(t: Laid, r: number, s: Shows): string {
   out +=
     oval(c.x, c.y, 8.4, 8.4, { fill: '#fff', ink: INK, w: 3.4 }) +
     oval(c.x, c.y, 4.6, 4.6, { fill: RED, w: 0 })
-  if (!s.still) out += knob(knobAt(t, r), s.held === true)
+  if (!s.still) out += knob(knobAt(t, r), knobOf(r).r, s.held === true)
   return out
 }
-function knob(k: Point, held: boolean): string {
-  const r = KNOB.r
+function knob(k: Point, r: number, held: boolean): string {
   return (
     oval(k.x, k.y + 3, r, r, { fill: '#8a5a00', w: 0 }) +
     oval(k.x, k.y, r, r, { fill: held ? '#ffe9a0' : GOLD, ink: INK, w: 3.6 }) +
@@ -169,7 +168,7 @@ export function offBody(t: Laid, r: number, p: Point): number {
 /** The same with its knob. */
 export const offTool = (t: Laid, r: number, p: Point): number => {
   const k = knobAt(t, r)
-  return Math.min(offBody(t, r, p), Math.max(0, Math.hypot(p.x - k.x, p.y - k.y) - KNOB.r))
+  return Math.min(offBody(t, r, p), Math.max(0, Math.hypot(p.x - k.x, p.y - k.y) - knobOf(r).r))
 }
 /** How near a box comes to it. */
 export function offBox(t: Laid, r: number, b: Rect): number {
@@ -191,7 +190,8 @@ export function boxOf(t: Laid, r: number): Rect {
   for (const d of [0, 90, 180, 270])
     if ((((d - t.turn) % 360) + 360) % 360 <= 180) pts.push(go(t, d, r))
   const k = knobAt(t, r)
-  const all = [...pts, { x: k.x - KNOB.r, y: k.y - KNOB.r }, { x: k.x + KNOB.r, y: k.y + KNOB.r }]
+  const kr = knobOf(r).r
+  const all = [...pts, { x: k.x - kr, y: k.y - kr }, { x: k.x + kr, y: k.y + kr }]
   const [x, y] = [Math.min(...all.map((p) => p.x)), Math.min(...all.map((p) => p.y))]
   return {
     x,

@@ -146,9 +146,10 @@ export function frameOf(v: View, shape: Shape): Frame {
   }
   const k = slim ? 1.45 : 1.65
   const x = 34.5 * k
-  const low = foot - 54 - 10 - 56
-  const high1 = small ? clamp(high * 0.25, 138, 190) : clamp(high * 0.262, 190, 250)
-  const cart = rect(EDGE, low - 10 - high1, w - 2 * EDGE, high1)
+  const lines = small ? 46 : 56
+  const low = foot - 54 - (small ? 6 : 10) - lines
+  const high1 = small ? clamp(high * 0.215, 116, 190) : clamp(high * 0.262, 190, 250)
+  const cart = rect(EDGE, low - (small ? 6 : 10) - high1, w - 2 * EDGE, high1)
   const scene = rect(EDGE, BAR + 2, w - 2 * EDGE, cart.y - 8 - BAR - 2)
   return {
     way,
@@ -157,7 +158,7 @@ export function frameOf(v: View, shape: Shape): Frame {
     h,
     keeper: { x, y: h + 36 * k, k, phi: 0.45 },
     say: {
-      ...rect(x + 28 * k, low, w - 10 - x - 28 * k, 56),
+      ...rect(x + 28 * k, low, w - 10 - x - 28 * k, lines),
       rows: 3,
       size: 18,
       least: small ? 12 : 13,
