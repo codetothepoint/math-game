@@ -1,25 +1,13 @@
 // Stained Glass up close (specs/stalls/w04-stained-glass.md): glass from a tray, put into a window so that its halves match across a
-// fold line, which the player turns at one level.
+// fold line, which the player turns at one level. What is seen of it is in scene.ts, and its keys are in keys.ts.
 import { CAST } from '../../places/compass-point/cast.js'
-import { near, type Finger } from '../../town-games/stage.ts'
-import { fade } from '../rope-and-tailor/ink.ts'
+import type { Finger } from '../../town-games/stage.ts'
 import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
-import {
-  cellUnder,
-  dropAt,
-  eyeOn,
-  from,
-  goalOf,
-  onKnob,
-  pieceAt,
-  turnTo,
-  type Held,
-  type Seen,
-} from './hands.ts'
+import { cellUnder, dropAt, from, onKnob, pieceAt, stopAt, turnTo } from './hands.ts'
+import { keysOf } from './keys.ts'
 import { art } from './lessons.ts'
-import { GREEN, SKINS } from './lizard.ts'
-import { CELLS, colorOf, type Fold } from './panes.ts'
-import { barOf, cellAt, fit, foldAt, knobAt, place, plan, type Plan } from './plan.ts'
+import { colorOf, type Fold } from './panes.ts'
+import { barOf, cellAt, fit, foldAt, place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { room } from './room.ts'
 import {
@@ -29,7 +17,6 @@ import {
   halves,
   nothing,
   open,
-  pieceOf,
   put,
   read,
   ROUNDS,
@@ -37,63 +24,20 @@ import {
   type Job,
   type Work,
 } from './rounds.ts'
-import {
-  foldOver,
-  glazed,
-  lizard,
-  missed,
-  overIt,
-  result,
-  sign,
-  still,
-  sunshine,
-  type Show,
-} from './show.ts'
-import { lights, piece, trayArt } from './tray.ts'
-import { bar, easel, knob, tag, windowSvg } from './window.ts'
-import {
-  CHANGE,
-  footOf,
-  GO,
-  LESSONS,
-  lineOf,
-  NAME,
-  OPENING,
-  openingOf,
-  REAL,
-  two,
-} from './words.ts'
+import { blush, layersOf, moveOn, sceneOf, settle, type Scene } from './scene.ts'
+import { result, still } from './show.ts'
+import { CHANGE, footOf, GO, LESSONS, lineOf, NAME, OPENING, openingOf, REAL } from './words.ts'
 
-const MOST = 8
 /** The next way of the line, as a tap on the knob goes. */
 const NEXT: Readonly<Record<Fold, Fold>> = { 0: 45, 45: 90, 90: 135, 135: 0 }
 
 function make(shop: Shop): ShopGame<Job> {
   const { stage } = shop
-  const layer = (): SVGGElement => stage.group()
-  const [standG, sunG, windowG, trayG] = [layer(), layer(), layer(), layer()]
-  const [restG, lineG, signG, lizardG, heldG] = [layer(), layer(), layer(), layer(), layer()]
-  const drawn = new WeakMap<Element, string>()
-  function set(g: Element, svg: string): void {
-    if (drawn.get(g) === svg) return
-    drawn.set(g, svg)
-    g.innerHTML = svg
-  }
+  const paint = layersOf(stage)
   let round: Job | null = null
-  let work: Work = { fold: null, at: [], turns: [] }
-  let seen: Seen[] = []
-  let held: Held | null = null
-  let picked: number | null = null
-  /** Where the bar is, from -90 to 90, and whether a finger has it. */
-  let deg = 0
-  let knobHeld: { moved: boolean } | null = null
-  /** SW-08: how much of the knob and its name there is to see. */
-  let shy = 1
-  let ended = false
+  let s: Scene = sceneOf({ fold: null, at: [], turns: [] }, 0)
   let missedWork: Work | null = null
-  let show: Show = still()
   let stale = false
-  let coat = 0
 
   const now = (): Job => {
     if (!round) throw new Error('no round')
@@ -107,131 +51,32 @@ function make(shop: Shop): ShopGame<Job> {
     if (kept?.key !== key) kept = { key, plan: plan(l, now()) }
     return kept.plan
   }
-  const can = (): boolean => shop.live() && round !== null && !ended
+  const can = (): boolean => shop.live() && round !== null && !s.ended
   const turns = (): boolean => now().start !== null
-  const goal = (i: number): Seen => goalOf(p(), work, i, held)
-  function settleAll(): void {
-    seen = now().hand.map((_, i) => goal(i))
-    if (work.fold !== null && !knobHeld) deg = barOf(work.fold)
-  }
-
-  // ── drawing ──
+  const inWindow = (i: number): boolean => (s.work.at[i] ?? null) !== null
   function draw(): void {
     stale = false
-    if (!round) return
-    const j = round
-    const q = p()
-    const g = q.pane
-    set(standG, easel(g))
-    const good = ended && apart(j, work).length === 0
-    set(sunG, sunshine(q, j, show))
-    sunG.setAttribute('opacity', show.sun.toFixed(2))
-    const away = work.at.map((k, i) => k !== null || (held?.i === i && held.moved))
-    set(
-      trayG,
-      ended && show.why > 0
-        ? ''
-        : fade(ended ? 1 - Math.max(show.sun, show.marks) : 1, trayArt(q, away)),
-    )
-    set(signG, !ended ? '' : good ? sign(q, j, show) : missed(q, j, work, show))
-    const eye = eyeOn(q, held ? (seen[held.i] ?? null) : null)
-    set(
-      lizardG,
-      lizard(q, j, show, good, { eye, skin: coat ? { fill: SKINS[coat] ?? SKINS[0] } : GREEN }),
-    )
-    if (ended) {
-      set(windowG, glazed(q, j, work, show))
-      foldOver(windowG, q, j, work, show)
-      set(restG, '')
-      set(lineG, overIt(q, j, work, show))
-      set(heldG, '')
-      return
-    }
-    set(windowG, windowSvg(g, j.win) + lights(q, j, work, held, picked))
-    let rest = ''
-    let moving = ''
-    const sliding = (i: number): boolean => {
-      const [s, to] = [seen[i], goal(i)]
-      return !s || Math.hypot(s.x - to.x, s.y - to.y) > 1
-    }
-    seen.forEach((s, i) => {
-      const mine = held?.i === i && held.moved
-      const inWindow = (work.at[i] ?? null) !== null && !mine
-      const svg = piece(pieceOf(j, work, i), s.x, s.y, s.s, {
-        loose: !inWindow || sliding(i),
-        lifted: mine || sliding(i),
-        picked: picked === i,
-        spin: s.spin,
-      })
-      if (mine || sliding(i)) moving += svg
-      else rest += svg
-    })
-    set(restG, rest)
-    const line = turns()
-      ? bar(g, deg, true) + fade(shy, tag(g, deg, false) + knob(g, deg, knobHeld !== null))
-      : j.folds.map((f) => bar(g, barOf(f), false)).join('') +
-        fade(shy, tag(g, two(j) ? 0 : barOf(j.folds[0] ?? 0), two(j)))
-    set(lineG, line)
-    set(heldG, moving)
+    if (round) paint(s, round, p())
   }
-
-  // ── keys ──
-  const knobKey = stage.key('', () => {
-    turnLine(NEXT[work.fold ?? 0])
-  })
-  const trayKeys = Array.from({ length: MOST }, (_, i) =>
-    stage.key('', () => {
-      if (can() && work.at[i] !== null) takeBack(i)
+  const keys = keysOf(stage, {
+    turn: () => {
+      turnLine(NEXT[s.work.fold ?? 0])
+    },
+    slot: (i) => {
+      if (can() && inWindow(i)) takeBack(i)
       else tap(i)
-    }),
-  )
-  const cellKeys = Array.from({ length: CELLS }, (_, k) =>
-    stage.key('', () => {
+    },
+    cell: (k) => {
       tapCell(k)
-    }),
-  )
-  function placeKeys(): void {
-    const j = now()
-    const q = p()
-    const live = can()
-    const turnable = halves(j)
-    knobKey.node.hidden = !turns() || ended
-    knobKey.on(live && turns())
-    if (turns()) {
-      const c = knobAt(q.pane, barOf(work.fold ?? 0))
-      knobKey.at(c.x - 24, c.y - 24, 48, 48)
-      knobKey.name(NAME.line(work.fold ?? 0))
-    }
-    trayKeys.forEach((key, i) => {
-      const s = q.slots[i]
-      const away = (work.at[i] ?? null) !== null
-      // SW-23: a half pane that is picked in the window can go back to its place.
-      const shown = s && !ended && (!away || (turnable && picked === i))
-      key.node.hidden = !shown
-      key.on(live && !!shown)
-      if (!s) return
-      key.at(s.x, s.y, s.w, s.h)
-      key.name(
-        away ? NAME.back(j, work, i) : turnable ? NAME.turn(j, work, i) : NAME.pick(j, work, i),
-      )
-      key.pressed(picked === i)
-    })
-    cellKeys.forEach((key, k) => {
-      const i = work.at.indexOf(k)
-      const shown = !ended && open(j, k) && (i >= 0 || picked !== null)
-      key.node.hidden = !shown
-      key.on(live && shown)
-      const r = cellAt(q.pane, k)
-      key.at(r.x, r.y, r.w, r.h)
-      key.name(
-        i < 0 ? NAME.put(k) : turnable ? NAME.turnAt(j, work, i, k) : NAME.take(j, work, i, k),
-      )
-    })
+    },
+  })
+  const placeKeys = (): void => {
+    keys(s, now(), p(), can())
   }
 
   // ── moves ──
   function after(said: string): void {
-    if (shop.calm) settleAll()
+    if (shop.calm) settle(s, now(), p())
     placeKeys()
     draw()
     shop.changed()
@@ -239,20 +84,20 @@ function make(shop: Shop): ShopGame<Job> {
     stage.wake()
   }
   function lay(i: number, k: number): void {
-    picked = null
-    if (work.at[i] === k) {
+    s.picked = null
+    if (s.work.at[i] === k) {
       after('')
       return
     }
-    work = put(work, i, k)
+    s.work = put(s.work, i, k)
     shop.play('peg')
-    after(NAME.placed(now(), work, i))
+    after(NAME.placed(now(), s.work, i))
   }
   function takeBack(i: number): void {
-    picked = null
-    work = back(work, i)
+    s.picked = null
+    s.work = back(s.work, i)
     shop.play('back')
-    after(NAME.placed(now(), work, i))
+    after(NAME.placed(now(), s.work, i))
   }
   /** SW-04, SW-23: a tap on a piece, wherever it is. */
   function tap(i: number): void {
@@ -260,62 +105,63 @@ function make(shop: Shop): ShopGame<Job> {
     const j = now()
     shop.begun()
     if (halves(j)) {
-      work = turned(work, i)
-      picked = i
-      const s = seen[i]
-      if (s && !shop.calm) seen[i] = { ...s, spin: s.spin - 90 }
+      s.work = turned(s.work, i)
+      s.picked = i
+      const at = s.seen[i]
+      if (at && !shop.calm) s.seen[i] = { ...at, spin: at.spin - 90 }
       shop.play('tick')
-      after(NAME.picked(j, work, i))
-    } else if ((work.at[i] ?? null) !== null) takeBack(i)
-    else if (picked === i) {
-      picked = null
+      after(NAME.picked(j, s.work, i))
+    } else if (inWindow(i)) takeBack(i)
+    else if (s.picked === i) {
+      s.picked = null
       shop.play('back')
-      after(NAME.placed(j, work, i))
+      after(NAME.placed(j, s.work, i))
     } else {
-      picked = i
+      s.picked = i
       shop.play('lift')
-      after(NAME.picked(j, work, i))
+      after(NAME.picked(j, s.work, i))
     }
   }
   function tapCell(k: number): void {
     if (!can()) return
-    const i = work.at.indexOf(k)
+    const i = s.work.at.indexOf(k)
     if (i >= 0) tap(i)
-    else if (picked !== null && open(now(), k)) lay(picked, k)
+    else if (s.picked !== null && open(now(), k)) lay(s.picked, k)
   }
-  /** SW-05. */
-  function turnLine(to: Fold): void {
-    if (!can() || !turns() || work.fold === to) return
+  /** SW-05. `to`: where the bar comes to rest, which for a level line is at either side. */
+  function turnLine(fold: Fold, to = barOf(fold)): void {
+    if (!can() || !turns() || (s.work.fold === fold && s.rest === to)) return
     shop.begun()
-    work = { ...work, fold: to }
+    s.work = { ...s.work, fold }
+    s.rest = to
     shop.play('snap')
-    after(NAME.isNow(to))
+    after(NAME.isNow(fold))
   }
 
   // ── a finger ──
   const finger: Finger = {
     atOnce: true,
     down(a) {
-      held = null
-      knobHeld = null
+      s.held = null
+      s.turning = null
       if (!can()) return
       const q = p()
-      const i = pieceAt(q, work, a)
-      if (onKnob(q, deg, a) && (i === null || cellUnder(q, a) === null)) {
-        knobHeld = { moved: false }
+      const i = pieceAt(q, s.work, a)
+      if (onKnob(q, s.deg, a) && (i === null || cellUnder(q, a) === null)) {
+        s.turning = { moved: false }
         shop.begun()
         stale = true
         return
       }
       if (i !== null) {
-        held = { i, p: a, was: work, moved: false }
+        s.held = { i, p: a, was: s.work, moved: false }
         shop.begun()
         stale = true
         return
       }
       const l = q.lizard
       if (l && Math.hypot(l.x - a.x, l.y - 34 * l.k - a.y) < 52 * l.k) {
-        coat = (coat + 1) % SKINS.length
+        blush(s)
         shop.play('boing')
         stale = true
         stage.wake()
@@ -323,22 +169,24 @@ function make(shop: Shop): ShopGame<Job> {
     },
     move(a) {
       const q = p()
-      if (knobHeld) {
-        knobHeld.moved = true
-        deg = turnTo(q, a)
-        const to = foldAt(deg)
-        if (to !== work.fold) {
-          work = { ...work, fold: to }
+      if (s.turning) {
+        s.turning.moved = true
+        s.deg = turnTo(q, a)
+        const fold = foldAt(s.deg)
+        s.rest = Math.round(s.deg / 45) * 45
+        if (fold !== s.work.fold) {
+          s.work = { ...s.work, fold }
           shop.play('tick')
         }
         stale = true
         return
       }
+      const { held } = s
       if (!held) return
       if (!held.moved) {
         held.moved = true
-        picked = null
-        work = back(work, held.i)
+        s.picked = null
+        s.work = back(s.work, held.i)
         shop.play('lift')
         placeKeys()
       }
@@ -349,51 +197,49 @@ function make(shop: Shop): ShopGame<Job> {
       stale = true
     },
     up(a, far) {
-      if (knobHeld) {
-        const { moved } = knobHeld
-        knobHeld = null
-        if (!can() || work.fold === null) return
-        if (moved && far) {
+      const { turning, held } = s
+      s.turning = null
+      s.held = null
+      if (!can()) return
+      if (turning) {
+        const { fold } = s.work
+        if (fold === null) return
+        if (turning.moved && far) {
           shop.play('snap')
-          after(NAME.isNow(work.fold))
-        } else turnLine(NEXT[work.fold])
+          after(NAME.isNow(fold))
+        } else turnLine(NEXT[fold])
         return
       }
-      const h = held
-      held = null
-      if (!can()) return
-      if (!h) {
+      if (!held) {
+        if (far) return
         const q = p()
         const k = cellUnder(q, a)
-        if (k !== null && !far) tapCell(k)
-        else if (!far && picked !== null) {
-          const slot = q.slots[picked]
-          if (slot && from(slot, a) < 16 && (work.at[picked] ?? null) !== null) takeBack(picked)
+        const stop = stopAt(q, a)
+        if (k !== null) tapCell(k)
+        else if (stop !== null) turnLine(foldAt(stop), stop)
+        else if (s.picked !== null) {
+          const slot = q.slots[s.picked]
+          if (slot && from(slot, a) < 16 && inWindow(s.picked)) takeBack(s.picked)
         }
         return
       }
-      if (!h.moved || !far) {
-        work = h.was
-        tap(h.i)
+      if (!held.moved || !far) {
+        s.work = held.was
+        tap(held.i)
         return
       }
       const k = dropAt(p(), now(), a)
-      if (k === null) {
-        takeBack(h.i)
-        return
-      }
-      lay(h.i, k)
+      if (k === null) takeBack(held.i)
+      else lay(held.i, k)
     },
     // What was taken away hasn't been done.
     cancel() {
-      if (held) work = held.was
-      held = null
-      if (knobHeld && work.fold !== null) {
-        knobHeld = null
-        if (can()) shop.changed()
-      }
-      knobHeld = null
-      if (!round || ended) return
+      if (s.held) s.work = s.held.was
+      s.held = null
+      const { turning } = s
+      s.turning = null
+      if (turning && s.work.fold !== null && can()) shop.changed()
+      if (!round || s.ended) return
       placeKeys()
       stale = true
     },
@@ -402,35 +248,25 @@ function make(shop: Shop): ShopGame<Job> {
   return {
     begin(next, was) {
       round = next
-      work = read(was, next) ?? nothing(next)
-      held = null
-      picked = null
-      knobHeld = null
-      ended = false
+      const work = read(was, next) ?? nothing(next)
+      s = { ...sceneOf(work, barOf(work.fold ?? next.folds[0] ?? 0)), coat: s.coat }
       missedWork = null
-      show = still()
       kept = null
-      seen = []
-      shy = 1
-      deg = barOf(work.fold ?? next.folds[0] ?? 0)
     },
     opening: () => (round ? openingOf(round) : OPENING),
     foot: () => (round ? footOf(round) : REAL.foot),
-    told: () => (round ? NAME.job(round, work) : ''),
-    work: () => work,
-    ready: () => round !== null && complete(work),
+    told: () => (round ? NAME.job(round, s.work) : ''),
+    work: () => s.work,
+    ready: () => round !== null && complete(s.work),
     called: () => ({ submit: GO }),
     again: () => missedWork,
     submit(): Judged {
       const j = now()
+      const { work } = s
       const right = apart(j, work).length === 0
-      held = null
-      picked = null
-      knobHeld = null
-      ended = true
+      s = { ...s, held: null, picked: null, turning: null, ended: true, show: still() }
       missedWork = right ? null : work
-      show = still()
-      settleAll()
+      settle(s, j, p())
       placeKeys()
       draw()
       return {
@@ -439,7 +275,7 @@ function make(shop: Shop): ShopGame<Job> {
         steps: result(
           j,
           work,
-          show,
+          s.show,
           () => {
             stale = true
           },
@@ -452,60 +288,23 @@ function make(shop: Shop): ShopGame<Job> {
     finger,
     layout() {
       // Nothing lies any more where a finger took hold of it.
-      if (held) work = held.was
-      held = null
-      knobHeld = null
+      if (s.held) s.work = s.held.was
+      s.held = null
+      s.turning = null
       if (!round) return
-      settleAll()
+      settle(s, round, p())
       placeKeys()
       draw()
     },
     frame(dt) {
       if (!round) return false
-      let going = false
-      if (!ended) {
-        seen = seen.map((s, i) => {
-          const to = goal(i)
-          const quick = held?.i === i ? 36 : 15
-          const go = (a: number, b: number, least: number): number => {
-            const v = near(a, b, dt, quick)
-            return Math.abs(v - b) < least ? b : v
-          }
-          const next = {
-            x: go(s.x, to.x, 0.3),
-            y: go(s.y, to.y, 0.3),
-            s: go(s.s, to.s, 0.3),
-            spin: go(s.spin, 0, 1),
-          }
-          if (next.x !== s.x || next.y !== s.y || next.s !== s.s || next.spin !== s.spin)
-            going = stale = true
-          return next
-        })
-        if (work.fold !== null && !knobHeld) {
-          const to = barOf(work.fold)
-          // Level on the one side is level on the other.
-          const end = to === 90 && deg < -60 ? -90 : to
-          if (deg !== end) {
-            const v = near(deg, end, dt, 14)
-            deg = Math.abs(v - end) < 0.4 ? end : v
-            going = stale = true
-          }
-        }
-        const wants = held?.moved ? 0 : 1
-        if (shy !== wants) {
-          shy = shop.calm
-            ? wants
-            : Math.abs(near(shy, wants, dt, 16) - wants) < 0.03
-              ? wants
-              : near(shy, wants, dt, 16)
-          going = stale = true
-        }
-      }
+      const going = !s.ended && moveOn(s, p(), dt, shop.calm)
+      if (going) stale = true
       if (stale) draw()
       return going
     },
     hint() {
-      if (!round || held || picked !== null || work.at.some((k) => k !== null) || turns())
+      if (!round || s.held || s.picked !== null || s.work.at.some((k) => k !== null) || turns())
         return null
       const j = round
       const q = p()
@@ -523,7 +322,7 @@ function make(shop: Shop): ShopGame<Job> {
     },
     rest() {
       finger.cancel?.()
-      picked = null
+      s.picked = null
     },
   }
 }

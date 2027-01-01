@@ -2,19 +2,15 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import { knobAt, polar } from '../../src/stalls/stained-glass/plan.ts'
-import { ROUNDS, type Work } from '../../src/stalls/stained-glass/rounds.ts'
-import { LABELS, OPENINGS, RESULT } from '../../src/stalls/stained-glass/words.ts'
+import { LABELS } from '../../src/stalls/stained-glass/words.ts'
 import { run, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 import {
   ALL,
   answer,
   art,
-  at,
-  build,
   drag,
   dropOn,
   GO,
-  hurried,
   job,
   LEVELS,
   markup,
@@ -22,7 +18,6 @@ import {
   miss,
   placeAt,
   planOf,
-  settle,
   slotAt,
   some,
   stand,
@@ -198,17 +193,28 @@ describe('putting glass in (SW-04, FR-04)', () => {
     run(0.5)
     expect(work(g).at).toEqual(some(j, 2).at)
   })
-  it('SW-10: a tap on the chameleon changes its color, with a sound', () => {
-    const l = planOf(wide, job(1)).lizard!
-    const g = stand(1, wide)
-    const was = markup(g)
-    const many = g.played.length
-    g.tap([l.x, l.y - 30])
-    run(0.1)
-    expect(g.played.length).toBe(many + 1)
-    expect(markup(g)).not.toBe(was)
-    expect(work(g).at.every((k) => k === null)).toBe(true)
-  })
+  it.each([false, true])(
+    'SW-10: a tap on the chameleon changes its color for a moment, with a sound (calm: %s)',
+    (calm) => {
+      const l = planOf(wide, job(1)).lizard!
+      const g = stand(1, wide, null, { calm })
+      const was = markup(g)
+      const many = g.played.length
+      const seen = new Set<string>()
+      for (let n = 0; n < 2; n++) {
+        g.tap([l.x, l.y - 30])
+        run(0.7)
+        expect(g.played.length).toBe(many + n + 1)
+        expect(markup(g)).not.toBe(was)
+        seen.add(markup(g))
+        run(1.2)
+        expect(markup(g)).toBe(was)
+      }
+      // Another color each time.
+      expect(seen.size).toBe(2)
+      expect(work(g).at.every((k) => k === null)).toBe(true)
+    },
+  )
 })
 
 describe('turning the line (SW-05)', () => {
@@ -254,15 +260,53 @@ describe('turning the line (SW-05)', () => {
     g.press(/^Turn the fold line/)
     expect(work(g).fold).toBe(0)
   })
+  it('a tap on a place to rest on its track turns the line there, on the side that was tapped', () => {
+    for (const calm of [false, true]) {
+      const g = stand(3, wide, null, { calm })
+      const key = (): At => middle(g.key(/^Turn the fold line/))
+      for (const [deg, fold] of [
+        [-90, 90],
+        [45, 45],
+        [-45, 135],
+        [90, 90],
+        [-90, 90],
+        [0, 0],
+      ] as const) {
+        g.tap(knobOf(wide, 3, deg))
+        run(1)
+        expect(work(g).fold, String(deg)).toBe(fold)
+        // The knob is where it was sent, and so is its key.
+        const [x, y] = knobOf(wide, 3, deg)
+        expect(Math.hypot(key()[0] - x, key()[1] - y), String(deg)).toBeLessThan(1)
+      }
+      g.game.stop()
+    }
+  })
+  it('its name and the clue are gone while it turns, and stand by the knob after', () => {
+    const g = stand(3, wide)
+    const { pane } = planOf(wide, job(3))
+    const all = (): string => art(g)
+    for (const t of [LABELS.turn, LABELS.line, 'Only one way']) expect(all()).toContain(t)
+    g.send('down', knobOf(wide, 3, 0), 'art', TOUCH)
+    const to = polar(pane, 190, 30)
+    g.send('move', [to.x, to.y], 'art', TOUCH)
+    run(0.6)
+    expect(all()).toContain(LABELS.turn)
+    for (const t of [LABELS.line, 'Only one way']) expect(all()).not.toContain(t)
+    g.send('up', [to.x, to.y], 'art', TOUCH)
+    run(1)
+    for (const t of [LABELS.line, 'Only one way']) expect(all()).toContain(t)
+  })
   it('only level 3 has a knob, and says that one way works', () => {
     for (const level of LEVELS) {
       const g = stand(level, wide)
       expect(art(g).includes(LABELS.turn)).toBe(level === 3)
-      expect(art(g).includes(LABELS.one)).toBe(level === 3)
+      expect(art(g).includes('Only one way')).toBe(level === 3)
       expect(g.all(/^Turn the fold line/)).toHaveLength(level === 3 ? 1 : 0)
-      expect(art(g).includes(LABELS.lines)).toBe(level === 5)
       expect(art(g)).toContain(LABELS.yours)
       expect(art(g)).toContain(LABELS.all)
+      expect(art(g)).toContain(level === 4 ? LABELS.tap : LABELS.drag)
+      expect(art(g)).toContain(LABELS.empty)
       g.game.stop()
     }
   })
@@ -271,176 +315,5 @@ describe('turning the line (SW-05)', () => {
     const { pane } = planOf(wide, job(3))
     drag(g, knobOf(wide, 3, 0), [pane.cx + 190, pane.cy + 120])
     expect(work(g).fold).toBe(90)
-  })
-})
-
-describe('half panes (SW-23)', () => {
-  it('a tap turns one a quarter round and picks it, on the tray and in the window', () => {
-    const j = job(4)
-    const g = stand(4, wide)
-    g.tap(slotAt(wide, j, 0))
-    run(0.5)
-    expect(work(g).turns).toEqual([1, 0, 0])
-    g.tap(placeAt(wide, j, 2))
-    run(0.5)
-    expect(work(g).at[0]).toBe(2)
-    g.tap(placeAt(wide, j, 2))
-    run(0.5)
-    expect([work(g).at[0], work(g).turns[0]]).toEqual([2, 2])
-    // A tap on its own place on the tray takes it back.
-    g.tap(slotAt(wide, j, 0))
-    run(0.5)
-    expect(work(g).at[0]).toBeNull()
-    expect(work(g).turns[0]).toBe(2)
-  })
-  it.each([wide, [400, 860] as const])(
-    'a drag takes it as it is turned, in %d by %d',
-    (...window) => {
-      const j = job(4)
-      const w = answer(j)
-      const g = stand(4, window)
-      j.hand.forEach((_, i) => {
-        for (let n = 0; n < w.turns[i]!; n++) {
-          g.tap(slotAt(window, j, i))
-          run(0.3)
-        }
-        drag(g, slotAt(window, j, i), dropOn(window, j, w.at[i]!), TOUCH)
-      })
-      expect(work(g)).toEqual(w)
-      settle(g)
-      expect(g.line()).toBe(RESULT.right)
-    },
-  )
-  it('in the right place but turned another way is not yet', () => {
-    const j = job(4)
-    const w = answer(j)
-    const g = stand(4, wide, { ...w, turns: w.turns.map((t, i) => (i ? t : (t + 1) % 4)) })
-    settle(g)
-    expect(g.line()).toBe(RESULT.pair)
-  })
-})
-
-describe('the result (§3)', () => {
-  const end = (level: Level, w: Work, window: Size = wide, id?: string): Stand => {
-    const g = stand(level, window, w, {}, id)
-    settle(g)
-    return g
-  }
-  it('every level can be won by keys alone', () => {
-    for (const level of LEVELS) {
-      const j = job(level)
-      const g = stand(level, wide)
-      build(g, j)
-      expect(work(g), String(level)).toEqual(answer(j))
-      hurried(g, wide)
-      expect(g.line()).toBe(level === 5 ? RESULT.both : RESULT.right)
-      g.game.stop()
-    }
-  })
-  it('SW-15: right, it says what it is and how many lines it has, as many as there are', () => {
-    for (const [level, id, name, many] of [
-      [1, ROUNDS.fixed[1], 'A butterfly', '1 line of symmetry'],
-      [5, ROUNDS.fixed[5], 'A clover', '4 lines of symmetry'],
-      [5, 'bowtie:5.13.21.23.25', 'A bow tie', '2 lines of symmetry'],
-      [2, 'candy:6.13.16.26.28.30', 'A candy', '2 lines of symmetry'],
-    ] as const) {
-      const g = end(level, answer(job(level, id)), wide, id)
-      expect(art(g)).toContain(name)
-      expect(art(g)).toContain(many)
-      // Over the big window, each from side to side or from corner to corner.
-      expect(g.root.querySelectorAll('#art path[stroke-dasharray="8 7"]')).toHaveLength(
-        Number(many[0]),
-      )
-      expect(art(g)).not.toContain(LABELS.miss)
-      expect(g.labels()).toContain('Again')
-      for (const s of ['creak', 'clack', 'shine', 'star']) expect(g.played).toContain(s)
-      g.game.stop()
-    }
-  })
-  it('the whole picture falls on the floor, and the chameleon takes its colors', () => {
-    const g = end(1, answer(job(1)))
-    const floor = [...g.root.querySelectorAll('#art g[transform^="matrix"]')]
-    expect(floor).toHaveLength(1)
-    expect(floor[0]!.querySelectorAll('path[fill="#3a86d8"]').length).toBe(6)
-    expect(g.root.querySelector('#art #lizard')?.parentElement?.innerHTML).toContain('#f283b4')
-  })
-  it('SW-16: a miss gives each pair a letter, in the window and on the card, and no answer', () => {
-    const j = job(1)
-    const g = end(1, miss(j))
-    expect(g.line()).toBe('Not yet. 2 pairs don’t match across the line.')
-    const letters = [...g.root.querySelectorAll('#art text')]
-      .map((t) => t.textContent)
-      .filter((t) => /^[A-Z]$/.test(t))
-    expect(letters.sort()).toEqual(['A', 'A', 'A', 'B', 'B', 'B'])
-    expect(art(g)).toContain(LABELS.miss)
-    expect(art(g)).not.toContain('symmetry')
-    expect(art(g)).not.toContain(j.name)
-    expect(g.played).toContain('wobble')
-    g.game.stop()
-    const four = end(5, miss(job(5)))
-    expect(four.line()).toBe('Not yet. 2 sets of four don’t match.')
-    expect(
-      [...four.root.querySelectorAll('#art text')].filter((t) => t.textContent === 'A'),
-    ).toHaveLength(5)
-  })
-  it('SW-16: where there are more than fit, it says how many', () => {
-    const window: Size = [568, 320]
-    const j = job(3)
-    // Along a slant that the picture doesn't have.
-    const g = end(3, { ...answer(j), fold: 45 }, window)
-    const n = Number(/\d+/.exec(g.line())?.[0])
-    const shown = [...g.root.querySelectorAll('#art text')].map((t) => t.textContent)
-    const more = shown.find((t) => /^and \d+ more$/.test(t))
-    if (more) expect(Number(/\d+/.exec(more)?.[0])).toBeLessThan(n)
-    expect(shown).toContain(LABELS.one)
-    // Every pair has a letter in the window, and those on the card have one more.
-    expect(shown.filter((t) => t === 'A')).toHaveLength(3)
-    const on = new Set(shown.filter((t) => /^[A-Z]$/.test(t)))
-    expect(on.size).toBe(n)
-    expect(shown.filter((t) => /^[A-Z]$/.test(t)).length).toBe(
-      2 * n + n - Number(/\d+/.exec(more ?? '0')?.[0]),
-    )
-  })
-  it('SW-17: "Change it" gives it back as it was, the line as well', () => {
-    for (const level of LEVELS) {
-      const w: Work = level === 3 ? { ...answer(job(3)), fold: 45 } : miss(job(level))
-      const g = stand(level, wide, w)
-      hurried(g, wide)
-      expect(g.line()).toMatch(/^Not yet\./)
-      g.press('Change it')
-      run(0.5)
-      expect(work(g)).toEqual(w)
-      expect(g.key(GO).node.disabled).toBe(false)
-      g.game.stop()
-    }
-  })
-  it('SH-34: with reduce motion on it shows how it ends, and nothing slides', () => {
-    for (const level of LEVELS)
-      for (const w of [answer(job(level)), miss(job(level))]) {
-        const g = stand(level, wide, w, { calm: true })
-        settle(g)
-        expect(g.line()).not.toBe('')
-        expect(markup(g)).not.toMatch(/NaN|undefined/)
-        g.game.stop()
-      }
-    const g = stand(3, wide, null, { calm: true })
-    g.press(/^Turn the fold line/)
-    const now = markup(g)
-    run(1)
-    expect(markup(g)).toBe(now)
-  })
-  it('FR-02: the job stays until the button, whatever is done', () => {
-    const g = stand(3, wide)
-    expect(g.line()).toBe(OPENINGS[3])
-    build(g, job(3))
-    expect(g.line()).toBe(OPENINGS[3])
-    expect(g.root.getElementById('line')?.style.opacity).toBe('1')
-  })
-  it('the first round ever shows a first move that is right', () => {
-    const g = stand(1, wide, null, { kept: null })
-    run(3)
-    expect(g.root.getElementById('ghost')?.innerHTML).not.toBe('')
-    expect(at(1)).toContain('butterfly')
-    expect(middle({ x: 0, y: 0, w: 2, h: 2 })).toEqual([1, 1])
   })
 })

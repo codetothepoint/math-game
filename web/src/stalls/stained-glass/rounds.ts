@@ -122,7 +122,7 @@ const POOLS: Readonly<Record<Level, readonly Job[]>> = {
     'bigarrow:9.21.24.26',
   ].map(jobOf),
   5: [
-    'clover:0.15.19.34',
+    'redflower:5.8.20.28',
     'bowtie:5.13.21.23.25',
     'snowflake:9.20.25.33.35',
     'eye:10.15.17.19.26',
@@ -148,7 +148,7 @@ export const ROUNDS: Rounds<Job> = {
     2: 'airplane:1.16.18.23',
     3: 'dragonfly@0:8.12.23.27',
     4: 'house:2.7.17',
-    5: 'clover:0.15.19.34',
+    5: 'redflower:5.8.20.28',
   },
   pool: (level) => POOLS[level],
   // SW-25: the easier ones first, and the harder ones once some have gone well.

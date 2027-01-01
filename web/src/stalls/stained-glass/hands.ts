@@ -2,7 +2,7 @@
 import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { CELLS } from './panes.ts'
-import { cellAt, clamp, knobAt, type Plan } from './plan.ts'
+import { cellAt, clamp, knobAt, STOPS, type Plan } from './plan.ts'
 import { open, type Job, type Work } from './rounds.ts'
 
 /** FR-04: so near is on it, and so near a place a piece goes there, in dp. */
@@ -48,10 +48,12 @@ export function pieceAt(p: Plan, w: Work, a: Point): number | null {
   const best = all.sort((x, y) => x.d - y.d)[0]
   if (!best || best.d >= NEAR) return null
   // In the window, beside it is the next pane, and that is another place.
-  return best.in && best.d > 0 && cellUnder(p, a) !== null ? null : best.i
+  const k = cellUnder(p, a)
+  return best.in && best.d > 0 && k !== null && k !== w.at[best.i] ? null : best.i
 }
 export function cellUnder({ pane }: Plan, a: Point): number | null {
-  for (let k = 0; k < CELLS; k++) if (from(cellAt(pane, k), a) === 0) return k
+  // The lead in the middle belongs to the panes beside it.
+  for (let k = 0; k < CELLS; k++) if (from(cellAt(pane, k), a) <= pane.gap / 2) return k
   return null
 }
 /** The place that a piece dropped with its middle at a point goes to. */
@@ -71,6 +73,15 @@ export function onKnob({ pane }: Plan, bar: number, a: Point): boolean {
   if (pane.knob === null) return false
   const k = knobAt(pane, bar)
   return Math.hypot(k.x - a.x, k.y - a.y) < pane.knob + NEAR * 0.75
+}
+/** SW-05: the place on the knob's track that a finger is on. */
+export function stopAt({ pane }: Plan, a: Point): number | null {
+  if (pane.knob === null) return null
+  const near = STOPS.find((deg) => {
+    const k = knobAt(pane, deg)
+    return Math.hypot(k.x - a.x, k.y - a.y) < 24
+  })
+  return near ?? null
 }
 /** SW-05: how a finger turns the bar: over the top from level to level, and it rests a little at each of its ways. */
 export function turnTo({ pane }: Plan, a: Point): number {

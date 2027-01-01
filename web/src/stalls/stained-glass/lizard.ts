@@ -14,6 +14,14 @@ export interface Skin {
 }
 export const SKINS = ['#8fce4e', '#58c0b4', '#f7a04b', '#f283b4', '#8fa9ee', '#f2cf45'] as const
 export const GREEN: Skin = { fill: SKINS[0] }
+/** SW-10: its own color on the way to another, `k` from 0 to 1. */
+export const mixed = (to: string, k: number): string => {
+  const part = (c: string, i: number): number => parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16)
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(part(SKINS[0], i) * (1 - k) + part(to, i) * k))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`
+}
 /** SW §3: squares of the picture's own colors, over a pale coat. */
 export const lit = (w: readonly Pane[], t: number): Skin => {
   const colors = w.filter((p) => p !== EMPTY).map((p) => TINT[colorOf(p)].fill)

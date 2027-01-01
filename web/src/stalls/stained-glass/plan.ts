@@ -4,8 +4,10 @@
 import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
 import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
+import { wide } from '../rope-and-tailor/ink.ts'
 import { N, type Fold } from './panes.ts'
-import type { Job } from './rounds.ts'
+import { halves, type Job } from './rounds.ts'
+import { LABELS, staysEmpty } from './words.ts'
 
 export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -81,7 +83,7 @@ export function frameOf(v: View, shape: Shape): Frame {
     return {
       ...{ way, small, w, h, keeper, forReal, tray },
       say: {
-        ...rect(5, BAR + 2, left - 6, h - 6 - 124 * k - BAR - 14),
+        ...rect(small ? 7 : 11, BAR + 2, left - (small ? 8 : 14), h - 6 - 124 * k - BAR - 14),
         rows: 8,
         size: clamp(left * 0.108, 15, 22),
         least: small ? 11 : 13,
@@ -138,7 +140,7 @@ export function frameOf(v: View, shape: Shape): Frame {
       floor: h * 0.5,
     }
   }
-  const deep = small ? 114 : clamp(h * 0.245, 150, 280)
+  const deep = small ? 114 : clamp(h * 0.262, 150, 290)
   const tray = rect(EDGE, over - 4 - deep, w - 2 * EDGE, deep)
   return {
     ...{ way, small, w, h, keeper, say, buttons, forReal, tray },
@@ -154,6 +156,8 @@ export interface Glazing {
   readonly x: number
   readonly y: number
   readonly k: number
+  /** SW-02: how much more lead there is in the middle, both ways, for a line that lies there. */
+  readonly gap: number
   readonly size: number
   /** How thick the stone is. */
   readonly stone: number
@@ -161,9 +165,8 @@ export interface Glazing {
   readonly cy: number
   /** SW-05: how big the knob is, where there is one. */
   readonly knob: number | null
+  /** How big the line's name is written. */
   readonly tag: number
-  /** How far to the right there is room for that. */
-  readonly edge: number
 }
 /** The knob lies on the stone's outer part, so far from the panes. */
 const lip = (stone: number): number => Math.max(5, stone * 0.5)
@@ -172,26 +175,50 @@ export interface Plan extends Frame {
   readonly slots: readonly Rect[]
   /** The tray as high as what is on it, and where it says what it says. */
   readonly card: Rect
+  /** How high its title is, how its glass gets into the window (under that), and what else it says (at its foot). */
   readonly head: number
+  readonly how: { readonly rows: readonly string[]; readonly size: number; readonly high: number }
   readonly note: number | null
+}
+/** So far off the stone is a level line's name, and how wide that is. */
+export const OFF = 11
+export const nameW = (tag: number): number => wide('Fold', tag) + 13
+/** SW-03: how glass gets into the window, in one row where there is room for that. */
+function howTo(j: Job, room: number, small: boolean): Plan['how'] {
+  const [most, least] = small ? [12.5, 10] : [16, 13.5]
+  const fits = (rows: readonly string[]): number =>
+    Math.min(most, room / Math.max(...rows.map((t) => wide(t, 1))))
+  const all = halves(j) ? LABELS.tap : LABELS.drag
+  const one = fits([all])
+  const rows = one >= least ? [all] : all.split(/(?<=\.) /)
+  const size = fits(rows)
+  return { rows, size, high: rows.length * size * 1.22 + (small ? 5 : 10) }
 }
 export function plan({ view, shape }: Pick<Layout, 'view' | 'shape'>, job: Job): Plan {
   const f = frameOf(view, shape)
   const { stand, tray, small } = f
   const turns = job.start !== null
   const stone = clamp(Math.min(stand.w, stand.h) * 0.032, 8, 18)
-  const knob = turns ? (small ? 22 : clamp(Math.min(stand.w, stand.h) * 0.055, 24, 36)) : null
+  const most = clamp(Math.min(stand.w, stand.h) * 0.06, 28, 38)
+  const knob = turns ? (small ? 21 : stand.w < 440 && f.way === 'tall' ? 23 : most) : null
   const tag = small ? 13 : clamp(Math.min(stand.w, stand.h) * 0.04, 14, 18)
+  // A level line's name is beside the window, well off it and off what is next to it.
+  const beside = knob === null && job.folds.includes(90) ? stone + OFF + nameW(tag) + 8 : stone + 12
   const out = knob === null ? stone + 30 : lip(stone) + 2 * knob + 3
+  const both = knob === null ? Math.max(2 * out, stone + 17 + beside) : 2 * out
   const over = knob === null ? stone + tag * 1.6 + 5 : out + 1
   const under = stone + (small ? 8 : 14)
-  const k = Math.floor((Math.min(stand.w - 2 * out, stand.h - over - under) / N) * 2) / 2
-  const size = k * N
-  const x = stand.x + (stand.w - size) / 2
+  // A line that lies between panes has lead of its own there, so that it covers none of them.
+  const more = turns || job.folds.some((f) => f % 90 === 0) ? 0.12 : 0
+  const k = Math.floor((Math.min(stand.w - both, stand.h - over - under) / (N + more)) * 2) / 2
+  const gap = Math.floor(k * more * 2) / 2
+  const size = k * N + gap
+  const middle = stand.x + (stand.w - size) / 2
+  const x = knob === null ? Math.min(middle, right(stand) - beside - size) : middle
   const slack = stand.h - over - under - size
   const y = stand.y + over + slack * (f.way === 'side' ? 0.62 : 0.5)
   const pane = {
-    ...{ x, y, k, size, stone, knob, tag, edge: right(stand) - 1 },
+    ...{ x, y, k, gap, size, stone, knob, tag },
     cx: x + size / 2,
     cy: y + size / 2,
   }
@@ -199,38 +226,40 @@ export function plan({ view, shape }: Pick<Layout, 'view' | 'shape'>, job: Job):
   // ── the tray ──
   const n = job.hand.length
   const pad = small ? 7 : 12
-  const gap = small ? 6 : f.way === 'side' ? 10 : 14
-  const head = small ? 26 : clamp(tray.w * 0.15, 36, 44)
-  const note = turns ? (small ? 18 : 26) : 0
-  const [iw, ih] = [tray.w - 2 * pad, tray.h - head - note - pad - 2]
+  const space = small ? 6 : f.way === 'side' ? 10 : 14
+  const head = small ? 26 : clamp(tray.w * 0.15, 36, f.way === 'tall' ? 38 : 44)
+  const how = howTo(job, tray.w - 2 * (small ? 10 : 15), small)
+  const note = staysEmpty(job) ? (small ? 18 : 28) : 0
+  const top0 = head + how.high
+  const [iw, ih] = [tray.w - 2 * pad, tray.h - top0 - note - pad - 2]
   // As big as they can be, or nearly; then with no row half empty; then in as few rows as there can be.
   const ways = Array.from({ length: n }, (_, i) => {
     const across = i + 1
     const rows = Math.ceil(n / across)
-    const q = Math.min((iw + gap) / across - gap, (ih + gap) / rows - gap, k)
+    const q = Math.min((iw + space) / across - space, (ih + space) / rows - space, k)
     return { across, q, spare: across * rows - n }
   })
-  const most = Math.max(...ways.map((w) => w.q))
+  const largest = Math.max(...ways.map((w) => w.q))
   const [best = { across: 1, q: 0 }] = ways
-    .filter((w) => w.q > most * 0.93)
+    .filter((w) => w.q > largest * 0.93)
     .sort((a, b) => a.spare - b.spare || b.across - a.across)
   const { across, q } = best
   const rows = Math.ceil(n / across)
-  const need = head + rows * (q + gap) - gap + note + pad + 2
+  const need = top0 + rows * (q + space) - space + note + pad + 2
   const card = rect(
     tray.x,
     f.way === 'tall' ? foot(tray) - Math.min(tray.h, need + 6) : tray.y,
     tray.w,
     Math.min(tray.h, need + 6),
   )
-  const top = card.y + head + 2
+  const top = card.y + top0 + 2
   const slots = job.hand.map((_, i) => {
     const row = Math.floor(i / across)
     const many = Math.min(across, n - row * across)
-    const wide = many * (q + gap) - gap
+    const wide = many * (q + space) - space
     return rect(
-      tray.x + (tray.w - wide) / 2 + (i % across) * (q + gap),
-      top + row * (q + gap),
+      tray.x + (tray.w - wide) / 2 + (i % across) * (q + space),
+      top + row * (q + space),
       q,
       q,
     )
@@ -248,7 +277,8 @@ export function plan({ view, shape }: Pick<Layout, 'view' | 'shape'>, job: Job):
     slots,
     card,
     head,
-    note: turns ? foot(card) - note / 2 - 5 : null,
+    how,
+    note: note ? foot(card) - note / 2 - (small ? 3 : 4) : null,
   }
 }
 export const place = (v: View, shape: Shape): Place => {
@@ -280,6 +310,8 @@ const round = (to: number, deg: number): number => {
 }
 export const knobAt = (g: Glazing, bar: number): Point =>
   polar(g, round(g.size / 2 + lip(g.stone) + (g.knob ?? 0), bar), bar)
+/** SW-05: where the knob can come to rest. */
+export const STOPS = [-90, -45, 0, 45, 90] as const
 /** Where the bar ends without a knob. */
 export const endAt = (g: Glazing, bar: number): Point =>
   polar(
@@ -287,5 +319,8 @@ export const endAt = (g: Glazing, bar: number): Point =>
     round(g.size / 2 + g.stone + 9, bar) + (Math.abs(bar % 90) > 20 ? g.stone * 0.5 : 0),
     bar,
   )
-export const cellAt = (g: Glazing, k: number): Rect =>
-  rect(g.x + (k % N) * g.k, g.y + Math.floor(k / N) * g.k, g.k, g.k)
+/** The place of a pane. Those past the middle are as much farther as there is more lead there. */
+export function cellAt(g: Glazing, k: number): Rect {
+  const at = (i: number): number => i * g.k + (i * 2 < N ? 0 : g.gap)
+  return rect(g.x + at(k % N), g.y + at(Math.floor(k / N)), g.k, g.k)
+}

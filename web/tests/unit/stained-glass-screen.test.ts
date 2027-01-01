@@ -2,9 +2,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { over } from '../../src/stalls/stained-glass/hands.ts'
-import { cellAt, foot, knobAt, right } from '../../src/stalls/stained-glass/plan.ts'
+import { cellAt, foot, knobAt, right, STOPS } from '../../src/stalls/stained-glass/plan.ts'
 import { ROUNDS, type Work } from '../../src/stalls/stained-glass/rounds.ts'
-import { tagAt } from '../../src/stalls/stained-glass/window.ts'
+import { clueAt, tagAt } from '../../src/stalls/stained-glass/window.ts'
 import { run, setUpHollow, tidy } from '../shop-stand.ts'
 import {
   ALL,
@@ -93,7 +93,8 @@ describe('the knob and the name of the line (SW-02, SW-05)', () => {
       }
     }
     for (const deg of [-90, -45, 0, 45, 90]) {
-      const { r: t } = tagAt(g, deg)
+      const t = tagAt(g, deg).r
+      const c = clueAt(g, deg)
       const k = knobAt(g, deg)
       expect(apart(t, { x: k.x - r, y: k.y - r, w: 2 * r, h: 2 * r }), String(deg)).toBeGreaterThan(
         -1,
@@ -101,6 +102,17 @@ describe('the knob and the name of the line (SW-02, SW-05)', () => {
       expect(Math.min(t.x, t.y, window[0] - right(t)), String(deg)).toBeGreaterThanOrEqual(0)
       for (const q of [0, 5, 17, 2, 12])
         expect(apart(t, cellAt(g, q)), String(deg)).toBeGreaterThan(-1)
+      // SW-22: the clue is off the knob, the name and the panes, and leaves every place to rest in view.
+      const knobBox = { x: k.x - r, y: k.y - r, w: 2 * r, h: 2 * r }
+      for (const q of [knobBox, t, ...[0, 2, 3, 5].map((i) => cellAt(g, i))])
+        expect(apart(c.r, q), String(deg)).toBeGreaterThan(2)
+      for (const stop of STOPS) {
+        const at = knobAt(g, stop)
+        const dot = { x: at.x - 6, y: at.y - 6, w: 12, h: 12 }
+        for (const q of [c.r, t]) expect(apart(q, dot), String(stop)).toBeGreaterThanOrEqual(0)
+      }
+      expect(Math.min(c.r.x, c.r.y, window[0] - right(c.r))).toBeGreaterThanOrEqual(0)
+      expect(c.size).toBeGreaterThan(low(window) ? 8.9 : 12.9)
     }
     g1.game.stop()
   })

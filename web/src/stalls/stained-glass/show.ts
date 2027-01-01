@@ -10,9 +10,9 @@ import { chameleon, GREEN, HALVES, lit, type Skin } from './lizard.ts'
 import { foldsOf, N, type Fold } from './panes.ts'
 import { cellAt, clamp, foot, rect, right, type Glazing, type Plan } from './plan.ts'
 import { apart, linesOf, windowOf, type Job, type Work } from './rounds.ts'
-import { badge, whyNot } from './tray.ts'
+import { badge, rackOf, whyNot } from './tray.ts'
 import { across, bar, foldBy, hinged, windowSvg } from './window.ts'
-import { LABELS, symmetry } from './words.ts'
+import { LABELS, MARKED, symmetry } from './words.ts'
 
 export interface Show {
   /** How far each line is folded: 1 is shut. */
@@ -83,7 +83,7 @@ export function result(
     t = go(
       t,
       0.6,
-      (k) => (s.flash = Math.sin(k * Math.PI)),
+      (k) => (s.flash = k < 1 ? Math.sin(k * Math.PI) : 0),
       () => {
         play('wobble')
       },
@@ -145,8 +145,9 @@ export function result(
     })
     return steps
   }
-  for (let i = 0; i < Math.min(bad.length, 6); i++) {
-    const [a, b] = [i / Math.min(bad.length, 6), (i + 1) / Math.min(bad.length, 6)]
+  const few = Math.min(bad.length, MARKED)
+  for (let i = 0; i < few; i++) {
+    const [a, b] = [i / few, (i + 1) / few]
     t = go(
       t,
       0.2,
@@ -201,11 +202,19 @@ function marks(
   })
   return edges + names
 }
+const noteOf = (j: Job): string => (j.start === null ? '' : LABELS.one)
+/** SW-16: the sets that get a letter, which are those on the card. */
+function lettered(p: Plan, j: Job, w: Work): number[][] {
+  const bad = apart(j, w)
+  return bad.length
+    ? bad.slice(0, rackOf(cardOf(p), bad.length, linesOf(j, w), p.small, noteOf(j)).shown)
+    : bad
+}
 const turnOf = (f: Fold): number => (f === 135 ? -45 : f)
 /** The window while it folds, and after. It is the same text from frame to frame: `foldOver` moves what moves. */
 export function glazed(p: Plan, j: Job, w: Work, s: Show): string {
   const g = p.pane
-  const bad = apart(j, w)
+  const bad = lettered(p, j, w)
   const inner =
     windowSvg(g, windowOf(j, w), s.sun > 0.5 ? 1 : 0) +
     (bad.length && s.flash > 0 ? fade(Math.ceil(s.flash * 4) / 4, marks(g, bad, 1, false)) : '')
@@ -223,7 +232,7 @@ export function foldOver(on: Element, p: Plan, j: Job, w: Work, s: Show): void {
 /** What lies over it: the line that it folds along, then the lines of symmetry, or the letters. */
 export function overIt(p: Plan, j: Job, w: Work, s: Show): string {
   const g = p.pane
-  const bad = apart(j, w)
+  const bad = lettered(p, j, w)
   const lines = linesOf(j, w)
   // Of two lines, the one that isn't folded along goes as the other begins.
   const hinge = lines
@@ -345,7 +354,7 @@ export function sign(p: Plan, j: Job, s: Show): string {
 }
 /** The room for that card, with some kept for the chameleon: over it on a phone held upright, and else under it. */
 function cardOf({ way, why, card, lizard: one }: Plan): Rect {
-  const room = one ? (way === 'stack' ? 96 : way === 'side' ? 54 : 46) : 0
+  const room = one ? (way === 'stack' ? 20 + 80 * one.k : way === 'side' ? 54 : 46) : 0
   return way === 'tall'
     ? rect(why.x, why.y + room, why.w, why.h - room)
     : rect(card.x, why.y, card.w, why.h - room)
@@ -362,7 +371,7 @@ export function missed(p: Plan, j: Job, w: Work, s: Show): string {
       apart(j, w).map((set) => set.map((k) => made[k] ?? '.')),
       linesOf(j, w),
       p.small,
-      j.start === null ? '' : LABELS.one,
+      noteOf(j),
     ),
   )
 }

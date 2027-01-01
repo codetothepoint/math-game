@@ -130,7 +130,7 @@ export const PICTURES = {
   // ── level 5 ──
   snowflake: quarter('A snowflake', 'b.b', '.bv', 'bvv'),
   sunflower: quarter('A sunflower', '.yy', 'yyo', 'yoo'),
-  clover: quarter('A clover', 'gg.', 'ggg', '.gy'),
+  redflower: quarter('A red flower', 'g.r', '.ro', 'roy'),
   eye: quarter('An eye', '...', '.bb', 'bgv'),
   bowtie: quarter('A bow tie', 'r..', 'rr.', 'ryv'),
   drone: quarter('A drone', 'oo.', 'o.r', '.rr'),
