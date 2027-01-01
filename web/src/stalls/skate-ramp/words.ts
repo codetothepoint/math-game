@@ -40,7 +40,7 @@ export const LABELS = {
   wedges: 'Wedges',
   some: 'Not all get used',
   rock: 'Rock',
-  here: 'The ramp goes here',
+  here: ['The ramp', 'goes here'],
   land: 'Land here',
   needs: 'The jump needs',
   left: 'Left ramp needs',

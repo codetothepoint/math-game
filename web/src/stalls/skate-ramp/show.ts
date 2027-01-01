@@ -228,7 +228,8 @@ export function result(
   work: Work,
   show: Show,
   who: readonly Who[],
-  draw: () => void,
+  /** Something has moved: it is drawn with the next frame. */
+  moved: () => void,
   play: (sound: Effect, step?: number) => void,
 ): Step[] {
   const off = offBy(job, work)
@@ -242,7 +243,7 @@ export function result(
       for: long,
       show: (k) => {
         to(k)
-        draw()
+        moved()
       },
     })
   }

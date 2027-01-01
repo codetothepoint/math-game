@@ -232,7 +232,7 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     const h = wide ? clamp(84 * u, 68, 112) : clamp((view.bottom - view.top) * 0.14, 72, 132)
     goals = [rect(from, top, w, h), rect(edge - w, top, w, h)]
     const half = (edge - from) / 2
-    const R = Math.min(half * 0.42, air - h - reach - 6)
+    const R = Math.min(half * 0.43, air - h - reach - 6)
     const x = from + 0.5 * R + 0.22 * Math.max(0, half - 1.95 * R)
     const start = from + (x - from) * 0.42
     const c = (from + edge) / 2
@@ -240,7 +240,7 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
       { x, y: ground, R, way: 1, start },
       { x: 2 * c - x, y: ground, R, way: -1, start: 2 * c - start },
     ]
-    const wing = Math.min(1.35 * R, c - x - (R + reach) * 0.68 - 14)
+    const wing = Math.min(1.35 * R, c - x - (R + reach) * 0.68 - 8)
     const deck = ground - 0.92 * R
     roof = rect(c - wing, deck, 2 * wing, ground - deck)
     const pile = Math.min(0.8 * R, c - x - R - reach - 4)
@@ -258,11 +258,13 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
       ? Math.min((edge - from - gw) / 2.3, air * (r0 < 600 ? 0.57 : 0.66))
       : Math.min((x1 - x0) / (shape === 'tall' ? 2.7 : 3.2), air - cards - 6 - reach)
     const rider = 0.58 * R
-    let [x, start] = [0, 0]
+    let x: number
+    let start: number
     if (wide) {
-      x = from + gw + 4
+      // A wedge comes past under the card.
+      x = from + gw + 0.3 * R
       start = from + gw * 0.42
-      goals = [rect(from, top, gw, Math.min(132 * u * c, air - rider - 20))]
+      goals = [rect(from, top, gw, Math.min(132 * u * c, air - rider - 30))]
     } else {
       const slack = x1 - x0 - R
       x = x0 + 0.27 * slack
@@ -270,12 +272,12 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
       goals = [rect(from, top, gw, cards)]
     }
     const rest = x1 - x - R
-    const wall = x + R + rest * 0.55
+    const wall = x + R + rest * (shape === 'tall' ? 0.52 : 0.55)
     ramps = [{ x, y: ground, R, way: 1, start }]
     roof = rect(wall, ground - 0.74 * R, x1 + 20 - wall, 0.74 * R)
     hay = rect(x + R + rest * 0.27, ground - 0.5 * R, rest * 0.31, 0.5 * R)
     if (clue) {
-      const cx = x + R + 12
+      const cx = x + R * 1.16
       clueAt = wide
         ? rect(
             cx,

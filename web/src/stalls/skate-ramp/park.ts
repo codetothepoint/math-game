@@ -118,10 +118,10 @@ export function hay(r: Rect, shake = 0): string {
 function sign(x: number, y: number, w: number, h: number): string {
   const [one, two] = LABELS.land.split(' ') as [string, string]
   const row = h < 28 || (h < 42 && w > 96)
-  const s = row ? Math.min(h * 0.3, w * 0.1) : Math.min(h * 0.27, w * 0.15)
+  const s = row ? Math.min(h * 0.3, w * 0.1) : Math.min(h * 0.25, w * 0.13)
   const size = row
-    ? fitted(LABELS.land, h * 0.62, w - 16 - 2.4 * s, 9)
-    : Math.min(22, h * 0.34, (w - 20 - 2 * s) / 2.1)
+    ? fitted(LABELS.land, h * 0.62, w - 13 - 1.6 * s, 9)
+    : Math.min(22, h * 0.34, (w - 16 - 1.7 * s) / 2.25)
   const words = wide(row ? LABELS.land : one, size)
   // The words and the arrow together are in the middle.
   const from = x + (w - words - 6 - 1.6 * s) / 2
@@ -180,7 +180,7 @@ export function building(which: Spot, r: Rect, edge: number, deck = 12): string 
   const under = top + high + h * 0.08
   const bare = foot(r) - under < 14
   const low = foot(r)
-  let s = ''
+  let s: string
   if (which === 'bar') {
     let bricks = ''
     for (let j = 0; j < 7; j++) {
@@ -264,11 +264,11 @@ export function building(which: Spot, r: Rect, edge: number, deck = 12): string 
 }
 /** SK-24: a deck on posts, over the hay. */
 export function deck(r: Rect, size = 1): string {
-  const thick = clamp(r.h * 0.3, 20, 40)
+  const thick = clamp(r.h * 0.33, 20, 40)
   const post = (x: number): string =>
     box(x - 5, r.y + 12, 10, r.h - 12, 2, { fill: '#b77a41', ink: '#6e3c17', w: 3.4 })
   const [a, b] = [r.x + r.w * 0.1, right(r) - r.w * 0.1]
-  const w = Math.min(r.w * 0.82, 150 * size)
+  const w = Math.min(r.w * 0.94, 150 * size)
   return (
     path(
       `M${n(a)} ${n(foot(r) - 6)}L${n(b)} ${n(r.y + 20)}M${n(b)} ${n(foot(r) - 6)}L${n(a)} ${n(r.y + 20)}`,

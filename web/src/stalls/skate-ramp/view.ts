@@ -2,54 +2,22 @@
 // exactly as steep as the jump needs.
 import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
-import { shuffled } from '../shop/say.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { at } from '../rope-and-tailor/ink.ts'
-import { clueCard, goalCard } from './cards.ts'
+import { shuffled } from '../shop/say.ts'
+import { boxOf, dropAt, goalOf, wedgeAt, type Scene, type Seen } from './hands.ts'
 import { art } from './lessons.ts'
-import { building, deck, hay, PLACES, room, shelf, type Spot } from './park.ts'
-import { clamp, foot, place, plan, right, tagOut, type Plan, type Ramp } from './plan.ts'
+import { building, deck, PLACES, room, shelf, type Spot } from './park.ts'
+import { place, plan, right, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
-import { asleep, flying, RIDERS, type Who } from './rider.ts'
-import {
-  complete,
-  fits,
-  forgotRock,
-  nothing,
-  offBy,
-  put,
-  rampOf,
-  read,
-  ROUNDS,
-  steepOf,
-  wedge,
-  without,
-  type Job,
-  type Work,
-} from './rounds.ts'
-import { clap, result, riding, still, type Show } from './show.ts'
-import {
-  gone,
-  lit,
-  needed,
-  out,
-  pin,
-  quarter,
-  rock,
-  slab,
-  STONE,
-  sweep,
-  tag,
-  wood,
-  type Pose,
-} from './wedge.ts'
+import { RIDERS, type Who } from './rider.ts'
+import { complete, fits, nothing, offBy, put, rampOf, read, ROUNDS, without } from './rounds.ts'
+import type { Job, Work } from './rounds.ts'
+import { bird, cards, rack, ramps, riders, wedgeNow } from './scene.ts'
+import { result, still, type Show } from './show.ts'
 import {
   CHANGE,
-  clueSum,
-  deg,
   footOf,
   GO,
-  LABELS,
   LESSONS,
   lineOf,
   NAME,
@@ -57,34 +25,14 @@ import {
   openingOf,
   OVER,
   REAL,
-  sumOf,
-  totalOf,
 } from './words.ts'
-import { text } from '../rope-and-tailor/ink.ts'
 
 const MOST = 6
-/** FR-04: so near is on it, and so near a ramp a wedge goes there, in dp. */
-const NEAR = 16
-const SNAP = 40
-const inside = (r: Rect, p: Point, by = 0): boolean =>
-  p.x > r.x - by && p.x < r.x + r.w + by && p.y > r.y - by && p.y < r.y + r.h + by
-/** How far a point is from a box. */
-const from = (r: Rect, p: Point): number =>
-  Math.hypot(Math.max(r.x - p.x, 0, p.x - r.x - r.w), Math.max(r.y - p.y, 0, p.y - r.y - r.h))
-export const boxOf = ({ x, y, R, way }: Ramp): Rect => ({
-  x: way > 0 ? x : x - R,
-  y: y - R,
-  w: R,
-  h: R,
-})
-/** A wedge and its tag, as they are at this moment. */
-interface Seen extends Pose {
-  readonly tx: number
-  readonly ty: number
-}
+const inside = (r: Rect, p: Point): boolean =>
+  p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h
 interface Held {
   readonly i: number
-  /** From the finger to the wedge's point, as it was taken, and as far as it has grown. */
+  /** Where the finger is. */
   p: Point
   readonly was: Work
   moved: boolean
@@ -92,20 +40,9 @@ interface Held {
 
 function make(shop: Shop): ShopGame<Job> {
   const { stage } = shop
-  const [backG, shelfG, birdG, hayG, rampG, cardG, riderG, tagG, heldG] = Array.from(
-    { length: 9 },
-    () => stage.group(),
-  ) as [
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-  ]
+  const layer = (): SVGGElement => stage.group()
+  const [backG, shelfG, rackG, birdG, hayG] = [layer(), layer(), layer(), layer(), layer()]
+  const [rampG, cardG, riderG, tagG, heldG] = [layer(), layer(), layer(), layer(), layer()]
   const drawn = new WeakMap<Element, string>()
   function set(g: Element, svg: string): void {
     if (drawn.get(g) === svg) return
@@ -145,232 +82,36 @@ function make(shop: Shop): ShopGame<Job> {
   const can = (): boolean => shop.live() && round !== null && !ended
   const two = (): boolean => now().needs.length > 1
 
-  // ── where each wedge is, or is going ──
-  const tagSize = (onRamp: boolean): number => {
-    const { u, small } = p()
-    return onRamp ? clamp(19 * u, small ? 14 : 15, 26) : clamp(18 * u, small ? 14 : 15, 25)
-  }
-  /** What is under a wedge that lies on a ramp. */
-  function under(i: number, ramp: number, w: Work = work): number {
-    const job = now()
-    const pile = w.piles[ramp] ?? []
-    const k = pile.indexOf(i)
-    return job.rock + pile.slice(0, k < 0 ? pile.length : k).reduce((a, q) => a + wedge(job, q), 0)
-  }
-  function onRamp(i: number, ramp: number, a: number): Seen {
-    const q = p().ramps[ramp] ?? p().ramps[0]
-    if (!q) throw new Error('no ramp')
-    const pose: Pose = { x: q.x, y: q.y, r: q.R, from: a, way: q.way }
-    const [tx, ty] = out(pose, q.R + tagOut(p().u), a + wedge(now(), i) / 2)
-    return { ...pose, tx, ty }
-  }
-  function goal(i: number): Seen {
-    const job = now()
-    if (over?.i === i) return onRamp(i, over.ramp, under(i, over.ramp))
-    if (held?.i === i) {
-      const R = p().ramps[0]?.R ?? 100
-      const a = (wedge(job, i) * Math.PI) / 180
-      const way = held.p.x > (p().ramps[1] ? middleX() : Infinity) ? -1 : 1
-      // The middle of it is over the finger.
-      const [cx, cy] = [(way * R * (1 + Math.cos(a))) / 3, (R * Math.sin(a)) / 3]
-      const [x, y] = [held.p.x - cx, held.p.y - 26 + cy]
-      const pose: Pose = { x, y, r: R, from: 0, way }
-      const [tx, ty] = out(pose, R + tagOut(p().u), wedge(job, i) / 2)
-      return { ...pose, tx, ty }
-    }
-    const ramp = rampOf(work, i)
-    if (ramp !== null) return onRamp(i, ramp, under(i, ramp))
-    const s = p().slots[i]
-    if (!s) throw new Error('no slot')
-    const up = picked === i ? 7 : 0
-    return {
-      ...{ x: s.x, y: s.y - up, r: p().r, from: 0, way: 1 },
-      ...{ tx: s.x + p().r / 2, ty: s.tag },
-    }
-  }
-  const middleX = (): number => {
-    const [a, b] = p().ramps
-    return a && b ? (a.x + b.x) / 2 : Infinity
-  }
+  const scene = (): Scene => ({
+    ...{ plan: p(), job: now(), work, seen, held, picked, over, ended, show },
+  })
+  const goal = (i: number): Seen => goalOf(scene(), i, shop.at().view)
   function settleAll(): void {
     seen = now().rack.map((_, i) => goal(i))
   }
 
   // ── drawing ──
-  const label = (i: number, told: boolean): string =>
-    now().mystery?.i === i && !told ? '?' : deg(wedge(now(), i))
-  /** SK-16: the number of the wedge that has none is told only once the jump worked. */
-  const told = (): boolean => ended && show.why > 0 && offBy(now(), work).every((v) => v === 0)
-  const drawWedge = (i: number, tags = true): string => {
-    const s = seen[i]
-    if (!s) return ''
-    const colors = wood(i)
-    const big = held?.i === i || over?.i === i || rampOf(work, i) !== null
-    return (
-      slab(s, wedge(now(), i), colors) +
-      (tags ? tag(s.tx, s.ty, label(i, told()), tagSize(big), colors[2]) : '')
-    )
-  }
+  /** What stays as it is for as long as the window does. */
   function drawBack(): void {
     const q = p()
-    const edge = right(q.roof) - 20
-    const park = two() ? deck(q.roof, q.u) : building(spot, q.roof, edge)
-    set(backG, park)
+    set(backG, two() ? deck(q.roof, q.u) : building(spot, q.roof, right(q.roof) - 20))
     set(shelfG, shelf(q))
-  }
-  function drawBird(): void {
-    const q = p()
-    if (two()) {
-      set(birdG, '')
-      return
-    }
-    // It sleeps at the far end of the mat, and goes as the rider comes down.
-    const k = (p().rider / 132) * 0.66
-    const edge = right(q.roof) - 20
-    const x = edge - 34 * k * (q.shape === 'wide' ? 1.5 : 1.15)
-    const gone1 = offBy(now(), work)[0] === 0 ? clamp(((show.go[0] ?? 0) - 1.7) / 1.1, 0, 1) : 0
-    if (gone1 >= 1) set(birdG, '')
-    else if (gone1 > 0)
-      set(
-        birdG,
-        at(
-          x + gone1 * 190,
-          q.roof.y - gone1 * 210,
-          flying(Math.sin(gone1 * 40) * 0.8),
-          k * 1.1,
-          -14,
-        ),
-      )
-    else set(birdG, at(x, q.roof.y, asleep(), k))
-  }
-  function drawRamps(): void {
-    const job = now()
-    const q = p()
-    let s = ''
-    let tags = ''
-    q.ramps.forEach((ramp, k) => {
-      const pose: Pose = { x: ramp.x, y: ramp.y, r: ramp.R, from: 0, way: ramp.way }
-      const pile = (work.piles[k] ?? []).filter((i) => over?.i !== i && held?.i !== i)
-      if (!ended) s += quarter(pose)
-      if (job.rock) {
-        s += rock(pose, job.rock)
-        const [x, y] = out(pose, ramp.R + tagOut(q.u), job.rock / 2)
-        const size = tagSize(true)
-        // "Rock" stands over the number where there is no room beside it.
-        const words = `${LABELS.rock} ${deg(job.rock)}`
-        tags += tag(x + (words.length * size * 0.5) / 2 - size * 0.7, y, words, size, STONE[2])
-      } else if (!pile.length && !held && !over && picked === null) {
-        const size = Math.min(clamp(18 * q.u, 11, 24), ramp.R * 0.155)
-        const mid = ramp.x + ramp.way * ramp.R * 0.46
-        const rows = ['The ramp', 'goes here']
-        rows.forEach((t, i) => {
-          s += text(mid, ramp.y - ramp.R * 0.34 + i * size * 1.2, size, t, '#41586a')
-        })
-      }
-      for (const i of pile) {
-        s += drawWedge(i, false)
-        const t = seen[i]
-        if (t) tags += tag(t.tx, t.ty, label(i, told()), tagSize(true), wood(i)[2])
-      }
-      const lay = held && dropAt(held.p) === k && fits(job, work, held.i, k) ? held.i : picked
-      if (!ended && lay !== null && (held === null || lay === held.i) && fits(job, work, lay, k))
-        s += lit({ ...pose, from: under(lay, k, without(work, lay)) }, wedge(job, lay))
-      if (ended && show.why > 0) {
-        const [steep, need] = [steepOf(job, work)[k] ?? 0, job.needs[k] ?? 0]
-        s += sweep(pose, steep, show.why)
-        if (steep !== need && show.why > 0.6)
-          tags =
-            needed(pose, need, `${LABELS.need} ${deg(need)}`, tagSize(true), far(need)) +
-            (two() ? '' : tags)
-      }
-      s += pin(pose)
-    })
-    set(rampG, s)
-    set(tagG, tags)
-  }
-  /** SK-15: the line goes out past the tags. */
-  const far = (need: number): number => {
-    const { u, ground, top: bar, ramps, goals, shape } = p()
-    const top = shape === 'wide' || !goals[0] ? bar : foot(goals[0]) + 4
-    const R = ramps[0]?.R ?? 0
-    if (ramps.length > 1) return tagOut(u) + 4
-    const most = (ground - top - tagSize(true) * 0.7) / Math.sin((need * Math.PI) / 180) - R
-    return Math.min(most, tagOut(u) + tagSize(true) * 3)
-  }
-  function drawRack(): string {
-    const job = now()
-    const q = p()
-    return job.rack
-      .map((_, i) => {
-        const s = q.slots[i]
-        if (!s) return ''
-        const away = rampOf(work, i) !== null || held?.i === i || over?.i === i
-        return away
-          ? gone({ x: s.x, y: s.y, r: q.r, from: 0, way: 1 }, wedge(job, i))
-          : drawWedge(i)
-      })
-      .join('')
-  }
-  const rackG = stage.group(shelfG.parentElement ?? stage.art)
-  rackG.remove()
-  shelfG.after(rackG)
-  function drawCards(): void {
-    const job = now()
-    const q = p()
-    const off = offBy(job, work)
-    const word = ended && show.why > 0 && forgotRock(job, work) ? LABELS.counts : null
-    const ready = picked !== null && !ended
-    let s = q.goals
-      .map((r, k) =>
-        goalCard(
-          r,
-          {
-            title: !two() ? LABELS.needs : k ? LABELS.right : LABELS.left,
-            need: job.needs[k] ?? 0,
-            sum: sumOf(job, work, k, told()),
-            total: totalOf(job, work, k),
-            k: ended ? show.why : 0,
-            right: off[k] === 0,
-            word,
-            lit: ready && picked !== null && fits(job, work, picked, k),
-          },
-          two(),
-        ),
-      )
-      .join('')
-    if (job.mystery && q.clue) {
-      const value = wedge(job, job.mystery.i)
-      const used = rampOf(work, job.mystery.i) !== null
-      // After a miss without it there is nothing to say of it.
-      const sum = told() || used ? clueSum(job.mystery, value, told()) : null
-      s += clueCard(q.clue, job.mystery, value, told(), ended ? sum : null, ended ? show.why : 0)
-    }
-    set(cardG, s)
-  }
-  function drawRiders(): void {
-    const job = now()
-    const q = p()
-    const all = q.ramps.map((_, k) =>
-      riding(q, job, work, show, k, who[k] ?? (RIDERS[0] as Who), bobs[k] ?? 0),
-    )
-    const low = offBy(job, work).some((v) => v < 0)
-      ? clamp((show.go.find((g) => g > 2) ?? 2) - 2, 0, 1)
-      : 0
-    set(hayG, all.map((a) => a.back).join('') + hay(q.hay, low * 1.4))
-    const both = two() && offBy(job, work).every((v) => v === 0) ? (show.go[0] ?? 0) - 2 : 0
-    set(riderG, all.map((a) => a.front).join('') + clap(q, both))
   }
   function draw(): void {
     stale = false
     if (!round) return
-    drawBack()
-    drawBird()
-    drawRamps()
-    set(rackG, drawRack())
-    drawCards()
-    drawRiders()
+    const s = scene()
+    const { art: built, tags } = ramps(s)
+    const { hay, front } = riders(s, who, bobs)
+    set(birdG, bird(s))
+    set(hayG, hay)
+    set(rampG, built)
+    set(rackG, rack(s))
+    set(cardG, cards(s))
+    set(riderG, front)
+    set(tagG, tags)
     const top = held?.i ?? over?.i ?? null
-    set(heldG, top === null ? '' : drawWedge(top))
+    set(heldG, top === null ? '' : wedgeNow(s, top))
   }
 
   // ── keys ──
@@ -470,49 +211,16 @@ function make(shop: Shop): ShopGame<Job> {
   }
 
   // ── a finger ──
-  /** The wedge at a point, in the rack or on a ramp. */
-  function wedgeAt(a: Point): number | null {
-    const job = now()
-    const q = p()
-    // On a ramp: by the angle it is at, or by its tag.
-    for (const [k, ramp] of q.ramps.entries()) {
-      const pile = work.piles[k] ?? []
-      const byTag = pile
-        .map((i) => ({ i, d: Math.hypot((seen[i]?.tx ?? 0) - a.x, (seen[i]?.ty ?? 0) - a.y) }))
-        .sort((x, y) => x.d - y.d)[0]
-      if (byTag && byTag.d < 20 * q.u) return byTag.i
-      const [dx, dy] = [(a.x - ramp.x) * ramp.way, ramp.y - a.y]
-      const d = Math.hypot(dx, dy)
-      if (d > ramp.R + NEAR || dy < -NEAR || dx < -NEAR) continue
-      const angle = (Math.atan2(Math.max(0, dy), Math.max(0, dx)) * 180) / Math.PI
-      let low = job.rock
-      for (const i of pile) {
-        const up = low + wedge(job, i)
-        // A little over the top of the last one is still on it.
-        const slack = i === pile.at(-1) ? (NEAR / Math.max(30, d)) * 57 : 0
-        if (angle >= low && angle <= up + slack) return i
-        low = up
-      }
-    }
-    const near1 = q.slots.map((s, i) => ({ i, d: from(s.cell, a) })).sort((x, y) => x.d - y.d)[0]
-    return near1 && near1.d < NEAR ? near1.i : null
-  }
-  /** FR-04: the ramp that a wedge dropped here goes to. */
-  function dropAt(a: Point): number | null {
-    const all = p().ramps.map((r, k) => ({ k, d: from(boxOf(r), a) }))
-    const best = all.sort((x, y) => x.d - y.d)[0]
-    return best && best.d < SNAP ? best.k : null
-  }
   const finger: Finger = {
     atOnce: true,
     down(a) {
       held = null
       if (!can() || over) return
-      const i = wedgeAt(a)
+      const i = wedgeAt(scene(), a)
       if (i === null) {
         const q = p()
         if (picked !== null) {
-          const k = dropAt(a) ?? q.goals.findIndex((r) => inside(r, a))
+          const k = dropAt(p(), a) ?? q.goals.findIndex((r) => inside(r, a))
           if (k >= 0) {
             onto(k)
             return
@@ -543,9 +251,9 @@ function make(shop: Shop): ShopGame<Job> {
         work = without(work, held.i)
         placeKeys()
       }
-      const was = dropAt(held.p)
+      const was = dropAt(p(), held.p)
       held.p = a
-      const k = dropAt(a)
+      const k = dropAt(p(), a)
       if (k !== null && k !== was && fits(now(), work, held.i, k)) shop.play('tick')
       stale = true
     },
@@ -558,7 +266,7 @@ function make(shop: Shop): ShopGame<Job> {
         tap(h.i)
         return
       }
-      const k = dropAt(a)
+      const k = dropAt(p(), a)
       if (k === null) takeOff(h.i)
       else lay(h.i, k)
     },
@@ -615,7 +323,6 @@ function make(shop: Shop): ShopGame<Job> {
           who,
           () => {
             stale = true
-            draw()
           },
           shop.play,
         ),
@@ -629,6 +336,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (!round) return
       settleAll()
       placeKeys()
+      drawBack()
       draw()
     },
     frame(dt) {

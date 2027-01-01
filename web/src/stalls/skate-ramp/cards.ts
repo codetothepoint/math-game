@@ -55,7 +55,7 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
   const empty = g.sum === ''
   const line = [g.sum || LABELS.nothing, total].filter(Boolean).join(' ')
   const made = empty ? '#8b7f86' : MADE
-  let bottom = ''
+  let bottom: string
   let used: number
   if (low) {
     // Beside a result the sum has the row to itself, unless there is more to say of it.
@@ -169,7 +169,7 @@ export function clueCard(
   const q = corner
     ? Math.min(h - 6, w * 0.46)
     : beside
-      ? Math.min(h * 0.72, w * 0.27)
+      ? Math.min(h * 0.72, w * 0.25)
       : Math.min(h * (r.h < 92 ? 0.47 : 0.56), w * 0.42)
   const px = corner ? r.x + pad + 5 : beside ? r.x + pad + q + 9 : r.x + r.w / 2
   const py = beside ? r.y + (r.h + q) / 2 + 1 : r.y + pad + q + 2
@@ -187,7 +187,12 @@ export function clueCard(
     const [tx, ty] = out(p, q * (known ? 0.62 : 0.76), at + a / 2)
     const t = known || told ? deg(a) : '?'
     // A narrow slice holds a "?", and a number in it stands out a little over its edges.
-    names += text(tx, ty, known ? size : told ? size * 0.82 : size * 1.2, t)
+    names += text(
+      tx,
+      ty,
+      known ? size : told ? Math.max(size * 0.82, Math.min(13, size)) : size * 1.2,
+      t,
+    )
     at += a
   }
   const edges = corner
