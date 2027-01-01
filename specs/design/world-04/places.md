@@ -1,6 +1,6 @@
 # World 4's places: its map, Octus Valley, and the shapes of its other towns (plan)
 
-Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46), and once more, about a third wider each way, after he played it live and asked for "yet more breathing room" (Dec 25). He hasn't ruled on this layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-12; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 has the shapes of the other four towns: Evenwheel's is built, and the others are **planned and not built**.
+Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46), and once more, about a third wider each way, after he played it live and asked for "yet more breathing room" (Dec 25). He hasn't ruled on this layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-12; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 has the shapes of the other four towns.
 
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
@@ -88,7 +88,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 16 | Sliding picture | (-6.2, -4.2) | The tiled wall on the square, on both its faces |
 
 ## 3. The other four towns' shapes
-**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's and Fourfair's are built; the others are planned.
+**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's, Fourfair's and Eulerwick's are built; Port Myriad's is planned.
 
 **Port Myriad: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
 
@@ -110,7 +110,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **To play:** the same with fields of more tents, at the sign painter's table (`specs/games/w04-fairgrounds.md` §1).
 
 **Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Stained Glass.
-- **To play:** help the lamplighter walk every lane once and end at home. It always works, because four lanes meet at every stall.
-- **The catch:** twelve lanes for six stalls is a lot on a small bluff.
+- **To play:** help the lamplighter walk every lane once and end at home (`specs/games/w04-compass-point.md` §1). It always works, because four lanes meet at every stall.
+- Its seventh stall, Slide Repair, is at the playground, off the twelve lanes, and the town has the land for all of it (`compass-point/eulerwick.md` §3).
 
 Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Myriad. The tetrahedron and the octahedron are two of the five perfect solids.

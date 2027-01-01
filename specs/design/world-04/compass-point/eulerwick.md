@@ -1,0 +1,103 @@
+# Eulerwick: the look, the layout and the people (paper design)
+
+Status: **draft v1** — Jan 1, 2027. Tessera's fifth and last town. The owner played a rough build of its games on a page with a plan of the town (Dec 30), and asked for the whole build. Then, Dec 31: "Seven shops! This will be a big town. Let's make sure it doesn't feel cramped. The map may be larger than others, but it should still have plenty of breathing room." The plan he saw had the seven shops, the lanes and where each small game stands, and the layout here is that plan with more land. Everything else here is a **proposal**, his to change once he has walked it.
+
+It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder has the town's id, `compass-point`.
+
+## 1. What it is
+The town on the bluff above the sea, where the lighthouse is. Everybody here turns something: a lamp, a compass, a kite on the wind, a road round a corner. Seven stalls: **Lighthouse**, **Surveyor's Tent**, **Slide Repair**, **Skate Ramp**, **Road Crew**, **Kite Shop**, **Stained Glass** (`specs/stalls/w04-point-shops.md`).
+
+## 2. How it differs from its neighbors
+Everything `../look.md` §2.1 says every town of Tessera has, it has. What is its own:
+
+| | Evenwheel | Fourfair | Eulerwick |
+|---|---|---|---|
+| Its trade | Repeating and planning | Measuring, and making things fit | Turning, and pointing the way |
+| The ground | Four round cogs of warm stone | Mown grass with sandy lanes | Short sea grass on white chalk, with lanes of pale crushed shell, edged with round white stones |
+| Buildings | A tower, a barn, a brick hall, a shed | Four great striped tents | Whitewashed walls, slate-blue roofs and brass, each of its own outline |
+| Shapes | Teeth, spokes, rows | Stripes, scallops, rings | Arcs, fans, points, sails |
+| Water | The great river, past the gardens | The great river along the west | The open sea, from the north-east round to the south |
+| Seen from | The gardens, looking north-west | The far side of the fair, looking north-west | The land side, looking north-east, with the sea behind |
+| Sound | Ticking, chimes, hens | A crowd, a brass band, goats | Wind, gulls, a foghorn |
+
+**Its four colors**, added to the world's twelve: whitewash `#FFFDF6`, sea blue `#4FA9D0`, slate `#5B7796` and coral `#F0785A`.
+
+## 3. Where things stand
+One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the middle of the round floor. **The usual view looks north-east**, so that the top of the screen is north-east, where the lighthouse is, and the sea is at the top right and the right, as on the plan the owner saw.
+
+**The town's shape** (TS-50) is an octahedron, flattened: a triangle of shops inside a triangle of shops, with twelve lanes, four at every one of the six doors. Each has a lane to every other but one: Lighthouse has none to Kite Shop, Surveyor's Tent none to Road Crew, and Skate Ramp none to Stained Glass. No two lanes cross. Each lane is one smooth curve (TS-56). They lie as one shape with the aprons of shell before each door, edged with round white stones at every step, and no other way has that edging. **Slide Repair** is the seventh, at the playground in the park, on a short way of its own off the lane between the Lighthouse and the Surveyor's Tent, so the six doors keep four lanes each.
+
+| Thing | Where (x, z) | Notes |
+|-------|--------------|-------|
+| The middle floor | (0, 0), radius 5.6 | A compass: 36 stones round, ten degrees each, in two tones, a coral point to the true north and N, E, S and W at its rim, with the tile band (`../look.md` §2.1) round it. In its middle, on a round plinth, a brass octahedron with panes of colored glass, twice as tall as AST-3R, which throws spots of color on the floor |
+| **Lighthouse** | door about (21.5, -23.5), facing south-west | On the headland. White with coral bands, 15 high, with a brass gallery and a lamp that turns. A low keeper's house is joined to it |
+| **Stained Glass** | door about (-5, -17), facing south-west | A small whitewashed hall with a steep slate roof and a tall pointed window of colored glass, the same on both its halves, over the door |
+| **Road Crew** | door about (17, 5), facing south-west | A long low yard shed with an orange and cream front, a steam roller beside it, a rack of signposts |
+| **Kite Shop** | door about (-13.5, 13.5), facing south-west | A narrow house of three floors, teal, with a loft door and a pole, and kites of every shape flying over its roof |
+| **Surveyor's Tent** | door about (-33, -9), facing south-west | Honey-colored canvas, square, with a brass theodolite on its tripod beside it and a weathervane on its pole |
+| **Skate Ramp** | door about (9, 33), facing south-west | A half pipe of planks with coral ends and a small ticket booth, whose door it is |
+| **Slide Repair** | counter about (-26, -37), facing south-west | The playground: a round of sand, 7 across from the middle, with the tall broken blue slide, a pair of swings and a rocking gull, and the repair cart with its awning |
+| The paper table | (-7, 2.5) | On the green between the Kite Shop and the middle, under a striped parasol |
+| The lamplighter's cart | (-19, 6) | On the lane from the Surveyor's Tent to the Kite Shop, near the Kite Shop |
+| The cave | (30, -10) | In a knoll of chalk on the headland, its mouth toward the usual view |
+| The lawn of the cat | (12, -17) | Before the lighthouse, within its light |
+| The beach | along the east and south-east, about x 30 to 40, z 8 to 36 | 1.2 lower than the town, under a low white chalk cliff. The rock pool and the crab are on it |
+| **The landing** | a stage from the beach into the sea, about (43, 27) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way says "Eulerwick" on both sides |
+| The way down | from Skate Ramp's apron to the beach | One smooth curve, 1 in 14 or less, as wide as a lane, with a low wall on its sea side. AST-3R uses it every time it comes or goes |
+| Homes | five cottages, whitewashed, with slate roofs, at the edges, well clear | Not stalls |
+| Roads out | north-west, and south | To Fourfair and to Port Myriad. A signpost stands where each leaves the town |
+
+**Room** (TS-45). It is the largest town of the world, and the emptiest for its size. From any shop's door the next is 28 to 31 away; in Octus Valley that is 13 to 19, and in Fourfair 17 to 30. At least twelve units are clear between any two buildings, and at least three between a building and any lane that isn't its own. The green between the lanes stays open grass, with a tree, a bench or one small game to each field, never two. **Long walks don't drag:** on a way of more than twelve units AST-3R gets up to twice its usual speed, and slows down before it arrives, so that the next shop is about six seconds away and the farthest about fourteen.
+
+**All level** but for the way down to the beach. There is no step anywhere.
+
+**The bluff.** The cliff is white chalk, 1.2 over the beach and up to 5 over the sea at the headland, drawn in a few flat bands with grass hanging over its edge. A low rail of white posts and rope runs along it wherever AST-3R could come near.
+
+**Nothing stands there only to be tried in vain** (as `../fairgrounds/fourfair.md` §3). What looks usable is a game of §6, or part of a shop, so that a tap goes to its door (the theodolite, the steam roller, the signposts, the kites, the slide), or answers a tap in some small way of its own:
+- The brass octahedron turns once round, and its spots of color go round the floor.
+- The steamer's own bell, the swings (one swings by itself and squeaks), the rocking gull, and the telescope on the headland, which shows a whale's tail out at sea.
+
+**Around it** (TS-46): the open sea from the north-east round to the south, with a buoy, a few sails, a row of small rocks with seals, and far out an island with a house on it; heath with gorse and grazing sheep to the north, hedged fields to the west, a pine wood to the south-west.
+
+**On the map** (`../places.md` §1) the town is a small model of itself: the lighthouse on its white cliff, the six roofs round their lanes, the slide.
+
+## 4. What is hidden in it (AD-12)
+The town never says any of this.
+- **The walk.** Because four lanes meet at every door, all twelve can be walked once each, home again, from any door. **Leonhard Euler**, for whom the town is named, showed in 1736 that this is when it can be done. The lamplighter does it every evening.
+- **The octahedron** of brass in the middle is the town: six points, twelve edges, and eight faces, which are the town's eight fields, the outside one being the eighth. Points and faces less edges are 2, as they always are (Euler again).
+- **The compass** under it has 36 stones of ten degrees.
+- **The lighthouse** has eight bands, an eighth of a turn for each of its eight windows.
+- **The kites** over the Kite Shop are one of each: a square, a rhombus, a kite, a trapezoid, a right triangle, an isosceles one.
+- **Stained Glass's** front is the same on both its halves, to the last pane. So is the Lighthouse's, and no other shop's.
+
+## 5. Who is here
+Named as TS-42 says, cast as AD-08 says.
+
+| Where | Name | Named after | Notes |
+|-------|------|-------------|-------|
+| Lighthouse | Hasan | al-Hasan Ibn al-Haytham, who explained how light travels and how we see | A tall Arab man with a grey beard, a sea-blue turban, a thick cream jersey and yellow rubber boots. Talks to every boat as if it could hear him |
+| Surveyor's Tent | Radhanath | Radhanath Sikdar, who worked out how high Mount Everest is | A Bengali man with round glasses and a neat moustache, a khaki vest full of pegs and a coil of string on his shoulder |
+| Slide Repair | Caroline | Caroline Herschel, astronomer, who found eight comets | A very small old white woman with a grey bun, blue overalls and a tool belt, who stands on a box. Tests every slide herself |
+| Skate Ramp | Beatrice | Beatrice Tinsley, astronomer | A big cheerful white woman with a red braid, knee pads and a green helmet, older than anyone else on the ramp |
+| Road Crew | Elijah | Elijah McCoy, engineer and inventor | A Black man with a white beard, an orange vest and a leather cap. Never in a hurry |
+| Kite Shop | Gertrude | Gertrude Blanch, mathematician | A dark-haired white woman who uses a wheelchair, with a teal shawl and a reel of string in her lap |
+| Stained Glass | Vivienne | Vivienne Malone-Mayes, mathematician | A Black woman with a high bun, tinted goggles pushed up on it, and a leather apron over a violet dress |
+| Out and about | Lewis | Lewis Latimer, who made better lamps | A Black man with a long lighter's pole: the lamplighter |
+| | Margherita | Margherita Beloch, who found what folding paper can do | An old Italian woman with white curls, at the paper table with her scissors |
+| | Chandra | Subrahmanyan Chandrasekhar, physicist | An Indian boy with a yellow helmet and a skateboard under his arm |
+| | Mileva | Mileva Marić, physicist | A white woman in a long grey coat, who walks with a cane and looks at the sea |
+| | Inge | Inge Lehmann, who found the Earth's inner core | A white girl with two fair braids and a bucket, on the beach |
+| | Thabit | Thabit ibn Qurra, mathematician | A Syrian man in a brown coat, pushing a pram |
+
+## 6. Small games
+Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
+
+| | Game | Where (x, z) | What it belongs to |
+|---|------|--------------|--------------------|
+| 1 | Lamplighter | (-19, 6) | Lewis's cart, with lanterns hanging on it |
+| 2 | Bouncing light | (30, -10) | The cave in the knoll, with a lamp on a post before it |
+| 3 | Fold and snip | (-7, 2.5) | Margherita's paper table |
+| 4 | Cat and the light | (12, -17) | The lawn before the lighthouse |
+| 5 | Square crab | on the beach, about (35, 16) | The sand |
+| 6 | Cartwheeling starfish | on the beach, about (38, 20) | The rock pool |
+| 7 | Weathervane gulls | on the Surveyor's Tent | Its weathervane |

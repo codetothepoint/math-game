@@ -115,7 +115,7 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 | **Stars** | A stall's proficiency meter, up to three. What each star takes is set per stall and not decided yet | | "grade", "score" |
 | **Open** | A stall, road or town the player can go to now. A world is **unlocked** when it is added to the star chart. Either word's opposite is **locked** | unlocked | |
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
-| **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is exactly one stall | node | "lesson" |
+| **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is one stall, now and then two (TS-01) | node | "lesson" |
 | **Starting world** | The world a parent or teacher sets: a new game opens with the ship beside it (GF-04) | | |
 
 ## Words to keep out of specs
