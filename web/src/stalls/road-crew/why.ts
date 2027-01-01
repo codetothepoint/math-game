@@ -1,13 +1,13 @@
 // RC-11: what shows, in the end, that each rule is kept, with its proper word beside it (specs/stalls/w04-road-crew.md).
 import { path } from '../../town-games/draw.ts'
-import { point } from './card.ts'
+import { cornersOf, squares } from './corners.ts'
 import { HOUSE, houseAt } from './grips.ts'
 import { course, crossing, roadWide, unit } from './land.ts'
+import { point } from './icons.ts'
 import { apart, at, mix, n, name, nameWide, TERM, type Spot } from './pen.ts'
 import { clamp } from './plan.ts'
 import { around, centered, offLine, roomFor, type Things } from './room-for.ts'
 import type { Scene } from './scene.ts'
-import { cornersOf, squares } from './scene.ts'
 import { atOne, TAG } from './words.ts'
 
 /** A white arrow with two heads, as long as two roads are apart. */
@@ -79,7 +79,7 @@ export function why(scene: Scene): Why {
       for (let d = 0; d < apart(...l.ends); d += 7) {
         const a = { x: l.ends[0].x + u.x * d, y: l.ends[0].y + u.y * d }
         const b = { x: a.x + over.x * far, y: a.y + over.y * far }
-        if (!within(a, 14 * s) || !within(b, 14 * s) || offLine(m.ends, b) > 1) continue
+        if (!within(a, 22 * s) || !within(b, 22 * s) || offLine(m.ends, b) > 1) continue
         const room = Math.min(
           40 * s,
           ...round.map((q) => offLine([a, b], q) - q.r),
@@ -94,6 +94,7 @@ export function why(scene: Scene): Why {
       free.sort((a, b) => b.room - a.room)
       const [one] = free
       const two = one && free.find((q) => Math.abs(q.t - one.t) > 84 * s)
+      const mids: Spot[] = []
       for (const q of [one, two]) {
         // A second one only where nothing is in its way.
         if (!q || (q === two && q.room < 0)) continue
@@ -105,11 +106,16 @@ export function why(scene: Scene): Why {
         ]
         marks += gap(x, y, s)
         for (let e = 0; e <= 1; e += 0.1) round.push({ ...mix(x, y, e), r: 11 * s })
-        if (q === one)
-          later.push(() => {
-            tag(TAG.beside, mix(x, y, 0.5))
-          })
+        mids.push(mix(x, y, 0.5))
       }
+      const [mid] = mids
+      if (mid)
+        later.push(() => {
+          // Right beside one of them.
+          const by = nameWide(TAG.beside, size) / 2 + 16 * s
+          const next = mids.flatMap((c) => [by, -by].map((dx) => ({ x: c.x + dx, y: c.y })))
+          tag(TAG.beside, mid, 0, next)
+        })
     } else if (rule.is === 'square' && !atOne(r, t)) {
       const c = crossing(r, t, p)
       if (c)

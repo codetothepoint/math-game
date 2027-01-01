@@ -20,7 +20,7 @@ export const fit = (w: number, h: number, safe: Edges): Fit => [
 const BAR = 58
 const EDGE = 8
 /** How much there is round the pegs, in spaces: room for a roof over the first row, and for a grip everywhere. */
-const ROUND = { over: 0.76, under: 0.56, beside: 0.66 } as const
+const ROUND = { over: 0.88, under: 0.58, beside: 0.66 } as const
 
 export interface Plan {
   /** RC-35: one of the smallest phones. */
@@ -151,7 +151,7 @@ function upright(v: View, submit: Rect, many: number): Frame {
         : null,
   }
 }
-function big(v: View, submit: Rect): Frame {
+function big(v: View, submit: Rect, many: number): Frame {
   const { safe } = v
   const [w, h] = [v.right - safe.right, v.bottom - safe.bottom]
   const all = h - safe.top - BAR - 1 - EDGE
@@ -159,8 +159,11 @@ function big(v: View, submit: Rect): Frame {
   const k0 = room(wide, all - 236, false)
   const ideal = k0 * (DEEP + ROUND.over + ROUND.under)
   const under = clamp(all - ideal, 236, 318)
-  const fieldH = all - under
-  const y = BAR + 1 + fieldH + 10
+  const y = BAR + 1 + all - under + 10
+  // A card with more on it goes up further than what Elijah says.
+  const more = clamp((many - 2) * 44, 0, 76)
+  const fieldH = all - clamp(all - ideal + more * 0.5, 236 + more, 318 + more * 1.3)
+  const cardY = BAR + 1 + fieldH + 10
   const left = clamp(w * 0.27, 212, 330)
   const beside = under < 262
   const k = beside ? 2.1 : Math.min((under - 96) / 74, left / 84)
@@ -168,7 +171,7 @@ function big(v: View, submit: Rect): Frame {
   const learnX = (w - 156 - 108 - 8) / 2
   const x = EDGE + left + 10
   const foot = submit.y + submit.h
-  const cardH = foot - 54 - 14 - y
+  const cardH = foot - 54 - 14 - cardY
   return {
     small: false,
     stacked: true,
@@ -198,7 +201,7 @@ function big(v: View, submit: Rect): Frame {
     },
     forReal: rect(learnX + 164, 7, 108, 42),
     field: rect(EDGE, BAR + 1, wide, fieldH),
-    card: rect(x, y, w - EDGE - x, cardH),
+    card: rect(x, cardY, w - EDGE - x, cardH),
     pal: { x: (x + w - EDGE - 290) / 2 + 20, y: foot + 3, k: 0.9, over: false },
   }
 }
@@ -220,7 +223,7 @@ function frame(v: View, shape: Shape, many: number): Frame {
   const send = submitAt(W, H, safe, 54, from)
   const submit = rect(v.left + send.x, v.top + send.y, send.w, send.h)
   if (wide && high < 560) return low(v, submit)
-  return across < 620 || high < 640 ? upright(v, submit, many) : big(v, submit)
+  return across < 620 || high < 640 ? upright(v, submit, many) : big(v, submit, many)
 }
 
 export function place(v: View, shape: Shape): Place {

@@ -4,9 +4,10 @@ import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
 import { sheet, type Sheet } from './card.ts'
+import { sliceNames, slices, squares } from './corners.ts'
 import { makeCrowd } from './crowd.ts'
 import type { Peg, Road } from './geo.ts'
-import { rests, signsOf, type Sign, type Two } from './grips.ts'
+import { dragSign, rests, signsOf, type Sign, type Two } from './grips.ts'
 import { pulled, shifted, slid, stepped } from './hold.ts'
 import { makeKeys, type Pick } from './keys.ts'
 import { art } from './lessons.ts'
@@ -30,14 +31,13 @@ import {
   frameOf,
   grips,
   ground,
+  handleSign,
   houses,
   pal,
   place as stays,
   roadsOf,
   rules,
   signs,
-  slices,
-  squares,
   within,
   type Scene,
 } from './scene.ts'
@@ -72,7 +72,10 @@ function make(shop: Shop): ShopGame<Job> {
   let pick: (Pick & { readonly from: Spot }) | null = null
   let q: Plan | null = null
   let page: Sheet | null = null
-  let posts: readonly Sign[] | null = null
+  let posts: { readonly key: string; readonly all: readonly Sign[] } | null = null
+  /** RC-03: until the first move. */
+  let told: { readonly sign: Sign | null } | null = null
+  let moved = false
   let seen: Two[] = []
   let show: Showing | null = null
   let stale = false
@@ -88,7 +91,16 @@ function make(shop: Shop): ShopGame<Job> {
   }
   const p = (): Plan => (q ??= plan(shop.at().view, shop.at().shape, weight(now())))
   const cardOf = (): Sheet => (page ??= sheet(p().card, now(), p().small))
-  const signsAt = (): readonly Sign[] => (posts ??= signsOf(now(), p()))
+  /** They make way for the bridge, wherever it ends. */
+  function signsAt(): readonly Sign[] {
+    const bridge = held?.moved ? undefined : roads().find((r) => r.sort === 'bridge')
+    const key = bridge ? `${String(bridge.a)} ${String(bridge.b)}` : ''
+    if (!posts || (bridge && posts.key !== key)) {
+      const ends = bridge ? [p().at(bridge.a), p().at(bridge.b)] : []
+      posts = { key, all: signsOf(now(), p(), ends) }
+    }
+    return posts.all
+  }
   const live = (): boolean => shop.live() && job !== null && show === null
   const roads = (): readonly Road[] => laid(now(), work)
   /** A road's place among those that can be moved. */
@@ -159,10 +171,12 @@ function make(shop: Shop): ShopGame<Job> {
         roadsOf(s, (i) => (s.roads[i]?.built ? 1 : 0), lit?.end === 'all' ? lit.road : null),
     )
     put(2, squares(s))
-    put(3, signs(s, hop > 0 ? Math.abs(Math.sin(hop * 12)) * 9 * hop : 0))
+    put(3, signs(s, hop > 0 ? Math.abs(Math.sin(hop * 12)) * 9 * hop : 0) + sliceNames(s))
     crowd(houses(s, shop.calm ? 0.4 : clock))
     const ring = held?.moved && held.end !== 'all' && two ? stays(two[held.end], s.plan) : ''
-    put(5, ring + grips(s, lit))
+    const how =
+      moved || held?.moved ? null : (told ??= { sign: dragSign(s.job, s.plan, s.signs) }).sign
+    put(5, ring + grips(s, lit) + (how ? handleSign(how, s.plan) : ''))
     put(6, frameOf(s))
     put(7, rules(s))
     const blink = !shop.calm && clock % 4.3 < 0.13
@@ -177,6 +191,7 @@ function make(shop: Shop): ShopGame<Job> {
   function changed(to: Work): void {
     const was = standing()
     work = to
+    moved = true
     const is = standing()
     const more = (a: readonly boolean[], b: readonly boolean[]): boolean =>
       b.some((v, i) => v && !a[i])
@@ -409,7 +424,9 @@ function make(shop: Shop): ShopGame<Job> {
       q = null
       page = null
       posts = null
+      told = null
       work = readWork(was, next) ?? fresh(next)
+      moved = !same(work, fresh(next))
       held = null
       pick = null
       show = null
@@ -447,6 +464,7 @@ function make(shop: Shop): ShopGame<Job> {
       q = null
       page = null
       posts = null
+      told = null
       settle()
       refresh()
     },

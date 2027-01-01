@@ -71,31 +71,39 @@ const HEAD: Readonly<Record<Exclude<Who, ''>, string>> = {
     oval(0, 4.6, 1.7, 1.4, { fill: '#e8628f', w: 0 }),
 }
 
-const shade = '<ellipse cx="0" cy="1" rx="22" ry="5" fill="#2b2230" fill-opacity=".18"/>'
-/** Its foot at y = 0, 38 wide and 46 high with its chimney. */
-function shell(wall: string, roof: string, edge: string, window: string): string {
-  return (
-    shade +
-    box(8, -43, 7, 14, 1.5, { fill: roof, ink: edge, w: 2.4 }) +
-    box(-15.5, -24, 31, 24, 2.5, { fill: wall, w: 2.6 }) +
-    path('M-21 -22.5L0 -42L21 -22.5Z', { fill: roof, ink: edge, w: 2.8 }) +
-    path('M-8.5 0V-11Q-8.5 -20 0 -20Q8.5 -20 8.5 -11V0Z', { fill: window, w: 2.3 })
-  )
-}
+const shade = '<ellipse cx="0" cy="-4" rx="16" ry="4.6" fill="#2b2230" fill-opacity=".2"/>'
+const STONE = { fill: '#d3cfd9', ink: '#4b4652', w: 2 } as const
+/** RC-04: the doorstep, a round stone right on the peg, before the door: a road has to go over it. */
+const step = (on: boolean): string =>
+  oval(0, 0, 7.4, 4.8, on ? { fill: '#ffc92e', ink: '#7a4a06', w: 2.2 } : STONE) +
+  path('M-3.8 -1.4Q-2.2 -2.8 .6 -2.8', { ink: on ? '#fffbe2' : '#fff', w: 1.4 })
+/** Small, so that a road on the next row, or aslant through the next pegs, goes past it: 27 wide, its roof 30 over the peg. Its chimney comes up when it wakes. */
 export const asleep =
-  shell('#d9d5d0', '#a19ba6', '#4b4652', '#6d6674') +
-  path('M0 -19V0', { ink: '#4b4652', w: 1.8 }) +
-  path('M-5 -8q2 2 4 0M1 -8q2 2 4 0', { ink: '#cfc9d6', w: 1.5 })
-/** `hop`: how far whoever lives there jumps for joy, from 0 to 1. */
+  shade +
+  box(-10.2, -17, 20.4, 12.4, 2, { fill: '#d9d5d0', ink: '#4b4652', w: 2 }) +
+  path('M-12.4 -16.2L0 -28.8L12.4 -16.2Z', { fill: '#a19ba6', ink: '#4b4652', w: 2.2 }) +
+  path('M-6 -4.6V-10.4Q-6 -16.4 0 -16.4Q6 -16.4 6 -10.4V-4.6Z', {
+    fill: '#6d6674',
+    ink: '#4b4652',
+    w: 1.8,
+  }) +
+  path('M0 -16V-4.8', { ink: '#4b4652', w: 1.5 }) +
+  path('M-4.3 -10.4q1.3 1.6 2.7 0M1.6 -10.4q1.3 1.6 2.7 0', { ink: '#cfc9d6', w: 1.3 }) +
+  step(false)
+/** It has sat up, 36 high, and whoever lives there looks out. `hop`: how far they jump for joy, from 0 to 1. */
 export function awake(i: number, who: Who, hop = 0): string {
   const [roof, edge] = ROOF[i % ROOF.length] ?? ROOF[0]
-  const head = who ? at(0, -8 - hop * 3, HEAD[who], 0.94) : ''
   return (
-    shell('#fff6df', roof, edge, '#ffdf6b') +
+    '<ellipse cy="-1" rx="20" ry="9.5" fill="#fff6c2" fill-opacity=".8"/>' +
+    box(8.6, -33.4, 6, 12, 1.2, { fill: roof, ink: edge, w: 2 }) +
+    box(-14, -21, 28, 16.4, 2.4, { fill: '#fff6df', w: 2.2 }) +
+    path('M-17.6 -19.6L0 -34.8L17.6 -19.6Z', { fill: roof, ink: edge, w: 2.4 }) +
+    path('M-9.4 -4.6V-13Q-9.4 -22 0 -22Q9.4 -22 9.4 -13V-4.6Z', { fill: '#ffdf6b', w: 2 }) +
     (who
-      ? `<clipPath id="rcd"><path d="M-7.6 0V-11Q-7.6 -19 0 -19Q7.6 -19 7.6 -11V0Z"/></clipPath><g clip-path="url(#rcd)">${head}</g>` +
-        box(-10, -3.2, 20, 4.4, 1.4, { fill: '#fff', w: 2 })
-      : '')
+      ? at(0, -13.4 - hop * 3, HEAD[who], 1.02) +
+        box(-10.8, -7.8, 21.6, 3.6, 1.2, { fill: '#fff', w: 1.7 })
+      : '') +
+    step(true)
   )
 }
 /** RC-18: what the house in the river stands on. */
@@ -108,9 +116,9 @@ export const rock =
 
 /** A puff of smoke over the chimney, `t` from 0 to 1: where it is, how big, and how much of it can still be seen. */
 export const puffAt = (t: number): { x: number; y: number; r: number; seen: number } => ({
-  x: 11.5 + t * 5,
-  y: -46 - t * 13,
-  r: 2.4 + t * 2.6,
+  x: 10 + t * 5,
+  y: -36 - t * 11,
+  r: 2 + t * 2.4,
   seen: 0.95 - t * 0.7,
 })
 export const PUFF = '<circle r="1" fill="#fff"/>'

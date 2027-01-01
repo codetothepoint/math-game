@@ -1,23 +1,28 @@
 // The card with the road rules (specs/stalls/w04-road-crew.md RC-05, RC-26): each rule with its two roads in their colors, its plain words, its
 // proper word, and a tick while it holds.
-import { box, INK, path, word } from '../../town-games/draw.ts'
+import { box, path } from '../../town-games/draw.ts'
 import { widthOf, wrap } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
 import { words } from '../shop/look.ts'
-import type { Hue, Road, Rule } from './geo.ts'
 import { awake } from './house.ts'
-import { at, COLOR, DARK, KEPT, n, ring, TERM, tick, type Spot } from './pen.ts'
+import { icon, ruler, rulerWide } from './icons.ts'
+import { at, DARK, KEPT, n, ring, TERM, tick, type Spot } from './pen.ts'
 import { rect } from './plan.ts'
 import type { Job, Standing } from './rounds.ts'
-import { atOne, CARD, ruleOf } from './words.ts'
+import { CARD, rowsOf, type Row } from './words.ts'
 
+/** A stretch of words in one ink. */
+type Run = readonly [text: string, kind: 'text' | 'plain' | 'term']
 interface Cell {
+  readonly row: Row
   readonly box: Rect
-  readonly rows: readonly string[]
-  readonly term: string
-  /** How long the bridge may be, in words. */
-  readonly extra: readonly string[]
-  readonly after: boolean
+  readonly lines: readonly (readonly Run[])[]
+  /** How long the bridge may be, in words; '' for every other rule. */
+  readonly most: string
+  /** Where its strip of pegs is: after the words, or under them, or left out. */
+  readonly strip: 'after' | 'under' | 'none'
+  /** How high its words are, and how much room it has to have. */
+  readonly tall: number
   readonly high: number
 }
 export interface Sheet {
@@ -30,21 +35,67 @@ export interface Sheet {
 const PAD = 10
 const LINE = 1.2
 /** What a drawing of two roads takes, and a tick, in letters' heights. */
-const ICON = 3.1
+const ICON = 3
 const TICK = 1.9
+/** What the words on the bridge's length take with their strip, in lines. */
+const STRIP = { after: 1.15, under: 2.35, none: 1 } as const
 
 /** Big letters first, then a heading, and rules under each other before rules side by side. */
 const worth = (size: number, headed: boolean, cols: number): number =>
   Math.min(size, 17) * 1.5 +
   size * 0.2 +
   Math.min(0, size - 14) * 3 +
-  (headed ? 2.5 : 0) -
+  (headed ? 1.2 : 0) -
   (cols - 1) * 1.5
-/** The biggest letters that everything goes in with. */
 
+/** What the proper word means, and after it the word itself, in lines: "never meet: parallel". */
+function named({ plain, term }: Row, wide: number, size: number): readonly (readonly Run[])[] {
+  if (!plain) return term ? [[[term, 'term']]] : []
+  // The proper word is never torn.
+  const all = wrap(`${plain}: ${term.replaceAll(' ', '\u00a0')}`, wide, size).map((t) =>
+    t.replaceAll('\u00a0', ' '),
+  )
+  return all.map((t): readonly Run[] => {
+    if (t === term) return [[t, 'term']]
+    const i = t.indexOf(': ')
+    return i < 0
+      ? [[t, 'plain']]
+      : [
+          [t.slice(0, i + 1), 'plain'],
+          [t.slice(i + 2), 'term'],
+        ]
+  })
+}
+const INKS = { text: undefined, plain: '#6a4b2c', term: TERM } as const
+const wideOf = (line: readonly Run[], size: number): number =>
+  line.reduce((sum, [t]) => sum + widthOf(t, size, 700), (line.length - 1) * size * 0.28)
+
+/** RC-35: the rules with all that is said about them, or where there is no room for that, without what their proper words mean and the strip of pegs. */
 export function sheet(c: Rect, job: Job, small: boolean): Sheet {
+  const all = rowsOf(job)
+  const full = laidOut(c, job, all, small)
+  if (full && full.size >= 10.5) return full
+  const short = laidOut(
+    c,
+    job,
+    all.map((r) => ({ ...r, plain: '' })),
+    small,
+    true,
+  )
+  const best = short && (!full || short.size > full.size + 0.5) ? short : full
+  if (!best) throw new Error(`no room on the card for ${job.id} in ${n(c.w)} by ${n(c.h)}`)
+  return best
+}
+/** The biggest letters that everything goes in with, and air round each rule. */
+function laidOut(
+  c: Rect,
+  job: Job,
+  all: readonly Row[],
+  small: boolean,
+  brief = false,
+): Sheet | null {
   const inner = c.w - PAD * 2
-  const many = job.rules.length
+  const many = all.length
   let best: Sheet | null = null
   // The heading goes first where there is no room, and then big letters.
   const good = (q: Sheet | null): number => (q ? worth(q.size, q.head !== null, q.cols) : 0)
@@ -52,35 +103,45 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
     for (let size = 20; size >= 9.5; size -= 0.5) {
       for (const headed of small ? [false] : [true, false]) {
         if (worth(size, headed, cols) <= good(best)) continue
-        const top = headed ? size * 1.65 : size * 0.45
-        const foot = size * 1.85
+        const top = headed ? size * (cols > 1 ? 2.1 : 1.65) : size * 0.45
+        const foot = size * (small ? 1.85 : 2.1)
         // Beside the heading, where the card is wide.
         const shared = cols > 1 && headed
-        const gap = 12
+        const gap = 14
         const wide = (inner - gap * (cols - 1)) / cols
         // The count is smaller where it has no room for letters of this size.
         const counted = shared ? size : Math.min(size, (size * inner) / countWide(job, size))
         if (counted < size * 0.84) continue
         const text = wide - size * (ICON + 0.5) - size * (TICK + 0.3)
-        const cells = job.rules.map((r) => {
-          const { text: t, term } = ruleOf(job, r)
-          const most = r.is === 'joins' ? CARD.most(job.most) : ''
-          const extra = most ? wrap(most, text, size) : []
-          const rows = wrap(t, text, size)
-          // The spaces are drawn after the words, or under them where there is no room for that.
-          const after =
-            extra.length === 1 && widthOf(most, size, 700) + rulerWide(job.most, size) < text
-          const lines = rows.length + 1 + extra.length + (extra.length && !after ? 0.8 : 0)
-          return { rows, term, extra, after, high: lines * size * LINE }
+        const cells = all.map((row) => {
+          const most =
+            row.about === 'ray' || row.about === 'river' || row.about.is !== 'joins'
+              ? ''
+              : CARD.most(job.most)
+          const lines = [
+            ...wrap(row.text, text, size).map((t): readonly Run[] => [[t, 'text']]),
+            ...named(row, text, size),
+          ]
+          const strip = brief
+            ? 'none'
+            : widthOf(most, size, 700) + size * 0.5 + rulerWide(job.most, size) < text
+              ? 'after'
+              : 'under'
+          const extra = most ? STRIP[strip] : 0
+          const tall = (lines.length + extra) * size * LINE
+          return { row, lines, most, strip, tall, high: Math.max(1.9 * size * LINE, tall) }
         })
         if (
-          cells.some((q) =>
-            [...q.rows, q.term, ...q.extra].some((t) => widthOf(t, size, 700) > text + 1),
+          cells.some(
+            (q) =>
+              q.lines.some((l) => wideOf(l, size) > text + 1) ||
+              widthOf(q.most, size, 700) > text + 1,
           )
         )
           continue
         // Side by side only where the words don't get too narrow to read on.
-        if (cols > 1 && cells.some((q) => q.rows.length > 2)) continue
+        if (cols > 1 && cells.some((q) => q.lines.length > 3 || (q.most && q.strip === 'under')))
+          continue
         const rows = Math.ceil(many / cols)
         const highs = Array.from({ length: rows }, (_, i) =>
           Math.max(...cells.slice(i * cols, (i + 1) * cols).map((q) => q.high)),
@@ -88,7 +149,7 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
         const need = highs.reduce((a, b) => a + b, 0)
         const have = c.h - top - (shared ? size * 0.4 : foot + 7)
         const air = (have - need) / rows
-        if (air < size * (size > 15 ? 0.5 : 0.26)) continue
+        if (air < size * (size > 13 ? 0.6 : 0.26)) continue
         // Spread out, but not lost.
         const between = Math.min(air, size * 2.2)
         let y = c.y + top + (have - need - between * rows) / 2
@@ -120,95 +181,10 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
         }
       }
     }
-  if (!best) throw new Error(`no room on the card for ${job.id} in ${n(c.w)} by ${n(c.h)}`)
   return best
 }
 const countWide = (job: Job, size: number): number =>
   widthOf(CARD.count(job.homes.length, job.homes.length), size, 700) + size * 4.6
-
-// ── the drawings beside the rules ──
-const lay = (a: Spot, b: Spot, hue: Hue, arrows = 0): string => {
-  const d = `M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}`
-  const turn = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-  const head = (p: Spot, r: number): string =>
-    at(p.x, p.y, path('M-4 -7L7 0L-4 7Z', { fill: COLOR[hue], ink: DARK[hue], w: 2 }), 1, r)
-  return (
-    path(d, { ink: DARK[hue], w: 9.4 }) +
-    path(d, { ink: COLOR[hue], w: 5.4 }) +
-    (arrows > 0 ? head(b, turn) : '') +
-    (arrows > 1 ? head(a, turn + 180) : '')
-  )
-}
-const POND = '<ellipse rx="8.5" ry="6.5" fill="#6cc5ea" stroke="#1d5f80" stroke-width="2.4"/>'
-/** In a square of 50 by 50, its middle at 0, 0. */
-function icon(r: Road, s: Road, { is }: Rule): string {
-  const ray = r.sort === 'ray'
-  switch (is) {
-    case 'beside':
-      return (
-        lay({ x: -18, y: 1 }, { x: 18, y: -13 }, s.hue, 2) +
-        (ray ? at(-17, 16, POND) : '') +
-        lay({ x: ray ? -12 : -18, y: ray ? 14 : 16 }, { x: 18, y: 2 }, r.hue, ray ? 1 : 2)
-      )
-    case 'square':
-      if (atOne(r, s)) return pair(r, s, 90)
-      return (
-        lay({ x: -18, y: 4 }, { x: 18, y: 4 }, s.hue, 2) +
-        (ray ? at(0, 20, POND) : '') +
-        lay({ x: 0, y: ray ? 15 : 20 }, { x: 0, y: -16 }, r.hue, ray ? 1 : 2) +
-        path('M6 -7.6H13.6V-.6', { w: 2.4 })
-      )
-    case 'narrow':
-      return pair(r, s, 42)
-    case 'wide':
-      return pair(r, s, 132)
-    case 'joins':
-      return (
-        box(-25, -10, 50, 20, 4, { fill: '#8fd3f0', ink: '#2f86b0', w: 2 }) +
-        path('M-20 -4q4 -4 8 0M12 5q4 -4 8 0', { ink: '#fff', w: 2.2 }) +
-        path('M0 -18V18', { ink: DARK.Bridge, w: 12 }) +
-        path('M0 -18V18', { ink: COLOR.Bridge, w: 8 }) +
-        path('M-3 -10H3M-3 -3.4H3M-3 3.4H3M-3 10H3', { ink: DARK.Bridge, w: 1.8 }) +
-        point(0, -18, 'A', 7.4) +
-        point(0, 18, 'B', 7.4)
-      )
-  }
-}
-/** Two that start at one pond. */
-function pair(r: Road, s: Road, deg: number): string {
-  const o = { x: deg > 90 ? 3 : -17, y: deg > 90 ? 12 : 15 }
-  const a = (deg * Math.PI) / 180
-  const long = deg > 90 ? 29 : 37
-  const arc = deg > 90 ? 14 : 18
-  const e = { x: o.x + Math.cos(a) * arc, y: o.y - Math.sin(a) * arc }
-  const wedge = `M${n(o.x)} ${n(o.y)}H${n(o.x + arc)}A${String(arc)} ${String(arc)} 0 0 0 ${n(e.x)} ${n(e.y)}Z`
-  return (
-    lay(o, { x: o.x + (deg > 90 ? 20 : 35), y: o.y }, s.hue, 1) +
-    lay(o, { x: o.x + Math.cos(a) * long, y: o.y - Math.sin(a) * long }, r.hue, 1) +
-    path(wedge, { fill: 'rgba(255,255,255,.75)', ink: INK, w: 2 }) +
-    at(o.x, o.y, POND, 0.8)
-  )
-}
-/** A point with its letter. */
-export const point = (x: number, y: number, letter: string, r: number): string =>
-  `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#fffdf4" stroke="${INK}" stroke-width="${n(Math.max(2, r * 0.18))}"/>` +
-  word(x, y + r * 0.47, r * 1.35, letter, DARK.Bridge)
-
-const rulerWide = (most: number, size: number): number => most * size * 0.86 + size
-/** So many spaces between pegs, drawn. */
-function ruler(x: number, y: number, most: number, size: number): string {
-  const step = size * 0.86
-  const d = `M${n(x + 4)} ${n(y)}h${n(step * most)}`
-  return (
-    path(d, { ink: DARK.Bridge, w: size * 0.4 }) +
-    path(d, { ink: COLOR.Bridge, w: size * 0.2 }) +
-    Array.from(
-      { length: most + 1 },
-      (_, i) =>
-        `<circle cx="${n(x + 4 + i * step)}" cy="${n(y)}" r="${n(size * 0.21)}" fill="#6f9a48" stroke="#fff" stroke-width="1.4"/>`,
-    ).join('')
-  )
-}
 
 export function card(c: Rect, s: Sheet, job: Job, now: Standing, pop = 1): string {
   const { size } = s
@@ -222,33 +198,33 @@ export function card(c: Rect, s: Sheet, job: Job, now: Standing, pop = 1): strin
       w: now.done ? 5 : 3.6,
     })
   if (s.head) out += words(s.head.x, s.head.y, s.head.size, CARD.head, '#6b3d14')
-  s.cells.forEach((q, i) => {
-    const rule = job.rules[i]
-    const [r, t] = [job.roads[rule?.who ?? 0], job.roads[rule?.to ?? 0]]
-    if (!rule || !r || !t) return
+  s.cells.forEach((q) => {
     const { box: b } = q
     const mid = b.y + b.h / 2
     const x = b.x + size * (ICON + 0.5)
-    let y = mid - q.high / 2 + size * 0.95
-    const k = Math.min((size * ICON) / 50, (b.h - 2) / 50)
-    out += at(b.x + (size * ICON) / 2, mid, icon(r, t, rule), k)
-    for (const row of q.rows) {
-      out += words(x, y, size, row)
+    let y = mid - q.tall / 2 + size * 0.95
+    const k = Math.min((size * ICON) / 50, (b.h - 4) / 50)
+    out += at(b.x + (size * ICON) / 2, mid, icon(job.roads, q.row.about), k)
+    const line = (runs: readonly Run[]): void => {
+      let to = x
+      for (const [t, kind] of runs) {
+        out += words(to, y, size, t, INKS[kind])
+        to += widthOf(t, size, 700) + size * 0.28
+      }
       y += size * LINE
     }
-    for (const row of q.extra) {
-      out += words(x, y, size, row, DARK.Bridge)
-      if (q.after)
-        out += ruler(x + widthOf(row, size, 700) + size * 0.5, y - size * 0.35, job.most, size)
-      y += size * LINE
+    for (const l of q.lines.filter(([r]) => r?.[1] === 'text')) line(l)
+    if (q.most) {
+      out += words(x, y, size, q.most, DARK.Bridge)
+      if (q.strip === 'after')
+        out += ruler(x + widthOf(q.most, size, 700) + size * 0.5, y - size * 0.34, job.most, size)
+      else if (q.strip === 'under') out += ruler(x, y + size * 0.96, job.most, size)
+      y += size * LINE * STRIP[q.strip]
     }
-    if (q.extra.length && !q.after) {
-      out += ruler(x, y - size * 0.5, job.most, size * 1.2)
-      y += size * LINE * 0.8
-    }
-    out += words(x, y, size, q.term, TERM)
+    for (const l of q.lines.filter(([r]) => r?.[1] !== 'text')) line(l)
+    const kept = q.row.kept(now)
+    if (kept === null) return
     const far = b.x + b.w - size * 0.95
-    const kept = now.rules[i] ?? false
     out += kept ? tick(far, mid, size * 0.85, pop) : ring(far, mid, size * 0.8)
   })
   const f = s.count
@@ -258,7 +234,7 @@ export function card(c: Rect, s: Sheet, job: Job, now: Standing, pop = 1): strin
   if (under) out += path(`M${n(f.x)} ${n(f.y - 1)}h${n(f.w)}`, { ink: '#ead9b8', w: 2.4 })
   return (
     out +
-    at(f.x + big * 0.95, mid + big * 0.62, awake(0, ''), big / 27) +
+    at(f.x + big * 0.95, mid + big * 0.62, awake(0, ''), big / 24) +
     words(f.x + big * 2.3, mid + big * 0.36, big, CARD.count(all, now.homes.length)) +
     (full
       ? tick(f.x + f.w - big * 0.95, mid, big * 0.85)

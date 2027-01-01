@@ -38,7 +38,7 @@ function opened(level: Level, window: Size = WINDOWS.wide, id?: string, calm = f
 const long = (j: Job): number => 0.15 + 0.62 * j.roads.filter((r) => !r.built).length + 3.6
 /** A plan's edges are dashed; so many are still one, but for the bridge. */
 const plans = (g: Stand): number =>
-  (svg(g).match(/dasharray="[^"]*" style="stroke-linecap:\s*butt/g) ?? []).length
+  (svg(g).match(/dasharray="[^"]*" stroke-linecap="butt/g) ?? []).length
 const ASLEEP = '<path d="M17.6 -16q2.4 2 4.6 0"'
 const asleep = (g: Stand): boolean => svg(g).includes(ASLEEP.slice(9))
 const HELMET = 'M9.6 -21Q10 -32 19 -32Q28 -31 27.4 -21Q18 -24 9.6 -21Z'

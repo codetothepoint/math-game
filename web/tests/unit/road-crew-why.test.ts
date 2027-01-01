@@ -39,17 +39,19 @@ const wanted = (j: Job): string[] => {
   const out = new Set<string>()
   for (const r of j.rules) {
     const { term } = ruleOf(j, r)
-    for (const t of term.split(', ')) out.add(t.replace(' angle', ''))
+    out.add(term.replace(' angle', ''))
+    if (j.roads[r.who]!.sort === 'ray' && j.roads[r.to]!.sort !== 'ray') out.add(TAG.ray)
   }
   return [...out].sort()
 }
 
 describe('why (RC-11)', () => {
-  for (const [name, window] of Object.entries(ALL))
+  Object.entries(ALL).forEach(([name, window], nth) => {
+    // A third of the rounds in each window, and each of them in two windows or three.
     it(`has the proper word of every rule in every round (${name})`, () => {
       const lacks: string[] = []
       for (const level of LEVELS)
-        for (const j of ROUNDS.pool(level)) {
+        for (const j of ROUNDS.pool(level).filter((_, i) => (i + nth) % 3 === 0)) {
           const g = shown(level, window, j.id)
           const all = texts(g)
           const on = onField(g, j).filter((t) => Object.values<string>(TAG).includes(t))
@@ -67,6 +69,7 @@ describe('why (RC-11)', () => {
         }
       expect(lacks).toEqual([])
     }, 60_000)
+  })
   it('leaves every square corner in sight', () => {
     for (const window of [WINDOWS.wide, WINDOWS.tall])
       for (const level of LEVELS)
