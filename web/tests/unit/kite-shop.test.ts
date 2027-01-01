@@ -1,7 +1,7 @@
 // specs/stalls/w04-kite-shop.md §4: the kites, what is so of each, and the rounds. What is said of a kite is worked out here again,
 // from where its corners are, in another way than the shop does it.
 import { describe, expect, it } from 'vitest'
-import { laid } from '../../src/stalls/kite-shop/sail.ts'
+import { glyph, laid } from '../../src/stalls/kite-shop/sail.ts'
 import {
   answer,
   differs,
@@ -24,6 +24,7 @@ import {
   openingOf,
   RESULT,
   SAID,
+  threes,
   told,
 } from '../../src/stalls/kite-shop/words.ts'
 import { LEVELS, only } from '../kite-stand.ts'
@@ -223,6 +224,10 @@ describe('the rounds (KS §4)', () => {
       }
     }
   })
+  it('KS-23: at levels 4 and 5 no kite lies askew', () => {
+    for (const level of [4, 5] as const)
+      for (const j of ROUNDS.pool(level)) for (const h of j.kites) expect(h.turn % 90, j.id).toBe(0)
+  })
   it('KS-28: at level 5 two questions or more are bad ones to begin with', () => {
     for (const j of ROUNDS.pool(5)) {
       expect(j.asks.length - starts(j).length, j.id).toBeGreaterThanOrEqual(2)
@@ -287,12 +292,24 @@ describe('what is said (KS §3, §5)', () => {
       expect(SAID[a].asks).toMatch(/\?$/)
     }
   })
-  it('KS-21: at level 3 each question has the name of such a triangle, and at level 4 wide is obtuse', () => {
+  it('KS-21: at level 3 each question says what it asks and what such a triangle is called, and so does a wide corner at level 4', () => {
+    const called = { S: 'right', W: 'obtuse', N: 'acute', E: 'equilateral', I: 'isosceles' }
     for (const [level, j] of all)
-      for (const a of j.asks)
-        expect(meansOf(j, a)).toBe(
-          level === 3 ? KINDS[a] : level === 4 && a === 'W' ? 'called obtuse' : SAID[a].means,
-        )
+      for (const a of j.asks) {
+        const means = meansOf(j, a)
+        if (level === 3 || (level === 4 && a === 'W')) {
+          expect(means).toBe(KINDS[a])
+          expect(means.split(': ')[1]).toBe(called[a as 'S'])
+        } else expect(means).toBe(SAID[a].means)
+      }
+    // The plain words of a corner are the same as elsewhere.
+    for (const a of ['S', 'W', 'N'] as const) expect(KINDS[a]).toContain(`${SAID[a].means}: `)
+    // One whose three sides are equal counts for both.
+    expect(KINDS.I).toContain('2 or 3')
+  })
+  it('KS-02: the picture of equal sides is a triangle where all are triangles', () => {
+    expect(glyph('E', true)).not.toBe(glyph('E'))
+    for (const [level, j] of all) expect(threes(j), j.id).toBe(level === 3)
   })
   it('KS-30: the job at every level', () => {
     for (const [level, j] of all) expect(openingOf(j)).toBe(level === 5 ? BEST : OPENING)

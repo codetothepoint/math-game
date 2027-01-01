@@ -2,7 +2,8 @@
 // says of it, marked on it. As SVG text, with the kite's middle at 0, 0.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
-import { n, text } from './pen.ts'
+import type { Rect } from '../shop/kind.ts'
+import { at, clamp, foot, n, right, text } from './pen.ts'
 import type { Hung } from './rounds.ts'
 import { alike, corners, holds, pairs, type Ask } from './shapes.ts'
 
@@ -22,7 +23,13 @@ export const COLORS: readonly Color[] = [
 export const FACES = 8
 
 /** Its corners as they lie on its card, as big as `w` by `h` lets them be, round the middle of that. */
-export function laid({ shape, turn }: Hung, w: number, h: number): Point[] {
+export const laid = (h: Hung, w: number, high: number): Point[] => [...fit(h, w, high).p]
+/** The same, and how long a step of its own grid is there. */
+function fit(
+  { shape, turn }: Hung,
+  w: number,
+  h: number,
+): { readonly p: Point[]; readonly k: number } {
   const a = (turn * Math.PI) / 180
   const down = Math.sqrt(shape.k)
   const raw = shape.p.map(([x, y]) => ({
@@ -32,13 +39,31 @@ export function laid({ shape, turn }: Hung, w: number, h: number): Point[] {
   const [xs, ys] = [raw.map((p) => p.x), raw.map((p) => p.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const k = Math.min(w / (x1 - x0), h / (y1 - y0))
-  return raw.map((p) => ({ x: (p.x - (x0 + x1) / 2) * k, y: (p.y - (y0 + y1) / 2) * k }))
+  return { k, p: raw.map((p) => ({ x: (p.x - (x0 + x1) / 2) * k, y: (p.y - (y0 + y1) / 2) * k })) }
+}
+/**
+ * KS-01: the faint squares on its card, over the box `r` with the kite's middle at 0, 0. They are about `near` wide, and lie so that
+ * the sides of a kite that isn't askew run along them, or through their corners.
+ */
+export function squares(h: Hung, w: number, high: number, r: Rect, near: number): string {
+  const { p, k } = fit(h, w, high)
+  const straight = h.turn % 90 === 0
+  const many = k > near ? 1 / Math.round(k / near) : Math.round(near / k)
+  const s = straight ? k * many : near
+  const low = straight ? [...p].sort((a, b) => b.y - a.y || a.x - b.x)[0] : null
+  const first = (v: number, edge: number): number => v + Math.ceil((edge - v) / s) * s
+  let d = ''
+  for (let x = first(low?.x ?? 0, r.x + 2); x < right(r) - 1; x += s)
+    d += `M${n(x)} ${n(r.y)}V${n(foot(r))}`
+  for (let y = first(low?.y ?? 0, r.y + 2); y < foot(r) - 1; y += s)
+    d += `M${n(r.x)} ${n(y)}H${n(right(r))}`
+  return path(d, { ink: '#d5e6f0', w: 1.5 })
 }
 const turnOf = (a: Point, b: Point, p: Point): number =>
   ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y)
 /** The roomiest place inside, and how far it is from there to the nearest side. */
 export function inner(p: readonly Point[]): Point & { readonly r: number } {
-  let best = { x: 0, y: 0, r: -1 }
+  let best = { x: 0, y: 0, r: 0, good: -Infinity }
   const [xs, ys] = [p.map((q) => q.x), p.map((q) => q.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const STEPS = 24
@@ -46,7 +71,9 @@ export function inner(p: readonly Point[]): Point & { readonly r: number } {
     for (let j = 1; j < STEPS; j++) {
       const q = { x: x0 + ((x1 - x0) * i) / STEPS, y: y0 + ((y1 - y0) * j) / STEPS }
       const r = Math.min(...p.map((a, k) => turnOf(a, p[(k + 1) % p.length] ?? a, q)))
-      if (r > best.r) best = { ...q, r }
+      // In the middle, where there are more such places.
+      const good = r - Math.hypot(q.x, q.y) * 0.04
+      if (good > best.good) best = { ...q, r, good }
     }
   return best
 }
@@ -103,12 +130,12 @@ function face(kind: number, mood: Mood): string {
 const at2 = (x: number, y: number, s: string, k: number): string =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${n(k)})">${s}</g>`
 
-/** The tail, from 0, 0 down, `long` and waved by `t`. */
-export function tail(long: number, c: Color, t = 0): string {
-  const w = long * 0.17 * Math.cos(t * 5)
+/** The tail, from 0, 0 down, `long` and waved by `t`. `side`: to which side it bends first. */
+export function tail(long: number, c: Color, t = 0, side: 1 | -1 = 1): string {
+  const w = side * long * 0.17 * Math.cos(t * 5)
   const y = (k: number): number => long * k
-  const bow = (k: number, side: number): string => {
-    const [x, s] = [w * side, Math.max(3, long * 0.13)]
+  const bow = (k: number, off: number): string => {
+    const [x, s] = [w * off, Math.max(3, long * 0.13)]
     return path(
       `M${n(x)} ${n(y(k))}l${n(-s)} ${n(-s * 0.7)}v${n(s * 1.4)}ZM${n(x)} ${n(y(k))}l${n(s)} ${n(-s * 0.7)}v${n(s * 1.4)}Z`,
       { fill: c[2], ink: c[1], w: Math.max(1.4, long * 0.045) },
@@ -136,6 +163,8 @@ export interface Sail {
   /** How long its tail is, and how it waves. */
   readonly tail?: number
   readonly t?: number
+  /** Whether it hangs towards the middle from a corner at the side, as on a card that has no room beside it. */
+  readonly tucked?: boolean
 }
 /** A kite, big as its corners lie. */
 export function sail(p: readonly Point[], s: Sail): string {
@@ -145,9 +174,19 @@ export function sail(p: readonly Point[], s: Sail): string {
   const size = Math.max(...p.map((q) => q.y)) - Math.min(...p.map((q) => q.y))
   const edge = Math.max(2.6, Math.min(5, size * 0.045))
   const high = s.tail ?? 0
+  const half = Math.max(...p.map((q) => Math.abs(q.x)))
+  const lean = s.tucked ? clamp(low.x / half, -1, 1) * 26 : 0
   // A light along two of its sides, inside the edge.
   return (
-    (high > 0 ? at2(low.x, low.y, tail(high, c, s.t ?? 0), 1) : '') +
+    (high > 0
+      ? at(
+          low.x,
+          low.y,
+          tail(high / Math.cos((lean * Math.PI) / 180), c, s.t ?? 0, lean > 9 ? -1 : 1),
+          1,
+          lean,
+        )
+      : '') +
     path(outline(p), { fill: c[0], ink: c[1], w: edge }) +
     at2(in1.x, in1.y, face(s.face, s.mood ?? 'calm'), (in1.r / 21) * 0.86)
   )
@@ -274,8 +313,8 @@ export function marks(h: Hung, p: readonly Point[], ask: Ask, k = 1): string {
 }
 
 // ── the small drawing on a question ──
-/** KS-02: what it asks about, in 34 by 28, its middle at 0, 0. */
-export function glyph(ask: Ask, ink = '#1463a8'): string {
+/** KS-02: what it asks about, in 34 by 28, its middle at 0, 0. `threes`: it asks about triangles. */
+export function glyph(ask: Ask, threes = false, ink = '#1463a8'): string {
   const w = 3.6
   const fill = '#fff'
   const dot = (x: number, y: number): string => oval(x, y, 3, 3, { fill: '#c2255c', w: 0 })
@@ -302,6 +341,11 @@ export function glyph(ask: Ask, ink = '#1463a8'): string {
     case 'N':
       return path('M8 -13L-13 10H15', { ink, w: 4.4 }) + path('M-4 0.4Q1 3 1 10', { ink, w: 2.8 })
     case 'E':
+      if (threes)
+        return (
+          path('M0 -13L14 11H-14Z', { fill, ink, w }) +
+          path('M-11 -4l8 4.6M11 -4l-8 4.6M0 6.6v9', { ink: '#c2255c', w: 3 })
+        )
       return (
         path('M-10 -10H10V10H-10Z', { fill, ink, w }) +
         path('M0 -14v8M0 6v8M-14 0h8M6 0h8', { ink: '#c2255c', w: 3 })

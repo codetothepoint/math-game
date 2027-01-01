@@ -6,8 +6,8 @@ import { answer, differs, facing, hung, left, type Job, type Work } from './roun
 import { alike, corners, holds, pairs, type Ask } from './shapes.ts'
 
 /** KS-30: the job itself, which stays there until Submit. */
-export const OPENING = 'Ask about the lost kite. Turn over each one it can’t be.'
-export const BEST = 'Pick the best questions. Turn over each kite it can’t be.'
+export const OPENING = 'Ask about the lost kite. Turn over each kite it can’t be.'
+export const BEST = 'Ask well about the lost kite. Turn over kites it can’t be.'
 /** At level 5 there are kites of every kind, and no names. */
 export const openingOf = (j: Job): string => (j.most > 3 && !j.named ? BEST : OPENING)
 /** KS-05, KS-12. */
@@ -84,7 +84,7 @@ export const SAID: Readonly<Record<Ask, Said>> = {
   },
   I: {
     asks: 'Any equal sides?',
-    means: 'two or more alike',
+    means: 'two or more the same',
     yes: 'Yes. It has equal sides.',
     no: 'No. It has no equal sides.',
     is: 'equal sides',
@@ -100,26 +100,25 @@ export const SAID: Readonly<Record<Ask, Said>> = {
   },
   M: {
     asks: 'More than four sides?',
-    means: 'five or six',
+    means: 'five or more',
     yes: 'Yes. It has more than four sides.',
     no: 'No. It has four sides or fewer.',
     is: 'more than four sides',
     isnt: 'four sides or fewer',
   },
 }
-/** KS-21: what such a triangle is called, where all of them are triangles. */
+/** Whether all of them are triangles. */
+export const threes = (j: Job): boolean => j.kites.every((k) => k.shape.p.length === 3)
+/** KS-21: in plain words, and then what such a triangle is called, where all of them are triangles. */
 export const KINDS: Readonly<Partial<Record<Ask, string>>> = {
-  S: 'a right triangle',
-  W: 'an obtuse triangle',
-  N: 'an acute triangle',
-  E: 'an equilateral triangle',
-  I: 'an isosceles triangle',
+  S: 'like a page’s corner: right',
+  W: 'wider than square: obtuse',
+  N: 'narrower than square: acute',
+  I: '2 or 3 the same: isosceles',
+  E: 'all 3 the same: equilateral',
 }
-export const OBTUSE = 'called obtuse'
-export function meansOf(j: Job, a: Ask): string {
-  if (j.kites.every((k) => k.shape.p.length === 3)) return KINDS[a] ?? SAID[a].means
-  return j.named && a === 'W' ? OBTUSE : SAID[a].means
-}
+export const meansOf = (j: Job, a: Ask): string =>
+  ((threes(j) || (j.named && a === 'W')) && KINDS[a]) || SAID[a].means
 
 /** KS-31: what is on the screen. */
 export const LABELS = {
@@ -270,7 +269,7 @@ export const REAL = {
     },
     {
       head: 'Triangles in the air',
-      text: 'In 1907 a kite made of 3,393 little pyramids lifted a man over a lake. Alexander Graham Bell built it.',
+      text: 'In 1907 a kite made of nearly 3,400 little pyramids lifted a man over a lake. Alexander Graham Bell built it.',
     },
   ],
   foot: footFor(3),

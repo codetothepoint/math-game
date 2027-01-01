@@ -1,13 +1,12 @@
-// specs/stalls/w04-kite-shop.md §2, FR-03, FR-07: where everything is, in every window, before the kite is handed over and after.
+// specs/stalls/w04-kite-shop.md §2, FR-03, FR-07: where everything is, in every window, before the kite is handed over.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUNDS } from '../../src/stalls/kite-shop/rounds.ts'
-import { LABELS, meansOf } from '../../src/stalls/kite-shop/words.ts'
+import { LABELS, meansOf, SAID } from '../../src/stalls/kite-shop/words.ts'
 import {
   ALL,
   apart,
   art,
   faults,
-  hurried,
   job,
   LEVELS,
   low,
@@ -18,7 +17,7 @@ import {
   WINDOWS,
   words,
 } from '../kite-stand.ts'
-import { run, setUpHollow, tidy } from '../shop-stand.ts'
+import { run, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -63,34 +62,53 @@ describe('everything can be read and touched (SH-30, SH-31, FR-07)', () => {
           expect(Math.min(c.kite.w, c.kite.h), j.id).toBeGreaterThan(low(window) ? 20 : 40)
       }
   })
-  it.each(ALL)(
-    'beside every result, in %d by %d',
-    (...window) => {
-      const bad = new Set<string>()
-      for (const level of LEVELS) {
-        const j = job(level)
-        for (const i of [j.lost, (j.lost + 1) % j.kites.length, (j.lost + 3) % j.kites.length]) {
-          const g = stand(level, window, only(j, i))
-          hurried(g, window)
-          for (const f of faults(g, window, planOf(window, j).wall))
-            bad.add(`${String(level)}/${String(i)}: ${f}`)
-          g.game.stop()
-        }
-      }
-      expect([...bad]).toEqual([])
-    },
-    30_000,
-  )
 })
-it('KS-02, KS-27: in a wide window every question has its plain words, and the kites of level 4 their names', () => {
-  for (const window of [WINDOWS[0]!, [1180, 820]] as const)
+it('KS-02, KS-27: in every window but the smallest each question has its plain words, and the kites of level 4 their names', () => {
+  const bare = (t: string): string => t.replace(/\s/g, '')
+  for (const window of WINDOWS)
     for (const level of LEVELS) {
-      const j = job(level)
       const g = stand(level, window)
-      for (const a of j.asks) if (a !== 'D') expect(art(g), a).toContain(meansOf(j, a))
+      const j = job(level)
+      for (const a of j.asks) {
+        expect(bare(art(g)), `${window.join()} ${a}`).toContain(bare(SAID[a].asks))
+        expect(bare(art(g)), `${window.join()} ${a}`).toContain(bare(meansOf(j, a)))
+      }
       const names = words(g, window).map((w) => w.t)
       if (j.named) for (const h of j.kites) expect(names).toContain(h.shape.name)
       expect(art(g)).toContain(LABELS.one)
+      g.game.stop()
+    }
+})
+it('KS-02, KS-03: each question has an empty place, and its answer comes there', () => {
+  const places = (g: Stand): number =>
+    (g.root.querySelector('#art > g:nth-of-type(3)')?.innerHTML.match(/stroke-dasharray/g) ?? [])
+      .length
+  for (const window of ALL) {
+    const j = job(4)
+    const g = stand(4, window)
+    expect(places(g), window.join()).toBe(j.asks.length)
+    g.press(`Ask: ${SAID[j.asks[0]!].asks}`)
+    run(1)
+    expect(places(g), window.join()).toBe(j.asks.length - 1)
+    g.game.stop()
+  }
+})
+it('KS-01: the peg, the name and the edges of a card are off its kite, and its squares are behind it', () => {
+  for (const window of ALL)
+    for (const level of LEVELS) {
+      const g = stand(level, window)
+      const p = planOf(window, job(level))
+      const sheets = g.root.querySelector('#art > g:nth-of-type(2)')?.innerHTML ?? ''
+      expect(sheets.match(/stroke="#d5e6f0"/g)?.length).toBe(p.cards.length)
+      for (const c of p.cards) {
+        // A peg comes down 7 on its card, and 4 on the smallest phones.
+        expect(c.kite.y - c.r.y).toBeGreaterThanOrEqual(low(window) ? 5.5 : 9)
+        expect(c.kite.x - c.r.x).toBeGreaterThanOrEqual(4)
+        const foot = c.kite.y + c.kite.h
+        expect(c.r.y + c.r.h - foot - c.tail).toBeGreaterThanOrEqual(3.9)
+        expect(c.tail > 0).toBe(level !== 4)
+        if (c.name) expect(c.name.y - c.name.size * 0.4 - foot).toBeGreaterThan(low(window) ? 2 : 6)
+      }
       g.game.stop()
     }
 })

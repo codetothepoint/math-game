@@ -2,7 +2,7 @@
 import { box, oval, path } from '../../town-games/draw.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { wall } from '../shop/look.ts'
-import { n, rect } from './pen.ts'
+import { n, rect, right } from './pen.ts'
 import { base } from './plan.ts'
 
 const TEAL = {
@@ -38,7 +38,9 @@ function pane(r: Rect): string {
     ) +
     '</g>' +
     box(r.x, r.y, r.w, r.h, 8, { ink: '#fff6e0', w: 9 }) +
-    path(`M${n(r.x + r.w / 2)} ${n(r.y)}V${n(r.y + r.h)}`, { ink: '#fff6e0', w: 6 }) +
+    (r.w < 90
+      ? ''
+      : path(`M${n(r.x + r.w / 2)} ${n(r.y)}V${n(r.y + r.h)}`, { ink: '#fff6e0', w: 6 })) +
     box(r.x - 4.5, r.y - 4.5, r.w + 9, r.h + 9, 11, { ink: '#2b6b62', w: 2.6 }) +
     box(r.x - 12, r.y + r.h + 3, r.w + 24, 9, 4, { fill: '#fff6e0', ink: '#2b6b62', w: 2.6 })
   )
@@ -49,15 +51,15 @@ export function room({ shape, view }: Layout): string {
   const line = shape === 'wide' ? q.floor : q.place.keeper.y - 26 * q.place.keeper.k
   const s = q.says
   const shop = wall(view, Math.min(line, bottom - 14), TEAL, shape === 'wide' ? 70 * q.u : 64)
+  // KS-07: a window that nothing lies over: over what the child says, or a small one beside it and over Gertrude.
+  const [x, y] = [left + view.safe.left + 22, q.place.say.y + q.place.say.h + 21]
+  const size = { w: s.x - 12 - x - 12, h: q.place.keeper.y - 112 * q.place.keeper.k - y - 8 }
   const window =
-    shape === 'wide' && !q.small
+    shape === 'wide' && !q.small && size.w > 40
       ? pane(
-          rect(
-            q.wall.x - q.place.say.w + 6,
-            s.y - 2,
-            q.place.say.w - 26,
-            Math.min(q.place.say.w, Math.max(70, line - 70 * q.u - s.y - 22)),
-          ),
+          s.h > 290
+            ? rect(x, y, right(s) - x - 12, Math.min((right(s) - x) * 0.8, s.h - 190))
+            : rect(x, y, size.w, Math.max(44, Math.min(size.h, size.w * 1.1))),
         )
       : ''
   // A rag rug under them.

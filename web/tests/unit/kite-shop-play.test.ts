@@ -161,7 +161,7 @@ describe('a finger (KS-06, KS-08)', () => {
     for (const window of WINDOWS)
       for (const level of LEVELS) {
         const j = job(level)
-        const g = stand(level, window)
+        const g = stand(level, window, null, { calm: true })
         const p = planOf(window, j)
         for (const [i, c] of p.cards.entries()) {
           g.tap([...middle(c.r)])
