@@ -91,23 +91,27 @@ export function slice(scene: Scene, rule: Rule, i: number): string {
 }
 export const slices = (s: Scene): string =>
   clipped(s.job.rules.map((r, i) => slice(s, r, i)).join(''))
-/** RC-06: the square corners that are so. */
-export const squares = ({ job, plan: p, roads, seen, now }: Scene, held = true): string => {
+/** RC-06: the square corners that are so, and where each is. */
+export const cornersOf = (
+  { job, plan: p, roads, seen, now }: Scene,
+  held = true,
+): readonly { readonly svg: string; readonly at: Spot }[] => {
   const off = [
     ...job.homes.map((h) => houseAt(p, h)),
     ...(held ? roads.flatMap((r, i) => (r.built ? [] : (seen[i] ?? []))) : []),
   ]
-  return clipped(
-    job.rules
-      .map((rule, i) => {
-        const [r, t] = [roads[rule.who], roads[rule.to]]
-        return rule.is === 'square' && now.rules[i] && r && t && !atOne(r, t)
-          ? square(r, t, p, off)
-          : ''
-      })
+  return job.rules.flatMap((rule, i) => {
+    const [r, t] = [roads[rule.who], roads[rule.to]]
+    if (rule.is !== 'square' || !now.rules[i] || !r || !t || atOne(r, t)) return []
+    return square(r, t, p, off) ?? []
+  })
+}
+export const squares = (s: Scene, held = true): string =>
+  clipped(
+    cornersOf(s, held)
+      .map((c) => c.svg)
       .join(''),
   )
-}
 export const signs = ({ job, plan: p, signs: all }: Scene, hop = 0): string =>
   (job.pond ? pond(p.at(job.pond), p.s * (job.river ? 0.8 : 1)) : '') +
   all

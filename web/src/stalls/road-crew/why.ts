@@ -7,7 +7,7 @@ import { apart, at, mix, n, name, nameWide, TERM, type Spot } from './pen.ts'
 import { clamp } from './plan.ts'
 import { around, centered, offLine, roomFor, type Things } from './room-for.ts'
 import type { Scene } from './scene.ts'
-import { squares } from './scene.ts'
+import { cornersOf, squares } from './scene.ts'
 import { atOne, TAG } from './words.ts'
 
 /** A white arrow with two heads, as long as two roads are apart. */
@@ -34,6 +34,8 @@ export function why(scene: Scene): Why {
   const round: (Spot & { r: number })[] = [
     ...job.homes.map((h) => ({ ...houseAt(p, h), r: (HOUSE + 2) * s })),
     ...(job.pond ? [{ ...p.at(job.pond), r: 24 * s }] : []),
+    // A square corner is there to be seen.
+    ...cornersOf(scene, false).map((q) => ({ ...q.at, r: 12 * s })),
     // Nothing goes through the river's name.
     ...scene.signs
       .filter((q) => q.what === 'river')

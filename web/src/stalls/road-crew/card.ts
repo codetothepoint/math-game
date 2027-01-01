@@ -79,6 +79,8 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
           )
         )
           continue
+        // Side by side only where the words don't get too narrow to read on.
+        if (cols > 1 && cells.some((q) => q.rows.length > 2)) continue
         const rows = Math.ceil(many / cols)
         const highs = Array.from({ length: rows }, (_, i) =>
           Math.max(...cells.slice(i * cols, (i + 1) * cols).map((q) => q.high)),

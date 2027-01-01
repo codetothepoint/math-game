@@ -16,18 +16,18 @@ Elijah's crew builds straight roads. Every house wants to be on one, and the roa
 - RC-06: Where two roads keep the rule of the square corner, a small white square is painted in one of its corners on the field, for as long as it is so.
 - RC-07: A road can be in any place where it runs over two pegs of the field. Roads may cross each other, or lie over each other.
 - RC-08: Submit is called **Open the roads**. It is live as soon as every house is on a road and every rule has its tick; a bell rings then, and the card gets a green edge. So there is no miss in this shop. For climbing (SH-12) a round that is opened counts as right, and one that is left undone counts for nothing.
-- RC-09: **Elijah** looks over the top of the card, or stands at its left. Beside him waits the rest of his crew, a beaver in a yellow hard hat.
+- RC-09: **Elijah** looks over the top of the card, or stands at its left or under it. Beside him waits the rest of his crew, a beaver in a yellow hard hat.
 
 ## 3. What happens
 The beaver rolls its road roller down each planned road in turn, and behind it the edges turn solid and the grips are gone. Then the traffic comes: on every road somebody goes from its one end to its other, past the houses, whose people wave. Over the bridge they come from the one road and go on along the other. Who it is differs from round to round: a duck with her three ducklings, penguins in a row, a bear on a tricycle, a mouse in a car made of cheese, a hippo in a bathtub on wheels, a cat who brings a pizza on a scooter. Last comes a snail in a racing helmet. It is still on its way when everything else is over, and a little later it is asleep.
 
 - RC-10: Elijah says "Yes. Every house is on a road." At level 4: "Yes. The bridge reaches both sides." At level 5: "Yes. Every corner is as it should be."
-- RC-11: **Why.** What keeps each rule is drawn on the field and has its proper word beside it: between two parallel roads a white arrow straight across, and where there is room a second one of the same length, "parallel"; a square in the corner, "perpendicular"; the slice between two roads, "acute", "obtuse" or "right"; "ray" by a green road from the pond, and "line segment" by the bridge, whose points A and B stay. The signs on Red and on the green road go. The card keeps its rules, all with their ticks.
+- RC-11: **Why.** What keeps each rule is drawn on the field and has its proper word beside it: between two parallel roads a white arrow straight across, and where there is room a second one of the same length, "parallel"; a square in the corner, "perpendicular"; the slice between two roads, "acute", "obtuse" or "right"; "ray" by a green road from the pond, and "line segment" by the bridge, whose points A and B stay. No word lies over a square. The signs on Red and on the green road go. The card keeps its rules, all with their ticks.
 
 ## 4. Levels
 | Level | The job | What is new | First round |
 |-------|---------|-------------|-------------|
-| 1 | Two roads, along the rows of pegs. Red is there already | Beside, and at a square corner | Red along the fifth row. Five houses |
+| 1 | Two roads, along the rows of pegs. Red is there already | Beside, and at a square corner | Red along the sixth row. Five houses |
 | 2 | The same with slanted roads, and then a third road that belongs to the second | Both are true of slanted roads as well | Red slants down to the right, one peg for every three. Five houses |
 | 3 | A green road starts at the pond and goes one way | A ray | Blue beside Red, neither built. Green crosses Red. Seven houses |
 | 4 | A river. Only the bridge can cross it, and it stops at both ends | A line segment | The bridge may be 4 spaces long. Four houses |

@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { laid, ROUNDS, type Job } from '../../src/stalls/road-crew/rounds.ts'
 import { CARD, ruleOf, TAG } from '../../src/stalls/road-crew/words.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
-import { run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { inkOf, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 import { ALL, answer, jobOf, planOf, stand, type Size } from '../road-crew-hands.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -67,6 +67,39 @@ describe('why (RC-11)', () => {
         }
       expect(lacks).toEqual([])
     }, 60_000)
+  it('leaves every square corner in sight', () => {
+    for (const window of [WINDOWS.wide, WINDOWS.tall])
+      for (const level of LEVELS)
+        for (const j of ROUNDS.pool(level)) {
+          const g = shown(level, window, j.id)
+          const corners = [
+            ...svg(g).matchAll(
+              /d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)" fill="none" stroke="#fffdf4"/g,
+            ),
+          ].map((m) => m.slice(1).map(Number))
+          const roads = laid(j, answer(j))
+          const many = j.rules.filter(
+            (r) =>
+              r.is === 'square' && !(roads[r.who]!.sort === 'ray' && roads[r.to]!.sort === 'ray'),
+          ).length
+          expect(corners.length, j.id).toBe(many)
+          const tags = inkOf(g.root.getElementById('art')!).filter(
+            (t) => t.on && Object.values<string>(TAG).includes(t.words),
+          )
+          for (const [x0 = 0, y0 = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0] of corners)
+            for (const [x, y] of [
+              [x0, y0],
+              [x1, y1],
+              [x2, y2],
+            ] as const)
+              for (const { words, on } of tags) {
+                const [X, Y, w, h] = on!.spot
+                const over = x > X && x < X + w && y > Y && y < Y + h
+                expect(over, `${words}: ${j.id}`).toBe(false)
+              }
+          g.game.stop()
+        }
+  })
   it('draws the arrows between two parallel roads straight across, and all of one length', () => {
     for (const level of [1, 2, 3, 4] as const)
       for (const j of ROUNDS.pool(level)) {

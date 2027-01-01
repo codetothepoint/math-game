@@ -238,10 +238,15 @@ export function crossing(r: Road, s: Road, p: Plan): Spot | null {
   const x = meets(r, s)
   return x && p.at([x[0], x[1]] as Peg)
 }
-/** RC-06: a square in the corner of two roads, `out` from where their edges meet. */
-export function square(r: Road, t: Road, p: Plan, off: readonly Spot[] = []): string {
+/** RC-06: a square in the corner of two roads, where their edges meet, and the middle of it. */
+export function square(
+  r: Road,
+  t: Road,
+  p: Plan,
+  off: readonly Spot[] = [],
+): { readonly svg: string; readonly at: Spot } | null {
   const c = crossing(r, t, p)
-  if (!c) return ''
+  if (!c) return null
   const o = p.at([0, 0])
   const turned = (q: Peg): Spot => {
     const e = p.at(q)
@@ -273,9 +278,14 @@ export function square(r: Road, t: Road, p: Plan, off: readonly Spot[] = []): st
   const [a, b] = ways.reduce((x, y) => (room(...y) > room(...x) + 1 ? y : x), ways[0] ?? [1, 1])
   u = { x: u.x * a, y: u.y * a }
   v = { x: v.x * b, y: v.y * b }
-  const [lo, hi] = [(roadWide(p.s) / 2 + 3.5 * p.s) * 1, roadWide(p.s) / 2 + 3.5 * p.s + 12 * p.s]
+  const lo = roadWide(p.s) / 2 + 3.5 * p.s
+  const hi = lo + 12 * p.s
   const q = (i: number, j: number): string =>
     `${n(c.x + u.x * i + v.x * j)} ${n(c.y + u.y * i + v.y * j)}`
   const d = `M${q(lo, hi)}L${q(hi, hi)}L${q(hi, lo)}`
-  return path(d, { w: 6.4 * p.s }) + path(d, { ink: '#fffdf4', w: 3 * p.s })
+  const mid = (lo + hi) / 2
+  return {
+    svg: path(d, { w: 6.4 * p.s }) + path(d, { ink: '#fffdf4', w: 3 * p.s }),
+    at: { x: c.x + (u.x + v.x) * mid, y: c.y + (u.y + v.y) * mid },
+  }
 }
