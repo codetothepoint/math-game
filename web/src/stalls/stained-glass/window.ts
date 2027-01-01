@@ -170,8 +170,18 @@ export function foldBy({ cx, cy }: Middle, deg: number, t: number): string {
   const lift = 1 + Math.sin(t * Math.PI) * 0.07
   return `translate(${n(cx)} ${n(cy)}) rotate(${n(deg)}) scale(${flat.toFixed(3)} ${lift.toFixed(3)}) rotate(${n(-deg)}) translate(${n(-cx)} ${n(-cy)})`
 }
-/** A thing in two halves along a line. The one that moves is a group with the line's own number on it, to be folded by. */
-export function hinged(g: Middle, deg: number, inner: string, line: number, t = 0): string {
+/**
+ * A thing in two halves along a line. The one that moves is a group with the line's own number on it, to be folded by. `back`: what is
+ * seen of that one once it lies over the other.
+ */
+export function hinged(
+  g: Middle,
+  deg: number,
+  inner: string,
+  line: number,
+  t = 0,
+  back = inner,
+): string {
   const { cx, cy } = g
   const id = `fold${String(line)}`
   const side = (x: number): string =>
@@ -179,7 +189,7 @@ export function hinged(g: Middle, deg: number, inner: string, line: number, t = 
   return (
     `<clipPath id="${id}a">${side(cx)}</clipPath><clipPath id="${id}b">${side(cx - 2000)}</clipPath>` +
     `<g clip-path="url(#${id}a)">${inner}</g>` +
-    `<g data-fold="${String(line)}" transform="${foldBy(g, deg, t)}"><g clip-path="url(#${id}b)">${inner}</g></g>`
+    `<g data-fold="${String(line)}" transform="${foldBy(g, deg, t)}"><g clip-path="url(#${id}b)">${t > 0.5 ? back : inner}</g></g>`
   )
 }
 /** A line from the middle out both ways, with its own ends: for the lines of symmetry of a finished window. */

@@ -155,6 +155,15 @@ describe('the rounds (§4)', () => {
         ).toBe(true)
       }
   })
+  it('SW-23: at level 4 no empty place is on the line, so what doesn’t match is always a pair', () => {
+    for (const j of ROUNDS.pool(4)) {
+      for (const [k, p] of j.win.entries())
+        if (p === EMPTY) for (const f of j.folds) expect(over(k, f), j.id).not.toBe(k)
+      const empty = [...j.win.keys()].filter((k) => j.win[k] === EMPTY)
+      for (const k of empty)
+        for (const set of apart(j, put(answer(j), 0, k))) expect(set, j.id).toHaveLength(2)
+    }
+  })
   it('one piece in any other place, or turned any other way, is a miss', () => {
     for (const [, j] of EVERY) {
       const w = answer(j)

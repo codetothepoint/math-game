@@ -155,6 +155,20 @@ export function jobOf(level: Level, id: string = ROUNDS.fixed[level]): Job {
   return j
 }
 const found = new Map<string, Work>()
+/** The same with its ends let go right on houses, where the roads have such. */
+export function onHouses(job: Job): Work {
+  return {
+    at: need(ways(job, 1)[0]).flatMap((r): (readonly [Peg, Peg])[] => {
+      if (r.built) return []
+      if (r.sort === 'bridge') return [[r.a, r.b]]
+      const on = job.homes.filter((h) => over(r, h) && String(h) !== String(r.a))
+      if (r.sort === 'ray') return [[r.a, on[0] ?? r.b]]
+      const a = on[0] ?? r.a
+      const free = PEGS.find((p) => over(r, p) && String(p) !== String(a) && !inWater(job, p))
+      return [[a, on[1] ?? free ?? r.b]]
+    }),
+  }
+}
 /** One way to finish it, its pegs off the houses where the road has such. */
 export function answer(job: Job): Work {
   const known = found.get(job.id)

@@ -102,7 +102,7 @@ export function rowsOf(job: Job): readonly Row[] {
 }
 
 const spot = ([x, y]: Peg): string => `${String(x)} across, ${String(y)} down`
-const who = (r: Road): string => (r.sort === 'bridge' ? 'The bridge' : r.hue)
+const who = (r: Road): string => (r.sort === 'bridge' ? 'the bridge' : r.hue)
 export type Turn = 'left' | 'right' | 'up' | 'down'
 /** For a keyboard and a screen reader. */
 export const NAME = {

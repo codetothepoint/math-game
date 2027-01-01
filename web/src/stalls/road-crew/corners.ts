@@ -1,12 +1,13 @@
 // The corners of Road Crew on the field while the player works (specs/stalls/w04-road-crew.md RC-06, RC-20): a white square where two roads cross
 // squarely, and a slice of its own, in its road's color, for each corner at the pond that a rule is about.
 import { path } from '../../town-games/draw.ts'
+import type { Rect } from '../shop/kind.ts'
 import type { Rule } from './geo.ts'
 import { gripOf, HOUSE, houseAt } from './grips.ts'
 import { course, inside, square, unit } from './land.ts'
 import { COLOR, DARK, n, name, nameWide, TERM, type Spot } from './pen.ts'
 import { clamp } from './plan.ts'
-import { around, centered, roomFor } from './room-for.ts'
+import { around, centered, wordAt, type Things } from './room-for.ts'
 import type { Scene } from './scene.ts'
 import { atOne, TAG } from './words.ts'
 
@@ -67,58 +68,98 @@ export function slices(scene: Scene): string {
       .join(''),
   )
 }
-/** RC-20: what a corner is called, beside it, for as long as it is as the card has it. */
+/** RC-20: places for a slice's name, in it or over its arc, and not where the other slice lies in it. The middle first. */
+function spotsIn(q: Slice, all: readonly Slice[], s: number): readonly Spot[] {
+  const side = Math.sign(q.u.x * q.v.y - q.u.y * q.v.x) || 1
+  const turn = (v: Spot): number =>
+    Math.atan2(q.u.x * v.y - q.u.y * v.x, q.u.x * v.x + q.u.y * v.y) * side
+  // From its own road as far as the next one that has a slice.
+  const to = Math.min(
+    q.wide,
+    ...all.flatMap((o) => (o === q || turn(o.u) <= 0.01 ? [] : [turn(o.u)])),
+  )
+  const out: (Spot & { readonly off: number })[] = []
+  const far = even(q) ? q.r * 0.8 : q.r
+  for (let d = 24 * s; d <= far + 8 * s; d += 5 * s)
+    for (let k = 0.1; k < 0.95; k += 0.1) {
+      const a = k * to * side
+      const [c, e] = [Math.cos(a), Math.sin(a)]
+      out.push({
+        x: q.o.x + (q.u.x * c - q.u.y * e) * d,
+        y: q.o.y + (q.u.x * e + q.u.y * c) * d,
+        off: Math.abs(d - far * 0.7) + Math.abs(k - 0.5) * to * d,
+      })
+    }
+  return out.toSorted((x, y) => x.off - y.off)
+}
+/** What the corners at the pond are called, for as long as each is as the card has it, and where the names stand. */
+export function cornerNames(
+  scene: Scene,
+  things: Things,
+  size: number,
+): readonly { readonly svg: string; readonly box: Rect }[] {
+  const { s } = scene.plan
+  const all = slicesOf(scene)
+  const boxes = [...things.boxes]
+  return all
+    .filter((q) => q.kept)
+    .flatMap((q) => {
+      const text = q.rule.is === 'narrow' ? TAG.narrow : q.rule.is === 'wide' ? TAG.wide : TAG.right
+      const hue = scene.roads[q.rule.who]?.hue ?? 'Red'
+      const spots = spotsIn(q, all, s)
+      const mid = spots[0] ?? q.o
+      const less = Math.max(12, size * 0.84)
+      const sizes = [size, less, less, less]
+      const list = (of: number, spots: readonly Spot[], give = 0.5) => ({
+        give,
+        w: nameWide(text, of),
+        h: of * 1.4,
+        spots,
+      })
+      const lists = [
+        list(size, spots),
+        list(less, spots),
+        // Rather over the edge of a house than outside its corner.
+        list(less, spots, 9 * s),
+        list(less, spots, 18 * s),
+        list(size, [...spots, ...around(mid, 18 * s, 90 * s, 1.4)]),
+      ]
+      const found = wordAt({ ...things, boxes }, lists, 0.5)
+      if (!found) return []
+      const { at, list: i } = found
+      const of = sizes[i] ?? size
+      const box = centered(at, nameWide(text, of), of * 1.4)
+      boxes.push(box)
+      return [
+        { svg: name(at.x, at.y, of, text, { ink: TERM, edge: DARK[hue], fill: '#fffef8' }), box },
+      ]
+    })
+}
+/** RC-20: the same while the player works, off the grips and the signs as well. */
 export function sliceNames(scene: Scene): string {
   const { job, plan: p, seen, roads, signs } = scene
   const { s, field } = p
-  const size = clamp(14 * s, 12, 20)
   const g = gripOf(s)
-  const boxes = signs.map((q) => q.box)
-  return slicesOf(scene)
-    .filter((q) => q.kept)
-    .map((q) => {
-      const text = q.rule.is === 'narrow' ? TAG.narrow : q.rule.is === 'wide' ? TAG.wide : TAG.right
-      const hue = roads[q.rule.who]?.hue ?? 'Red'
-      const [w, h] = [nameWide(text, size), size * 1.4]
-      // Between its two roads, a little nearer the one or the other where something is in the way.
-      const cross = q.u.x * q.v.y - q.u.y * q.v.x
-      const lean = (by: number): Spot => {
-        const a = by * q.wide * Math.sign(cross || 1)
-        const [c, d] = [Math.cos(a), Math.sin(a)]
-        return { x: q.u.x * c - q.u.y * d, y: q.u.x * d + q.u.y * c }
-      }
-      const spots = Array.from({ length: 12 }, (_, i) => q.r + (i * 9 - 6) * s).flatMap((d) =>
-        [0.5, 0.35, 0.65].map((by) => {
-          const m = lean(by)
-          return { x: q.o.x + m.x * d, y: q.o.y + m.y * d }
-        }),
-      )
-      const out = { x: q.o.x + lean(0.5).x * q.r, y: q.o.y + lean(0.5).y * q.r }
-      const spot = roomFor(
-        {
-          field,
-          round: [
-            ...job.homes.map((o) => ({ ...houseAt(p, o), r: HOUSE * s + 2 })),
-            ...roads.flatMap((r, i) => {
-              const two = seen[i]
-              return r.built || !two ? [] : [{ ...two[1], r: g + 3 }]
-            }),
-          ],
-          boxes,
-          lines: roads.flatMap((r, i) => {
-            const two = seen[i]
-            return two ? [{ ends: course(r, two[0], two[1], field), wide: 10 * s }] : []
-          }),
-        },
-        w,
-        h,
-        // Or anywhere near it.
-        [...spots, ...around(out, 18 * s, 90 * s, 1.4)],
-      )
-      if (!spot) return ''
-      boxes.push(centered(spot, w, h))
-      return name(spot.x, spot.y, size, text, { ink: TERM, edge: DARK[hue], fill: '#fffef8' })
-    })
+  const things: Things = {
+    field,
+    round: [
+      ...job.homes.map((o) => ({ ...houseAt(p, o), r: HOUSE * s + 2 })),
+      ...(job.pond ? [{ ...p.at(job.pond), r: 20 * s }] : []),
+      ...roads.flatMap((r, i) => {
+        const two = seen[i]
+        return r.built || !two
+          ? []
+          : (r.sort === 'ray' ? [two[1]] : two).map((c) => ({ ...c, r: g + 3 }))
+      }),
+    ],
+    boxes: signs.map((q) => q.box),
+    lines: roads.flatMap((r, i) => {
+      const two = seen[i]
+      return two ? [{ ends: course(r, two[0], two[1], field), wide: 10 * s }] : []
+    }),
+  }
+  return cornerNames(scene, things, clamp(14 * s, 12, 20))
+    .map((q) => q.svg)
     .join('')
 }
 /** RC-06: the square corners that are so, and where each is. */

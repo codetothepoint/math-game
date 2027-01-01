@@ -16,6 +16,7 @@ import {
   type River,
   type Road,
   type Rule,
+  type Sight,
   type Sort,
 } from './geo.ts'
 
@@ -104,13 +105,13 @@ const PAIR: readonly string[] = [
 const PAIRS: readonly string[] = [
   'red 3,6 6,4 built; blue 6,0 9,3; yellow 4,4 6,6; purple 12,3 9,1; blue//red; yellow+red; purple//yellow; homes 9,4 1,0 5,6 3,6 4,2 1,4',
   'red 2,1 5,3 built; blue 4,4 7,6; yellow 9,0 7,0; purple 9,2 12,5; blue+red; yellow//red; purple//blue; homes 0,5 5,3 4,5 10,1',
-  'red 0,0 3,2 built; blue 2,4 0,6; yellow 9,5 6,6; purple 7,3 9,2; blue+red; yellow//red; purple//blue; homes 11,0 4,0 12,2 7,2 6,4',
+  'red 0,0 3,2 built; blue 2,4 0,6; yellow 9,5 6,6; purple 7,3 9,3; blue+red; yellow//red; purple//blue; homes 11,0 4,0 12,2 7,2 6,4',
   'red 4,5 7,3 built; blue 5,3 6,0; yellow 0,0 2,3; purple 8,4 11,5; blue+red; yellow//red; purple//blue; homes 7,6 10,4 5,1 2,1 10,1',
-  'red 0,5 1,4 built; blue 12,4 12,2; yellow 6,4 7,0; purple 4,4 2,1; blue//red; yellow+red; purple//yellow; homes 2,3 9,5 10,4 10,1 5,4 9,0',
+  'red 0,5 1,4 built; blue 12,4 12,2; yellow 6,4 7,0; purple 4,4 2,1; blue//red; yellow+red; purple//yellow; homes 2,3 9,5 10,4 7,4 5,4 3,0',
   'red 0,0 3,1 built; blue 7,1 8,4; yellow 3,2 5,0; purple 9,2 5,3; blue//red; yellow+red; purple//yellow; homes 5,5 8,6 10,0 0,0 12,6',
   'red 1,1 3,2 built; blue 5,4 6,1; yellow 1,5 0,2; purple 9,3 7,6; blue+red; yellow//red; purple//blue; homes 3,0 11,2 5,1 8,1 1,1 6,5 12,0',
   'red 10,6 11,3 built; blue 0,0 1,2; yellow 7,2 9,0; purple 10,6 7,5; blue//red; yellow+red; purple//yellow; homes 3,3 9,5 12,0 5,1 0,6 8,2',
-  'red 2,4 5,2 built; blue 0,4 2,1; yellow 9,3 9,5; purple 7,3 7,5; blue+red; yellow//red; purple//blue; homes 12,3 4,6 8,0 10,2 2,6 10,0',
+  'red 2,4 5,2 built; blue 0,4 2,1; yellow 9,3 9,5; purple 7,3 7,5; blue+red; yellow//red; purple//blue; homes 10,6 4,6 8,0 10,2 2,6 6,0',
 ]
 const LIST: Readonly<Record<Level, readonly string[]>> = {
   1: [
@@ -120,7 +121,7 @@ const LIST: Readonly<Record<Level, readonly string[]>> = {
     'red 7,0 7,1 built; blue 12,2 11,6; yellow 1,6 4,4; blue+red; yellow//red; homes 3,1 5,0 11,1 5,5 7,4',
     'red 9,0 9,1 built; blue 1,4 0,6; yellow 7,4 6,2; blue//red; yellow+red; homes 9,0 3,6 2,5 6,5 3,2',
     'red 0,2 1,2 built; blue 6,3 4,5; yellow 12,6 10,3; blue+red; yellow//red; homes 7,1 5,5 7,4 8,2',
-    'red 1,0 1,1 built; blue 3,3 0,5; yellow 0,1 3,1; blue+red; yellow//red; homes 11,0 1,4 11,5 8,3',
+    'red 1,0 1,1 built; blue 3,3 0,6; yellow 0,1 3,1; blue+red; yellow//red; homes 11,0 1,4 11,5 8,3',
     'red 0,3 1,3 built; blue 5,0 4,4; yellow 0,1 0,4; blue+red; yellow//red; homes 6,6 3,0 12,6 2,3 3,5',
     'red 0,1 1,1 built; blue 9,3 6,6; yellow 8,6 5,3; blue+red; yellow//red; homes 2,6 12,1 7,6 6,5 6,2',
     'red 3,0 3,1 built; blue 8,4 7,2; yellow 7,0 9,2; blue//red; yellow+red; homes 5,6 6,2 2,2 3,0 5,3',
@@ -153,7 +154,7 @@ const LIST: Readonly<Record<Level, readonly string[]>> = {
     'red 10,6 11,5 built; blue 6,3 6,0; bridge 12,1 10,1 5; green 10,3 7,6 ray; river 8,6 9,5; blue//red; green+blue; homes 9,5 8,1 12,4 7,4 7,0',
     'red 1,2 3,1 built; blue 8,2 11,2; bridge 9,6 8,6 5; green 9,1 7,4 ray; river 1,4 3,3; blue//red; green+blue; homes 11,5 12,1 3,4 2,6 2,3 3,1',
     'red 1,0 1,1 built; blue 8,3 11,2; bridge 8,0 6,0 5; green 5,1 5,3 ray; river 4,0 4,1; blue//red; green+blue; homes 10,1 4,3 2,3 6,5 1,0',
-    'red 5,0 6,1 built; blue 7,0 10,1; bridge 1,3 0,5 5; green 2,1 2,5 ray; river 3,0 4,1; blue//red; green+blue; homes 5,0 0,3 3,4 4,5 7,4',
+    'red 5,0 6,1 built; blue 7,0 9,1; bridge 1,3 0,5 5; green 2,1 2,5 ray; river 3,0 4,1; blue//red; green+blue; homes 5,0 0,3 3,4 4,5 7,4',
     'red 0,4 3,5 built; blue 10,4 7,1; bridge 12,0 11,1 5; green 7,3 4,2 ray; river 2,2 5,3; blue//red; green+blue; homes 1,2 5,1 11,3 6,6 8,0',
   ],
   5: [
@@ -229,10 +230,11 @@ export interface Standing {
   /** RC-08: every house, and every rule, and no road in the water. */
   readonly done: boolean
 }
-export function judge(job: Job, work: Work): Standing {
+/** `sight`: how much of the field the window shows. Every way to finish a round is the same in all of them. */
+export function judge(job: Job, work: Work, sight: Sight | null = null): Standing {
   const roads = laid(job, work)
   const homes = job.homes.map((p) => served(job, roads, p))
-  const rules = job.rules.map((r) => keeps(roads, r))
+  const rules = job.rules.map((r) => keeps(roads, r, sight))
   const dry = !roads.some((r) => r.sort !== 'bridge' && floods(job.river, r))
   return { homes, rules, dry, done: dry && homes.every(Boolean) && rules.every(Boolean) }
 }

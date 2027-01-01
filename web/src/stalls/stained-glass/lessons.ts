@@ -225,11 +225,12 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     )
   }
   const k = Math.min(a.w / 120, a.h / 126)
-  const letter = at(
-    mid.cx,
-    mid.cy,
-    path(S, { ink: '#55318f', w: 24 }) + path(S, { ink: '#8459c4', w: 17 }),
-    k,
+  const letter = (edge: string, fill: string): string =>
+    at(mid.cx, mid.cy, path(S, { ink: edge, w: 24 }) + path(S, { ink: fill, w: 17 }), k)
+  // Its back is paler, so that what sticks out on either side is seen when it is shut. That is what is shown where nothing moves.
+  const back = letter('#55318f', '#dccbfa')
+  return (
+    hinged(mid, 0, letter('#55318f', '#8459c4'), 9, calm ? 1 : swing(t, calm), back) +
+    through(mid, 60 * k, 0, 4)
   )
-  return hinged(mid, 0, letter, 9, swing(t, calm)) + through(mid, 60 * k, 0, 4)
 }

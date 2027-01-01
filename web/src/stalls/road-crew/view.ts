@@ -8,8 +8,10 @@ import { sliceNames, slices, squares } from './corners.ts'
 import { makeCrowd } from './crowd.ts'
 import type { Peg, Road } from './geo.ts'
 import { dragSign, rests, signsOf, type Sign, type Two } from './grips.ts'
+import { drag, type Grasp } from './drag.ts'
 import { pulled, shifted, slid, stepped } from './hold.ts'
 import { makeKeys, type Pick } from './keys.ts'
+import { unit } from './land.ts'
 import { art } from './lessons.ts'
 import { apart, type Spot } from './pen.ts'
 import { fit, place, plan, type Plan } from './plan.ts'
@@ -45,13 +47,9 @@ import { gripUnder, roadUnder } from './touch.ts'
 import { makeShow, type Showing } from './show.ts'
 import { footOf, LESSONS, lineOf, NAME, OPEN, OPENING, OPENINGS, REAL, type Turn } from './words.ts'
 
-interface Held {
+interface Held extends Omit<Grasp, 'end'> {
   readonly road: number
   readonly end: 0 | 1 | 'all'
-  readonly start: Spot
-  /** From the finger to the grip. */
-  readonly grab: Spot
-  readonly was: readonly [Peg, Peg]
   readonly before: Work
   by: Peg
   moved: boolean
@@ -108,7 +106,7 @@ function make(shop: Shop): ShopGame<Job> {
     now()
       .roads.slice(0, road)
       .filter((r) => !r.built).length
-  const standing = (): Standing => judge(now(), work)
+  const standing = (): Standing => judge(now(), work, p().sight)
   /** Worked out again only when a road or the window is different. */
   let at: { readonly work: Work; readonly plan: Plan; readonly two: readonly Two[] } | null = null
   function rested(): readonly Two[] {
@@ -277,16 +275,24 @@ function make(shop: Shop): ShopGame<Job> {
     const { field: f } = p()
     return a.x > f.x && a.x < f.x + f.w && a.y > f.y && a.y < f.y + f.h
   }
-  function take(road: number, end: 0 | 1 | 'all', a: Point): void {
+  function take(road: number, end: 0 | 1 | 'all', a: Point, body = false): void {
     const was = work.at[mine(road)]
     const two = seen[road]
     if (!was || !two) return
     const from = end === 'all' ? a : two[end]
+    const pegs = [p().at(was[0]), p().at(was[1])] as const
+    const u = unit(...pegs)
+    const past = (i: 0 | 1): number => {
+      const by = (two[i].x - pegs[i].x) * u.x + (two[i].y - pegs[i].y) * u.y
+      return i === 1 ? by : -by
+    }
     held = {
       road,
       end,
       start: a,
-      grab: { x: from.x - a.x, y: from.y - a.y },
+      grab: body ? { x: 0, y: 0 } : { x: from.x - a.x, y: from.y - a.y },
+      past: [past(0), past(1)],
+      body,
       was,
       before: work,
       by: [0, 0],
@@ -304,10 +310,7 @@ function make(shop: Shop): ShopGame<Job> {
         const road = roadAt(a, false)
         const r = road === null ? null : now().roads[road]
         // A ray only turns, by any part of it.
-        if (road !== null && r) {
-          take(road, r.sort === 'ray' ? 1 : 'all', a)
-          if (held && r.sort === 'ray') held = { ...(held as Held), grab: { x: 0, y: 0 } }
-        }
+        if (road !== null && r) take(road, r.sort === 'ray' ? 1 : 'all', a, r.sort === 'ray')
       }
       draw()
     },
@@ -335,19 +338,10 @@ function make(shop: Shop): ShopGame<Job> {
           spot([q[0] + to.shown[0] - to.by[0], q[1] + to.shown[1] - to.by[1]])
         seen[h.road] = [over(to.to[0]), over(to.to[1])]
       } else {
-        // A little over the finger, so that it isn't hidden by it.
-        const lift = r.sort === 'ray' && h.grab.x === 0 ? 0 : Math.min(8, apart(a, h.start) * 0.3)
-        const to = pulled(
-          now(),
-          r,
-          h.end,
-          back({ x: a.x + h.grab.x, y: a.y + h.grab.y - lift }),
-          h.was,
-        )
-        const next = withAt(h.road, h.end === 0 ? [to.to, h.was[1]] : [h.was[0], to.to])
+        const to = drag(now(), r, { ...h, end: h.end }, a, p())
+        const next = withAt(h.road, to.two)
         if (!same(next, work)) changed(next)
-        const [here, other] = [spot(to.shown), spot(h.was[h.end === 0 ? 1 : 0])]
-        seen[h.road] = h.end === 0 ? [here, other] : [other, here]
+        seen[h.road] = to.seen
       }
       stale = true
     },

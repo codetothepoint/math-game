@@ -2,9 +2,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { laid, ROUNDS, type Job } from '../../src/stalls/road-crew/rounds.ts'
 import { CARD, ruleOf, TAG } from '../../src/stalls/road-crew/words.ts'
-import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { inkOf, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
-import { ALL, answer, jobOf, planOf, stand, type Size } from '../road-crew-hands.ts'
+import { shown, strays } from '../road-crew-words.ts'
+import { ALL, answer, jobOf, LOW, planOf, stand } from '../road-crew-hands.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
@@ -24,15 +25,6 @@ const onField = (g: Stand, j: Job): string[] => {
     0,
     all.findIndex((t) => t === CARD.head || (t.length > 3 && first.startsWith(t))),
   )
-}
-/** Opens a round that is ready, and sees it to its end at once by a tap. */
-function shown(level: Level, window: Size, id?: string): Stand {
-  const g = stand(level, window, answer(jobOf(level, id)), id, true)
-  g.press('Open the roads')
-  run(0.7)
-  g.tap([window[0] / 2, window[1] / 2])
-  run(0.1)
-  return g
 }
 /** The proper words that a round's result has beside its rules. */
 const wanted = (j: Job): string[] => {
@@ -58,6 +50,7 @@ describe('why (RC-11)', () => {
           const plain = wanted(j)
           for (const t of plain)
             if (!on.some((o) => o === t)) lacks.push(`${t}: ${j.id} (${String(level)})`)
+          expect(strays(g, j, window), `${name}: ${j.id}`).toEqual([])
           for (const o of on) expect(plain, `${o}: ${j.id}`).toContain(o)
           expect(
             all.some((t) => /built|starts here/.test(t)),
@@ -70,6 +63,27 @@ describe('why (RC-11)', () => {
       expect(lacks).toEqual([])
     }, 60_000)
   })
+  it('has the name of each corner at the pond in its slice, and the bridge’s right at the bridge, on the smallest phones as well', () => {
+    for (const window of [...Object.values(ALL), ...LOW])
+      for (const level of [4, 5] as const)
+        for (const j of ROUNDS.pool(level)) {
+          const g = shown(level, window, j.id)
+          const bad = strays(g, j, window).filter((t) => !/^(perpendicular|parallel|ray)/.test(t))
+          expect(bad, `${String(window)}: ${j.id}`).toEqual([])
+          g.game.stop()
+        }
+  }, 90_000)
+  it('RC-20: so has each corner while the player works', () => {
+    for (const [name, window] of Object.entries(ALL))
+      for (const j of ROUNDS.pool(5)) {
+        const g = stand(5, window, answer(j), j.id, true)
+        const bad = strays(g, j, window).filter(
+          (t) => !/^(no )?(perpendicular|parallel|ray)/.test(t),
+        )
+        expect(bad, `${name}: ${j.id}`).toEqual([])
+        g.game.stop()
+      }
+  }, 60_000)
   it('leaves every square corner in sight', () => {
     for (const window of [WINDOWS.wide, WINDOWS.tall])
       for (const level of LEVELS)

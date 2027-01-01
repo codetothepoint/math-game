@@ -125,7 +125,7 @@ export const PICTURES = {
   pen: level('A crayon', '. . . . . .', 'g g g g g3 .', 'g y y g g p3'),
   jet: level('A jet', 'r3 . . . . .', 'r r3 b3 . . .', '. b b b y b3'),
   bow: level('A bow', 'p3 . . . . p2', 'p p3 . . p2 p', 'p p v v p p'),
-  bigpencil: left('A big pencil', 'p p3 . . . .', 'y y3 . . .', 'y y3 . .', 'y y3 .', 'v .', '.'),
+  bigpencil: left('A big pencil', 'p p3 . . . .', 'y y3 . . .', 'y y3 . .', 'y y3 .', 'y y3', 'v'),
   bigarrow: right('A big arrow', 'r r r r0 . .', 'r r0 . . .', 'y y3 . .', 'y y3 .', 'y y3', 'y'),
   // ── level 5 ──
   snowflake: quarter('A snowflake', 'b.b', '.bv', 'bvv'),

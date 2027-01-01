@@ -43,7 +43,7 @@ The one half of the window folds shut over the other along the line, like a door
 - SW-20: **Level 1.** From 3 to 6 pieces. In every round of levels 1 to 4 each empty place that gets glass has its match in the window already, so there is one way to finish it. At level 1 pieces are missing on both sides of the line.
 - SW-21: **Level 2.** From 4 to 6 pieces. About half of its rounds are level, and the others slant one way or the other.
 - SW-22: **Level 3.** From 3 to 6 pieces. Along one of the four ways the glass is just right, and along the other three it can't be made to match, whatever goes where: a color is short, or two panes that were there don't match. On the track by the knob it says so: "Only one way to fold works". The line never starts at the way that works. Each of the four ways is right in some rounds.
-- SW-23: **Level 4.** A half pane is a square place filled from one corner, with its edge from corner to corner. Each piece has a small arrow going round in its empty half. A tap on a half pane, on the tray or in the window, turns it a quarter of the way round, the way a clock goes, and picks it: so a tap on an empty place then puts it there, and a tap on its own place on the tray takes it back. All start with the top left corner filled. The line is upright, level or on a slant, and stays. From 2 to 4 pieces. A half pane that is in the right place but turned another way doesn't match.
+- SW-23: **Level 4.** A half pane is a square place filled from one corner, with its edge from corner to corner. Each piece has a small arrow in its empty half, going round the way that a tap turns it. A tap on a half pane, on the tray or in the window, turns it a quarter of the way round, the way a clock goes, and picks it: so a tap on an empty place then puts it there, and a tap on its own place on the tray takes it back. All start with the top left corner filled. The line is upright, level or on a slant, and stays. From 2 to 4 pieces. On a slant every place on the line has its glass already, since a half pane there would have no other to match. A half pane that is in the right place but turned another way doesn't match.
 - SW-24: **Level 5.** Two fold lines cross in the middle. Of each four places that belong together at least one has its glass already. From 4 to 8 pieces. Some of the finished windows have four lines of symmetry and the others two, and the result shows which.
 - SW-25: Each level has 14 rounds, each a picture of its own. After the first they go from less glass to more. With none right in a row at a level, rounds come from the first two thirds of them, and after that from the last two thirds.
 
@@ -65,7 +65,7 @@ The one half of the window folds shut over the other along the line, like a door
 |------|---------|-------|-------|
 | 1 | Its real name | The letter A with its line | "A fold line that makes both halves match is a *line* of *symmetry*." |
 | 2 | How many lines | A square with four lines, a long rectangle with two | "A square has 4 lines of symmetry. A long rectangle has only 2." |
-| 3 | None at all | The letter S, folded, sticking out | "Some shapes have none. However you fold an S, the halves don’t match." |
+| 3 | None at all | The letter S, folded. Its back is paler, so that what sticks out from under it shows | "Some shapes have none. However you fold an S, the halves don’t match." |
 
 - SW-34: **For real?** (TS-57) "Do real windows match like this?"
 
