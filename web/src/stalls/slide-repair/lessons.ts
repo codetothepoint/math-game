@@ -103,7 +103,7 @@ export const art: LessonArt = (book, page, a, t, calm) => {
         fade(
           step(1),
           path(`M${pt(f0)}L${pt(p0)}M${pt(f1)}L${pt(p1)}`, { ink: BLUE, w: 3 }) +
-            lens(o, rl, { ...u, turn: 0 }, r1, 24, 'sr-lesson'),
+            lens(o, rl, { ...u, turn: 0 }, 24, 'sr-lesson'),
         )
       )
     }

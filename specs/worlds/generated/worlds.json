@@ -1307,9 +1307,7 @@
         "needs": [
          "lighthouse"
         ],
-        "leads_to": [
-         "skate-ramp"
-        ],
+        "leads_to": [],
         "earlier_needs": [],
         "open_on_arrival": false
        },

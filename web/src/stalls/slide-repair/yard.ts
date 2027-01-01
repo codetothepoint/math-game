@@ -74,6 +74,12 @@ export const dashes = (from: Point, to: Point, w = 3.6, ink = RED): string =>
   path(`M${pt(from)}L${pt(to)}`, { ink: '#fff', w: w + 2.6, more: DASH }) +
   path(`M${pt(from)}L${pt(to)}`, { ink, w, more: DASH })
 
+/** SR-11: the side a piece misses. It may lie on a piece of its own red, so it is in dashes on a white band. */
+export const missing = (from: Point, to: Point): string =>
+  path(`M${pt(from)}L${pt(to)}`, { ink: '#8a2312', w: 12.4 }) +
+  path(`M${pt(from)}L${pt(to)}`, { ink: '#fff', w: 9.4 }) +
+  path(`M${pt(from)}L${pt(to)}`, { ink: RED, w: 5, more: DASH })
+
 /** The slide, without what goes into its corners. `mended`: which of them have a piece that fits; none yet where it is null. */
 export function slide(
   g: Ground,

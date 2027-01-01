@@ -99,3 +99,21 @@ it('SK-09: what is said of the rack is there but for the smallest phones', () =>
     g.game.stop()
   }
 })
+it('SK-09: a sum of five numbers is all on its card, before the jump and after it', () => {
+  for (const window of ALL) {
+    const id = '81r19:18.31.13.27.36'
+    const g = stand(2, window, W([0, 1, 2, 3]), {}, id)
+    const card = planOf(window, job(2, id)).goals[0]!
+    const check = (): void => {
+      const sum = words(g, window).filter((w) => w.t.includes('19° + 18°'))
+      expect(sum, window.join()).toHaveLength(1)
+      expect(sum[0]!.r.x, window.join()).toBeGreaterThan(card.x)
+      expect(sum[0]!.r.x + sum[0]!.r.w, window.join()).toBeLessThan(card.x + card.w)
+    }
+    check()
+    hurried(g, window)
+    check()
+    expect(faults(g, window), window.join()).toEqual([])
+    g.game.stop()
+  }
+})

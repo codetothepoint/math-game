@@ -85,6 +85,6 @@ For each one that is open: is it clear what to do from the first round alone, is
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
 2. **Four taps:** Worlds › World 4 › Octus Valley › Bakery. **Menu**, top left, goes straight Home, and the back gesture walks back one step at a time.
-3. **Numbers:** World 4 says 5 towns · 28 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.
+3. **Numbers:** World 4 says 5 towns · 29 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.
 4. **Play** from the Bakery's screen opens the same game; its chevron comes back to that screen.
 5. **About this build:** the commit matches the newest change, "Running" says Installed app, "Offline" says Ready to work offline.

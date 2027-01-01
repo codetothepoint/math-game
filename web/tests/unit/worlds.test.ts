@@ -33,6 +33,8 @@ describe('world data', () => {
     for (const w of WORLDS.worlds) {
       for (const s of allStalls(w)) {
         for (const id of [...s.needs, ...s.leads_to]) expect(findStall(w, id)).toBeDefined()
+        // Each of the two says so: a second stall of a skill leads nowhere, as its `needs` go to the first.
+        for (const id of s.leads_to) expect(findStall(w, id)?.stall.needs).toContain(s.id)
       }
       for (const r of w.map?.roads ?? []) {
         expect(findTown(w, r.from_town)).toBeDefined()

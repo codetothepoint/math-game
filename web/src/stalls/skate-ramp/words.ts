@@ -30,7 +30,7 @@ export const OPENINGS = {
   two: SHARE,
 } as const
 /** SK-05. */
-export const OVER = 'That goes past straight up. Take one off first.'
+export const OVER = 'That leans back too far. Take one off first.'
 /** SK-07, SK-18. */
 export const GO = 'Try the jump'
 export const CHANGE = 'Change it'

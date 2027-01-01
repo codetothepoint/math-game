@@ -69,6 +69,13 @@ export interface Work {
   /** Level 5: what the pipe is bent to, and whether the bench is open. */
   readonly bend: number
   readonly bench: boolean
+  /** SR-12: given back after a miss. */
+  readonly fell?: Fell
+}
+/** The corner where it didn't fit, and how many degrees what was there had. */
+export interface Fell {
+  readonly at: number
+  readonly was: number
 }
 /** SR-20: a pipe that nobody has bent. */
 export const STRAIGHT = 180
@@ -128,7 +135,14 @@ export function read(s: Slide, x: unknown): Work | null {
     steep: steep as number,
     bend,
     bench,
+    ...readFell(s, o['fell']),
   })
+}
+function readFell(s: Slide, x: unknown): Pick<Work, 'fell'> {
+  if (typeof x !== 'object' || x === null) return {}
+  const { at, was } = x as Record<string, unknown>
+  if (typeof at !== 'number' || !s.corners[at] || typeof was !== 'number') return {}
+  return { fell: Object.freeze({ at, was }) }
 }
 function readTool(s: Slide, x: unknown): Tool | null {
   if (typeof x !== 'object' || x === null) return null
@@ -183,6 +197,16 @@ export interface End {
 /** What goes into a corner: its piece from the cart, or what the player bent for it. */
 export const pieceAt = (s: Slide, w: Work, i: number): number =>
   s.job === 'bend' && i === 1 ? w.bend : (s.rack[w.picks[i] ?? -1] ?? 0)
+const inIt = (s: Slide, w: Work, i: number): number =>
+  s.job === 'build' ? w.steep : pieceAt(s, w, i)
+/** SR-12: what is given back once it didn't fit in a corner. */
+export const fallen = (s: Slide, w: Work, at: number): Work => ({
+  ...w,
+  fell: { at, was: inIt(s, w, at) },
+})
+/** SR-05: the corner that still has the very thing that didn't fit there, or -1. */
+export const fellAt = (s: Slide, w: Work): number =>
+  w.fell && inIt(s, w, w.fell.at) === w.fell.was ? w.fell.at : -1
 /** The corner at the foot of the slide that is pulled (level 3), `steep` steep. */
 export const footOfPulled = (steep: number): Corner => corner('foot', steep, 0)
 export function judge(s: Slide, w: Work): End {

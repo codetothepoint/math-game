@@ -191,14 +191,29 @@ describe('what comes of it (SK §3)', () => {
     expect(lineOf(one, W([0, 2]))).toBe(RESULT.steep)
     expect(lineOf(one, W([0, 4]))).toBe(RESULT.right)
   })
-  it('SK-05: goes no further than straight up, and to 90° itself', () => {
-    const j = jobOf('80:45.46.44.20.30')
-    expect(fits(j, W([0]), 1, 0)).toBe(false)
-    expect(fits(j, W([1]), 2, 0)).toBe(true)
-    expect(steepOf(j, put(W([1]), 2, 0))).toEqual([90])
+  it('SK-05: one ramp goes to 110° and no further, and two to straight up', () => {
+    const j = jobOf('80:45.46.44.20.21')
+    expect(fits(j, W([1, 2]), 3, 0)).toBe(true)
+    expect(steepOf(j, put(W([1, 2]), 3, 0))).toEqual([110])
+    expect(fits(j, W([1, 2]), 4, 0)).toBe(false)
+    const two = jobOf('50/70:45.46.44.20.21')
+    expect(fits(two, W([1], []), 2, 0)).toBe(true)
+    expect(fits(two, W([0], []), 1, 0)).toBe(false)
     // One that is there already may be laid there again.
-    expect(fits(j, W([1, 2]), 2, 0)).toBe(true)
+    expect(fits(j, W([1, 2, 3]), 3, 0)).toBe(true)
     expect(without(W([1, 2]), 1)).toEqual(W([2]))
+  })
+  it('SK-17, SK-21: every slip without the rock can be tried at level 2, and none gives away the "?"', () => {
+    const slips = (j: Job): number =>
+      ways(j).filter((w) => w.piles.flat().length && forgotRock(j, w)).length
+    for (const j of pool(2)) expect(slips(j), j.id).toBeGreaterThan(0)
+    for (const level of [1, 3, 4, 5] as const)
+      for (const j of pool(level)) expect(slips(j), j.id).toBe(0)
+    // 21 + ? + 36 is the 75 that is needed, and a rock of 16 lies under it.
+    const secret = job(4, '75r16:21.18.41.36.27?2=54+108')
+    expect(steepOf(secret, W([0, 1, 3]))).toEqual([91])
+    expect(forgotRock(secret, W([0, 1, 3]))).toBe(false)
+    expect(totalOf(secret, W([0, 1, 3]), 0)).toBe('is too steep')
   })
   it('SK-06, SK-15, SK-16: the sum has no total of its own, and a miss doesn’t tell what the "?" is', () => {
     const j = job(3)

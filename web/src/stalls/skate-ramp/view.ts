@@ -4,7 +4,7 @@ import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { shuffled } from '../shop/say.ts'
-import { boxOf, dropAt, goalOf, wedgeAt, type Scene, type Seen } from './hands.ts'
+import { boxOf, dropAt, goalOf, rampAt, wedgeAt, type Scene, type Seen } from './hands.ts'
 import { art } from './lessons.ts'
 import { building, deck, PLACES, room, shelf, type Spot } from './park.ts'
 import { place, plan, type Plan } from './plan.ts'
@@ -35,6 +35,8 @@ interface Held {
   /** Where the finger is. */
   p: Point
   readonly was: Work
+  /** SK-24: what was picked as it was taken. A finger that trembles is still a tap. */
+  readonly picked: number | null
   moved: boolean
 }
 
@@ -55,7 +57,7 @@ function make(shop: Shop): ShopGame<Job> {
   let held: Held | null = null
   /** SK-24: the wedge that the next tap puts on a ramp. */
   let picked: number | null = null
-  /** SK-05: one that went past straight up, on its way back, and that she says so. */
+  /** SK-05: one that leaned back too far, on its way back, and that she says so. */
   let over: { i: number; ramp: number; t: number } | null = null
   let warned = false
   let ended = false
@@ -220,7 +222,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (i === null) {
         const q = p()
         if (picked !== null) {
-          const k = dropAt(p(), a) ?? q.goals.findIndex((r) => inside(r, a))
+          const k = rampAt(q, a) ?? q.goals.findIndex((r) => inside(r, a))
           if (k >= 0) {
             onto(k)
             return
@@ -236,7 +238,7 @@ function make(shop: Shop): ShopGame<Job> {
         })
         return
       }
-      held = { i, p: a, was: work, moved: false }
+      held = { i, p: a, was: work, picked, moved: false }
       shop.begun()
       shop.play('lift')
       stale = true
@@ -263,7 +265,11 @@ function make(shop: Shop): ShopGame<Job> {
       if (!h || !can()) return
       if (!h.moved || !far1) {
         work = h.was
-        tap(h.i)
+        picked = h.picked
+        // SK-24: on a ramp it puts the picked one there, whatever it lands on.
+        const k = picked === null ? null : rampAt(p(), a)
+        if (k === null) tap(h.i)
+        else onto(k)
         return
       }
       const k = dropAt(p(), a)

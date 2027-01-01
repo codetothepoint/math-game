@@ -122,7 +122,7 @@ export function crosses(
   }
   return from <= to
 }
-const apart = (a: Rect, b: Rect, by: number): boolean =>
+export const apart = (a: Rect, b: Rect, by: number): boolean =>
   a.x + a.w + by <= b.x || b.x + b.w + by <= a.x || a.y + a.h + by <= b.y || b.y + b.h + by <= a.y
 const inside = (a: Rect, b: Rect): boolean =>
   a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h
@@ -145,6 +145,8 @@ function places(
   over: readonly Rect[],
 ): { mark: Mark; cost: number }[] {
   const [cos, sin] = [Math.cos(turn(angle)), Math.sin(turn(angle))]
+  // One that leans back reaches as far to its side.
+  const flat = Math.abs(cos)
   const found: { mark: Mark; cost: number }[] = []
   if (!words) {
     const long = f.R + 8
@@ -192,11 +194,11 @@ function places(
   for (const rows of parts.length > 1 ? [[words], parts] : [[words]]) {
     const [w, h] = boxOf(rows, size)
     // Beside it: a box's own reach across the line.
-    const across = (w / 2) * sin + (h / 2) * cos + LINE + 2
+    const across = (w / 2) * sin + (h / 2) * flat + LINE + 2
     for (let past = 8; past < 130; past += 4) {
       const long = f.R + past
       const cost = past + (rows.length > 1 ? 12 : 0)
-      const on = Math.min(w / 2 / Math.max(cos, 1e-3), h / 2 / Math.max(sin, 1e-3)) + 4
+      const on = Math.min(w / 2 / Math.max(flat, 1e-3), h / 2 / Math.max(sin, 1e-3)) + 4
       add(rows, [w, h], long, f.x + f.way * (long + on) * cos, f.y - (long + on) * sin, cost)
       for (const side of [-1, 1])
         for (const back of [0, 10, 22, 36, 52]) {
@@ -231,10 +233,12 @@ export function marks(
     if (a.cost + (two[0]?.cost ?? Infinity) >= least) break
     for (const b of two) {
       if (a.cost + b.cost >= least) break
+      // A line without a tag has nothing to keep off.
       if (
-        !apart(a.mark.tag, b.mark.tag, AIR) ||
-        crosses([f.x, f.y], tipOf(f, b.mark), a.mark.tag, LINE) ||
-        crosses([f.x, f.y], tipOf(f, a.mark), b.mark.tag, LINE)
+        (a.mark.rows.length || b.mark.rows.length) &&
+        (!apart(a.mark.tag, b.mark.tag, AIR) ||
+          crosses([f.x, f.y], tipOf(f, b.mark), a.mark.tag, LINE) ||
+          crosses([f.x, f.y], tipOf(f, a.mark), b.mark.tag, LINE))
       )
         continue
       best = [a.mark, b.mark]

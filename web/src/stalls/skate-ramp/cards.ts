@@ -138,7 +138,13 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
     const sum = sums(g, size, w, least)
     const first: Bit = { t: `${label.t}:`, ink: INK }
     rows = [[first, ...(sum.rows[0] ?? [])]]
-    s = fitted(rows[0]?.map((b) => b.t).join(' ') ?? '', size, w, least)
+    const all = rows[0]?.map((b) => b.t).join(' ') ?? ''
+    s = fitted(all, size, w, least)
+    // As many as five numbers have a row of their own.
+    if (wide(all, s) > w) {
+      rows = [[label], ...sums(g, size, w, 9).rows]
+      s = fitted(g.sum, size, w, 9)
+    }
   } else {
     const sum = sums(g, size, w, low ? least : 12, r.h < 90 ? 9 : 13.5)
     // Beside a result a low card has the sum alone, with what more there is to say of it.
@@ -162,10 +168,14 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
   // The slice keeps off the words over it.
   const from = r.y + pad + title * 0.95 + (low ? 4 : 7)
   const rule = low ? 0 : 6
+  const room = top - rule - 3 - from
+  // Where the sum takes two rows on the lowest cards, there is no room for a slice, and the number goes up beside its name.
+  const bare = room < 17
+  const name = bare ? `${g.title} ${deg(g.need)}` : g.title
   return (
     paper(r, g.lit) +
-    text(x, r.y + pad + title * 0.45, title, g.title) +
-    needs(g, r.x + pad, from, w, top - rule - 3 - from, low ? 30 : 44) +
+    text(x, r.y + pad + title * 0.45, bare ? fitted(name, title, w, 9) : title, name) +
+    (bare ? '' : needs(g, r.x + pad, from, w, room, low ? 30 : 44)) +
     (low ? '' : path(`M${n(r.x + pad)} ${n(top - 5)}h${n(w)}`, { ink: '#e6d4b0', w: 2.6 })) +
     bottom
   )

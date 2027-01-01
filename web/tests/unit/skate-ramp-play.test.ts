@@ -73,7 +73,7 @@ describe('stacking (SK-04, FR-04)', () => {
       expect(work(g)).toEqual(W([0]))
       drag(g, inRack(window, 1, 4), onRamp(window, 1))
       expect(work(g)).toEqual(W([0, 4]))
-      // Off again: to anywhere else, and what was over it comes down.
+      // Off again: to the rack, and what was over it comes down.
       drag(g, on(window, 1, 15), inRack(window, 1, 2), TOUCH)
       expect(work(g)).toEqual(W([4]))
       expect(words(g)).toContain('20°')
@@ -87,15 +87,27 @@ describe('stacking (SK-04, FR-04)', () => {
       expect(work(two)).toEqual(W([3, 0], []))
       two.game.stop()
     })
-  it('is taken from 16 dp beside it, follows at once, and a drop within 40 dp of the ramp goes there', () => {
+  it('is taken from 16 dp beside it, follows at once, and a drop anywhere over the ground goes onto the ramp', () => {
     const p = planOf(wide, job(1))
     const r = boxOf(p.ramps[0]!)
     const g = stand(1, wide)
     const { cell } = p.slots[0]!
     drag(g, [cell.x + cell.w / 2, cell.y - 12], [r.x + r.w + 30, r.y + r.h / 2], TOUCH)
     expect(work(g)).toEqual(W([0]))
-    drag(g, inRack(wide, 1, 1), [r.x + r.w + 55, r.y + r.h / 2], TOUCH)
-    expect(work(g)).toEqual(W([0]))
+    // As the owner played it: in the sky, by the building, and right over the rack.
+    for (const [i, to] of [
+      [1, [900, 90]],
+      [4, [300, 200]],
+      [2, [r.x + r.w + 55, p.ground + 2]],
+    ] as const) {
+      drag(g, inRack(wide, 1, i), to, TOUCH)
+      expect(work(g).piles[0]).toContain(i)
+      // Moved over the ground it is still on the ramp, and on the rack or on the ground before it, it is put away.
+      drag(g, on(wide, 1, 35), [700, 150], TOUCH)
+      expect(work(g).piles[0]).toContain(i)
+      drag(g, on(wide, 1, 35), i === 4 ? [900, p.rack.y + 30] : inRack(wide, 1, 3), TOUCH)
+      expect(work(g)).toEqual(W([0]))
+    }
     // Past the last one there is nothing to take.
     const last = p.slots[4]!.cell
     drag(g, [last.x + last.w + 30, last.y + 20], onRamp(wide, 1))
@@ -123,8 +135,11 @@ describe('stacking (SK-04, FR-04)', () => {
     expect(art(g)).not.toContain('Drag')
     g.send('move', [880, 100])
     run(0.1)
+    expect(markup(g)).toContain(LIT)
+    g.send('move', inRack(wide, 1, 2))
+    run(0.1)
     expect(markup(g)).not.toContain(LIT)
-    g.send('up', [880, 100])
+    g.send('up', inRack(wide, 1, 2))
     run(0.5)
     expect(work(g)).toEqual(W([]))
     expect(art(g)).toContain('Drag')
@@ -181,15 +196,69 @@ describe('stacking (SK-04, FR-04)', () => {
     run(0.3)
     expect(g.all(/on the (left|right) ramp$/)).toHaveLength(0)
   })
-  it('SK-05: one that goes past straight up slides off, and she says why until the next move', () => {
+  it('SK-24: with one picked, a tap on a ramp puts it there, also on a wedge that lies there', () => {
+    for (const [n, window] of [wide, [400, 860] as const, ...LOWS.slice(0, 2)].entries())
+      for (const tremble of n ? [true] : [false, true]) {
+        const g = stand(5, window, W([0], [1, 2]))
+        g.tap(inRack(window, 5, 4))
+        run(0.4)
+        const to = on(window, 5, 15, 0.7, 0)
+        if (tremble) {
+          g.send('down', to, 'art', TOUCH)
+          g.send('move', [to[0] + 2, to[1] + 1], 'art', TOUCH)
+          g.send('up', [to[0] + 2, to[1] + 1], 'art', TOUCH)
+        } else g.tap(to)
+        run(0.8)
+        expect(work(g)).toEqual(W([0, 4], [1, 2]))
+        // By the tag of one, on the other ramp.
+        g.tap(inRack(window, 5, 3))
+        g.tap(on(window, 5, 9, 0.88, 1))
+        run(0.8)
+        expect(work(g)).toEqual(W([0, 4], [1, 2, 3]))
+        // With none picked a tap takes one off, and with one picked its own empty place in the rack still brings one back.
+        g.tap(on(window, 5, 15, 0.7, 0))
+        run(0.8)
+        expect(work(g)).toEqual(W([4], [1, 2, 3]))
+        g.tap(inRack(window, 5, 0))
+        g.tap(inRack(window, 5, 4))
+        run(0.8)
+        expect(work(g)).toEqual(W([], [1, 2, 3]))
+        g.game.stop()
+      }
+  })
+  it('SK-05: a ramp may lean back past straight up, and be tried', () => {
+    for (const window of [wide, [400, 860] as const, ...LOWS.slice(0, 2)]) {
+      // The owner's own slip: 12 + 40 + 18 is 70, and the rock makes it 95.
+      const g = stand(2, window)
+      for (const i of [1, 2, 3]) drag(g, inRack(window, 2, i), onRamp(window, 2), TOUCH)
+      expect(work(g)).toEqual(W([1, 2, 3]))
+      expect(g.line()).not.toBe(OVER)
+      settle(g)
+      expect(g.line()).toBe(RESULT.steep)
+      expect(words(g)).toContain(LABELS.counts)
+      expect(words(g).join(' ')).toContain('25° + 12° + 40° + 18° = 95°')
+      g.press('Change it')
+      run(0.5)
+      // The part that leans back is taken as any other.
+      g.tap(on(window, 2, 92, 0.6))
+      run(0.8)
+      expect(work(g)).toEqual(W([1, 2]))
+      g.game.stop()
+    }
+  })
+  it('SK-05: one that leans back too far slides off, and she says why until the next move', () => {
     const g = stand(1, wide, W([1, 3]))
     const job1 = g.line()
+    drag(g, inRack(wide, 1, 2), onRamp(wide, 1))
+    expect(work(g)).toEqual(W([1, 3, 2]))
+    expect(g.line()).toBe(job1)
     drag(g, inRack(wide, 1, 0), onRamp(wide, 1))
     expect(g.line()).toBe(OVER)
     run(1)
-    expect(work(g)).toEqual(W([1, 3]))
+    expect(work(g)).toEqual(W([1, 3, 2]))
+    g.press('Take the 15 degree wedge off')
+    run(0.5)
     expect(g.key(GO).node.disabled).toBe(false)
-    // The very one that makes it 90° does fit, on a stack that it was taken from.
     g.press('Take the 35 degree wedge off')
     run(0.5)
     expect(g.line()).toBe(job1)

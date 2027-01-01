@@ -11,9 +11,10 @@ import {
 } from '../../src/stalls/skate-ramp/rounds.ts'
 import { boxOf, crosses, tagSize, tipOf } from '../../src/stalls/skate-ramp/tags.ts'
 import { whyOf } from '../../src/stalls/skate-ramp/why.ts'
-import type { Plan } from '../../src/stalls/skate-ramp/plan.ts'
+import { sitsAt, type Plan } from '../../src/stalls/skate-ramp/plan.ts'
 import { setUpHollow, tidy } from '../shop-stand.ts'
-import { apart, LEVELS, planOf, viewOf, ways, WINDOWS } from '../skate-stand.ts'
+import { ALL, low } from '../skate-look.ts'
+import { apart, LEVELS, planOf, viewOf, ways } from '../skate-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -32,7 +33,7 @@ function ended(plan: Plan, job: Job, work: Work, view: ReturnType<typeof viewOf>
 
 describe('SK-15: the lines of a result and their tags', () => {
   const touch = (a: Rect, b: Rect): boolean => apart(a, b) < 4
-  it.each(WINDOWS)(
+  it.each(ALL)(
     'have room for every stack there is, in %d by %d',
     (...window) => {
       const view = viewOf(window)
@@ -53,6 +54,20 @@ describe('SK-15: the lines of a result and their tags', () => {
               expect(a.tag.x).toBeGreaterThanOrEqual(0)
               expect(a.tag.x + a.tag.w).toBeLessThanOrEqual(window[0])
             }
+            // Who came down after going straight up sits clear of every tag, the rock's as well.
+            j.needs.forEach((need, k) => {
+              if (steepOf(j, work)[k]! <= need) return
+              const [half, high] = [q.rider * (j.needs.length > 1 ? 0.25 : 0.3), q.rider]
+              const who = { x: sitsAt(q, k) - half, y: q.ground - high, w: 2 * half, h: high }
+              const r = q.rock
+              const stone = r && {
+                ...{ x: q.ramps[0]!.x + r.x - r.w / 2, y: q.ground - r.y - r.h / 2 },
+                ...{ w: r.w, h: r.h },
+              }
+              const tagged = [...tags.map((m) => m.tag), ...(stone ? [stone] : [])]
+              for (const t of tagged) expect(apart(t, who), j.id).toBeGreaterThan(0)
+              if (j.needs.length < 2) expect(who.x + who.w).toBeLessThan(window[0])
+            })
             // Nor is one on the tag of a wedge.
             all.forEach(({ lines, tags: theirs }, k) => {
               if (!theirs) return
@@ -69,7 +84,8 @@ describe('SK-15: the lines of a result and their tags', () => {
               const off = steepOf(j, work)[k] !== j.needs[k]
               expect(lines).toHaveLength(off ? 2 : 1)
               // What was needed is always said.
-              if (off) expect(lines[1]!.rows.join(' ')).toBe(`Needs ${String(j.needs[k])}°`)
+              if (off && !low(window))
+                expect(lines[1]!.rows.join(' ')).toBe(`Needs ${String(j.needs[k])}°`)
               for (const a of lines)
                 for (const b of lines)
                   if (b.rows.length)
@@ -79,8 +95,8 @@ describe('SK-15: the lines of a result and their tags', () => {
             })
           }
         }
-      // Here and there a very low ramp has its number on the card alone (SK-09).
-      expect(bare / many).toBeLessThan(0.02)
+      // Here and there a very low ramp has its number on the card alone (SK-09), on the smallest phones more often.
+      if (!low(window)) expect(bare / many).toBeLessThan(0.02)
     },
     30_000,
   )

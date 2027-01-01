@@ -108,7 +108,7 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and trav
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
-- [x] `specs/worlds/world-04.yaml` (5 towns, 28 stalls) and `tools/worlds.py` (validates against the curriculum, derives roads and open-on-arrival, writes `generated/worlds.json`)
+- [x] `specs/worlds/world-04.yaml` (5 towns, 29 stalls) and `tools/worlds.py` (validates against the curriculum, derives roads and open-on-arrival, writes `generated/worlds.json`)
 - [x] `web/`: Vite + TypeScript app, hash router, screens H-01 to H-08, Menu control and path on every screen, empty stall registry
 - [x] PWA: manifest, icons, network-first page, precached assets, `mg-` names, "did not start" message
 - [x] CI (`.github/workflows/web.yml`): worlds check, lint, format, types, unit tests, build check, browser tests; publish to GitHub Pages from `main`

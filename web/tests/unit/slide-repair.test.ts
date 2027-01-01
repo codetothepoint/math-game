@@ -386,7 +386,10 @@ describe('the words (§5)', () => {
   it('SR-27: the foot of For real? has the round’s own numbers', () => {
     expect(spoken(footOf(slideOf(1)))).toContain('4 pieces, from 40° to 160°')
     expect(spoken(footOf(slideOf(3)))).toContain('40°')
-    expect(spoken(footOf(slideOf(5)))).toContain('146°')
+    expect(spoken(footOf(slideOf(5)))).toContain('Your corner is 146°')
+    // A piece is named by the corner it makes, not by how far it is bent.
+    for (const level of LEVELS)
+      expect(spoken(footOf(slideOf(level)))).not.toMatch(/bend is|its bend/)
   })
   it('a straight pipe is not a piece', () => {
     expect(STRAIGHT).toBe(180)
