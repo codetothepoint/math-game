@@ -54,7 +54,7 @@ The game's own acceptance is `specs/game-flow.md` §8. For the harness:
 1. From the start menu, the menu's About section opens the harness Home, and Back to the game returns.
 2. Home → Worlds → World 4 → Octus Valley → Bakery in four taps; Bakery shows its job, decision, Play (it is built, H-22), and needs nothing in world 4.
 3. From the Bakery's Stall screen, the Menu control returns to Home in one tap; the back gesture walks back one screen at a time.
-4. World 4 shows 5 towns, 28 stalls in all, 9 open on arrival, and 4 roads; World 3 shows "No map drafted yet" and its 28 skills.
+4. World 4 shows 5 towns, 29 stalls in all, 9 open on arrival, and 4 roads; World 3 shows "No map drafted yet" and its 28 skills.
 5. Built stalls lists the Bakery under World 4. Play opens it, and its chevron comes back to its Stall screen.
 6. With the phone in airplane mode, the installed app opens and every screen above still works.
 7. After a new version is published, opening the app online shows it (About shows the new commit), with no blank screen.
