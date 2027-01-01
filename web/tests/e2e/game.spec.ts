@@ -1622,7 +1622,7 @@ eachFold(
     const toTown = chevron(page, 'Back to town')
     await expect(toMap).toBeVisible({ timeout: 60_000 })
     for (const [name, id, play, what] of [
-      ['Lamplighter', 'lamplighter', [/^Corner 2, a lane from here/], '0:0:0'],
+      ['Lamplighter', 'lamplighter', [/^Circle 2, a lane from here/], '0:0:0'],
       // a mirror, and then a place for it
       ['Bouncing light', 'bouncing-light', [/^Mirror 1, in the tray/, /^Put it in row 1, place 1$/], '0:00b.-'], // prettier-ignore
       ['Fold and snip', 'fold-and-snip', [/^Row 1, place 1$/], '0:book:00'],
@@ -1643,8 +1643,8 @@ eachFold(
 )
 
 for (const [name, id, was, play, done, onward, next, shows] of [
-  ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Corner 1, a lane from here/], '6 of 6', 'More lanes', '1:0:', '0 of 12'], // prettier-ignore
-  ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave?'], // prettier-ignore
+  ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Circle 1, a lane from here/], '6 of 6', 'More lanes', '1:0:', '0 of 12'], // prettier-ignore
+  ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave'], // prettier-ignore
   ['Fold and snip', 'fold-and-snip', '0:book:22.25', [/^Row 7, place 4$/, 'Open the paper'], 'Face!', 'Next picture', '1::', 'Make this: arrow'], // prettier-ignore
 ] as const)
   test(`CO-105, CO-203, CO-303: ${name} is done by touch, “${onward}” brings another, and it is there after leaning out and in`, async ({

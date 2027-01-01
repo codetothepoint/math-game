@@ -116,7 +116,7 @@ export function cave(
   y: number,
   k: number,
   who: Critter,
-  { lit = 0, blink = 0, look = [0, 0] as Spot, shake = 0 } = {},
+  { lit = 0, blink = 0, look = [0, 0] as Spot, shake = 0, out = 0 } = {},
 ): string {
   // prettier-ignore
   const [apart, high, size, colour] = who.eyes
@@ -139,7 +139,15 @@ export function cave(
     x,
     y,
     k / 82,
-    (lit ? oval(0, 2, 60, 54, { fill: `rgba(255,226,120,${(0.3 * lit).toFixed(2)})`, w: 0 }) : '') +
+    (lit ? oval(0, 2, 58, 52, { fill: `rgba(255,214,96,${(0.55 * lit).toFixed(2)})`, w: 0 }) : '') +
+      // whoever comes out stands alone in the light: the arch goes as they come
+      (out
+        ? oval(0, 37, 36, 7, {
+            fill: `rgba(60,40,70,${(0.45 * Math.min(1, out)).toFixed(2)})`,
+            w: 0,
+          })
+        : '') + // prettier-ignore
+      `<g opacity="${Math.max(0, 1 - out * 1.5).toFixed(2)}">` +
       path('M-40 36Q-47 -36 0 -40Q47 -36 40 36Z', { fill: '#fdf6e3', w: 5 }) +
       path('M-37 8l9 3M-33 -14l9 5M-18 -31l5 8M37 8l-9 3M33 -14l-9 5M18 -31l-5 8M0 -38v8', {
         ink: '#cbbd9c',
@@ -150,7 +158,11 @@ export function cave(
         w: 4.5,
       }) + // prettier-ignore
       (lit > 0.5 ? '' : eyes) +
-      path('M-44 36q6 -12 15 -3q4 -6 10 3ZM22 36q7 -11 14 -3q6 -4 9 3Z', { fill: '#d9ccb0', w: 4 }),
+      path('M-44 36q6 -12 15 -3q4 -6 10 3ZM22 36q7 -11 14 -3q6 -4 9 3Z', {
+        fill: '#d9ccb0',
+        w: 4,
+      }) +
+      '</g>',
   )
 }
 
@@ -212,9 +224,9 @@ export function mirror(
     )
   )
 }
-/** The tray that the mirrors wait in, with a place for each: an empty one has an arrow for the way back. */
+/** The tray that the mirrors wait in, with a place for each: an empty one is an outline in dashes. */
 export const tray = (x: number, y: number, w: number, h: number): string =>
   rect(x, y + 7, w, h, 16, { fill: '#8a5426', w: 5 }) +
   rect(x, y, w, h, 16, { fill: '#e2b074', w: 5 })
 export const slot = (x: number, y: number, s: number, empty: boolean): string =>
-  `<g data-slot="${empty ? 'empty' : 'full'}">${rect(x - s / 2, y - s / 2, s, s, s * 0.2, { fill: '#b98247', ink: '#8a5426', w: 3.5 }) + (empty ? g(x, y, s / 82, path('M14 16Q22 -10 -12 -8', { ink: '#8a5426', w: 7 }) + path('M0 -22L-16 -8L0 6', { ink: '#8a5426', w: 7 })) : '')}</g>` // prettier-ignore
+  `<g data-slot="${empty ? 'empty' : 'full'}">${rect(x - s / 2, y - s / 2, s, s, s * 0.2, empty ? { fill: '#d3a066', ink: '#8a5426', w: 3.5, more: 'stroke-dasharray="8 9"' } : { fill: '#b98247', ink: '#8a5426', w: 3.5 })}</g>` // prettier-ignore

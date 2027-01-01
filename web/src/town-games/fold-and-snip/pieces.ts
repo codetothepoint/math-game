@@ -296,16 +296,12 @@ export const DRAWN: Readonly<Record<string, string>> = {
   Clover: pen('M16 16Q22 24 27 27M64 16Q58 24 53 27M16 64Q22 56 27 53M64 64Q58 56 53 53', 2) + pen('M40 52q-4 14 3 26', 3), // prettier-ignore
   Fish: pen('M33 24q6 6 0 12M33 44q6 6 0 12M43 24q6 6 0 12M43 44q6 6 0 12M26 34q5 6 0 12') + pen('M62 12l8 5M62 68l8 -5') + oval(13, 5, 3.2, 3.2, { ink: '#2f7ba0', w: 1.6 }) + oval(4, 13, 2.4, 2.4, { ink: '#2f7ba0', w: 1.6 }), // prettier-ignore
   Star: dot(34, 37, 2.4) + dot(46, 37, 2.4) + pen('M34 43q6 6 12 0', 2) + blush(43, 28) + spark(10, 14, 5, '#fff3b0') + spark(70, 66, 5, '#fff3b0'), // prettier-ignore
-  Ghost:
-    blush(46, 15) +
-    pen('M20 24q5 -4 9 0M51 24q5 -4 9 0'),
+  Ghost: blush(46, 15) + pen('M20 24q5 -4 9 0M51 24q5 -4 9 0'),
   Crab: pen('M30 58q10 8 20 0', 2) + blush(54, 15) + pen('M10 2v12M70 2v12M14 32q26 -6 52 0'),
   'Bow tie': rect(31, 30, 18, 20, 4, { fill: '#e0a938', ink: P, w: 2 }) + pen('M28 34Q16 30 6 22M28 46Q16 50 6 58M52 34Q64 30 74 22M52 46Q64 50 74 58'), // prettier-ignore
   Heart: path('M14 22Q15 14 24 14', { ink: '#ffffff', w: 4 }) + dot(13, 30, 2.4, '#ffffff') + dot(31, 31, 2.2) + dot(49, 31, 2.2) + pen('M34 37q6 6 12 0', 2) + blush(37, 25), // prettier-ignore
   Rabbit: pen('M28 58L8 54M28 62L8 66M52 58L72 54M52 62L72 66') + path('M15 4v14M65 4v14', { ink: '#f5a3bb', w: 4.5 }) + blush(47, 14) + path('M36 62h8v7h-8Z', { fill: '#fff', ink: P, w: 1.5 }) + pen('M40 62v7', 1.2), // prettier-ignore
-  Leaf:
-    pen('M6 6Q40 38 79 79', 2.4) +
-    pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
+  Leaf: pen('M6 6Q40 38 79 79', 2.4) + pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
   Flower: dot(40, 40, 7, '#fbc231') + pen('M40 4v18M40 58v18M4 40h18M58 40h18'),
   Owl: oval(20, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + oval(60, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + dot(21, 30, 3) + dot(59, 30, 3) + pen('M6 52q4 5 8 0M14 58q4 5 8 0M66 52q4 5 8 0M58 58q4 5 8 0M6 62q4 5 8 0M66 62q4 5 8 0'), // prettier-ignore
   Rocket: path('M19 31Q6 34 1 40Q6 46 19 49Q15 40 19 31Z', { fill: '#fbc231', ink: P, w: 2 }) + path('M17 36Q10 38 7 40Q10 42 17 44Q15.500 40 17 36Z', { fill: '#f0785a', w: 0 }) + pen('M38 12V68M25 4V76'), // prettier-ignore

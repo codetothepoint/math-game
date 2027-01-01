@@ -1,7 +1,7 @@
 // Where everything of Lamplighter lies in a window (specs/games/w04-compass-point.md CO-101): the map, its lamps, and the cottages,
 // trees and gorse that stand where no lane is.
 import type { Sheet } from '../fair.ts'
-import type { Map, P2 } from './maps.ts'
+import { type Map, MAPS, type P2 } from './maps.ts'
 import { BAY, type Spot, WIDE } from './pieces.ts'
 
 export interface Room {
@@ -14,6 +14,8 @@ export interface Lie {
   readonly corners: readonly Spot[]
   readonly lines: readonly (readonly Spot[])[]
   readonly lamps: readonly Spot[]
+  /** The lamps that stand over the water, on a landing of a bridge. */
+  readonly piers: readonly Spot[]
   /** How big Lewis is. */
   readonly man: number
   /** In the town's own map: its shops, each beside its circle, and how big they are. */
@@ -59,15 +61,17 @@ export function along(line: readonly Spot[], t: number): Spot {
 }
 /** How near a place is to a line, and at what share of it. */
 export function nearest(line: readonly Spot[], x: number, y: number): { d: number; t: number } {
-  let [d, t] = [Infinity, 0]
-  line.slice(1).forEach((b, i) => {
-    const a = line[i] as Spot
-    const [ux, uy] = [b[0] - a[0], b[1] - a[1]]
-    const s = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))) // prettier-ignore
-    const e = Math.hypot(a[0] + ux * s - x, a[1] + uy * s - y)
-    if (e < d) [d, t] = [e, (i + s) / (line.length - 1)]
-  })
-  return { d, t }
+  let [least, t] = [Infinity, 0]
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1] as Spot
+    const [bx, by] = line[i] as Spot
+    const [ux, uy] = [bx - ax, by - ay]
+    const s = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy || 1)))
+    const [ex, ey] = [ax + ux * s - x, ay + uy * s - y]
+    const e = ex * ex + ey * ey
+    if (e < least) [least, t] = [e, (i - 1 + s) / (line.length - 1)]
+  }
+  return { d: Math.sqrt(least), t }
 }
 
 /** How far a place is from a piece of ground. */
@@ -79,6 +83,7 @@ const off = (q: Room, x: number, y: number): number =>
  */
 function lampsOf(
   lines: readonly (readonly Spot[])[],
+  rough: readonly (readonly Spot[])[],
   corners: readonly Spot[],
   men: readonly Room[],
   water: readonly (readonly Spot[])[],
@@ -89,14 +94,16 @@ function lampsOf(
   const done: Spot[] = []
   lines.forEach((line, i) => {
     let [best, top]: [Spot, number] = [line[0] as Spot, -Infinity]
-    for (const t of [0.5, 0.46, 0.54, 0.42, 0.58, 0.38, 0.62].filter((t) => t <= most && t >= 1 - most))
+    for (const t of [0.5, 0.46, 0.54, 0.42, 0.58, 0.38, 0.62].filter(
+      (t) => t <= most && t >= 1 - most,
+    ))
       for (const s of [1, -1]) {
         const [p, q, [x, y]] = [along(line, t - 0.02), along(line, t + 0.02), along(line, t)]
         const long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
         const a: Spot = [x + ((q[1] - p[1]) / long) * (WIDE + BAY) * s, y - ((q[0] - p[0]) / long) * (WIDE + BAY) * s] // prettier-ignore
         // the lamp itself is over its foot
         const body = [0, -18, -36, -52].map((up): Spot => [a[0], a[1] + up])
-        const far = (x: number, y: number): number => Math.min(99, ...lines.map((l, j) => (j === i ? 99 : nearest(l, x, y).d)), ...corners.map(([u, v]) => Math.hypot(u - x, v - y) - r + WIDE)) // prettier-ignore
+        const far = (x: number, y: number): number => Math.min(99, ...rough.map((l, j) => (j === i ? 99 : nearest(l, x, y).d)), ...corners.map(([u, v]) => Math.hypot(u - x, v - y) - r + WIDE)) // prettier-ignore
         const worth =
           Math.min(far(...a), 52) * 2 +
           Math.min(...body.map((b) => Math.min(far(...b), 34))) -
@@ -104,7 +111,12 @@ function lampsOf(
           // not over its own lane, if it can be helped
           Math.min(...body.slice(1).map((b) => Math.min(nearest(line, ...b).d, 26))) * 0.7 -
           body.filter((b) => men.some((m) => off(m, ...b) < 10)).length * 14 -
-          body.filter((b) => done.some(([u, v]) => Math.abs(u - b[0]) < 30 && b[1] < v + 8 && b[1] > v - 64)).length * 20 - // prettier-ignore
+          body.filter((b) =>
+            done.some(([u, v]) => Math.abs(u - b[0]) < 30 && b[1] < v + 8 && b[1] > v - 64),
+          ).length *
+            20 -
+          // nor in front of another lamp
+          (done.some(([u, v]) => Math.hypot(u - a[0], (v - a[1]) * 0.45) < 30) ? 45 : 0) - // prettier-ignore
           (a[1] > foot - 14 ? 80 : 0) -
           (water.some((l) => nearest(l, ...a).d < RIVER / 2 + 8) ? 60 : 0)
         if (worth > top) [best, top] = [a, worth]
@@ -140,11 +152,23 @@ function shopsOf(
   keep: readonly Room[],
   k: number,
 ): Shop[] {
-  // how far every place is from the nearest lane, once for all of them
+  // how far every place near a lane is from it, once for all of them
   const CELL = 7
+  const FAR = 30
   const cells = Math.ceil(all.w / CELL) + 1
-  const field = Array.from({ length: cells * (Math.ceil(all.h / CELL) + 1) }, (_, i) => Math.min(...lines.map((l) => nearest(l, all.x + (i % cells) * CELL, all.y + Math.floor(i / cells) * CELL).d))) // prettier-ignore
-  const lane = (x: number, y: number): number => field[Math.round((y - all.y) / CELL) * cells + Math.round((x - all.x) / CELL)] ?? 0 // prettier-ignore
+  const field = new Float32Array(cells * (Math.ceil(all.h / CELL) + 1)).fill(FAR)
+  for (const line of lines)
+    for (let i = 0; i <= 4 * (line.length - 1); i++) {
+      const [x, y] = along(line, i / (4 * (line.length - 1)))
+      const [u, v] = [Math.round((x - all.x) / CELL), Math.round((y - all.y) / CELL)]
+      for (let p = Math.max(0, u - 4); p <= Math.min(cells - 1, u + 4); p++)
+        for (let q = Math.max(0, v - 4); q <= v + 4; q++) {
+          const j = q * cells + p
+          const d = Math.hypot(all.x + p * CELL - x, all.y + q * CELL - y)
+          if (d < (field[j] ?? 0)) field[j] = d
+        }
+    }
+  const lane = (x: number, y: number): number => field[Math.round((y - all.y) / CELL) * cells + Math.round((x - all.x) / CELL)] ?? FAR // prettier-ignore
   const taken: Room[] = [
     ...men,
     ...lamps.map(([x, y]): Room => ({ x: x - 13, y: y - 58, w: 26, h: 62 })),
@@ -169,12 +193,13 @@ function shopsOf(
         const way = Math.hypot(ex, ey)
         for (let u = 48; u < way - 20; u += 7)
           if (lane(cx + (ex * u) / way, cy + (ey * u) / way) < WIDE - 3) cost += 40
+        if (cost >= least) continue
         for (let u = 0; u <= 5; u++)
           for (let v = 0; v <= 4; v++) {
             const [x, y] = [q.x + (q.w * u) / 5, q.y + (q.h * v) / 4]
             const d = lane(x, y)
             cost += d < WIDE + 8 ? 9 + (WIDE + 8 - d) * 0.9 : 0
-            cost += taken.some((t) => off(t, x, y) < 3) ? 50 : 0
+            cost += taken.some((t) => off(t, x, y) < 3) ? 90 : 0
           }
         if (cost < least) [best, least] = [q, cost]
       }
@@ -185,6 +210,17 @@ function shopsOf(
 
 /** `all`: the ground that the map may take; `view`: how far the grass goes, where cottages may stand too, but for `keep`. */
 export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly Room[]): Lie {
+  const key = JSON.stringify([MAPS.indexOf(map), shape, all, keep])
+  const was = laid.get(key)
+  if (was) return was
+  const lie = layOut(map, shape, all, keep)
+  if (laid.size > 11) laid.clear()
+  laid.set(key, lie)
+  return lie
+}
+/** What has been laid out lately: a window opened again is there at once. */
+const laid = new globalThis.Map<string, Lie>()
+function layOut(map: Map, shape: Sheet['shape'], all: Room, keep: readonly Room[]): Lie {
   // in a tall window the map lies on its side, but for the town's own, whose shops have to stand upright: that is drawn out instead
   const turned = shape === 'tall' && !map.shops
   const [w, h] = turned ? [60, 100] : [100, 60]
@@ -202,8 +238,11 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
   const water = (map.water ?? []).map((l) => even(smooth(l.map(spot)), 60))
   const tall = MAN[shape] * (shape === 'wide' && map.shops ? 0.84 : 1)
   /** Where he stands at each circle: nothing else may. */
-  const men = corners.map(([x, y]): Room => ({ x: x - tall * 29, y: y - tall * 122, w: tall * 52, h: tall * 128 })) // prettier-ignore
-  const lamps = lampsOf(lines, corners, men, water, r, map.water ? 0.5 : 0.62, all.y + all.h)
+  const men = corners.map(([x, y]): Room => ({ x: x - tall * 26, y: y - tall * 104, w: tall * 47, h: tall * 110 })) // prettier-ignore
+  // a coarser line is near enough to look for room by
+  const rough = lines.map((l) => l.filter((_, i) => i % 4 === 0))
+  const lamps = lampsOf(lines, rough, corners, men, water, r, map.water ? 0.5 : 0.62, all.y + all.h)
+  const piers = lamps.filter((p) => water.some((l) => nearest(l, ...p).d < RIVER / 2 + 4))
   const bridges = lines.flatMap((line) =>
     water.flatMap((arm) => {
       const over = line.filter(([x, y]) => nearest(arm, x, y).d < RIVER / 2 + 10)
@@ -216,7 +255,7 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
   const taken: [number, number, number][] = []
   const room = (x: number, y: number): number =>
     Math.min(
-      ...lines.map((l) => nearest(l, x, y).d - WIDE - 8),
+      ...rough.map((l) => nearest(l, x, y).d - WIDE - 8),
       ...water.map((l) => nearest(l, x, y).d - RIVER / 2 - 4),
       ...corners.map(([a, b]) => Math.hypot(a - x, b - y) - r - 8),
       ...[...men, ...shops.map((q) => q.box)].map((q) => off(q, x, y) - 2),
@@ -257,7 +296,7 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
     taken.push([p[0], p[1], tall ? 40 : 30])
     plants.push([p[0], p[1] + (tall ? 32 : 10), Number(tall)] as unknown as Spot & { readonly 2: number }) // prettier-ignore
   }
-  return { corners, lines, lamps, r, man: tall, shops, cottages, plants, water, bridges }
+  return { corners, lines, lamps, r, piers, man: tall, shops, cottages, plants, water, bridges }
 }
 
 /** A smooth line through some places. */

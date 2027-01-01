@@ -110,6 +110,8 @@ describe('bouncing light', () => {
       expect(b.cave, String(i)).not.toEqual(was.cave)
       expect([b.side, b.at], String(i)).not.toEqual([was.side, was.at])
       expect(b.rocks.length).toBeGreaterThanOrEqual(8)
+      // easy first
+      expect(b.mirrors, String(i)).toBeLessThanOrEqual(i < 9 ? 3 : i < 18 ? 4 : 5)
     })
   })
 
@@ -181,7 +183,7 @@ describe('fold and snip', () => {
 
   it('CO-301: a snip goes through every layer', () => {
     const many = (f: paper.Fold, c: string): number => paper.opened(f, [c]).size
-    expect([many('book', '11'), many('down', '11'), many('corner', '21'), many('twice', '11'), many('thrice', '21')]).toEqual([2, 2, 2, 4, 8]) // prettier-ignore
+    expect([many('book', '11'), many('up', '11'), many('corner', '21'), many('twice', '11'), many('thrice', '21')]).toEqual([2, 2, 2, 4, 8]) // prettier-ignore
     // on the slant it is one square, half to each side
     expect(many('corner', '33')).toBe(1)
     for (const f of paper.FOLDS) {
@@ -203,7 +205,7 @@ describe('fold and snip', () => {
     expect(paper.refold(open)).toEqual(p)
     expect(paper.write(open)).toBe('0:book:00.11.22!')
     expect(paper.read('0:book:00.11.22!')).toEqual(open)
-    expect(paper.choose(paper.choose(paper.fresh(1), 'book'), 'down').cut).toEqual([])
-    for (const bad of ['', '0::', '0:down:', '1:twice:', '0:book:70', '0:book:00.00', '0:book:!', '77:book:']) expect(paper.read(bad), bad).toBeNull() // prettier-ignore
+    expect(paper.choose(paper.choose(paper.fresh(1), 'book'), 'up').cut).toEqual([])
+    for (const bad of ['', '0::', '0:up:', '1:twice:', '0:book:70', '0:book:00.00', '0:book:!', '77:book:']) expect(paper.read(bad), bad).toBeNull() // prettier-ignore
   })
 })

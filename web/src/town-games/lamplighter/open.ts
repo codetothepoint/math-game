@@ -10,7 +10,7 @@ import type { GameHost } from '../types.ts'
 import * as rules from './lanes.ts'
 import { along, type Lie, lieOf, nearest, RIVER, type Room } from './lay.ts'
 import { MAPS } from './maps.ts'
-import { bridge, bush, cart, cottage, green, lamp, lanes, litLane, river, shop, type Spot, steps, tree } from './pieces.ts' // prettier-ignore
+import { bridge, bush, cart, cottage, green, lamp, lanes, litLane, pier, river, shop, type Spot, steps, tree } from './pieces.ts' // prettier-ignore
 
 /** How near a corner, a lane or Lewis a finger may be, in dp. */
 const CORNER = 34
@@ -106,7 +106,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       green(view) +
       lie.water.map((l) => river(l, RIVER)).join('') +
       lie.shops.map((s, i) => steps(lie?.corners[i] ?? [0, 0], s.at, lie?.lines ?? [])).join('') + // prettier-ignore
-      lanes(lie.lines, lie.corners, lie.r, lie.lamps) +
+      lanes(
+        lie.lines,
+        lie.corners,
+        lie.r,
+        lie.lamps.filter((p) => !lie?.piers.includes(p)),
+      ) +
+      lie.piers.map((p) => pier(...p)).join('') +
       lie.bridges.map(bridge).join('') +
       cart(...wagon)
     label()
@@ -139,12 +145,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const at = rules.where(now)
     const on = walk
     // while he is on a lane only as much of it is lit as he has walked
+    const bay = (l: number): Spot | null => lie?.lamps.find((p, i) => i === l && !lie?.piers.includes(p)) ?? null // prettier-ignore
     const settled = now.way.filter((l) => l !== on?.lane)
     const part = (lane: number, corner: number, t: number): string => {
       const line = from(lane, corner)
-      return litLane([...line.slice(0, Math.floor(t * (line.length - 1)) + 1), along(line, t)], t >= 0.5 ? lie?.lamps[lane] : null) // prettier-ignore
+      return litLane([...line.slice(0, Math.floor(t * (line.length - 1)) + 1), along(line, t)], t >= 0.5 ? bay(lane) : null) // prettier-ignore
     }
-    put(lit, settled.map((l) => litLane(lie?.lines[l] ?? [], lie?.lamps[l])).join('') + (on && on.t > 0.02 ? part(on.lane, on.from, on.t) : '')) // prettier-ignore
+    put(lit, settled.map((l) => litLane(lie?.lines[l] ?? [], bay(l))).join('') + (on && on.t > 0.02 ? part(on.lane, on.from, on.t) : '')) // prettier-ignore
     const isLit = (l: number): boolean => on?.lane === l ? on.t >= 0.5 : now.way.includes(l) // prettier-ignore
     const been = rules.corners(now)
     const busy = on !== null
@@ -173,7 +180,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           : ''),
     )
     const things: [number, string][] = [
-      ...lie.lamps.map(([x, y], i): [number, string] => [y, lamp(x, y, isLit(i), sheet.shape === 'wide' ? 0.8 : 0.92)]),
+      ...lie.lamps.map(([x, y], i): [number, string] => [
+        y,
+        lamp(x, y, isLit(i), sheet.shape === 'wide' ? 0.8 : 0.92),
+      ]),
       ...lie.cottages.map(({ at: [x, y], by, turned }): [number, string] => [y, cottage(x, y, glow > 0.3 || by.every(isLit), 1, turned)]), // prettier-ignore
       ...lie.plants.map(([x, y, tall]): [number, string] => [y, tall ? tree(x, y) : bush(x, y)]),
       ...(map.shops ?? []).map((id, i): [number, string] => {

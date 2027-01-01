@@ -81,7 +81,11 @@ export function panel(
         return (
           `<g opacity="${done ? '0.45' : '1'}">` +
           rect(c.x, c.y + 6, c.w, c.h, 14, { fill: '#a87440', w: 4.5 }) +
-          rect(c.x, c.y, c.w, c.h, 14, { fill: on ? '#fff0b0' : '#fffaf0', ink: on ? '#2f6fb5' : glow, w: on ? 7 : 4.5 + (waits ? beat * 2.5 : 0) }) + // prettier-ignore
+          rect(c.x, c.y, c.w, c.h, 14, {
+            fill: on ? '#fff0b0' : '#fffaf0',
+            ink: on ? '#2f6fb5' : glow,
+            w: on ? 7 : 4.5 + (waits ? beat * 2.5 : 0),
+          }) + // prettier-ignore
           `<g transform="translate(${n(c.x + c.w / 2)} ${n(iconAt)}) scale(${slim ? '0.92' : '1.06'})">${foldIcon(f, p.paper)}</g>` + // prettier-ignore
           words.map((t, j) => text(c.x + c.w / 2, foot + j * 18, big, t)).join('') +
           '</g>'

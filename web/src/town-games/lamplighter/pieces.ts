@@ -58,20 +58,25 @@ function paced(line: readonly Spot[], step: number): Spot[] {
   line.slice(1).forEach(([x, y], i) => {
     const [a, b] = line[i] as Spot
     const long = Math.hypot(x - a, y - b)
-    for (; left <= long; left += step) all.push([a + ((x - a) * left) / long, b + ((y - b) * left) / long])
+    for (; left <= long; left += step)
+      all.push([a + ((x - a) * left) / long, b + ((y - b) * left) / long])
     left -= long
   })
   return all
 }
 const ring = (x: number, y: number, r: number): Spot[] =>
   Array.from({ length: Math.round((r * 2 * Math.PI) / 11) }, (_, i, all = Math.round((r * 2 * Math.PI) / 11)) => [x + Math.cos((i / all) * 2 * Math.PI) * r, y + Math.sin((i / all) * 2 * Math.PI) * r]) // prettier-ignore
-/** How near a place is to a line. */
-const near = (line: readonly Spot[], x: number, y: number): number =>
-  line.slice(1).reduce((least, [c, e], i) => {
-    const [a, b] = line[i] as Spot
+/** Whether a place is nearer to a line than so much. */
+function within(line: readonly Spot[], x: number, y: number, far: number): boolean {
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = line[i - 1] as Spot
+    const [c, e] = line[i] as Spot
+    if (x < Math.min(a, c) - far || x > Math.max(a, c) + far || y < Math.min(b, e) - far || y > Math.max(b, e) + far) continue // prettier-ignore
     const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1))) // prettier-ignore
-    return Math.min(least, Math.hypot(a + (c - a) * t - x, b + (e - b) * t - y))
-  }, Infinity)
+    if ((a + (c - a) * t - x) ** 2 + (b + (e - b) * t - y) ** 2 < far * far) return true
+  }
+  return false
+}
 /** How far out of its lane's edge a lamp stands, and how wide the bay is that it stands on. */
 export const BAY = 3
 const ROUND = 11
@@ -92,7 +97,7 @@ export function lanes(
   const inside = (x: number, y: number): boolean =>
     rounds.some(([a, b]) => Math.hypot(a - x, b - y) < r) ||
     lamps.some(([a, b]) => Math.hypot(a - x, b - y) < ROUND) ||
-    lines.some((l) => near(l, x, y) < WIDE)
+    lines.some((l) => within(l, x, y, WIDE))
   for (const p of [
     ...lines.flatMap((l) => sides(l, WIDE + 1)).flatMap((l) => paced(l, 11)),
     ...rounds.flatMap(([x, y]) => ring(x, y, r + 1)),
@@ -111,8 +116,11 @@ export function lanes(
 export function steps(from: Spot, to: Spot, lines: readonly (readonly Spot[])[]): string {
   const long = Math.hypot(to[0] - from[0], to[1] - from[1])
   const many = Math.floor(long / 15)
-  return Array.from({ length: many }, (_, i): Spot => [to[0] + ((from[0] - to[0]) * (i + 0.5)) / many, to[1] + 5 + ((from[1] - to[1] - 5) * (i + 0.5)) / many]) // prettier-ignore
-    .filter(([x, y]) => lines.every((l) => near(l, x, y) > WIDE + 10))
+  return Array.from({ length: many }, (_, i): Spot => [
+    to[0] + ((from[0] - to[0]) * (i + 0.5)) / many,
+    to[1] + 5 + ((from[1] - to[1] - 5) * (i + 0.5)) / many,
+  ]) // prettier-ignore
+    .filter(([x, y]) => !lines.some((l) => within(l, x, y, WIDE + 10)))
     .map(([x, y]) => oval(x, y, 6, 4.2, { fill: '#d8cfbd', ink: DUSK.edge, w: 3 }))
     .join('')
 }
@@ -133,6 +141,10 @@ export function river(line: readonly Spot[], wide: number): string {
     [0.14, 0.3, 0.44, 0.58, 0.72, 0.9].map(ripple).join('')
   )
 }
+/** Where a lamp stands beside a bridge: a round landing of planks. */
+export const pier = (x: number, y: number): string =>
+  oval(x, y, 15, 15, { fill: '#a7794f', ink: '#3b2a3a', w: 5 }) +
+  path(`M${n(x - 11)} ${n(y - 4)}h22M${n(x - 11)} ${n(y + 4)}h22`, { ink: '#7d5536', w: 3 })
 export function bridge(line: readonly Spot[]): string {
   if (line.length < 2) return ''
   return (

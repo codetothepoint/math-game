@@ -123,7 +123,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       margherita.at(w - 130, 184 + gap * 0.4, 1.5, -0.3)
       at = { x: (w - S * k) / 2, y: 304 + gap * 1.2, k }
       const y = at.y + S * k + 22 + gap
-      chips = Array.from({ length: many }, (_, i) => ({ x: w / 2 - (many * 127 - 14) / 2 + i * 127, y, w: 113, h: 122 }))
+      chips = Array.from({ length: many }, (_, i) => ({
+        x: w / 2 - (many * 127 - 14) / 2 + i * 127,
+        y,
+        w: 113,
+        h: 122,
+      }))
       const low = many ? y + 132 + gap * 0.7 : y + 50
       for (const s of signs) s.at(w / 2 - 170, low, 340, Math.min(92, h - low - 8))
       top = Math.max(view.top + 40, -30)
@@ -204,15 +209,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     beside()
     above()
   }
-  /** Every folded edge has its name along it, on the empty side. */
+  /** Every folded edge has its name along it, on the empty side, beside the longest part of it that is left. */
   function tagged(f: rules.Fold): string {
     const { x, y, k } = at
     const size = Math.max(22, k * 0.44)
-    const [side, low, slant] = [[4 * k + 9, 2 * k, 90], [(f === 'twice' ? 2 : 4) * k, 4 * k + 8 + size * 0.74, 0], [2 * k - size * 0.64, 2 * k + size * 0.64, 45]] as const // prettier-ignore
-    const along = { book: [side], up: [low], corner: [slant], twice: [side, low], thrice: [side, slant] }[f] // prettier-ignore
-    return along
-      .map(([a, b, turn]) => `<g transform="translate(${n(x + a)} ${n(y + b)}) rotate(${String(turn)})">${text(0, 0, size, 'fold', '#1f5a9c')}</g>`) // prettier-ignore
-      .join('')
+    const middleOf = (many: number, place: (i: number) => string): number => {
+      let [best, long, run] = [many / 2, 0, 0]
+      for (let i = 0; i < many; i++) {
+        run = now.cut.includes(place(i)) ? 0 : run + 1
+        if (run > long) [best, long] = [i + 1 - run / 2, run]
+      }
+      return best
+    }
+    const half = S / 2
+    const two = f === 'twice'
+    const side = (): string => name(half * k + 9, middleOf(two || f === 'thrice' ? half : S, (i) => `${String(half - 1)}${String(i)}`) * k, 90) // prettier-ignore
+    const low = (): string => name(middleOf(two ? half : S, (i) => `${String(i)}${String(half - 1)}`) * k, half * k + 8 + size * 0.74, 0) // prettier-ignore
+    const slant = (): string => {
+      const m = middleOf(f === 'thrice' ? half : S, (i) => `${String(i)}${String(i)}`) * k
+      return name(m - size * 0.64, m + size * 0.64, 45)
+    }
+    const name = (a: number, b: number, turn: number): string => `<g transform="translate(${n(x + a)} ${n(y + b)}) rotate(${String(turn)})">${text(0, 0, size, 'fold', '#1f5a9c')}</g>` // prettier-ignore
+    return { book: [side], up: [low], corner: [slant], twice: [side, low], thrice: [side, slant] }[f].map((g) => g()).join('') // prettier-ignore
   }
   function above(): void {
     const flying = bits

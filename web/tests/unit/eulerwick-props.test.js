@@ -131,7 +131,7 @@ describe('Eulerwick’s games in the town', () => {
       )
   })
 
-  it('TG-13, TG-17: each is in plain sight from the usual view, and a little to either side', () => {
+  it('TG-13, TG-17: each is in plain sight from the usual view and a little to either side, and the cart and the table from half of the way round', () => {
     const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
     ray.far = 60
     town.root.updateMatrixWorld(true)
@@ -147,7 +147,7 @@ describe('Eulerwick’s games in the town', () => {
       // the table is seen in front of its parasol's pole, and the cave in its mouth; houses stand nearer to both
       const inside = { 'fold-and-snip': 0.68, 'bouncing-light': 0.5 }[id]
       const out = inside ? 0.5 : 0
-      for (const turn of inside ? [0, -0.3, 0.3] : [0, -0.5, 0.5]) {
+      const hides = (turn) => {
         const a = YAW + turn
         const points = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([u, v]) => [x + u + Math.sin(a) * out, y + h * (inside ?? 1) + 0.05, z + v + Math.cos(a) * out]) // prettier-ignore
         ray.ray.direction.set(
@@ -155,12 +155,17 @@ describe('Eulerwick’s games in the town', () => {
           Math.sin(PITCH),
           Math.cos(a) * Math.cos(PITCH),
         )
-        const hidden = points.filter((p) => {
+        return points.filter((p) => {
           ray.ray.origin.copy(up.set(...p))
           return solid.some((o) => ray.intersectObject(o, false).length)
-        })
-        expect(hidden.length, `${id}, turned by ${turn}`).toBeLessThanOrEqual(1)
+        }).length
       }
+      for (const turn of inside ? [0, -0.3, 0.3] : [0, -0.5, 0.5])
+        expect(hides(turn), `${id}, turned by ${turn}`).toBeLessThanOrEqual(1)
+      // the cave is let into its knoll, and is seen from where that looks
+      if (id !== 'lamplighter' && id !== 'fold-and-snip') continue
+      const round = [1, 2, 3, 4, 5, 6, 7].map((i) => (i / 4) * Math.PI)
+      expect(round.filter((turn) => hides(turn) <= 1).length, id).toBeGreaterThanOrEqual(4)
     }
   })
 
