@@ -11,8 +11,35 @@ import type { Job, Kind } from './rounds.ts'
 const clamp = (v: number): number => Math.max(0, Math.min(1, v))
 /** How far along a part is that goes from `a` to `b`. */
 export const part = (t: number, a: number, b: number): number => clamp((t - a) / (b - a))
-const faded = (k: number, inner: string): string =>
-  k <= 0 ? '' : k >= 1 ? inner : `<g opacity="${k.toFixed(2)}">${inner}</g>`
+
+/**
+ * Somebody on the sea. What they look like is only drawn again when it is different: where they are, how big and how clear are set
+ * on what is there.
+ */
+export interface Sprite {
+  readonly key: string
+  readonly svg: () => string
+  readonly x: number
+  readonly y: number
+  readonly k: number
+  readonly turn?: number
+  readonly shows?: number
+}
+/** What a boat does goes by in so many pictures. */
+const FRAMES = 24
+const afloat = (
+  who: Kind,
+  j: number,
+  more: Omit<Sprite, 'key' | 'svg'>,
+  ticked = false,
+): Sprite => {
+  const n = j >= 1 ? 0 : Math.round(j * FRAMES)
+  return {
+    key: `${who} ${String(n)} ${String(ticked)}`,
+    svg: () => boat(who, n / FRAMES) + (ticked ? tick(37, 3, 10) : ''),
+    ...more,
+  }
+}
 
 /** What each does best, as it sounds. */
 export const VOICE: Readonly<Record<Kind, Effect>> = {
@@ -39,9 +66,9 @@ export const VISIT = 1.75
 export const flashAt = (t: number): number => (t < 0.06 ? 1 : 1 - part(t, 0.12, 0.5))
 
 /** LH-07: somebody else comes up beside the knob, shakes its head and is gone. */
-export function visit(q: Plan, place: number, who: number, t: number): string {
+export function visit(q: Plan, place: number, who: number, t: number): readonly Sprite[] {
   const r = ease(part(t, 0.25, 0.5)) - ease(part(t, 1.45, VISIT))
-  if (r <= 0) return ''
+  if (r <= 0) return []
   const k = q.k * 0.92
   const p = risesAt(q, place)
   // The knob is where the lamp points, so it is a little to the side with more room.
@@ -52,54 +79,66 @@ export function visit(q: Plan, place: number, who: number, t: number): string {
   const dx = dy >= apart ? 0 : Math.sqrt(apart * apart - dy * dy)
   const { sea } = q
   const room = (x: number): boolean => x > sea.x + 30 * k && x < sea.x + sea.w - 30 * k
-  const far = Math.abs(p.x - knob.x)
-  const x = far >= dx ? p.x : room(knob.x + side * dx) ? knob.x + side * dx : knob.x - side * dx
-  const shake = Math.sin(part(t, 0.55, 1.35) * Math.PI * 5) * 6
-  return faded(r, at(x, p.y + (1 - r) * 22, visitor(who, shake), k * (0.7 + 0.3 * r)))
+  const x =
+    Math.abs(p.x - knob.x) >= dx
+      ? p.x
+      : room(knob.x + side * dx)
+        ? knob.x + side * dx
+        : knob.x - side * dx
+  const shake = Math.round(Math.sin(part(t, 0.55, 1.35) * Math.PI * 5) * 6)
+  return [
+    {
+      key: `visit ${String(who)} ${String(shake)}`,
+      svg: () => visitor(who, shake),
+      x,
+      y: p.y + (1 - r) * 22,
+      k: k * (0.7 + 0.3 * r),
+      shows: r,
+    },
+  ]
 }
 
 const along = (a: Point, b: Point, t: number): { x: number; y: number } => ({
   x: lerp(a.x, b.x, ease(t)),
   y: lerp(a.y, b.y, ease(t)),
 })
-/** At its hull, where nobody’s head is. */
-const tickOn = (q: Plan, p: Point): string => tick(p.x + 37 * q.rest, p.y + 3 * q.rest, 9)
 /** LH-08: the boat that has been found comes up, and goes to where it waits. */
-export function rescue(q: Plan, job: Job, i: number, t: number): string {
+export function rescue(q: Plan, job: Job, i: number, t: number): readonly Sprite[] {
   const call = job.calls[i]
-  if (!call) return ''
   const r = part(t, TIMES.up, TIMES.risen)
-  if (r <= 0) return ''
+  if (!call || r <= 0) return []
   const from = risesAt(q, call.at)
   const go = part(t, TIMES.joy, TIMES.home)
   const spots = waits(
     q,
     job.calls.slice(0, i + 1).map((c) => c.at),
   )
+  const stays = q.berths.length > 0
   // In the smallest windows nobody waits on the sea: it goes off to the card.
-  const to = q.berths.length ? spots[i] : { x: from.x + (q.x - from.x) * 0.2, y: from.y }
+  const to = stays ? spots[i] : { x: from.x + (q.x - from.x) * 0.2, y: from.y }
   const p = along(from, to ?? from, go)
   const spring = r < 1 ? 1 + Math.sin(r * Math.PI) * 0.16 : 1
-  const j = part(t, TIMES.risen, TIMES.joy)
-  return faded(
-    q.berths.length ? 1 : 1 - go,
-    at(
-      p.x,
-      p.y + (1 - ease(r)) * 16,
-      faded(Math.min(1, r * 2.4), boat(call.who, j < 1 ? j : 0)),
-      lerp(q.k, q.rest, ease(go)) * (0.5 + 0.5 * ease(r)) * spring,
-    ) + faded(go, tickOn(q, p)),
-  )
+  return [
+    afloat(
+      call.who,
+      part(t, TIMES.risen, TIMES.joy),
+      {
+        x: p.x,
+        y: p.y + (1 - ease(r)) * 16,
+        k: lerp(q.k, q.rest, ease(go)) * (0.5 + 0.5 * ease(r)) * spring,
+        shows: Math.min(1, r * 2.4) * (stays ? 1 : 1 - go),
+      },
+      go > 0.5,
+    ),
+  ]
 }
 /** Those who have been found already, where they wait. */
-export function waiting(q: Plan, job: Job, found: number): string {
-  if (!q.berths.length) return ''
+export function waiting(q: Plan, job: Job, found: number): readonly Sprite[] {
+  if (!q.berths.length) return []
   return waits(
     q,
     job.calls.slice(0, found).map((c) => c.at),
-  )
-    .map((p, i) => at(p.x, p.y, boat(job.calls[i]?.who ?? 'tug'), q.rest) + tickOn(q, p))
-    .join('')
+  ).map((p, i) => afloat(job.calls[i]?.who ?? 'tug', 0, { x: p.x, y: p.y, k: q.rest }, true))
 }
 
 // ── everybody is home (§3) ──
@@ -146,70 +185,61 @@ function order(q: Plan, from: readonly Point[]): readonly number[] {
   const rest = by.filter((i) => i !== last)
   return [0, 1, 2].map((i) => (i === last ? 2 : rest.indexOf(i)))
 }
-export function parade(
-  q: Plan,
-  job: Job,
-  t: number,
-  again: readonly [i: number, j: number] | null,
-): string {
-  const last = job.calls[2]
+/** Where each of them starts from, when the last is found. */
+const starts = (q: Plan, job: Job): readonly Point[] => {
   const spots = waits(
     q,
     job.calls.slice(0, 2).map((c) => c.at),
   )
   // In the smallest windows they come back from where they were found.
-  const from = job.calls.map(
+  return job.calls.map(
     (c, i) => (i < 2 && q.berths.length ? spots[i] : undefined) ?? risesAt(q, c.at),
   )
+}
+export function parade(
+  q: Plan,
+  job: Job,
+  t: number,
+  again: readonly [i: number, j: number] | null,
+): readonly Sprite[] {
   const go = part(t, SAIL.from, SAIL.to)
-  if (go <= 0) {
-    return waiting(q, job, 2) + (last ? rescue(q, job, 2, Math.min(t, TIMES.joy)) : '')
-  }
+  if (go <= 0) return [...waiting(q, job, 2), ...rescue(q, job, 2, Math.min(t, TIMES.joy))]
+  const from = starts(q, job)
   const { k, at: to } = docks(q)
   const place = order(q, from)
-  const boats = job.calls
-    .map((c, i) => {
+  return job.calls
+    .flatMap((c, i): Sprite[] => {
       const [a, b] = [from[i], to[place[i] ?? i]]
-      if (!a || !b) return { y: 0, svg: '' }
+      if (!a || !b) return []
       const p = along(a, b, go)
       // Round the lighthouse, not over it.
       const [dx, dy] = [p.x - q.x, p.y - q.y]
       const near = (DIAL.lamp + 26) * q.u
-      const d = Math.hypot(dx, dy)
-      if (d < near && go < 1)
+      if (Math.hypot(dx, dy) < near && go < 1)
         p.x = q.x + (dx >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, near * near - dy * dy))
       const j = again?.[0] === i ? again[1] : part(t, joyAt(i), joyAt(i) + TURN)
-      const size = lerp(q.k, k, ease(go))
-      const rock = go < 1 ? Math.sin(go * Math.PI * 6) * 2.4 : 0
-      const seen = i < 2 && !q.berths.length ? part(go, 0, 0.3) : 1
-      return { y: p.y, svg: faded(seen, at(p.x, p.y, boat(c.who, j < 1 ? j : 0), size, rock)) }
+      return [
+        afloat(c.who, j, {
+          x: p.x,
+          y: p.y,
+          k: lerp(q.k, k, ease(go)),
+          turn: go < 1 ? Math.sin(go * Math.PI * 6) * 2.4 : 0,
+          shows: i < 2 && !q.berths.length ? part(go, 0, 0.3) : 1,
+        }),
+      ]
     })
     .toSorted((a, b) => a.y - b.y)
-    .map((b) => b.svg)
-    .join('')
+}
+/** Bits of paper over the harbor. */
+export const party = (q: Plan, t: number): string => {
   const fall = part(t, SAIL.to, PARADE)
-  return (
-    boats +
-    (fall > 0
-      ? at(
-          q.x,
-          SHORE + Math.min(q.sea.h, 330),
-          confetti(0.15 + fall * 1.2, Math.min(q.sea.w, 620) * 0.96, Math.min(q.sea.h, 330)),
-        )
-      : '')
-  )
+  const [w, h] = [Math.min(q.sea.w, 620) * 0.96, Math.min(q.sea.h, 330)]
+  return fall > 0 ? at(q.x, SHORE + h, confetti(0.15 + fall * 1.2, w, h)) : ''
 }
 /** Which of them is under a finger, once they are home. */
 export function boatAt(q: Plan, job: Job, p: Point): number | null {
-  const spots = waits(
-    q,
-    job.calls.slice(0, 2).map((c) => c.at),
-  )
-  const from = job.calls.map(
-    (c, i) => (i < 2 && q.berths.length ? spots[i] : undefined) ?? risesAt(q, c.at),
-  )
   const { k, at: to } = docks(q)
-  const place = order(q, from)
+  const place = order(q, starts(q, job))
   const i = [2, 1, 0].find((i) => {
     const b = to[place[i] ?? i]
     return b && Math.abs(p.x - b.x) < 44 * k && p.y > b.y - 60 * k && p.y < b.y + 18 * k

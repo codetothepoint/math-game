@@ -59,7 +59,7 @@ When the last is found the fog lifts from the whole sea and the dial goes. All t
 - LH-25: **Keys** (SH-33): the lamp on or back by 5 degrees and by 30. A screen reader hears how far it has turned, each call, and what came of each flash.
 
 ## 6. Words
-- LH-26: The job, which stays (FR-02): **"A boat is lost in the fog. Turn the lamp to find it."** At level 5: **"Start at the red buoy. Turn the lamp to find the boat."** After a flash what came of it stands in its place: after a miss until the next flash, and after a find until the lamp is turned.
+- LH-26: The job, which stays (FR-02): **"A boat is lost in the fog. Turn the lamp to find it."** These are the words the owner played, one more than FR-02's dozen. At level 5: **"Start at the red buoy. Turn the lamp to find the boat."** After a flash what came of it stands in its place: after a miss until the next flash, and after a find until the lamp is turned.
 - LH-27: On the screen (FR-01): "Start: pier", at level 5 "Pier" and "Start: red buoy", the numbers of the dial, the call, "Boats found: 0 of 3", "All the way round is 360°", "Flash the lamp", and beside a result "How far each boat was" with §3's table.
 - LH-28: **Learn how** uses a snail on a record that turns:
 

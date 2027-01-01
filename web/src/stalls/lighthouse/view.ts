@@ -31,6 +31,7 @@ import {
   joyAt,
   PARADE,
   parade,
+  party,
   part,
   rescue,
   TIMES,
@@ -39,6 +40,7 @@ import {
   visit,
   VOICE,
   waiting,
+  type Sprite,
 } from './show.ts'
 import {
   FLASH,
@@ -73,9 +75,18 @@ interface Flash {
 
 function make(shop: Shop): ShopGame<Job> {
   const { stage } = shop
-  const layers = Array.from({ length: 8 }, () => stage.group())
-  const [fogG, landG, dialG, sliceG, boatG, lampG, overG, cardG] = layers as [
+  const layer = (): SVGGElement => stage.group()
+  /** The fog: the whole window of water under it (§3), what the player has cleared, what is being cleared, and the beam. */
+  const fogG = layer()
+  const [waterG, lookedG, freshG, beamG] = Array.from({ length: 4 }, () => stage.group(fogG)) as [
     SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
+  const landG = layer()
+  /** The dial: its face, the turn so far, the arm, the numbers and the knob. Those who wait are between them. */
+  const [faceG, sliceG, waitG, armG, numberG, knobG, lampG] = Array.from({ length: 7 }, layer) as [
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -84,6 +95,8 @@ function make(shop: Shop): ShopGame<Job> {
     SVGGElement,
     SVGGElement,
   ]
+  const overG = layer()
+  const [partyG, cardG] = [layer(), layer()]
   const made = new WeakMap<Element, string>()
   /** A layer is only drawn again when what it is made from is different. */
   function once(g: Element, from: readonly unknown[], svg: () => string): void {
@@ -91,6 +104,27 @@ function make(shop: Shop): ShopGame<Job> {
     if (made.get(g) === key) return
     made.set(g, key)
     g.innerHTML = svg()
+  }
+  const shown = (g: SVGGElement, k: number): void => {
+    g.style.display = k > 0 ? '' : 'none'
+    g.style.opacity = k < 1 ? k.toFixed(2) : ''
+  }
+  /** Everybody in a layer, each in a group of their own. */
+  function crowd(parent: SVGGElement, all: readonly Sprite[]): void {
+    while (parent.children.length < all.length) stage.group(parent)
+    for (const [i, g] of [...(parent.children as unknown as Iterable<SVGGElement>)].entries()) {
+      const s = all[i]
+      if (!s) {
+        once(g, [], () => '')
+        continue
+      }
+      once(g, [s.key], s.svg)
+      shown(g, s.shows ?? 1)
+      g.setAttribute(
+        'transform',
+        `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})${s.turn ? ` rotate(${s.turn.toFixed(1)})` : ''} scale(${s.k.toFixed(3)})`,
+      )
+    }
   }
 
   let round: Job | null = null
@@ -121,85 +155,82 @@ function make(shop: Shop): ShopGame<Job> {
   const pointsAt = (): number => onDial(now().from + work.turned)
 
   // ── drawing ──
-  function drawFog(): void {
-    const [job, t] = [now(), flash?.t ?? 0]
-    const miss = flash?.what === 'miss'
-    const find = flash?.what === 'find' ? flash : null
-    const gone = end === null ? 0 : 1 - fogAt(end)
-    const bright = end !== null ? flashAt(end) : flash ? flashAt(t) : 0
-    once(
-      fogG,
-      [window, job.id, ...work.looked, seen, flash?.what, t, bright, gone, end !== null],
-      () => {
-        const g = p()
-        const points = job.from + seen
-        let s = `<clipPath id="lh-sea"><rect x="${String(g.view.left - 20)}" y="${String(g.sea.y - 14)}" width="${String(g.w + 60)}" height="${String(g.h + 60)}"/></clipPath><g clip-path="url(#lh-sea)">`
-        work.looked.forEach((d, i) => {
-          const last = miss && i === work.looked.length - 1
-          s += cleared(g, d, job.beam, last ? part(t, 0, 0.25) : 1)
-        })
-        if (find)
-          s += cleared(g, find.place, job.beam, part(t, 0, 0.2) - part(t, TIMES.joy, TIMES.home))
-        if (end !== null) s += cleared(g, pointsAt(), job.beam, part(end, 0, 0.2))
-        if (gone > 0) s += `<g opacity="${gone.toFixed(2)}">${clearSea(g)}</g>`
-        else if (find && t < TIMES.hold) s += beamOf(g, find.place, job.beam, bright)
-        else
-          s += beamOf(g, points, job.beam, find ? 0 : bright, work.looked.includes(onDial(points)))
-        return s + '</g>'
-      },
-    )
-  }
-  function draw(): void {
-    stale = false
-    if (!round) return
-    const [job, g] = [round, p()]
-    drawFog()
-    const left = end === null ? 1 : fogAt(end)
+  function drawFog(g: Plan, job: Job, left: number): void {
+    const [miss, find] = [flash?.what === 'miss', flash?.what === 'find' ? flash : null]
+    const t = end ?? flash?.t ?? 0
     once(
       landG,
       [window, job.id, left > 0],
       () => shore(g) + (left > 0 ? signs(g, g.buoy) : '') + gallery(g),
     )
+    if (left < 1) once(waterG, [window], () => clearSea(g))
+    shown(waterG, 1 - left)
+    // The last one looked at is still clearing.
+    const old = miss ? work.looked.slice(0, -1) : work.looked
+    once(lookedG, [window, job.id, ...old], () => old.map((d) => cleared(g, d, job.beam)).join(''))
+    const fresh =
+      end !== null ? pointsAt() : (find?.place ?? (miss ? work.looked.at(-1) : undefined))
+    if (fresh !== undefined)
+      once(freshG, [window, job.id, fresh], () => cleared(g, fresh, job.beam))
+    shown(
+      freshG,
+      fresh === undefined
+        ? 0
+        : find
+          ? part(t, 0, 0.2) - part(t, TIMES.joy, TIMES.home)
+          : part(t, 0, 0.2),
+    )
+    const lit = end !== null || flash ? flashAt(t) : 0
+    const still = find && t < TIMES.hold ? find.place : null
+    const at = still ?? job.from + seen
+    const clear = work.looked.includes(onDial(Math.round(at)))
+    const bright = find && still === null ? 0 : Math.round(lit * 12) / 12
+    once(beamG, [window, job.id, at, bright, clear], () => beamOf(g, at, job.beam, bright, clear))
+    shown(beamG, left)
+  }
+  function draw(): void {
+    stale = false
+    if (!round) return
+    const [job, g] = [round, p()]
+    const left = end === null ? 1 : fogAt(end)
+    drawFog(g, job, left)
+    const key = [window, job.id]
     const call = job.calls[work.found]
-    once(dialG, [window, job.id, left], () =>
-      left > 0 ? `<g opacity="${left.toFixed(2)}">${face(g, job.marks, job.from)}</g>` : '',
-    )
-    once(sliceG, [window, job.id, seen, left, call?.back], () =>
-      left > 0
-        ? `<g opacity="${left.toFixed(2)}">${slice(g, job.from, seen, call?.back ?? false)}</g>`
-        : '',
-    )
-    const there = flash?.what === 'find' ? work.found - 1 : work.found
-    once(boatG, [window, job.id, there, end !== null], () =>
-      end === null ? waiting(g, job, there) : '',
-    )
+    const points = job.from + seen
+    once(faceG, key, () => face(g, job.marks, job.from))
+    once(sliceG, [...key, seen, call?.back], () => slice(g, job.from, seen, call?.back ?? false))
+    once(armG, [...key, seen], () => arm(g, points))
+    once(numberG, key, () => numbers(g, job.from))
     const wave =
       shop.calm || called > 9 || work.turned !== 0 || flash
         ? 0
         : Math.max(0, Math.sin(called * 3.6)) ** 2
-    const [points, hand] = [job.from + seen, held !== null]
-    once(
-      lampG,
-      [window, job.id, seen, hand, wave.toFixed(2), left],
-      () =>
-        (left > 0
-          ? `<g opacity="${left.toFixed(2)}">${arm(g, points) + numbers(g, job.from) + knob(g, points, hand, wave)}</g>`
-          : '') + lamp(g, points, true),
+    once(knobG, [...key, seen, held !== null, wave.toFixed(2)], () =>
+      knob(g, points, held !== null, wave),
     )
-    const more = again ? ([again.i, again.t] as const) : null
-    once(overG, [window, job.id, flash?.what, flash?.i, flash?.t, end, more], () =>
+    for (const it of [faceG, sliceG, armG, numberG, knobG]) shown(it, left)
+    once(lampG, [...key, seen], () => lamp(g, points, true))
+    const find = flash?.what === 'find' ? flash : null
+    crowd(waitG, end === null ? waiting(g, job, work.found - (find ? 1 : 0)) : [])
+    crowd(
+      overG,
       end !== null
-        ? parade(g, job, end, more)
-        : flash?.what === 'find'
-          ? rescue(g, job, flash.i, flash.t)
+        ? parade(g, job, end, again && [again.i, again.t])
+        : find
+          ? rescue(g, job, find.i, find.t)
           : flash
             ? visit(g, flash.place, flash.i, flash.t)
-            : '',
+            : [],
     )
-    const pop = flash?.what === 'find' ? part(flash.t, TIMES.call, TIMES.call + 0.3) : 1
+    const fall = end === null ? 0 : Math.round(end * 25) / 25
+    once(partyG, [window, fall], () => (fall ? party(g, fall) : ''))
+    const pop = find ? part(find.t, TIMES.call, TIMES.call + 0.3) : 1
     const found = end === null ? work.found : 3
-    const why = end === null ? null : [0, 1, 2].map((i) => part(end ?? 0, joyAt(i), joyAt(i) + 0.6))
-    once(cardG, [window, job.id, found, pop, why], () =>
+    const why =
+      end === null
+        ? null
+        : [0, 1, 2].map((i) => Math.round(part(end ?? 0, joyAt(i), joyAt(i) + 0.6) * 16) / 16)
+    once(cardG, [...key, found, pop, why?.[0] ? why : 0], () =>
       why?.[0] ? whyCard(g, job, why) : callCard(g, job, found, end === null ? pop : 0),
     )
   }

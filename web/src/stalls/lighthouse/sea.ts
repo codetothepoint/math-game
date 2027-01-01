@@ -66,14 +66,14 @@ const pie = (q: Plan, a: number, b: number): string => {
   return `M${f(q.x)} ${f(q.y)}L${f(p.x)} ${f(p.y)}L${f(m.x)} ${f(m.y)}L${f(n.x)} ${f(n.y)}Z`
 }
 /** LH-07: the fog is gone where the beam was. */
-export function cleared(q: Plan, place: number, beam: number, much = 1): string {
+export function cleared(q: Plan, place: number, beam: number): string {
   const r0 = q.ring + 8
   const many = beam > 30 ? 16 : 10
   const spots = Array.from({ length: many }, (_, i): [number, number] => {
     const p = out(q, r0 + 12 + i * 29, place + (((i * 0.618 + 0.3) % 1) - 0.5) * beam * 0.68)
     return [p.x, p.y]
   })
-  return `<g opacity="${f(much)}">${path(pie(q, place - beam / 2, place + beam / 2), { fill: WATER, ink: '#eef4f7', w: 7 })}${waves(spots)}</g>`
+  return `${path(pie(q, place - beam / 2, place + beam / 2), { fill: WATER, ink: '#eef4f7', w: 7 })}${waves(spots)}`
 }
 /** LH-02: the beam, over the fog, or over water. `flash`: how bright it is beyond that, from 0 to 1. */
 export const beamOf = (q: Plan, place: number, beam: number, flash = 0, clear = false): string =>
