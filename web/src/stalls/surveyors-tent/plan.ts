@@ -64,7 +64,8 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
     const low = high < 560
     const small = across < 700 || high < 350
     // A number that is written stands between two buttons, and needs more room than one that is read.
-    const col = clamp(across * 0.245, job === 'write' || job === 'mixed' ? 177 : 172, 290)
+    const least = job === 'write' || job === 'mixed' ? 177 : 172
+    const col = clamp(across * 0.245, low ? least : clamp(across * 0.3, least, 222), 290)
     const x = w - EDGE - col
     const field = rect(EDGE, BAR + 2, x - 12 - EDGE, h - BAR - 9)
     const half = (col - 8) / 2

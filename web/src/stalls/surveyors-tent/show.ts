@@ -190,10 +190,8 @@ export function makeShow(g: Given): Showing {
     }
     const s = spotOf(pit)
     // Near the field's upper edge she keeps her head under it.
-    // Where all of what comes up has to be small, she sits nearer.
-    const near = Math.max(0.74, Math.min(1, (s.y - g.plan().field.y) / (48 * size())))
     return {
-      x: s.x - side(s) * 46 * size() * near,
+      x: s.x - side(s) * 46 * size(),
       y: Math.max(s.y + 5, g.plan().field.y + 62 * size()),
     }
   }

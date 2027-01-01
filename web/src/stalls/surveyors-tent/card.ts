@@ -110,7 +110,7 @@ function blocked(x: number, b: Rect, i: number, room: number, small: boolean): s
       title(x + all / 2 - word / 2, y + s * 0.36, s, CARD.shut, '#a82c16')
     )
   }
-  const k2 = Math.min(1.3, (b.h - s - 9) / 25, room / 47)
+  const k2 = Math.min(1.3, (b.h - s - 9) / 25, room / 51)
   const top = b.y + (b.h - 25 * k2 - s - 1) / 2
   return at(x, top + 12 * k2, art, k2) + title(x, top + 25 * k2 + s * 0.94, s, CARD.shut, '#a82c16')
 }
@@ -158,10 +158,11 @@ function note({ box: r, rows }: Foot, small: boolean): string {
 /** SV-19: what the mole has been told already, with its tick, and the dots that it is drawn with in the field. */
 function told(b: Rect, name: string, deg: number): string {
   const y = b.y + b.h / 2
-  const size = Math.min(19, b.h * 0.62)
   const k = Math.min(0.62, (b.h + 2) / 62)
   const x = b.x + 12 + 24 * k
   const text = `${name} ${String(deg)}°`
+  const all = (widthOf(text, 20, 700) + widthOf(CARD.done, 20, 700)) / 20
+  const size = Math.min(19, b.h * 0.62, (b.w - 54 - 48 * k) / all)
   const from = x + 24 * k + 8
   const far = b.x + b.w - 8 - widthOf(CARD.done, size, 700)
   return (
