@@ -68,7 +68,19 @@ export function meets(r: Road, s: Road): Peg | null {
 export const corner = (r: Road, s: Road): number =>
   (Math.atan2(Math.abs(cross(way(r), way(s))), dot(way(r), way(s))) * 180) / Math.PI
 
-export function keeps(roads: readonly Road[], { is, who, to, and }: Rule): boolean {
+/** How much of the field is seen, in spaces: from its first corner to its last. */
+export interface Sight {
+  readonly from: Peg
+  readonly to: Peg
+}
+const sees = ({ from: [x, y], to: [u, v] }: Sight, [a, b]: Peg): boolean =>
+  a >= x && a <= u && b >= y && b <= v
+/** `sight`: two roads only cross where that is seen. */
+export function keeps(
+  roads: readonly Road[],
+  { is, who, to, and }: Rule,
+  sight: Sight | null = null,
+): boolean {
   const [r, s] = [roads[who], roads[to]]
   if (!r || !s) return false
   const [u, v] = [way(r), way(s)]
@@ -76,8 +88,10 @@ export function keeps(roads: readonly Road[], { is, who, to, and }: Rule): boole
     case 'beside':
       // One right on top of the other isn't beside it.
       return cross(u, v) === 0 && cross(u, from(r.a, s.a)) !== 0
-    case 'square':
-      return dot(u, v) === 0 && meets(r, s) !== null
+    case 'square': {
+      const c = dot(u, v) === 0 ? meets(r, s) : null
+      return c !== null && (!sight || sees(sight, c))
+    }
     case 'narrow':
       return dot(u, v) > 0 && cross(u, v) !== 0
     case 'wide':

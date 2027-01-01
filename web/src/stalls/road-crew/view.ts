@@ -10,9 +10,10 @@ import type { Peg, Road } from './geo.ts'
 import { dragSign, rests, signsOf, type Sign, type Two } from './grips.ts'
 import { pulled, shifted, slid, stepped } from './hold.ts'
 import { makeKeys, type Pick } from './keys.ts'
+import { unit } from './land.ts'
 import { art } from './lessons.ts'
 import { apart, type Spot } from './pen.ts'
-import { fit, place, plan, type Plan } from './plan.ts'
+import { clamp, fit, place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { room } from './room.ts'
 import {
@@ -51,6 +52,10 @@ interface Held {
   readonly start: Spot
   /** From the finger to the grip. */
   readonly grab: Spot
+  /** How far each of the two rests from its own peg along the road, on past it where that is more than 0. */
+  readonly past: readonly [number, number]
+  /** It is a ray, taken somewhere else than by its grip. */
+  readonly body: boolean
   readonly was: readonly [Peg, Peg]
   readonly before: Work
   by: Peg
@@ -108,7 +113,7 @@ function make(shop: Shop): ShopGame<Job> {
     now()
       .roads.slice(0, road)
       .filter((r) => !r.built).length
-  const standing = (): Standing => judge(now(), work)
+  const standing = (): Standing => judge(now(), work, p().sight)
   /** Worked out again only when a road or the window is different. */
   let at: { readonly work: Work; readonly plan: Plan; readonly two: readonly Two[] } | null = null
   function rested(): readonly Two[] {
@@ -277,16 +282,24 @@ function make(shop: Shop): ShopGame<Job> {
     const { field: f } = p()
     return a.x > f.x && a.x < f.x + f.w && a.y > f.y && a.y < f.y + f.h
   }
-  function take(road: number, end: 0 | 1 | 'all', a: Point): void {
+  function take(road: number, end: 0 | 1 | 'all', a: Point, body = false): void {
     const was = work.at[mine(road)]
     const two = seen[road]
     if (!was || !two) return
     const from = end === 'all' ? a : two[end]
+    const pegs = [p().at(was[0]), p().at(was[1])] as const
+    const u = unit(...pegs)
+    const past = (i: 0 | 1): number => {
+      const by = (two[i].x - pegs[i].x) * u.x + (two[i].y - pegs[i].y) * u.y
+      return i === 1 ? by : -by
+    }
     held = {
       road,
       end,
       start: a,
-      grab: { x: from.x - a.x, y: from.y - a.y },
+      grab: body ? { x: 0, y: 0 } : { x: from.x - a.x, y: from.y - a.y },
+      past: [past(0), past(1)],
+      body,
       was,
       before: work,
       by: [0, 0],
@@ -304,10 +317,7 @@ function make(shop: Shop): ShopGame<Job> {
         const road = roadAt(a, false)
         const r = road === null ? null : now().roads[road]
         // A ray only turns, by any part of it.
-        if (road !== null && r) {
-          take(road, r.sort === 'ray' ? 1 : 'all', a)
-          if (held && r.sort === 'ray') held = { ...(held as Held), grab: { x: 0, y: 0 } }
-        }
+        if (road !== null && r) take(road, r.sort === 'ray' ? 1 : 'all', a, r.sort === 'ray')
       }
       draw()
     },
@@ -335,19 +345,42 @@ function make(shop: Shop): ShopGame<Job> {
           spot([q[0] + to.shown[0] - to.by[0], q[1] + to.shown[1] - to.by[1]])
         seen[h.road] = [over(to.to[0]), over(to.to[1])]
       } else {
+        const gone = apart(a, h.start)
         // A little over the finger, so that it isn't hidden by it.
-        const lift = r.sort === 'ray' && h.grab.x === 0 ? 0 : Math.min(8, apart(a, h.start) * 0.3)
-        const to = pulled(
+        const lift = h.body ? 0 : Math.min(8, gone * 0.3)
+        const to = { x: a.x + h.grab.x, y: a.y + h.grab.y - lift }
+        const other = h.end === 0 ? 1 : 0
+        const peg = spot(h.was[h.end])
+        const foot = spot(h.was[other])
+        // It goes from its own peg, as far as the finger does, and a small touch leaves it there. Only then the grip comes off the place where
+        // it rested, until it is right where the road's end is.
+        const rest = h.past[h.end]
+        const k = p().k
+        const left = 1 - clamp(gone / k - 0.5, 0, 1)
+        const u = unit(foot, peg)
+        const near = pulled(
           now(),
           r,
           h.end,
-          back({ x: a.x + h.grab.x, y: a.y + h.grab.y - lift }),
+          back({ x: to.x - u.x * rest * left, y: to.y - u.y * rest * left }),
           h.was,
         )
-        const next = withAt(h.road, h.end === 0 ? [to.to, h.was[1]] : [h.was[0], to.to])
+        const stays = h.body && gone < k / 2
+        const end = stays ? h.was[h.end] : near.to
+        const next = withAt(h.road, h.end === 0 ? [end, h.was[1]] : [h.was[0], end])
         if (!same(next, work)) changed(next)
-        const [here, other] = [spot(to.shown), spot(h.was[h.end === 0 ? 1 : 0])]
-        seen[h.road] = h.end === 0 ? [here, other] : [other, here]
+        const here = stays ? a : spot(near.shown)
+        const v = unit(foot, here)
+        const more = h.body ? 0 : rest * left
+        // Neither goes past the other, or off the field.
+        const clear = apart(foot, here) + more + h.past[other] > k * 0.6
+        const on = (c: Spot, by: number): Spot => {
+          const at = { x: c.x + v.x * by, y: c.y + v.y * by }
+          return clear && onField(at) ? at : c
+        }
+        const pulledTo = on(here, more)
+        const its = on(foot, -h.past[other])
+        seen[h.road] = h.end === 0 ? [pulledTo, its] : [its, pulledTo]
       }
       stale = true
     },

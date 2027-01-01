@@ -5,7 +5,7 @@
 import type { Edges, Fit, View } from '../../town-games/stage.ts'
 import { submitAt } from '../../tools/place.ts'
 import type { Name, Place, Rect, Shape } from '../shop/kind.ts'
-import { DEEP, WIDE, type Peg } from './geo.ts'
+import { DEEP, WIDE, type Peg, type Sight } from './geo.ts'
 import type { Spot } from './pen.ts'
 
 export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
@@ -43,8 +43,10 @@ export interface Plan {
   readonly at: (p: Peg | readonly [number, number]) => Spot
   /** From a spot on the field to spaces. */
   readonly back: (p: Spot) => readonly [number, number]
+  /** How much of the field is seen: more than its pegs where there is room. */
+  readonly sight: Sight
 }
-type Frame = Omit<Plan, 'k' | 's' | 'turned' | 'at' | 'back'>
+type Frame = Omit<Plan, 'k' | 's' | 'turned' | 'at' | 'back' | 'sight'>
 const room = (w: number, h: number, turned: boolean): number => {
   const { over, under, beside } = ROUND
   const [across, down] = turned ? [DEEP, WIDE] : [WIDE, DEEP]
@@ -249,6 +251,10 @@ export function plan(v: View, shape: Shape, many: number): Plan {
   const [across, down] = turned ? [DEEP, WIDE] : [WIDE, DEEP]
   const x = field.x + (field.w - across * k) / 2
   const y = field.y + (field.h - (down + ROUND.over + ROUND.under) * k) / 2 + ROUND.over * k
+  const back = (p: Spot): readonly [number, number] =>
+    turned ? [(p.y - y) / k, DEEP - (p.x - x) / k] : [(p.x - x) / k, (p.y - y) / k]
+  const ends = [back(field), back({ x: field.x + field.w, y: field.y + field.h })] as const
+  const [a, b] = [0, 1].map((i) => ends.map((e) => e[i as 0 | 1]).toSorted((u, v) => u - v))
   return {
     ...f,
     k,
@@ -256,6 +262,7 @@ export function plan(v: View, shape: Shape, many: number): Plan {
     turned,
     at: ([a, b]) =>
       turned ? { x: x + (DEEP - b) * k, y: y + a * k } : { x: x + a * k, y: y + b * k },
-    back: (p) => (turned ? [(p.y - y) / k, DEEP - (p.x - x) / k] : [(p.x - x) / k, (p.y - y) / k]),
+    back,
+    sight: { from: [a?.[0] ?? 0, b?.[0] ?? 0], to: [a?.[1] ?? WIDE, b?.[1] ?? DEEP] },
   }
 }

@@ -34,6 +34,7 @@ import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { freshShop, finish, nextPlay } from '../../src/stalls/shop/state.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import {
+  ALL,
   answer,
   between,
   crossAt,
@@ -42,9 +43,12 @@ import {
   isDone,
   jobOf,
   long,
+  LOW,
   nameOf,
   over,
+  planOf,
   ways,
+  type Size,
 } from '../road-crew-hands.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -216,12 +220,43 @@ describe('the rounds (RC-15 to RC-22)', () => {
       for (const h of j.homes)
         for (const turned of [false, true]) {
           const where = `${j.id} ${String(h)}`
-          if (!served(j, first, h))
-            for (const r of first) expect(touches(r, h, turned), `${where} ${r.hue}`).toBe(false)
+          for (const r of first)
+            if (!over(r, h)) expect(touches(r, h, turned), `${where} ${r.hue}`).toBe(false)
           for (const r of solution(j))
             if (!over(r, h)) expect(touches(r, h, turned), `${where} ${r.hue} done`).toBe(false)
         }
     })
+  })
+  it('RC-07: where two roads belong at a square corner they cross in sight, in every way to finish and every window', () => {
+    every((j) => {
+      for (const way of ways(j))
+        for (const rule of j.rules.filter((r) => r.is === 'square')) {
+          const [x = NaN, y = NaN] = crossAt(way[rule.who]!, way[rule.to]!) ?? []
+          const out = Math.max(-x, x - 12, -y, y - 6)
+          // No window shows less than half a space round the pegs.
+          expect(out, `${j.id} ${String([x, y])}`).toBeLessThanOrEqual(0.5)
+        }
+    })
+    for (const window of [...Object.values(ALL), ...LOW])
+      every((j) => {
+        const { from, to } = planOf(j, window).sight
+        expect(Math.max(from[0], from[1]), String(window)).toBeLessThan(-0.5)
+        expect(Math.min(to[0] - 12, to[1] - 6), String(window)).toBeGreaterThan(0.5)
+      })
+  })
+  it('RC-07: two roads that only meet off the field don’t cross: their rule has no tick there', () => {
+    const j = ROUNDS.pool(2).find(({ id }) => id.startsWith('red 2,4 5,2'))!
+    // They meet at (9.4, -0.9).
+    const blue = [
+      [10, 0],
+      [12, 3],
+    ] as const
+    const w: Work = { at: [blue, ...fresh(j).at.slice(1)] }
+    const rule = j.rules.findIndex((r) => r.is === 'square')
+    const at = (window: Size): boolean => judge(j, w, planOf(j, window).sight).rules[rule]!
+    expect(at(ALL['wide']!)).toBe(false)
+    // There is more grass over the pegs here, and they are seen to cross.
+    expect(at(ALL['upright']!)).toBe(true)
   })
   it('every house is on just one of the roads, and where roads cross there is none', () => {
     every((j) => {

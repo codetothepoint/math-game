@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Peg } from '../../src/stalls/road-crew/geo.ts'
 import { gripOf, rests, signsOf, type Two } from '../../src/stalls/road-crew/grips.ts'
-import { fresh, laid, ROUNDS, type Job, type Work } from '../../src/stalls/road-crew/rounds.ts'
+import { fresh, laid, may, ROUNDS, type Job, type Work } from '../../src/stalls/road-crew/rounds.ts'
 import { DARK } from '../../src/stalls/road-crew/pen.ts'
 import {
   CARD,
@@ -23,6 +23,7 @@ import {
   jobOf,
   made,
   nameOf,
+  onHouses,
   planOf,
   stand,
   type Size,
@@ -95,6 +96,70 @@ describe('pulling a grip (RC-03)', () => {
         g.game.stop()
       }
     })
+  for (const window of [WINDOWS.wide, WINDOWS.tall])
+    it(`a small touch leaves the road as it is, also where the grip rests beside a house (${String(window)})`, () => {
+      let beside = 0
+      for (const level of LEVELS)
+        for (const j of ROUNDS.pool(level).filter((_, i) => i % 4 === 0)) {
+          const work = onHouses(j)
+          const g = stand(level, window, work, j.id)
+          const p = planOf(j, window)
+          const two = restsOf(j, work, window)
+          expect(open(g), j.id).toBe(true)
+          for (const [road, r] of laid(j, work).entries()) {
+            if (r.built) continue
+            const mid = {
+              x: p.at(r.a).x * 0.6 + two[road]![1].x * 0.4,
+              y: p.at(r.a).y * 0.6 + two[road]![1].y * 0.4,
+            }
+            // A ray is turned by any part of it.
+            for (const c of r.sort === 'ray' ? [two[road]![1], mid] : two[road]!) {
+              if (Math.hypot(c.x - p.at(r.b).x, c.y - p.at(r.b).y) > p.k * 0.3) beside++
+              for (const [dx, dy] of [
+                [5, 0],
+                [-5, 2],
+                [0, -5],
+                [1, 5],
+              ] as const) {
+                pull(g, xy(c), [c.x + dx, c.y + dy], true)
+                expect(made(g), `${j.id} ${r.hue}`).toEqual(work)
+              }
+            }
+          }
+          g.game.stop()
+        }
+      expect(beside).toBeGreaterThan(20)
+    }, 60_000)
+  it('from beside a house the grip comes to the peg that the finger takes it to', () => {
+    for (const window of [WINDOWS.wide, WINDOWS.tall])
+      for (const level of LEVELS)
+        for (const j of ROUNDS.pool(level).filter((_, i) => i % 6 === 1)) {
+          const work = onHouses(j)
+          const p = planOf(j, window)
+          const two = restsOf(j, work, window)
+          for (const [road, r] of laid(j, work).entries()) {
+            if (r.built || r.sort === 'bridge') continue
+            const i = j.roads.slice(0, road).filter((q) => !q.built).length
+            for (const [dx, dy] of [
+              [2, 0],
+              [-2, 0],
+              [1, 2],
+              [0, -2],
+            ] as const) {
+              const to: Peg = [r.b[0] + dx, r.b[1] + dy]
+              if (!may(j, r, r.a, to)) continue
+              const g = stand(level, window, work, j.id, true)
+              pull(g, xy(two[road]![1]), [p.at(to).x, p.at(to).y + 4])
+              const [a, b] = made(g).at[i]!
+              // Along its own road any peg of it is as good.
+              expect(nameOf({ ...r, a, b }), `${j.id} ${r.hue} ${String(to)}`).toBe(
+                nameOf({ ...r, b: to }),
+              )
+              g.game.stop()
+            }
+          }
+        }
+  }, 60_000)
   it('FR-04: is taken from 16 dp beside it, follows from the first movement, and a cancelled touch takes it back', () => {
     const j = jobOf(1)
     const g = stand(1, WINDOWS.wide)
