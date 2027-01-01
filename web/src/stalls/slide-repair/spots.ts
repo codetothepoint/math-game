@@ -1,0 +1,203 @@
+// Where things go that must keep off the slide and off the protractor (specs/stalls/w04-slide-repair.md SR-03, SR-08, SR-20): the
+// protractor before it is used, the names at the corners, and the lens.
+import type { Point } from '../../town-games/stage.ts'
+import type { Rect } from '../shop/kind.ts'
+import { go, type Ground } from './ground.ts'
+import { offLine, tagSize } from './pen.ts'
+import { footOfPulled, type Corner, type Slide } from './rounds.ts'
+import { boxOf, keep, offBox, offTool, type Laid } from './tool.ts'
+
+/** How much START is turned before anybody has touched it. */
+export const AT_FIRST = 20
+/** FR-03: what is kept clear round what a finger drags. */
+export const CLEAR = 8
+
+/** What was worked out for a slide as it stands is worked out once: these are asked for in every drawing. */
+const known = new WeakMap<Ground, Map<string, unknown>>()
+function once<T>(g: Ground, key: string, work: () => T): T {
+  const all = known.get(g) ?? new Map<string, unknown>()
+  known.set(g, all)
+  if (!all.has(key)) all.set(key, work())
+  return all.get(key) as T
+}
+
+export const cornersOf = (s: Slide, steep: number): readonly Corner[] =>
+  s.job === 'build' ? [footOfPulled(steep)] : s.corners
+/** Where the corners are: each but the ends of the way. */
+export const spotOf = (g: Ground, i: number): Point => g.way[i + 1] ?? { x: 0, y: 0 }
+
+/** How far a point is from the slide, its tower and whoever sits there. */
+function offSlide(g: Ground, p: Point): number {
+  let least = Infinity
+  for (let i = 0; i + 1 < g.way.length; i++) {
+    const [a, b] = [g.way[i], g.way[i + 1]] as [Point, Point]
+    least = Math.min(least, offLine(p, a, b) - g.thick / 2)
+  }
+  const { tower: t } = g
+  const dx = Math.max(t.x - p.x, 0, p.x - t.x - t.w)
+  return Math.min(least, Math.hypot(dx, Math.max(t.y - 62 * g.k - p.y, 0, p.y - g.stand)))
+}
+/** The places in a box, near enough to each other to know whether it lies on something. */
+function dots(b: Rect, step: number): Point[] {
+  const out: Point[] = []
+  const [nx, ny] = [Math.max(2, Math.ceil(b.w / step)), Math.max(1, Math.ceil(b.h / step))]
+  for (let i = 0; i <= nx; i++)
+    for (let j = 0; j <= ny; j++) out.push({ x: b.x + (b.w * i) / nx, y: b.y + (b.h * j) / ny })
+  return out
+}
+
+/** SR-03: in the sky beside the slide, off all there is to see. */
+export function homeOf(g: Ground, labels: readonly Rect[]): Laid {
+  const { scene: c, r } = g
+  let best: Laid = { x: c.x + c.w / 2, y: c.y + c.h / 3, turn: AT_FIRST }
+  let least = Infinity
+  for (let i = 0; i <= 11; i++)
+    for (let j = 0; j <= 9; j++) {
+      const at = keep({ x: c.x + (c.w * i) / 11, y: c.y + (c.h * j) / 9, turn: AT_FIRST }, r, c)
+      const b = boxOf(at, r)
+      let cost = 0
+      for (const p of dots(b, r / 3.6)) {
+        if (offTool(at, r, p) > 0) continue
+        const d = offSlide(g, p)
+        if (d < 8) cost += 5
+        // Least of all over whoever sits there.
+        if (Math.hypot(p.x - g.seat.x, p.y - g.seat.y + 30 * g.k) < 40 * g.k) cost += 30
+        if (p.y > g.stand + 20) cost += 0.25
+      }
+      const first = g.way[1] as Point
+      for (const l of labels) {
+        if (offBox(at, r, l) < CLEAR) cost += 40
+        // The arrow to the first corner lies over no name either.
+        if (offLine({ x: l.x + l.w / 2, y: l.y + l.h / 2 }, at, first) < l.h / 2 + 20) cost += 30
+      }
+      for (let k = 1; k + 1 < g.way.length; k++) {
+        const v = g.way[k] as Point
+        const d = offTool(at, r, v)
+        if (d < 34) cost += 60 - d
+        cost += Math.hypot(at.x - v.x, at.y - v.y) * 0.004
+      }
+      if (cost < least - 1e-9) [best, least] = [at, cost]
+    }
+  return best
+}
+
+/** SR-01: a name beside a corner, on its outside, off the slide and off the protractor as it should lie. */
+const findName = (
+  g: Ground,
+  corners: readonly Corner[],
+  i: number,
+  text: string,
+  size: number,
+  taken: readonly Rect[] = [],
+): Rect => {
+  const c = corners[i] as Corner
+  const v = spotOf(g, i)
+  const [w, h] = tagSize(text, size)
+  const out = c.a + c.deg / 2 + 180
+  const right: Laid = { ...v, turn: c.a }
+  let best: Rect = { x: v.x - w / 2, y: v.y + 30, w, h }
+  let least = Infinity
+  for (let d = 0; d < 360; d += 15)
+    for (let far = 26; far < 150; far += 9) {
+      const p = go(v, out + d, far)
+      const b = {
+        x: Math.max(g.scene.x + 5, Math.min(g.scene.x + g.scene.w - 5 - w, p.x - w / 2)),
+        y: p.y - h / 2,
+        w,
+        h,
+      }
+      if (b.y < g.scene.y + 5 || b.y + h > g.scene.y + g.scene.h - 5) continue
+      const near = dots(b, 12)
+      const ring = Math.min(...near.map((q) => Math.hypot(q.x - v.x, q.y - v.y)))
+      if (ring < 21) continue
+      let cost = far * 0.12 + Math.abs(((d + 180) % 360) - 180) * 0.05
+      if (offBox(right, g.r, b) < CLEAR) cost += 30
+      for (const q of near) {
+        const off = offSlide(g, q)
+        if (off < 4) cost += 4
+      }
+      for (const t of taken)
+        if (b.x < t.x + t.w + 6 && t.x < b.x + w + 6 && b.y < t.y + t.h + 5 && t.y < b.y + h + 5)
+          cost += 80
+      if (g.run) {
+        const { from, to } = g.run
+        for (const q of near) if (offLine(q, from, to) < 34) cost += 30
+      }
+      if (cost < least - 1e-9) [best, least] = [b, cost]
+    }
+  return best
+}
+
+/** SR-20: as near to the rim as it goes without touching the protractor, off the rest where that can be. */
+const offRect = (b: Rect, p: Point): number =>
+  Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))
+const findLens = (
+  g: Ground,
+  t: Laid,
+  rl: number,
+  deg: number,
+  shown: readonly Rect[],
+): { readonly at: Point; readonly r: number } => {
+  const c = g.scene
+  const rim = go(t, t.turn + deg, g.r)
+  for (let r = rl; r >= 40; r -= 4) {
+    let best: Point | null = null
+    let least = Infinity
+    for (let i = 0; i <= 24; i++)
+      for (let j = 0; j <= 20; j++) {
+        const p = {
+          x: c.x + r + 6 + ((c.w - 2 * r - 12) * i) / 24,
+          y: c.y + r + 6 + ((c.h - 2 * r - 14) * j) / 20,
+        }
+        if (offTool(t, g.r, p) < r + CLEAR) continue
+        if (shown.some((b) => offRect(b, p) < r + CLEAR)) continue
+        let cost = Math.hypot(p.x - rim.x, p.y - rim.y) * 0.5
+        for (const [k, v] of g.way.entries())
+          if (k > 0 && Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
+        if (offSlide(g, p) < r * 0.6) cost += 40
+        if (cost < least) [best, least] = [p, cost]
+      }
+    if (best) return { at: best, r }
+  }
+  return { at: { x: c.x + 46, y: c.y + c.h - 46 }, r: 40 }
+}
+export const nameSpot: typeof findName = (g, corners, i, text, size, taken = []) =>
+  once(
+    g,
+    [
+      'name',
+      i,
+      text,
+      size,
+      corners.map((c) => c.a + c.deg / 1000).join(),
+      taken.map((t) => `${String(t.x)} ${String(t.y)}`).join(),
+    ].join('|'),
+    () => findName(g, corners, i, text, size, taken),
+  )
+/** Where the lens hangs: off the protractor and off the names that are `shown`. */
+export const lensSpot: typeof findLens = (g, t, rl, deg, shown) =>
+  once(
+    g,
+    [
+      'lens',
+      t.x,
+      t.y,
+      t.turn,
+      rl,
+      deg,
+      shown.map((b) => `${String(b.x)} ${String(b.y)} ${String(b.w)}`).join(),
+    ].join('|'),
+    () => findLens(g, t, rl, deg, shown),
+  )
+/** On the bench: under the protractor, where its arm never comes. */
+export function benchLens(g: Ground, rl: number): { readonly at: Point; readonly r: number } {
+  const { at } = g.bench
+  const c = g.scene
+  const room = c.y + c.h - 6 - at.y - 34
+  const r = Math.max(38, Math.min(rl, room / 2))
+  return { at: { x: at.x - g.bench.r * 0.36, y: c.y + c.h - 7 - r }, r }
+}
+/** How far along the free arm its grip is. */
+export const ARM = 30
+export const gripOn = (g: Ground, bend: number): Point => go(g.bench.at, bend, g.bench.r + ARM)
+export const GRIP = 25
