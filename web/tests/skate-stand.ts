@@ -32,7 +32,7 @@ export const job = (level: Level, id: string = ROUNDS.fixed[level]): Job => {
   if (!found) throw new Error(`no round ${id}`)
   return found
 }
-/** Every way to stack some of the wedges that goes no further than straight up, each once. */
+/** Every way to stack some of the wedges that stays up, each once. */
 export function ways(j: Job): Work[] {
   let all: Work[] = [nothing(j)]
   j.rack.forEach((_, i) => {

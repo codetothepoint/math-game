@@ -5,7 +5,7 @@ import { oval, path } from '../../town-games/draw.ts'
 import type { Step } from '../../town-games/stage.ts'
 import { at, flipped } from '../festival-planner/critter.ts'
 import { n } from '../rope-and-tailor/ink.ts'
-import { clamp, landsAt, middle, right, type Plan, type Ramp } from './plan.ts'
+import { clamp, landsAt, middle, sitsAt, type Plan, type Ramp } from './plan.ts'
 import { dizzy, board, hen, HIGH, rider, straw, stuck, type Who } from './rider.ts'
 import { offBy, steepOf, type Job, type Work } from './rounds.ts'
 
@@ -37,12 +37,9 @@ function endOf(p: Plan, ramp: Ramp, off: number): { x: number; y: number } {
     return { x: landsAt(p.roof, k), y: p.roof.y }
   }
   // SK-24: with two of them each has a place of its own: back where it set off, or on its own side of the hay.
-  if (two && off > 0) return { x: ramp.start, y: p.ground }
+  if (off > 0) return { x: sitsAt(p, p.ramps.indexOf(ramp)), y: p.ground }
   // Head first into the hay, on the side it comes from.
-  if (off < 0) return { x: middle(p.hay) - way * p.hay.w * (roomy(p) ? 0.24 : 0), y: p.hay.y + 4 }
-  const front = way > 0 ? p.hay.x : right(p.hay)
-  // Right before the hay, with its back to it.
-  return { x: front - way * k * 0.1, y: p.ground }
+  return { x: middle(p.hay) - way * p.hay.w * (roomy(p) ? 0.24 : 0), y: p.hay.y + 4 }
 }
 /** Where a rider's wheels are, so far along. */
 export function spotAt(p: Plan, ramp: Ramp, steep: number, off: number, go: number): Spot {
@@ -178,8 +175,8 @@ export function riding(
   const bounce = part(after, 0.45, 1)
   const fall = lerp(-p.ground / size, -HIGH + 14, lands * lands)
   const over = HIGH * 0.5 + 8
-  // SK-24: where there are two there is no room beside it, and the board stays on the helmet.
-  const stays = p.ramps.length > 1
+  // SK-24: where there is no room beside it, as where there are two, the board stays on the helmet.
+  const stays = p.ramps.length > 1 || end.x + (over + 22) * size > p.roof.x + 6
   return {
     back: '',
     front:

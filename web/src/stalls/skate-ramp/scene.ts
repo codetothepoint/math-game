@@ -112,22 +112,19 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
   let art = ''
   let tags = ''
   q.ramps.forEach((ramp, k) => {
-    let mine = ''
+    let [theirs, mine] = ['', '']
     const pose: Pose = { x: ramp.x, y: ramp.y, r: ramp.R, from: 0, way: ramp.way }
     const pile = (work.piles[k] ?? []).filter((i) => !aloft(s, i))
     const t = q.rock
     const stone = t ? sign(pose.x + t.x, pose.y - t.y, t.rows, size, STONE[2]) : ''
     if (!ended) art += quarter(pose)
-    if (job.rock) {
-      art += rock(pose, job.rock)
-      mine += stone
-    }
+    if (job.rock) art += rock(pose, job.rock)
     if (!ended && !pile.length && !held && !over && picked === null)
       art += invites(ramp, job.rock, q.u)
     for (const i of pile) {
       art += wedgeNow(s, i, false)
       const t = s.seen[i]
-      if (t) mine += tag(t.tx, t.ty, label(s, i), size, wood(i)[2])
+      if (t) theirs += tag(t.tx, t.ty, label(s, i), size, wood(i)[2])
     }
     // SK-04: where the one in hand would lie, or the one that is picked.
     const lay = held ? (dropAt(q, held.p) === k ? held.i : null) : picked
@@ -137,13 +134,13 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
       const { lines, tags: room } = whyOf(s, k)
       const ink = lines.length < 2 ? GREEN : BLUE
       const grown = clamp(show.why / 0.6, 0, 1)
-      if (!room) mine = stone
+      if (!room) theirs = ''
       lines.forEach((m, i) => (art += line(pose, m, i ? RED : ink, grown, i > 0)))
       const said = lines.map((m, i) => sayAt(m, markSize(q), i ? RED : ink)).join('')
       mine += fade(clamp((show.why - 0.5) / 0.3, 0, 1), said)
     }
     art += pin(pose)
-    tags += mine
+    tags += stone + theirs + mine
   })
   return { art, tags }
 }

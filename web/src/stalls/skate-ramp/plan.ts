@@ -185,6 +185,13 @@ export interface Plan {
 /** Where a rider comes down on a building. */
 export const landsAt = (roof: Rect, rider: number): number =>
   roof.x + Math.min(roof.w - rider * 0.4 - 6, rider * 1.5)
+/** Where one comes down who went straight up: back where they set off where there are two, or right in front of the hay, its back to
+ * it, and off the rock's tag. */
+export const sitsAt = ({ ramps, hay, rock, rider }: Plan, k: number): number => {
+  const ramp = ramps[k]
+  if (!ramp || ramps.length > 1) return ramp?.start ?? 0
+  return Math.max(hay.x - rider * 0.08, rock ? ramp.x + rock.x + rock.w / 2 + 3 + rider * 0.3 : 0)
+}
 /** How high the board under a deck is. */
 export const boardHigh = (deck: Rect): number => (deck.w < 140 ? 26 : clamp(deck.h * 0.3, 22, 42))
 /** As much as a tag at the end of a line needs over the ramp. */
@@ -292,8 +299,11 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     let x: number
     let start: number
     if (wide) {
-      // A wedge comes past under the card, where a phone is not the smallest (FR-07).
-      x = from + gw + (r0 < 700 ? 0.14 : 0.3) * R
+      // A wedge comes past under the card, where a phone is not the smallest (FR-07), and a ramp may lean toward it (SK-05).
+      // On the smallest phones the card of the wedge with no number has that room instead.
+      const least = (r0 < 700 ? 0.14 : 0.3) * R
+      const spare = r0 < 700 && clue ? 0 : Math.max(0, edge - from - gw - 2.3 * R)
+      x = from + gw + Math.min(0.48 * R, least + spare * (r0 < 700 ? 0.15 : 0.5))
       start = from + gw * 0.42
       goals = [rect(from, top, gw, Math.min(132 * u * c, air - rider - 30))]
     } else {

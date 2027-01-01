@@ -2,9 +2,9 @@
 // top had to be. Where their tags go is worked out once for each result.
 import type { Rect } from '../shop/kind.ts'
 import type { Scene } from './hands.ts'
-import { boardHigh, type Plan } from './plan.ts'
+import { boardHigh, sitsAt, type Plan } from './plan.ts'
 import { offBy, steepOf, type Job, type Work } from './rounds.ts'
-import { boxOf, marks, markSize, tagSize, type Mark } from './tags.ts'
+import { apart, boxOf, marks, markSize, tagSize, type Mark } from './tags.ts'
 import { deg, LABELS, yoursOf } from './words.ts'
 
 const all = new WeakMap<Plan, Map<string, Why>>()
@@ -15,24 +15,32 @@ export interface Why {
   readonly tags: boolean
 }
 /** What the tags keep clear of: what has to be seen, and whoever came down there. */
-function around(q: Plan, job: Job, work: Work, k: number): { must: Rect[]; may: Rect[] } {
+function around(
+  q: Plan,
+  job: Job,
+  work: Work,
+  k: number,
+): { must: Rect[]; may: Rect[]; who: Rect | null } {
   const ramp = q.ramps[k]
   const off = offBy(job, work)[k] ?? 0
   const must = [...q.goals, ...(q.clue ? [q.clue] : [])]
-  if (!ramp) return { must, may: [] }
+  if (!ramp) return { must, may: [], who: null }
   const { roof, hay, rider: high, ground } = q
+  // Who sits on the ground after going straight up: back where they set off, or in front of the hay.
+  const half = high * (q.ramps.length > 1 ? 0.25 : 0.3)
+  const who: Rect | null =
+    off <= 0 ? null : { x: sitsAt(q, k) - half, y: ground - high, w: 2 * half, h: high }
   if (q.ramps.length > 1)
     return {
       must: [...must, { ...roof, h: 16 + boardHigh(roof) }],
       may: [
         // Who is in the hay, and it. A post may be behind a tag.
         { ...hay, y: hay.y - high * 0.5, h: hay.h + high * 0.5 },
-        ...(off > 0
-          ? [{ x: ramp.start - high * 0.25, y: ground - high, w: high * 0.5, h: high }]
-          : []),
+        ...(who ? [who] : []),
         // Those who are on the deck.
         ...(off ? [] : [{ ...roof, y: roof.y - high, h: high }]),
       ],
+      who,
     }
   const on = off === 0 ? high : high * 0.3
   const may: Rect[] = [
@@ -40,9 +48,9 @@ function around(q: Plan, job: Job, work: Work, k: number): { must: Rect[]; may: 
     hay,
   ]
   // In front of the hay, or in it from above.
-  if (off > 0) may.push({ x: hay.x - high * 0.38, y: ground - high, w: high * 0.6, h: high })
+  if (who) may.push(who)
   if (off < 0) may.push({ ...hay, y: hay.y - high * 0.5, h: high * 0.5 })
-  return { must, may }
+  return { must, may, who }
 }
 export function whyOf(scene: Scene, k: number): Why {
   const { plan: q, job, work, seen } = scene
@@ -57,7 +65,7 @@ export function whyOf(scene: Scene, k: number): Why {
   const size = tagSize(q, true)
   const yours = yoursOf(job, work, k)
   const rest = steep === need ? [] : [[need, `${LABELS.need} ${deg(need)}`] as const]
-  const { must, may } = around(q, job, work, k)
+  const { must, may, who } = around(q, job, work, k)
   // The other ramp, and the half that its own tags go in.
   const other = q.ramps[1 - k]
   if (other) {
@@ -72,11 +80,14 @@ export function whyOf(scene: Scene, k: number): Why {
     const t = seen[i]
     return t ? [{ x: t.tx - w / 2, y: t.ty - h / 2, w, h }] : []
   })
-  if (q.rock)
-    theirs.push({
-      ...{ x: ramp.x + q.rock.x - q.rock.w / 2, y: ramp.y - q.rock.y - q.rock.h / 2 },
-      ...{ w: q.rock.w, h: q.rock.h },
-    })
+  const stone: Rect | null = q.rock && {
+    ...{ x: ramp.x + q.rock.x - q.rock.w / 2, y: ramp.y - q.rock.y - q.rock.h / 2 },
+    ...{ w: q.rock.w, h: q.rock.h },
+  }
+  // None is on who came down there, and no line's tag on the rock's.
+  const clear = (r: Rect): boolean => !who || apart(r, who, 1)
+  if (stone) may.push(stone)
+  const room = theirs.every(clear)
   // On the smallest phones something has to go: the tags of the wedges, the number on the player's own line, which is on the
   // card as well, or both.
   const tries: readonly (readonly [walls: readonly Rect[], tags: boolean, words: string])[] = [
@@ -92,6 +103,7 @@ export function whyOf(scene: Scene, k: number): Why {
   const lines0 = marks(ramp, bare, 1, q.sky, []) ?? []
   let made: Why = { lines: lines0, tags: false }
   for (const [walls, tags, words] of tries) {
+    if (tags && !room) continue
     const lines = marks(
       ramp,
       [[steep, words], ...rest],

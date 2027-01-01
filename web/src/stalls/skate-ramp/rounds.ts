@@ -18,8 +18,9 @@ export interface Job {
   readonly rack: readonly number[]
   readonly mystery: Mystery | null
 }
-/** SK-05: a ramp goes no further than straight up. */
-export const UPRIGHT = 90
+/** SK-05: how steep a ramp can be. One may lean back past straight up as far as there is room for it in every window, which there
+ * isn't where there are two. */
+export const mostOf = ({ needs }: Pick<Job, 'needs'>): number => (needs.length > 1 ? 90 : 110)
 
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0)
 const numbers = (s: string, by: string): number[] => s.split(by).map(Number)
@@ -168,7 +169,7 @@ export const steepOf = (j: Job, w: Work): number[] =>
 export const offBy = (j: Job, w: Work): number[] =>
   steepOf(j, w).map((s, k) => s - (j.needs[k] ?? 0))
 export const fits = (j: Job, w: Work, i: number, ramp: number): boolean =>
-  (steepOf(j, without(w, i))[ramp] ?? 0) + wedge(j, i) <= UPRIGHT
+  (steepOf(j, without(w, i))[ramp] ?? 0) + wedge(j, i) <= mostOf(j)
 /** Which ramp a wedge is on, or null. */
 export function rampOf(w: Work, i: number): number | null {
   const k = w.piles.findIndex((pile) => pile.includes(i))
@@ -185,9 +186,11 @@ export const complete = (j: Job, w: Work): boolean =>
   j.needs.length > 1
     ? w.piles.flat().length === j.rack.length
     : w.piles.every((pile) => pile.length > 0)
-/** SK-17: the wedges alone come to what the ramp needs, and the rock was left out of the count. */
+/** SK-17: the wedges alone come to what the ramp needs, and the rock was left out of the count. It would tell what the "?" is. */
 export const forgotRock = (j: Job, w: Work): boolean =>
-  j.rock > 0 && steepOf(j, w).some((s, k) => s - j.rock === j.needs[k])
+  j.rock > 0 &&
+  !(j.mystery && w.piles.flat().includes(j.mystery.i)) &&
+  steepOf(j, w).some((s, k) => s - j.rock === j.needs[k])
 
 /** What was kept, or null where this build can't read it. */
 export function read(was: unknown, j: Job): Work | null {
@@ -200,5 +203,5 @@ export function read(was: unknown, j: Job): Work | null {
     return null
   if (new Set(all).size !== all.length) return null
   const w = { piles: piles as number[][] }
-  return steepOf(j, w).every((s) => s <= UPRIGHT) ? w : null
+  return steepOf(j, w).every((s) => s <= mostOf(j)) ? w : null
 }

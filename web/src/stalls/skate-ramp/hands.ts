@@ -7,9 +7,10 @@ import type { Show } from './show.ts'
 import { spread, tagHigh, tagOut, tagSize, tagWide } from './tags.ts'
 import { out, type Pose } from './wedge.ts'
 
-/** FR-04: so near is on it, and so near a ramp a wedge goes there, in dp. */
+/** FR-04: so near is on it, in dp. */
 const NEAR = 16
-const SNAP = 40
+/** A wedge is drawn so far over the finger that one on the ground is held from here. */
+const LOW = 12
 /** A wedge and its tag, as they are at this moment. */
 export interface Seen extends Pose {
   readonly tx: number
@@ -25,7 +26,7 @@ export interface Scene {
   readonly held: { readonly i: number; readonly p: Point } | null
   /** SK-24: the wedge that the next tap puts on a ramp. */
   readonly picked: number | null
-  /** SK-05: one that went past straight up, before it slides off. */
+  /** SK-05: one that leaned back too far, before it slides off. */
   readonly over: { readonly i: number; readonly ramp: number } | null
   readonly ended: boolean
   readonly show: Show
@@ -68,7 +69,7 @@ function onRamp({ plan, job, work }: Scene, i: number, ramp: number): Seen {
 function inHand({ plan: q, job }: Scene, i: number, p: Point, v: View): Seen {
   const w = wedge(job, i)
   const [a, b] = q.ramps
-  const off = clamp((q.rack.y + 12 - p.y) / (44 * Math.max(1, q.u)), 0, 1)
+  const off = clamp((q.rack.y + LOW - p.y) / (44 * Math.max(1, q.u)), 0, 1)
   const r = q.r + ((a?.R ?? q.r) - q.r) * off
   // Between two ramps it turns the way of the nearer one.
   const way = a && b && p.x > (a.x + b.x) / 2 ? -1 : 1
@@ -108,8 +109,8 @@ export function wedgeAt({ plan: q, job, work, seen }: Scene, a: Point): number |
     if (byTag && byTag.d < 20 * q.u) return byTag.i
     const [dx, dy] = [(a.x - ramp.x) * ramp.way, ramp.y - a.y]
     const d = Math.hypot(dx, dy)
-    if (d > ramp.R + NEAR || dy < -NEAR || dx < -NEAR) continue
-    const angle = (Math.atan2(Math.max(0, dy), Math.max(0, dx)) * 180) / Math.PI
+    if (d > ramp.R + NEAR || dy < -NEAR) continue
+    const angle = (Math.atan2(Math.max(0, dy), dx) * 180) / Math.PI
     let low = job.rock
     for (const i of pile) {
       const up = low + wedge(job, i)
@@ -122,9 +123,14 @@ export function wedgeAt({ plan: q, job, work, seen }: Scene, a: Point): number |
   const near1 = q.slots.map((s, i) => ({ i, d: from(s.cell, a) })).sort((x, y) => x.d - y.d)[0]
   return near1 && near1.d < NEAR ? near1.i : null
 }
-/** FR-04: the ramp that a wedge dropped here goes to. */
-export function dropAt({ ramps }: Plan, a: Point): number | null {
-  const all = ramps.map((r, k) => ({ k, d: from(boxOf(r), a) }))
-  const best = all.sort((x, y) => x.d - y.d)[0]
-  return best && best.d < SNAP ? best.k : null
+/** SK-04: the ramp that a wedge dropped here goes to, the nearer one of two: none in the rack, or on the ground before it. */
+export function dropAt({ ramps, rack }: Plan, a: Point): number | null {
+  const [one, two] = ramps
+  if (!one || a.y > rack.y + LOW) return null
+  return two && a.x > (one.x + two.x) / 2 ? 1 : 0
+}
+/** SK-24: the ramp that a finger is on, whatever lies there. */
+export function rampAt({ ramps, rack }: Plan, a: Point): number | null {
+  const k = a.y > rack.y ? -1 : ramps.findIndex((r) => from(boxOf(r), a) < NEAR)
+  return k < 0 ? null : k
 }
