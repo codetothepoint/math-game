@@ -1527,7 +1527,7 @@ eachFold(
       ['Four colors', 'four-colors', [/^Tent 1,/], '0:0-----'],
       ['Three sticks', 'three-sticks', [/^Stick of 3 feet,/], '0:+3'],
       // a post, and then the arrow beside it
-      ['Pig pens', 'pig-pens', [/^The red rope’s first post,/, 'Slide it on round the rail'], '0:45,94;'], // prettier-ignore
+      ['Pig pens', 'pig-pens', [/^The red rope’s first post,/, 'Slide it on round the rail'], ':'], // prettier-ignore
     ] as const) {
       await still(page)
       await press(button(page, name))
@@ -1543,6 +1543,42 @@ eachFold(
     noErrors(page)
   },
 )
+
+test('FF-303, FF-305: “More pigs” by touch brings in other pigs, and they are there after leaning out and in', async ({
+  page,
+}) => {
+  await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
+  // four pigs, and one step of the red rope's first post from all alone
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mg-towns')) return
+    const games = { fairgrounds: { 'pig-pens': '0:33,120;105,219;162,0' } }
+    localStorage.setItem('mg-towns', JSON.stringify({ v: 1, games, aside: {} }))
+  })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  const toMap = chevron(page, 'Back to the map')
+  const toTown = chevron(page, 'Back to town')
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'Pig pens'))
+  await expect(toTown).toBeVisible({ timeout: 60_000 })
+  const pigs = page.locator('#art [data-pig]')
+  await expect(pigs).toHaveCount(4)
+  await finger(page, /^The red rope’s first post,/)
+  await finger(page, 'Slide it on round the rail')
+  await expect(page.locator('#art')).toContainText('4 of 4')
+  await expect(button(page, 'More pigs')).toBeVisible({ timeout: 60_000 })
+  await finger(page, 'More pigs')
+  await expect(pigs).toHaveCount(5)
+  await expect(page.locator('#art')).toContainText('of 5')
+  await toTown.tap()
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'Pig pens'))
+  await expect(toTown).toBeVisible({ timeout: 60_000 })
+  await expect(pigs).toHaveCount(5)
+  noErrors(page)
+})
 
 test('TG-14, TG-15, TG-30: Fourfair’s surprises go off by name, and are kept', async ({ page }) => {
   test.setTimeout(180_000)

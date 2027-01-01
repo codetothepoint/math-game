@@ -29,7 +29,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const kept = host.read()
   const was = kept === null ? null : rules.read(kept)
   if (kept !== null && !was) host.setAside(kept)
-  let now = was ?? rules.NEW
+  let now = was ?? rules.waiting()
   let played = was !== null
   /** A ring that is done stays so until the next one is asked for; one whose post is still in hand isn't yet. */
   let done = rules.isDone(now)
@@ -208,9 +208,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const all =
         mood === 'under'
           ? oval(p[0], y + 14 * size, 42 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
-            `<g transform="translate(${n(p[0])} ${n(y)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${flat(i)}</g>` // prettier-ignore
+            `<g data-pig="${String(i)}" transform="translate(${n(p[0])} ${n(y)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${flat(i)}</g>` // prettier-ignore
           : oval(p[0], y, 30 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
-            `<g transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${pig(i, mood, moves ? t * 0.6 + i * 0.2 : i * 0.2)}</g>` // prettier-ignore
+            `<g data-pig="${String(i)}" transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${pig(i, mood, moves ? t * 0.6 + i * 0.2 : i * 0.2)}</g>` // prettier-ignore
       ;(mood === 'under' ? low : up).push(all)
       if (!(done && dance > 0.1)) {
         const s = Math.max(0.9 * size, 0.82 * dp())
@@ -373,6 +373,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   // ── by hand ──
   let before = now
+  /** A finger is on the ring. One that came down on the sign isn't: the ring it asked for stays when it comes up. */
+  let down = false
   /** What a finger takes hold of: the nearest post, or else the rope it is on. */
   function grab(p: Point): NonNullable<typeof held> | null {
     let best: NonNullable<typeof held> | null = null
@@ -461,7 +463,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   stage.finger({
     atOnce: true,
     down(p) {
+      down = false
       if (sign.hit(p) || done) return
+      down = true
       before = now
       held = grab(p)
       nudge = 0
@@ -476,7 +480,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (far) move(p)
       const h = held
       held = null
-      if (done) return
+      if (!down) return
+      down = false
       if (h && far) {
         picked = last = null
         glide.by = 0
@@ -488,6 +493,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     cancel() {
       if (held) now = before
       held = null
+      down = false
       draw()
     },
   })

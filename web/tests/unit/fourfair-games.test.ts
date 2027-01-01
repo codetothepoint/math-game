@@ -147,11 +147,13 @@ describe('three sticks (FF-201 to FF-206)', () => {
 
 describe('pig pens (FF-301 to FF-305)', () => {
   it('proof 3: every ring can be done with room for a finger, and with seven pigs in one way only', () => {
-    expect(pens.RINGS.map((r) => r.length)).toEqual([4, 5, 5, 6, 6, 7])
-    pens.RINGS.forEach((_, ring) => {
+    expect([4, 5, 6, 7].map((n) => pens.RINGS.filter((r) => r.length === n).length)).toEqual([
+      12, 12, 12, 12,
+    ])
+    pens.RINGS.forEach((pigs, ring) => {
       const found = allAlone(ring)
       expect(found.length, `ring ${String(ring)}`).toBeGreaterThan(0)
-      if (ring === 5) expect(found).toHaveLength(1)
+      if (pigs.length === 7) expect(found, `ring ${String(ring)}`).toHaveLength(1)
       const way = found[0] as pens.Pens
       expect(pens.isDone(way)).toBe(true)
       // a finger that is a little off with every post is good enough
@@ -274,8 +276,43 @@ describe('pig pens (FF-301 to FF-305)', () => {
   it('FF-305: what is kept is read back, and nonsense isn’t', () => {
     const p = pens.slide(pens.fresh(3), 1, 1, 12.345)
     expect(pens.read(pens.write(p))).toEqual(p)
-    for (const bad of ['', '0:1,2;3,4', '6:1,2;3,4;5,6', '0:1,2;3,4;5,999', '0:1,2;3,4;5', 'x'])
+    for (const bad of ['', '0:1,2;3,4', '48:1,2;3,4;5,6', '0:1,2;3,4;5,999', '0:1,2;3,4;5', 'x'])
       expect(pens.read(bad), bad).toBeNull()
-    expect(pens.next(pens.fresh(5))).toEqual(pens.NEW)
+    // a ring that was kept when there were only six is the same one still
+    expect(pens.pigsOf(pens.read('1:93,143;172,224;199,5') as pens.Pens)).toEqual([[54, 15.5], [13.5, 16.5], [32.5, 43.5], [69.5, 37], [82, 15]]) // prettier-ignore
+    expect(pens.read('47:1,2;3,4;5,6')?.ring).toBe(47)
+  })
+
+  it('FF-303: every ring comes before any comes again, each with another number of pigs than the one before', () => {
+    for (const from of [0, 5, 30]) {
+      const all = [pens.fresh(from)]
+      while (all.length < pens.RINGS.length) all.push(pens.next(all.at(-1) as pens.Pens))
+      expect(new Set(all.map((p) => p.ring)).size).toBe(pens.RINGS.length)
+      expect(pens.next(all.at(-1) as pens.Pens)).toEqual(all[0])
+      const many = all.map((p) => pens.pigsOf(p).length)
+      many.slice(1).forEach((n, i) => {
+        expect(n).toBe(many[i] === 7 ? 4 : (many[i] ?? 0) + 1)
+      })
+    }
+    // no two rings are alike: some pig of each stands well away from every pig of the other
+    pens.RINGS.forEach((a, i) => {
+      pens.RINGS.forEach((b, j) => {
+        if (i === j || a.length !== b.length) return
+        const far = a.map(([x, y]) => Math.min(...b.map(([u, v]) => Math.hypot(x - u, y - v))))
+        expect(Math.max(...far), `rings ${String(i)} and ${String(j)}`).toBeGreaterThan(8)
+      })
+    })
+  })
+
+  it('FF-305: the ring that waits has the fewest pigs, is picked by lot, and is never the same twice running', () => {
+    const fours = pens.RINGS.flatMap((r, i) => (r.length === 4 ? [i] : []))
+    const got = Array.from({ length: 11 }, (_, i) => pens.lot(0, () => i / 11))
+    expect(new Set([0, ...got])).toEqual(new Set(fours))
+    for (let i = 0; i < 20; i++) {
+      const was = pens.waiting().ring
+      pens.another()
+      expect(pens.waiting().ring).not.toBe(was)
+      expect(fours).toContain(pens.waiting().ring)
+    }
   })
 })
