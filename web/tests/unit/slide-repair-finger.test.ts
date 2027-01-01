@@ -141,8 +141,8 @@ describe('by a finger (SR-03 to SR-06, FR-04)', () => {
       for (let i = 0; i < 4; i++) g.tap(mid(on.less))
       g.tap(mid(on.more))
       expect(made(g).bend).toBe(146)
-      // Nothing in the scene says what it is bent to, but the card that says what is wanted.
-      expect(art(g).match(/146/g)).toHaveLength(1)
+      // Nothing in the scene says what it is bent to, but the card and the note say what is wanted.
+      expect(art(g).match(/146/g)).toHaveLength(2)
       g.press(SEND)
       run(12)
       expect(g.line()).toBe(RESULT.both)

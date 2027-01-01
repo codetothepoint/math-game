@@ -26,10 +26,20 @@ export const cornersOf = (s: Slide, steep: number): readonly Corner[] =>
 /** Where the corners are: each but the ends of the way. */
 export const spotOf = (g: Ground, i: number): Point => g.way[i + 1] ?? { x: 0, y: 0 }
 
+/** Where the gull's post stands: in the corner that nobody lands in. */
+export const post = (g: Ground): Point => {
+  const left = g.land.x > g.scene.x + g.scene.w / 2
+  return {
+    x: left ? g.scene.x + 20 * g.k : g.scene.x + g.scene.w - 20 * g.k,
+    y: g.scene.y + g.scene.h - 5,
+  }
+}
+
 /** How far a point is from the slide, its tower and whoever sits there. */
 function offSlide(g: Ground, p: Point): number {
   let least = Infinity
-  for (let i = 0; i + 1 < g.way.length; i++) {
+  // One that is pulled ends at its foot: past that there is only the ground.
+  for (let i = 0; i + 1 < (g.run ? 2 : g.way.length); i++) {
     const [a, b] = [g.way[i], g.way[i + 1]] as [Point, Point]
     least = Math.min(least, offLine(p, a, b) - g.thick / 2)
   }
@@ -51,19 +61,12 @@ export function homeOf(g: Ground, labels: readonly Rect[]): Laid {
   const { scene: c, r } = g
   let best: Laid = { x: c.x + c.w / 2, y: c.y + c.h / 3, turn: AT_FIRST }
   let least = Infinity
-  for (let i = 0; i <= 11; i++)
-    for (let j = 0; j <= 9; j++) {
-      const at = keep({ x: c.x + (c.w * i) / 11, y: c.y + (c.h * j) / 9, turn: AT_FIRST }, r, c)
+  for (let i = 0; i <= 15; i++)
+    for (let j = 0; j <= 11; j++) {
+      const at = keep({ x: c.x + (c.w * i) / 15, y: c.y + (c.h * j) / 11, turn: AT_FIRST }, r, c)
       const b = boxOf(at, r)
       let cost = 0
-      for (const p of dots(b, r / 3.6)) {
-        if (offTool(at, r, p) > 0) continue
-        const d = offSlide(g, p)
-        if (d < 8) cost += 5
-        // Least of all over whoever sits there.
-        if (Math.hypot(p.x - g.seat.x, p.y - g.seat.y + 30 * g.k) < 40 * g.k) cost += 30
-        if (p.y > g.stand + 20) cost += 0.25
-      }
+      if (offTool(at, r, { x: post(g).x, y: post(g).y - 34 * g.k }) < 20 * g.k) cost += 12
       const first = g.way[1] as Point
       for (const l of labels) {
         if (offBox(at, r, l) < CLEAR) cost += 40
@@ -75,6 +78,15 @@ export function homeOf(g: Ground, labels: readonly Rect[]): Laid {
         const d = offTool(at, r, v)
         if (d < 34) cost += 60 - d
         cost += Math.hypot(at.x - v.x, at.y - v.y) * 0.004
+      }
+      for (const p of dots(b, r / 6)) {
+        if (cost >= least) break
+        if (offTool(at, r, p) > 0) continue
+        const d = offSlide(g, p)
+        if (d < 8) cost += 2
+        // Least of all over whoever sits there.
+        if (Math.hypot(p.x - g.seat.x, p.y - g.seat.y + 30 * g.k) < 40 * g.k) cost += 12
+        if (p.y > g.stand + 20) cost += 0.1
       }
       if (cost < least - 1e-9) [best, least] = [at, cost]
     }
@@ -89,6 +101,7 @@ const findName = (
   text: string,
   size: number,
   taken: readonly Rect[] = [],
+  idle: Laid | null = null,
 ): Rect => {
   const c = corners[i] as Corner
   const v = spotOf(g, i)
@@ -97,7 +110,7 @@ const findName = (
   const right: Laid = { ...v, turn: c.a }
   let best: Rect = { x: v.x - w / 2, y: v.y + 30, w, h }
   let least = Infinity
-  for (let d = 0; d < 360; d += 15)
+  for (let d = 0; d < 360; d += g.run ? 4 : 15)
     for (let far = 26; far < 150; far += 9) {
       const p = go(v, out + d, far)
       const b = {
@@ -111,17 +124,32 @@ const findName = (
       const ring = Math.min(...near.map((q) => Math.hypot(q.x - v.x, q.y - v.y)))
       if (ring < 21) continue
       let cost = far * 0.12 + Math.abs(((d + 180) % 360) - 180) * 0.05
-      if (offBox(right, g.r, b) < CLEAR) cost += 30
+      // At the foot of a slide that is pulled, it goes as soon as the protractor comes.
+      if (!g.run && offBox(right, g.r, b) < CLEAR) cost += 30
       for (const q of near) {
         const off = offSlide(g, q)
         if (off < 4) cost += 4
       }
+      // Nobody has touched the protractor yet: off that as well, and off its arrow.
+      if (idle && offBox(idle, g.r, b) < CLEAR) cost += 100
+      if (idle)
+        for (let k = 0.25; k < 1; k += 0.15)
+          if (
+            offTool(idle, g.r, { x: v.x + (b.x + w / 2 - v.x) * k, y: v.y + (p.y - v.y) * k }) < 5
+          )
+            cost += 15
+      if (idle && offLine({ x: b.x + w / 2, y: b.y + h / 2 }, idle, spotOf(g, 0)) < h / 2 + 22)
+        cost += 60
       for (const t of taken)
         if (b.x < t.x + t.w + 6 && t.x < b.x + w + 6 && b.y < t.y + t.h + 5 && t.y < b.y + h + 5)
           cost += 80
       if (g.run) {
         const { from, to } = g.run
-        for (const q of near) if (offLine(q, from, to) < 34) cost += 30
+        // Not under the grip, whose name it would seem to be.
+        if (b.y > v.y + 40) cost += 20
+        for (const q of near) if (offLine(q, from, to) < 17) cost += 30
+        // Under the line of the ground, where no arrow comes.
+        if (b.y < v.y + 5) cost += 40
       }
       if (cost < least - 1e-9) [best, least] = [b, cost]
     }
@@ -152,6 +180,10 @@ const findLens = (
         if (offTool(t, g.r, p) < r + CLEAR) continue
         if (shown.some((b) => offRect(b, p) < r + CLEAR)) continue
         let cost = Math.hypot(p.x - rim.x, p.y - rim.y) * 0.5
+        // The lines that join it to the rim cross no number.
+        for (const k of [0.15, 0.3, 0.5])
+          if (offTool(t, g.r, { x: rim.x + (p.x - rim.x) * k, y: rim.y + (p.y - rim.y) * k }) <= 0)
+            cost += 50
         for (const [k, v] of g.way.entries())
           if (k > 0 && Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
         if (offSlide(g, p) < r * 0.6) cost += 40
@@ -161,7 +193,7 @@ const findLens = (
   }
   return { at: { x: c.x + 46, y: c.y + c.h - 46 }, r: 40 }
 }
-export const nameSpot: typeof findName = (g, corners, i, text, size, taken = []) =>
+export const nameSpot: typeof findName = (g, corners, i, text, size, taken = [], idle = null) =>
   once(
     g,
     [
@@ -169,10 +201,12 @@ export const nameSpot: typeof findName = (g, corners, i, text, size, taken = [])
       i,
       text,
       size,
+      idle?.x,
+      idle?.y,
       corners.map((c) => c.a + c.deg / 1000).join(),
       taken.map((t) => `${String(t.x)} ${String(t.y)}`).join(),
     ].join('|'),
-    () => findName(g, corners, i, text, size, taken),
+    () => findName(g, corners, i, text, size, taken, idle),
   )
 /** Where the lens hangs: off the protractor and off the names that are `shown`. */
 export const lensSpot: typeof findLens = (g, t, rl, deg, shown) =>
@@ -189,15 +223,27 @@ export const lensSpot: typeof findLens = (g, t, rl, deg, shown) =>
     ].join('|'),
     () => findLens(g, t, rl, deg, shown),
   )
-/** On the bench: under the protractor, where its arm never comes. */
-export function benchLens(g: Ground, rl: number): { readonly at: Point; readonly r: number } {
-  const { at } = g.bench
+/** SR-20: on the bench it goes along with the arm, over the protractor, as near to it as the grip lets it. */
+export function benchLens(
+  g: Ground,
+  rl: number,
+  bend: number,
+): { readonly at: Point; readonly r: number } {
+  const { at, r } = g.bench
   const c = g.scene
-  const room = c.y + c.h - 6 - at.y - 34
-  const r = Math.max(38, Math.min(rl, room / 2))
-  return { at: { x: at.x - g.bench.r * 0.36, y: c.y + c.h - 7 - r }, r }
+  const grip = gripOn(g, bend)
+  const up = bend >= 84 ? -1 : 1
+  for (let size = Math.min(rl, (at.y - r - c.y - 18) / 2); size >= 26; size -= 2)
+    for (let by = 16; by < 84; by += 2) {
+      const p = go(at, bend + up * by, r + 9 + size)
+      const beyond =
+        p.x - size < c.x + 6 || p.x + size > c.x + c.w - 6 || p.y - size < c.y + 6 || p.y > at.y
+      if (!beyond && Math.hypot(p.x - grip.x, p.y - grip.y) > size + GRIP + 20)
+        return { at: p, r: size }
+    }
+  return { at: go(at, 90, r + 35), r: 26 }
 }
 /** How far along the free arm its grip is. */
-export const ARM = 30
+export const ARM = 38
 export const gripOn = (g: Ground, bend: number): Point => go(g.bench.at, bend, g.bench.r + ARM)
 export const GRIP = 25

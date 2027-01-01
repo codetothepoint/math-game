@@ -12,7 +12,15 @@ import {
   lensSpot,
   spotOf,
 } from '../../src/stalls/slide-repair/spots.ts'
-import { boxOf, keep, offBox, offTool, protractor } from '../../src/stalls/slide-repair/tool.ts'
+import {
+  boxOf,
+  clearTo,
+  keep,
+  offBody,
+  offBox,
+  offTool,
+  protractor,
+} from '../../src/stalls/slide-repair/tool.ts'
 import { run, setUp, tidy, type Stand } from '../shop-stand.ts'
 import { ALL, laid, planOf, slideOf, stand, type Size } from '../slide-hands.ts'
 
@@ -110,7 +118,10 @@ describe('FR-03: what a finger drags has its way to itself', () => {
           const y = Math.max(b.y, Math.min(b.y + b.h, lens.at.y))
           expect(Math.hypot(lens.at.x - x, lens.at.y - y), why).toBeGreaterThan(lens.r)
         }
-        for (const l of [lens, benchLens(ground, lensR(ground))])
+        for (const l of [
+          lens,
+          ...[30, 47, 83, 84, 110, 146, 179].map((d) => benchLens(ground, lensR(ground), d)),
+        ])
           expect(
             l.at.x - l.r >= scene.x &&
               l.at.x + l.r <= scene.x + scene.w &&
@@ -119,6 +130,32 @@ describe('FR-03: what a finger drags has its way to itself', () => {
             why,
           ).toBe(true)
       }
+  })
+  it('SR-20: on the bench the lens keeps off the protractor and the grip, wherever the arm is', () => {
+    for (const size of Object.values(ALL)) {
+      const { ground } = planOf(slideOf(5), size)
+      for (let d = 20; d < 180; d++) {
+        const lens = benchLens(ground, lensR(ground), d)
+        const why = `${String(d)} ${String(size)}`
+        expect(
+          offBody({ ...ground.bench.at, turn: 0 }, ground.bench.r, lens.at),
+          why,
+        ).toBeGreaterThan(lens.r)
+        const grip = gripOn(ground, d)
+        expect(Math.hypot(lens.at.x - grip.x, lens.at.y - grip.y), why).toBeGreaterThan(
+          lens.r + GRIP,
+        )
+      }
+    }
+  })
+  it('SR-02: the red dashes stop before they come to a number', () => {
+    for (const r of [64, 100, 160])
+      for (let turn = 0; turn < 360; turn += 15)
+        for (let d = 5; d < 180; d += 5) {
+          const far = clearTo({ x: 0, y: 0, turn }, r, turn + d)
+          expect(far).toBeGreaterThan(r * 0.4)
+          expect(far).toBeLessThanOrEqual(r * 0.64)
+        }
   })
   it('SR-04: the lamp lights a number only where one is printed', () => {
     const art = (looked: number): string =>

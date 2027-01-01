@@ -23,17 +23,16 @@ import {
   type Slide,
 } from '../../src/stalls/slide-repair/rounds.ts'
 import { endOf } from '../../src/stalls/slide-repair/scene.ts'
+import { cornersOf } from '../../src/stalls/slide-repair/spots.ts'
 import { offBody, tenOf } from '../../src/stalls/slide-repair/tool.ts'
 import {
   footOf,
   LESSONS,
-  NOTES,
-  NOTES_3,
   noteOf,
   openingOf,
   RESULT,
   resultOf,
-  SET,
+  sideOf,
 } from '../../src/stalls/slide-repair/words.ts'
 import { spoken } from '../../src/stalls/shop/board.ts'
 import { ALL, answer, laid, planOf, slideOf, SMALLEST } from '../slide-hands.ts'
@@ -182,21 +181,67 @@ describe('the protractor (SR-04, SR-05, EU-04)', () => {
     expect(nextSide(c, 9)).toBe(143)
     expect(nextSide(c, 143)).toBe(9)
   })
-  it('names no number and no piece in its note', () => {
-    for (const t of [...Object.values(NOTES), ...Object.values(NOTES_3), SET])
-      expect(t).not.toMatch(/\d/)
+  it('SR-05: the note names the next corner, the side START goes on, and the big button', () => {
     const s = slideOf(2)
     const w = fresh(s)
     const note = (on: number | null, turn: number, picks = w.picks) =>
       noteOf(s, { ...w, picks }, s.corners, on, turn)
-    expect(note(null, 20)).toBe(NOTES.off)
-    expect(note(0, 20)).toBe(NOTES.free)
-    expect(note(0, 0)).toBe(NOTES.away)
-    expect(note(0, 310)).toBe(NOTES.over)
-    expect(note(0, 180)).toBe(NOTES.good)
-    expect(note(0, 180, [1, null])).toBe(NOTES.off)
-    expect(note(1, 350, [1, null])).toBe(NOTES.good)
-    expect(note(1, 350, [1, 3])).toBe(SET)
+    expect(note(null, 20)).toBe('Drag the protractor. Put its red dot on corner 1.')
+    expect(note(0, 20)).toBe('Turn START onto the flat part.')
+    expect(note(0, 0)).toBe('START points away. Turn it onto the flat part.')
+    expect(note(0, 310)).toBe('No number there. Turn START onto the flat part.')
+    expect(note(0, 180)).toBe('Read the number at the red line. Tap that piece.')
+    expect(note(0, 180, [1, null])).toBe('Drag the protractor. Put its red dot on corner 2.')
+    expect(note(1, 20, [1, null])).toBe('Turn START onto the bottom part.')
+    expect(note(0, 180, [null, 3])).toBe('Read the number at the red line. Tap that piece.')
+    expect(note(1, 350, [null, 3])).toBe('Drag the protractor. Put its red dot on corner 1.')
+    expect(note(1, 350, [1, 3])).toBe('All set. Now press Put them in.')
+  })
+  it('SR-05: names no number but the one on the card, and doesn’t tell whether it is reached', () => {
+    for (const s of every) {
+      const w = fresh(s)
+      const wanted = s.job === 'build' ? s.plan : s.job === 'bend' ? s.corners[1]?.deg : null
+      const all = new Set<string>()
+      const corners = cornersOf(s, s.start)
+      for (const on of [null, ...corners.keys()])
+        for (let turn = 0; turn < 360; turn++) all.add(noteOf(s, w, corners, on, turn))
+      const done = { ...w, picks: w.picks.map((_, i) => i) }
+      if (s.job === 'bend') {
+        const at = (bend: number): string =>
+          noteOf(s, { ...done, bench: true, bend }, corners, 0, 0)
+        expect(new Set(Array.from({ length: 160 }, (_, i) => at(20 + i))).size).toBe(1)
+        all.add(at(100)).add(at(180))
+        all.add(noteOf(s, { ...w, bench: true, bend: 100 }, corners, 0, 0))
+      }
+      if (s.job === 'build') {
+        const [least, most] = tilts(s)
+        const told = new Set<string>()
+        for (let steep = least; steep <= most; steep += 5)
+          if (steep !== s.start) told.add(noteOf(s, { ...w, steep }, cornersOf(s, steep), 0, 0))
+        expect(told.size).toBe(1)
+        for (const t of told) all.add(t)
+      }
+      for (const t of all)
+        for (const d of t.replace(/corner \d/gi, '').match(/\d+/g) ?? [])
+          expect(Number(d), t).toBe(wanted)
+    }
+  })
+  it('SR-04: the side START goes on is what it is called', () => {
+    /** How far a side is from level. */
+    const slope = (d: number): number => Math.min(d % 180, 180 - (d % 180))
+    for (const s of every) {
+      if (s.job === 'build') continue
+      for (const c of s.corners) {
+        const other = (c.a + c.deg) % 360
+        const name = sideOf(s, c)
+        expect(name === 'the flat part').toBe(slope(c.a) === 0)
+        if (name === 'the steep part') expect(slope(c.a)).toBeGreaterThan(slope(other))
+        if (name === 'the bottom part') {
+          expect(c.a).toBe(c.to)
+          expect(slope(c.a)).toBeLessThan(slope(other))
+        }
+      }
+    }
   })
   it('the lens shows the ten that the side is in', () => {
     expect(tenOf(137)).toEqual([130, 140])

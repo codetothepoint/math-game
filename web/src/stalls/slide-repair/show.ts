@@ -4,12 +4,13 @@ import { ease } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
 import { tintOf, whyArt, type Line } from './cart.ts'
 import { dirOf, gap, go, type Ground } from './ground.ts'
-import { at, BLUE, fade, GREEN, MADE, patch, SLICE, tag } from './pen.ts'
+import { path } from '../../town-games/draw.ts'
+import { at, BLUE, fade, GREEN, MADE, n, patch, SLICE, tag } from './pen.ts'
 import type { Plan } from './plan.ts'
 import { plow, rider, stuck, type How, type Rider } from './riders.ts'
-import { fitOf, pieceAt, type End, type Slide, type Work } from './rounds.ts'
-import { endOf, fitted, seated, watcher, yard } from './scene.ts'
-import { cornersOf, spotOf } from './spots.ts'
+import { fitOf, pieceAt, type Corner, type End, type Slide, type Work } from './rounds.ts'
+import { endOf, fitted, OUT, seated, watcher, yard } from './scene.ts'
+import { cornersOf, post, spotOf } from './spots.ts'
 import { slice } from './tool.ts'
 import { cornerName, degrees, WHY } from './words.ts'
 import { dashes, heap, spray } from './yard.ts'
@@ -92,7 +93,27 @@ export function begin(g: Given): Show {
     const side = Math.cos((dir * Math.PI) / 180) >= 0 ? 1 : -1
     let x = last.x + side * 124 * f.k
     if (x < l || x > r) x = last.x - side * 124 * f.k
-    return { x: Math.max(l, Math.min(r, x)), y: Math.min(s.y + s.h - 14, f.stand + 20 * f.k) }
+    const want = Math.max(l, Math.min(r, x))
+    // Well in front of it all, where there is sand enough.
+    const low = s.y + s.h - 14
+    const y = Math.min(low, Math.max(f.stand + 26 * f.k, Math.min(f.stand + 66 * f.k, low - 8)))
+    // Where neither the slide nor the gull is behind them, as near to there as that can be.
+    const full = (at0: number): number => {
+      let near = Math.abs(at0 - post(f).x) < 62 * f.k ? 300 : 0
+      for (let i = 0; i + 1 < f.way.length; i++)
+        for (let k = 0; k <= 1; k += 0.1) {
+          const q = mix(f.way[i] as Point, f.way[i + 1] as Point, k)
+          if (Math.abs(q.x - at0) < 46 * f.k + f.thick / 2 && q.y > y - 84 * f.k) near += 40
+        }
+      return near + Math.abs(at0 - want)
+    }
+    let [x0, least] = [want, full(want)]
+    for (let i = 0; i <= 24; i++) {
+      const at0 = l + ((r - l) * i) / 24
+      const cost = full(at0)
+      if (cost < least) [x0, least] = [at0, cost]
+    }
+    return { x: x0, y }
   }
   function someone(f: Ground): string {
     const way = route(f)
@@ -121,10 +142,11 @@ export function begin(g: Given): Show {
     if (how === 'plows') {
       const x = off.x + (to.x - off.x) * ease(ride.air)
       const y = to.y
+      const going = ride.air < 1
       return (
-        trail(off.x, x, y, f.k) +
-        at(x, y, plow(who, ride.air < 1 ? clock + ride.air * 2 : 0), f.k) +
-        (ride.air < 1 ? at(x, y, spray(0.2 + ((ride.air * 5) % 0.7), f.k)) : '')
+        at(x, y - 8 * f.k, spray(going ? 0.2 + ((ride.air * 5) % 0.6) : 0.56, f.k * 1.5)) +
+        seated(f, { x, y }, plow(who, clock + ride.air * 2, !going), -1) +
+        trail(off.x, x - 34 * f.k, y, f.k)
       )
     }
     const t = ride.air
@@ -159,11 +181,39 @@ export function begin(g: Given): Show {
       )
     const wave = over === Infinity || clock - over < WAVES ? clock : 0
     return (
-      at(to.x, to.y - 12 * f.k, stuck(who, wave), f.k) +
-      at(to.x, to.y, heap(74 * f.k, 24 * f.k)) +
-      at(to.x, to.y - 10 * f.k, spray(ride.down, f.k))
+      // The sand they threw up hangs in the air a moment longer than it should.
+      at(to.x, to.y - 14 * f.k, spray(Math.min(0.56, 0.1 + ride.down), f.k * 1.8)) +
+      at(to.x, to.y, stuck(who, wave), f.k) +
+      at(to.x, to.y, heap(84 * f.k, 25 * f.k))
     )
   }
+  /** The corners themselves, under the pieces that are in them, so that a piece stays as bright as it was. */
+  function slices(f: Ground): string {
+    if (why <= 0) return ''
+    if (build)
+      return slice(
+        f.way[1] as Point,
+        f.r * 0.72,
+        0,
+        w.steep * why,
+        end.right ? SLICE : 'rgba(255,150,70,.6)',
+        end.right ? BLUE : '#c05a12',
+      )
+    return d.corners
+      .map((c, i) => {
+        const p = pieceAt(d, w, i)
+        if (p === c.deg) return slice(spotOf(f, i), around(f), c.a, c.deg * why)
+        if (i !== end.at) return ''
+        const [fill, edge] = tintOf(d, w, i)
+        return slice(spotOf(f, i), around(f), begins(c, p), p * why, `${fill}88`, edge)
+      })
+      .join('')
+  }
+  /** How far from a corner its slice goes: past the ends of the piece. */
+  const around = (f: Ground): number => f.miss * OUT + f.thick * 0.3
+  /** Where a piece's own slice begins, on the side it is bolted to or at its free end. */
+  const begins = (c: Corner, p: number): number =>
+    (endOf(c, p) - c.from + 360) % 360 < 180 ? c.from : endOf(c, p)
   function reasons(f: Ground): string {
     if (why <= 0) return ''
     const size = Math.max(15, 17 * Math.sqrt(f.k))
@@ -192,24 +242,13 @@ export function begin(g: Given): Show {
     }
     if (build) {
       const foot = f.way[1] as Point
-      const r = f.r * 0.62
-      return (
-        slice(
-          foot,
-          r,
-          0,
-          w.steep * why,
-          end.right ? SLICE : 'rgba(255,170,90,.55)',
-          end.right ? BLUE : '#c05a12',
-        ) +
-        named(
-          foot,
-          w.steep / 2,
-          r + 30 * f.k,
-          degrees(w.steep),
-          end.right ? BLUE : '#c05a12',
-          end.right ? MADE : '#8a3a08',
-        )
+      return named(
+        foot,
+        w.steep / 2,
+        f.r * 0.72 + 30 * f.k,
+        degrees(w.steep),
+        end.right ? BLUE : '#c05a12',
+        end.right ? MADE : '#8a3a08',
       )
     }
     return d.corners
@@ -217,20 +256,15 @@ export function begin(g: Given): Show {
         const v = spotOf(f, i)
         const p = pieceAt(d, w, i)
         const fit = fitOf(c, p)
-        const r = Math.min(f.r * 0.6, f.miss * 1.3)
+        const r = around(f)
         if (fit === 'right')
-          return (
-            slice(v, r, c.a, c.deg * why) +
-            named(v, c.a + c.deg / 2, r + 24 * f.k, degrees(c.deg), BLUE, MADE)
-          )
+          return named(v, c.a + c.deg / 2, r + 20 * f.k, degrees(c.deg), BLUE, MADE)
         // Only the corner where they came off is looked at.
         if (i !== end.at) return ''
-        const [fill, edge, ink] = tintOf(d, w, i)
-        const from = (endOf(c, p) - c.from + 360) % 360 < 180 ? c.from : endOf(c, p)
+        const [, edge, ink] = tintOf(d, w, i)
         return (
-          slice(v, r, from, p * why, `${fill}88`, edge) +
-          fade(why, dashes(go(v, c.to, 8), go(v, c.to, f.miss * 1.5), 5)) +
-          named(v, from + p / 2, r + 24 * f.k, degrees(p), edge, ink) +
+          fade(why, dashes(go(v, c.to, 8), go(v, c.to, f.miss * 1.7), 5)) +
+          named(v, begins(c, p) + p / 2, r + 20 * f.k, degrees(p), edge, ink) +
           (fit === 'back' ? start(v, c.a, f) : '')
         )
       })
@@ -273,7 +307,13 @@ export function begin(g: Given): Show {
     patch(groups.gull, watcher(f, Math.round(up * 8) / 8, claps))
     patch(
       groups.back,
-      yard(f, d, cornersOf(d, w.steep), true) +
+      slices(f) +
+        yard(
+          f,
+          d,
+          cornersOf(d, w.steep),
+          d.corners.map((c, i) => build || pieceAt(d, w, i) === c.deg),
+        ) +
         pieces
           .map((q, i) =>
             q.down > 0 ? fitted({ slide: d, work: w, ground: f }, i, ease(q.down), q.bolts) : '',
@@ -425,10 +465,17 @@ function along(
   const r = ((dir + (Math.cos((dir * Math.PI) / 180) >= 0 ? 90 : -90)) * Math.PI) / 180
   return { p, dir, up: { x: Math.cos(r), y: -Math.sin(r) } }
 }
+/** The furrow they leave, from `x0` on to the heap in front of them at `x1`. */
 const trail = (x0: number, x1: number, y: number, k: number): string => {
-  const n = Math.max(1, Math.round(Math.abs(x1 - x0) / (17 * k)))
-  let out = ''
-  for (let i = 0; i < n; i++)
-    out += at(x0 + ((x1 - x0) * i) / n, y + 4 * k, heap(30 * k, (9 + (i % 3) * 2) * k))
-  return out
+  const long = Math.max(0, x0 - x1)
+  const bumps = Math.max(2, Math.round(long / (30 * k)))
+  const w = long / bumps
+  let top = ''
+  for (let i = 0; i < bumps; i++)
+    top += `q${n(-w / 2)} ${n((i === bumps - 1 ? -34 : -8 - (i % 2) * 5) * k)} ${n(-w)} 0`
+  return path(`M${n(x0)} ${n(y)}${top}q${n(long / 2)} ${n(9 * k)} ${n(long)} 0Z`, {
+    fill: '#f6dc9c',
+    ink: '#a9782c',
+    w: 3.2,
+  })
 }

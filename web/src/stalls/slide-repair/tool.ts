@@ -24,6 +24,8 @@ export interface Shows {
   readonly still?: boolean
   /** The degrees whose rim the lens looks at. */
   readonly looked?: readonly [number, number] | null
+  /** What lies in it, under its marks and its numbers: the pipe on the bench, and how far that comes under its edge. */
+  readonly inside?: { readonly art: string; readonly deep: number }
 }
 const arc = (c: Point, r: number, a: number, b: number): string =>
   `${pt(go(c, a, r))}A${n(r)} ${n(r)} 0 ${b - a > 180 ? 1 : 0} 0 ${pt(go(c, b, r))}`
@@ -54,25 +56,57 @@ export const knobAt = (t: Laid, r: number): Point => go(t, t.turn, r + knobOf(r)
 /** How long the marks are, from the rim in. */
 const LONG = { ten: 0.135, five: 0.082, one: 0.05 } as const
 
+/** How big its numbers are, and how far from the dot they stand. */
+const numbersOf = (r: number): { readonly big: number; readonly far: number } => {
+  const big = r < 74 ? 10.5 : Math.max(12.5, Math.min(21, r * 0.145))
+  return { big, far: r * (1 - LONG.ten) - big * (r < 74 ? 0.7 : 0.86) }
+}
+/** SR-02: how far a line from the dot goes in a direction before it comes to a number. */
+export function clearTo(t: Laid, r: number, dir: number): number {
+  const { big, far } = numbersOf(r)
+  let least = r * 0.64
+  for (let d = 20; d < 180; d += 20) {
+    const p = go(t, t.turn + d, far)
+    const [w, h] = [wide(String(d), big) / 2 + big * 0.35 + 5, big * 0.7 + 5]
+    for (let k = 12; k < least; k += 2) {
+      const q = go(t, dir, k)
+      if (Math.abs(q.x - p.x) < w && Math.abs(q.y - p.y) < h) least = k
+    }
+  }
+  return least
+}
+
 export function protractor(t: Laid, r: number, s: Shows): string {
   const { turn } = t
   const c: Point = t
-  const big = r < 74 ? 10.5 : Math.max(12.5, Math.min(21, r * 0.145))
-  const numbers = r * (1 - LONG.ten) - big * (r < 74 ? 0.7 : 0.86)
+  const { big, far: numbers } = numbersOf(r)
+  const drop = s.inside?.deep ?? 0
   const down = turn - 90
-  const low = (p: Point): Point => go(p, down, BAND)
+  const low = (p: Point): Point => go(p, down, BAND + drop)
   const [e, g] = [go(c, turn, r), go(c, turn + 180, r)]
   const body = `M${arc(c, r, turn, turn + 180)}L${pt(low(g))}L${pt(low(e))}Z`
+  // What is measured is seen through it: only where its marks and numbers are is it less clear.
+  const inner = numbers - big * 0.95
   let out =
-    path(body, { fill: 'rgba(255,255,255,.64)', w: 0 }) +
-    path(`M${pt(e)}L${pt(g)}L${pt(low(g))}L${pt(low(e))}Z`, { fill: 'rgba(214,236,250,.9)', w: 0 })
+    path(body, { fill: 'rgba(255,255,255,.2)', w: 0 }) +
+    path(
+      `M${arc(c, r, turn, turn + 180)}L${pt(go(c, turn + 180, inner))}A${n(inner)} ${n(inner)} 0 0 1 ${pt(go(c, turn, inner))}Z`,
+      { fill: 'rgba(255,255,255,.36)', w: 0 },
+    ) +
+    path(`M${pt(e)}L${pt(g)}L${pt(low(g))}L${pt(low(e))}Z`, {
+      fill: 'rgba(214,236,250,.62)',
+      w: 0,
+    })
   const deg = s.deg ?? null
   const part = s.part ?? 1
   if (deg !== null) {
-    out += slice(c, r * 0.52, turn, deg * part)
-    if (deg * part > 14)
-      out += head(go(c, turn + deg * part, r * 0.52), turn + deg * part + 76, r * 0.085, '#1f6fbc')
+    // Within the gap, so that what is left of the slide is seen past it; on the bench, up to the pipe.
+    const far = r * (s.inside ? 0.5 : 0.36)
+    const to = deg * part - (s.inside ? ((drop + 5) / far) * 57 : 0)
+    out += slice(c, far, turn, deg * part)
+    if (to > 20) out += head(go(c, turn + to, far), turn + to + 74, r * 0.075, '#1f6fbc')
   }
+  out += s.inside?.art ?? ''
   // The marks.
   const marks: Record<'ten' | 'five' | 'one', string> = { ten: '', five: '', one: '' }
   for (let d = s.marks === 1 ? 1 : 5; d < 180; d += s.marks) {
@@ -97,7 +131,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
   for (let d = 20; d < 180; d += 20) {
     const p = go(c, turn + d, numbers)
     if (lit !== d)
-      out += oval(p.x, p.y, big * 0.95, big * 0.66, { fill: 'rgba(255,255,255,.72)', w: 0 })
+      out += oval(p.x, p.y, big * 0.95, big * 0.66, { fill: 'rgba(255,255,255,.9)', w: 0 })
     out += word(p.x, p.y + big * 0.355, big, String(d))
   }
   if (s.looked) {
@@ -119,7 +153,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
   // Between the red dot and the knob.
   const [from, to] = [12, r + knobOf(r).out - knobOf(r).r - 2]
   const name = Math.min(15.5, BAND * 0.68, (to - from) * 0.235)
-  const plate = go(go(c, turn, (from + to) / 2), down, BAND / 2)
+  const plate = go(go(c, turn, (from + to) / 2), down, drop + BAND / 2)
   // It stands on its head when START points to the left, so it is written the other way up there.
   const flip = Math.cos((turn * Math.PI) / 180) < -0.01 ? 180 : 0
   out += at(
@@ -140,18 +174,20 @@ function knob(k: Point, r: number, held: boolean): string {
   return (
     oval(k.x, k.y + 3, r, r, { fill: '#8a5a00', w: 0 }) +
     oval(k.x, k.y, r, r, { fill: held ? '#ffe9a0' : GOLD, ink: INK, w: 3.6 }) +
+    // It goes round either way.
     path(
-      `M${n(k.x - r * 0.62)} ${n(k.y - r * 0.42)}a${n(r * 0.76)} ${n(r * 0.76)} 0 0 1 ${n(r * 1.18)} 0`,
-      {
-        ink: '#7a4d00',
-        w: 2.8,
-      },
+      `M${n(k.x - r * 0.56)} ${n(k.y - r * 0.24)}Q${n(k.x)} ${n(k.y - r * 1.02)} ${n(k.x + r * 0.56)} ${n(k.y - r * 0.24)}`,
+      { ink: '#7a4d00', w: 2.8 },
     ) +
-    path(`M${n(k.x + r * 0.64)} ${n(k.y - r * 0.84)}v${n(r * 0.5)}h${n(-r * 0.5)}`, {
-      ink: '#7a4d00',
-      w: 2.8,
-    }) +
-    word(k.x, k.y + r * 0.44, 15, 'Turn')
+    [-1, 1]
+      .map((s) =>
+        path(
+          `M${n(k.x + s * r * 0.64)} ${n(k.y - r * 0.68)}L${n(k.x + s * r * 0.58)} ${n(k.y - r * 0.2)}L${n(k.x + s * r * 0.14)} ${n(k.y - r * 0.34)}`,
+          { ink: '#7a4d00', w: 2.8 },
+        ),
+      )
+      .join('') +
+    word(k.x, k.y + r * 0.5, 15, 'Turn')
   )
 }
 

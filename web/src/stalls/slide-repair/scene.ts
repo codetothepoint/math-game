@@ -17,12 +17,24 @@ import {
   gripOn,
   lensSpot,
   nameSpot,
+  post,
   spotOf,
 } from './spots.ts'
-import { beams, lens, offBody, offBox, offTool, protractor, tenOf, type Laid } from './tool.ts'
+import {
+  beams,
+  clearTo,
+  lens,
+  offBody,
+  offBox,
+  offTool,
+  protractor,
+  tenOf,
+  type Laid,
+} from './tool.ts'
 import { labelOf, pieceTag, PULL } from './words.ts'
 import {
   dashes,
+  earth,
   leg,
   pipe,
   ring,
@@ -68,17 +80,10 @@ export function names(s: Seen): { readonly text: string; readonly at: Rect; read
         : corners.length > 1
           ? `${labelOf(d, i)}: ${pieceTag(d.rack[pick] ?? 0)}`
           : pieceTag(d.rack[pick] ?? 0)
-    const spot = nameSpot(g, corners, i, text, SIZE(g), taken)
+    const spot = nameSpot(g, corners, i, text, SIZE(g), taken, s.idle ? s.tool : null)
     taken.push(spot)
     return { text, at: spot, i }
   })
-}
-const post = (g: Ground): Point => {
-  const left = g.land.x > g.scene.x + g.scene.w / 2
-  return {
-    x: left ? g.scene.x + 20 * g.k : g.scene.x + g.scene.w - 20 * g.k,
-    y: g.scene.y + g.scene.h - 5,
-  }
 }
 /** The gull on its post, in the corner that nobody lands in. */
 export function watcher(g: Ground, up = 0, glad = false): string {
@@ -99,13 +104,18 @@ export const seated = (g: Ground, p: Point, who: string, face: 1 | -1, turn = 0)
   `<g transform="translate(${n(p.x)} ${n(p.y)}) rotate(${n(turn)}) scale(${(face * g.k).toFixed(3)} ${g.k.toFixed(3)})">${who}</g>`
 
 /** The slide with its tower, whatever is in its corners. */
-export function yard(g: Ground, d: Slide, corners: readonly Corner[], mended: boolean): string {
+export function yard(
+  g: Ground,
+  d: Slide,
+  corners: readonly Corner[],
+  mended: readonly boolean[] | null,
+): string {
   const end = g.way.at(-1) ?? { x: 0, y: 0 }
   const last = g.way.at(-2) ?? end
   const before = { x: end.x + (last.x - end.x) * 0.22, y: end.y + (last.y - end.y) * 0.22 }
   if (d.job === 'build') {
     const [top, foot] = g.way as [Point, Point]
-    return shade(g) + tower(g) + pipe([top, foot], g.thick, WHOLE)
+    return tower(g) + pipe([top, foot], g.thick, WHOLE) + earth(g)
   }
   return shade(g) + tower(g) + leg(before, g) + slide(g, corners, mended)
 }
@@ -157,8 +167,8 @@ export function under(s: Seen): string {
   const face = g.face
   return (
     watcher(g) +
+    yard(g, d, corners, null) +
     (d.job === 'build' ? groove(g, d) : '') +
-    yard(g, d, corners, false) +
     seated(g, g.seat, rider(s.who), face) +
     (d.job === 'build'
       ? ''
@@ -200,12 +210,14 @@ export function over(s: Seen): string {
   for (const l of all) {
     const pick = d.job === 'bend' && l.i === 1 ? null : (w.picks[l.i] ?? null)
     const tint = pick === null ? null : TINTS[pick % TINTS.length]
+    const edge = tint ? tint[1] : '#c8322a'
+    if (s.on !== l.i) out += stem(l.at, spotOf(g, l.i), edge)
     out += tag(
       l.at.x + l.at.w / 2,
       l.at.y + l.at.h / 2,
       l.text,
       SIZE(g),
-      tint ? { edge: tint[1], ink: tint[2] } : { edge: '#c8322a' },
+      tint ? { edge, ink: tint[2] } : { edge },
     )
   }
   if (glass && s.held !== 'tool') {
@@ -228,9 +240,27 @@ function through(t: Laid, v: Point, c: Corner, r: number): string {
   return [c.from, c.to]
     .filter((d) => apart(d, t.turn) > 3 && offBody(t, r, go(v, d, r * 0.8)) === 0)
     .map(
-      (d) => dashes(go(v, d, 12), go(v, d, r * 0.64)) + mark(go(v, d, r * 0.9), go(v, d, r + 10)),
+      (d) =>
+        dashes(go(v, d, 12), go(v, d, clearTo(t, r, d))) +
+        mark(go(v, d, r * 0.91), go(v, d, r + 10)),
     )
     .join('')
+}
+/** From a name to the corner it is the name of. */
+function stem(b: Rect, v: Point, edge: string): string {
+  const from = {
+    x: Math.max(b.x + 12, Math.min(b.x + b.w - 12, v.x)),
+    y: Math.max(b.y + 7, Math.min(b.y + b.h - 7, v.y)),
+  }
+  const far = Math.hypot(v.x - from.x, v.y - from.y)
+  const [x, y] = [(v.x - from.x) / far, (v.y - from.y) / far]
+  const tip = { x: v.x - x * 20, y: v.y - y * 20 }
+  return far < 30
+    ? ''
+    : path(
+        `M${n(from.x - y * 7)} ${n(from.y + x * 7)}L${pt(tip)}L${n(from.x + y * 7)} ${n(from.y - x * 7)}Z`,
+        { fill: '#fffaf0', ink: edge, w: 2.8 },
+      )
 }
 const mark = (a: Point, b: Point): string =>
   path(`M${pt(a)}L${pt(b)}`, { ink: '#fff', w: 6.4 }) +
@@ -305,28 +335,41 @@ export function bench(s: Seen): string {
   for (let y = c.y + 52; y < c.y + c.h - 12; y += 58)
     planks += `M${n(c.x + 4)} ${n(y)}H${n(c.x + c.w - 4)}`
   const bent = bend !== STRAIGHT
-  const clamp = go(v, 0, r + 12)
-  const look = benchLens(g, lensR(g))
+  const look = benchLens(g, lensR(g), bend)
   const t = { ...v, turn: 0 }
+  // The pipe is as bright as any, and the protractor's marks and numbers lie over it.
+  const tube =
+    pipe([go(v, 0, r + 56), v, go(v, bend, r + ARM)], thick, OWN) +
+    path(`M${pt(go(v, bend, 12))}L${pt(go(v, bend, clearTo(t, r, bend)))}`, { ink: '#fff', w: 3 })
+  // It goes round the red dot, either way.
+  const turning = (way: 1 | -1): string => {
+    const p = go(grip, bend + way * 90, GRIP + 9)
+    return at(
+      p.x,
+      p.y,
+      path('M-4 -8L5 0L-4 8Z', { fill: BLUE, ink: '#123f6e', w: 2.6 }),
+      1,
+      -(bend + way * 90),
+    )
+  }
   return (
     box(c.x, c.y, c.w, c.h, 16, { fill: '#e3b378', ink: '#6e3c17', w: 4 }) +
     path(planks, { ink: '#c9935a', w: 3.4 }) +
     path(`M${n(c.x + 16)} ${n(c.y + 8)}H${n(c.x + c.w - 16)}`, { ink: '#f2cf9e', w: 4 }) +
-    pipe([go(v, 0, r + 24), v, go(v, bend, r + ARM)], thick, OWN) +
-    // What holds the arm that stays.
-    box(clamp.x - 9, clamp.y - thick * 0.95, 30, thick * 1.9, 6, {
-      fill: '#8a97a8',
-      ink: INK,
-      w: 3.6,
+    protractor(t, r, {
+      marks: 1,
+      deg: bend,
+      still: true,
+      looked: bent ? tenOf(bend) : null,
+      inside: { art: tube, deep: thick / 2 },
     }) +
-    path(
-      `M${n(clamp.x + 6)} ${n(clamp.y - thick * 0.95)}v${n(-12)}M${n(clamp.x - 3)} ${n(clamp.y - thick * 0.95 - 13)}h18`,
-      { w: 6 },
-    ) +
-    protractor(t, r, { marks: 1, deg: bend, still: true, looked: bent ? tenOf(bend) : null }) +
-    dashes(go(v, bend, 12), go(v, bend, r * 0.64)) +
-    mark(go(v, bend, r * 0.9), go(v, bend, r + 5)) +
-    (bent ? lens(look.at, look.r, t, r, bend, 'sr-bench') : '') +
+    mark(go(v, bend, r * 0.91), go(v, bend, r + 6)) +
+    vise(go(v, 0, r + 26), thick) +
+    (bent
+      ? beams(look.at, look.r, t, r, bend) + lens(look.at, look.r, t, r, bend, 'sr-bench')
+      : '') +
+    (bend < STRAIGHT ? turning(-1) : '') +
+    turning(1) +
     at(
       grip.x,
       grip.y,
@@ -340,7 +383,19 @@ export function bench(s: Seen): string {
     )
   )
 }
-/** Its pieces in their corners, `down` from over the gap, with their bolts turned so far. */
+/** What holds the arm that stays: two jaws and a screw, on a foot. */
+function vise(p: Point, thick: number): string {
+  const h = thick / 2
+  const steel = { fill: '#8a97a8', ink: INK, w: 3.4 }
+  return (
+    path(`M${n(p.x)} ${n(p.y - h - 14)}v-15M${n(p.x - 12)} ${n(p.y - h - 30)}h24`, { w: 7 }) +
+    path(`M${n(p.x - 12)} ${n(p.y - h - 30)}h24`, { ink: '#dfe5ec', w: 2.4 }) +
+    box(p.x - 15, p.y - h - 17, 30, 17, 4, steel) +
+    path(`M${n(p.x - 15)} ${n(p.y + h)}h30l7 24h-44Z`, steel)
+  )
+}
+/** Its pieces in their corners, `down` from over the gap, with their bolts turned so far. One that doesn't fit is held by one end
+ * only, and its other end sticks out past the slide. */
 export const fitted = (
   s: Pick<Seen, 'slide' | 'work' | 'ground'>,
   i: number,
@@ -352,18 +407,21 @@ export const fitted = (
   const v = spotOf(g, i)
   const deg = pieceAt(s.slide, s.work, i)
   const on = endOf(c, deg)
+  const fits = deg === c.deg
   const lift = { x: v.x, y: v.y - (1 - down) * 70 * g.k }
   return fade(
     Math.min(1, down * 3),
     pipe(
-      [go(lift, c.from, g.miss), lift, go(lift, on, g.miss)],
+      [go(lift, c.from, g.miss), lift, go(lift, on, g.miss * (fits ? 1 : OUT))],
       g.thick,
       tintOf(s.slide, s.work, i),
     ) +
       ring(go(lift, c.from, g.miss), c.from, g.thick, bolts) +
-      ring(go(lift, on, g.miss), on, g.thick, bolts),
+      (fits ? ring(go(lift, on, g.miss), on, g.thick, bolts) : ''),
   )
 }
+/** How much farther a piece that doesn't fit sticks out. */
+export const OUT = 1.55
 /** Where a piece of `deg` lets whoever comes from above go on to. */
 export const endOf = (c: Corner, deg: number): number => {
   const sense = (((c.to - c.from) % 360) + 360) % 360 < 180 ? 1 : -1

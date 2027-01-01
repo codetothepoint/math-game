@@ -15,8 +15,10 @@ import {
   ORDER,
   PIECES,
   PLAN,
+  pieceTag,
   steepOf,
   STEEP,
+  TAB_JOBS,
   TABS,
 } from './words.ts'
 import { pipe, shown, WHOLE } from './yard.ts'
@@ -51,6 +53,7 @@ export function cartArt(c: Cart, o: Offers): string {
       box(r.x, r.y, r.w, r.h, 9, { fill: '#e3f2fc', ink: '#2f7ec4', w: 2.6 }) +
       note({ x: r.x + 7, y: r.y + 2, w: r.w - 14, h: r.h - 4 }, o.note, 18, 12.5, '#124a7c')
   }
+  const first = s.rack[w.picks[0] ?? -1]
   if (c.tabs)
     c.tabs.forEach((r, i) => {
       const on = w.bench === (i === 1)
@@ -61,12 +64,25 @@ export function cartArt(c: Cart, o: Offers): string {
           ink: on ? '#2f7ec4' : WOOD.dark,
           w: on ? 4 : 2.8,
         }) +
-        word(r.x + r.w / 2, r.y + r.h / 2 + 6, Math.min(18, (r.w - 14) / 4), TABS[i] ?? '', INK)
+        word(
+          r.x + r.w / 2,
+          r.y + r.h / 2 - 2.4,
+          Math.min(17, (r.w - 14) / 4.4),
+          TABS[i] ?? '',
+          INK,
+        ) +
+        word(
+          r.x + r.w / 2,
+          r.y + r.h / 2 + 15,
+          Math.min(14, (r.w - 14) / 6),
+          i === 0 && first !== undefined ? pieceTag(first) : (TAB_JOBS[i] ?? ''),
+          i === 0 && first !== undefined ? tintOf(s, w, 0)[2] : '#54371d',
+        )
     })
   if (s.job === 'build') return out + plan(c.order, s.plan)
   if (w.bench) return out + order(c, s, o)
   if (c.head.size > 0)
-    out += word(c.head.x, c.head.y + c.head.size * 0.36, c.head.size, PIECES, '#fff6e0')
+    out += word(c.head.x, c.head.y + c.head.size * 0.36, c.head.size, PIECES, '#351a06')
   c.cards.forEach((r, i) => {
     const deg = s.rack[i] ?? 0
     const given = w.picks.indexOf(i)
@@ -141,8 +157,8 @@ function plan(r: Rect, deg: number): string {
   const mid =
     deg > 42
       ? { x: top.x + size * 1.35, y: foot.y - size * 0.9 }
-      : go(foot, deg * 0.44, rr + size * 1.1)
-  out += word(mid.x + 2, mid.y + size * 0.36, size * 1.1, degrees(deg), '#8a5a00')
+      : { x: (foot.x + rr + top.x) / 2, y: foot.y - size * 0.85 }
+  out += word(mid.x + 1, mid.y + size * 0.36, size, degrees(deg), '#8a5a00')
   const words = { x: broad ? r.x + r.w * 0.5 : r.x + 8, w: broad ? r.w * 0.48 : r.w - 16 }
   const cx = words.x + words.w / 2
   if (broad)

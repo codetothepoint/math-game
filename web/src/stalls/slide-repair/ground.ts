@@ -60,13 +60,17 @@ const DECK = 62
 
 export function solve(scene: Rect, shore: number, s: Slide, steep: number | null = null): Ground {
   const least = Math.min(scene.w, scene.h)
-  const thick = clamp(least * 0.066, 15, 38)
+  // A little slimmer where it is broken twice, so that what is left between the gaps can be seen for what it is.
+  const thick = clamp(least * 0.066, 15, 38) * (s.corners.length > 1 ? 0.84 : 1)
   const miss = thick * 1.8
   const k = clamp(least / 400, 0.62, 1.5)
-  const benchR = clamp(least * 0.33, 70, 190)
+  const benchR = clamp(Math.min(scene.w * 0.27, scene.h * 0.3), 60, 180)
   const bench = {
     r: benchR,
-    at: { x: scene.x + scene.w / 2, y: scene.y + scene.h / 2 + benchR * 0.18 },
+    at: {
+      x: scene.x + scene.w / 2 - benchR * 0.05,
+      y: scene.y + scene.h - Math.max(BAND + thick / 2 + 16, scene.h * 0.24),
+    },
   }
   const base = { scene, shore, thick, miss, k, bench }
   const edge = {
@@ -214,7 +218,8 @@ function pulled(
     const g = top.x + deck + 32
     run = { from: { x: g, y: y - wide * flat }, to: { x: g, y: y - wide * sharp } }
   }
-  const stand = y + thick * 0.5 + 6
+  // Its foot and its tower stand on one line, and the angle is counted up from that.
+  const stand = y
   return {
     ...base,
     r,
