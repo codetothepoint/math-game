@@ -601,7 +601,7 @@ export function openShop<R extends Round>(
   let dirty = true
   const pens = [canvas.getContext('2d'), front.getContext('2d')] as const
   /** The keeper's own drawing is only as big as they are: this much each way from their feet, in their units. */
-  const AROUND = { left: 52, right: 60, up: 128, down: 8 }
+  const AROUND = { left: 52, right: 60, up: 136, down: 8 }
   function drawPeople(t: number): void {
     dirty = false
     const [back, near] = pens
