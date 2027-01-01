@@ -5,6 +5,7 @@ import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
 import { clamp, foot, rect, right } from './pen.ts'
 import type { Job } from './rounds.ts'
+import { laid } from './sail.ts'
 
 const BAR = 58
 interface Base {
@@ -23,6 +24,8 @@ interface Base {
   /** Where the wall says how many are left, where that isn't on the wall itself. */
   readonly sign: Rect | null
   readonly cols: 1 | 2
+  /** KS-07: how many places on the questions' board the child takes before them. */
+  readonly skip: 0 | 1
   readonly floor: number
 }
 export function base(v: View, shape: Shape): Base {
@@ -50,7 +53,7 @@ export function base(v: View, shape: Shape): Base {
   const learnW = isWide && small ? 98 : Math.min(156, room - realW - 8)
   // In a wide window the two counts stand in the top bar too, each over what it counts.
   const learnX = l + 62 + (isWide ? 0 : (room - learnW - realW - 8) / 2)
-  const column = isWide ? clamp(w0 * 0.275, 226, 370) : 0
+  const column = isWide ? clamp(w0 * 0.3, 226, 390) : 0
   const [big, less] = isWide
     ? [(column - 8) * 0.52, (column - 8) * 0.48]
     : w0 < 350
@@ -68,11 +71,11 @@ export function base(v: View, shape: Shape): Base {
   }
   const forReal = rect(learnX + learnW + 8, t + 7, realW, 42)
   const corner = rect(r - 18 - big - less, b - 78, 18 + big + less, 78)
-  const common = { u, small, floor: 0 }
+  const common = { u, small, floor: 0, skip: 0 as 0 | 1 }
   const title = (small ? 20 : 27) * Math.max(1, u * 0.95)
   if (isWide) {
-    const left = clamp(w0 * 0.222, 118, 300)
-    const board = rect(r - 10 - column, top, column, send.y - (small ? 6 : 9) - top)
+    const left = clamp(w0 * 0.215, 118, 300)
+    const board = rect(r - 10 - column, top, column, send.y - (small ? 6 : 7) - top)
     const wall = rect(l + 10 + left + gap, top, board.x - gap - (l + 10 + left + gap), b - 8 - top)
     const ground = b - 9
     const mark = Math.max(wall.x, learnX + learnW + 8 + realW + 8)
@@ -133,14 +136,43 @@ export function base(v: View, shape: Shape): Base {
   const over = b - band
   const tall = shape === 'tall'
   const width = w0 - 16
-  const chip = small ? (h0 < 600 ? 44 : 46) : Math.max(48, 54 * u)
-  const strip = tall ? (h0 < 600 ? 62 : small ? 74 : 96 * u) : 0
-  const high = tall ? strip + 3 * (chip + 5) + 12 : title + 3 * (chip + 6) + 14
+  const below = (): Place => ({
+    play: rect(l + 8, top, width, over - 6 - top),
+    corner,
+    keeper: { x, y: ground, k, phi: 0.5 },
+    say: {
+      ...rect(from, over + 4, Math.min(r - 10 - from, 420 * u), send.y - over - 14),
+      ...{ rows: 4, size: (tall ? 17 : 19) * u, least: small ? 11.5 : 13, tail: 'left' },
+      to: { x: x + 26 * k, y: ground - 74 * k },
+    },
+    buttons,
+    forReal,
+  })
+  // In a high window the child has the first of six places, and the questions have the others. On the smallest phones it has a strip.
+  const six = tall && !small
+  const chip = small ? (h0 < 600 ? 44 : 46) : six ? clamp(h0 * 0.088, 68, 96) : Math.max(66, 64 * u)
+  const strip = tall && small ? (h0 < 600 ? 62 : 74) : 0
+  const high = tall && small ? strip + 3 * (chip + 5) + 12 : title + 3 * (chip + 6) + 14
   const board = rect(l + 8, over - 5 - high, width, high)
   const wall = rect(l + 8, top, width, board.y - gap - top)
+  if (six) {
+    const list = rect(board.x + 7, board.y + 5 + title, width - 14, high - title - 12)
+    const [cw, ch] = [(list.w - 6) / 2, (list.h - 12) / 3]
+    const k1 = Math.min((ch - 3) / 128, 0.8)
+    const x1 = list.x + 50 * k1
+    const from1 = x1 + 48 * k1 + 11
+    return {
+      ...common,
+      ...{ wall, board, list, cols: 2, sign: null, skip: 1 },
+      head: rect(board.x + 10, board.y + 5, board.w - 20, title),
+      child: { x: x1, y: list.y + ch - 1, k: k1 },
+      says: rect(from1, list.y, list.x + cw - from1, ch - 2),
+      place: below(),
+    }
+  }
   const childK = tall ? (strip - 6) / 132 : Math.min((high - 24) / 136, 1.6)
   const cx = board.x + (tall ? 50 * childK + 6 : 54 * childK + 10)
-  const side = tall ? 0 : 100 * childK + clamp(width * 0.17, 128, 190)
+  const side = tall ? 0 : 100 * childK + clamp(width * 0.18, 146, 190)
   const list = tall
     ? rect(board.x + 7, board.y + strip + 3, width - 14, high - strip - 9)
     : rect(board.x + side + 12, board.y + 5 + title, width - side - 20, high - title - 12)
@@ -163,18 +195,7 @@ export function base(v: View, shape: Shape): Base {
           strip - title - 6,
         )
       : rect(cx + 48 * childK + 12, board.y + 14, list.x - 10 - (cx + 48 * childK + 12), high - 28),
-    place: {
-      play: rect(l + 8, top, width, over - 6 - top),
-      corner,
-      keeper: { x, y: ground, k, phi: 0.5 },
-      say: {
-        ...rect(from, over + 4, Math.min(r - 10 - from, 420 * u), send.y - over - 14),
-        ...{ rows: 4, size: (tall ? 17 : 19) * u, least: small ? 11.5 : 13, tail: 'left' },
-        to: { x: x + 26 * k, y: ground - 74 * k },
-      },
-      buttons,
-      forReal,
-    },
+    place: below(),
   }
 }
 export const place = (v: View, shape: Shape): Place => base(v, shape).place
@@ -189,6 +210,14 @@ export interface Card {
   /** KS-27: where its name goes, or nothing. */
   readonly name: (Point & { readonly size: number; readonly w: number }) | null
 }
+/** How much room a kite takes whose corners lie so. */
+const roomOf = (p: readonly Point[]): number =>
+  Math.abs(
+    p.reduce((t, a, i) => {
+      const b = p[(i + 1) % p.length] ?? a
+      return t + a.x * b.y - b.x * a.y
+    }, 0),
+  ) / 2
 export interface Plan extends Omit<Base, 'place' | 'sign'> {
   readonly shape: Shape
   readonly cards: readonly Card[]
@@ -208,29 +237,36 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
   const room = rect(wall.x + pad, from0, wall.w - 2 * pad, foot(wall) - pad - from0)
   const size = job.named ? (small ? clamp(11 * u, 9.5, 12) : clamp(14 * u, 14, 20)) : 0
   const g = small ? 4 : 7
-  const pegs = small ? 5 : 7
+  // So much of a peg is over its card, and so much above it.
+  const tight = shape === 'tall' && wall.h < 330
+  const pegs = small ? 6 : tight ? 9 : 11
+  const hold = small ? 6 : tight ? 9 : 10
   // On the smallest phones the longest name has two rows.
   const broken = (cw: number): boolean => small && cw < size * 6.7 + 7
-  const label = (cw: number): number => size * (size && broken(cw) ? 2.1 : 1.15)
-  // As many in a row as makes the kites biggest.
+  const label = (cw: number): number =>
+    size ? size * (broken(cw) ? 2.1 : 1) + (small ? 5 : 3.5) : 0
+  // As many in a row as makes the kites biggest, all together.
   const sized = (c: number) => {
     const rows = Math.ceil(many / c)
-    const cw = (room.w - g * (c - 1)) / c
-    const ch = (room.h - g * 0.6 * (rows - 1)) / rows - pegs
-    const edge = small ? 4 : size ? 5 : 8
-    const tail = clamp(ch * (size ? 0.13 : 0.2), 7, 50)
-    const kh = ch - 2 * edge - tail - label(cw) - 3
-    return { c, rows, cw, ch, edge, tail, k: Math.min(cw - 2 * edge, kh * 1.12) }
+    const wide = (room.w - g * (c - 1)) / c
+    const ch0 = (room.h - g * 0.6 * (rows - 1)) / rows - pegs
+    const cw = Math.min(wide, ch0 * (size ? 1.9 : 1.45))
+    const ch = Math.min(ch0, cw * 1.55)
+    const edge = small ? 4 : 7
+    // KS-01: where the cards have names the kites have no tails.
+    const tail = size ? 0 : clamp(ch * (many > 8 ? 0.15 : 0.19), 7, 50)
+    const w = cw - 2 * edge - (size ? 2 : 4)
+    const h = ch - hold - edge - tail - label(cw)
+    const sum = job.kites.reduce((t, k) => t + Math.sqrt(roomOf(laid(k, w, h))), 0)
+    return { c, rows, cw, ch, edge, tail, w, h, sum }
   }
-  const named = (c: number): boolean =>
-    !size || sized(c).cw > size * (small ? 5 : 6.7) + 7 || c === 1
+  const named = (cw: number): boolean => !size || cw > size * (small ? 5 : 6.7) + 7
   const best = Array.from({ length: many }, (_, i) => sized(i + 1))
-    .filter((s) => named(s.c) && Math.min(s.cw, s.ch) >= 44)
-    .sort((a, b) => b.k - a.k)[0]
+    .filter((q) => named(q.cw) && Math.min(q.cw, q.ch) >= 44 && q.h > 0)
+    .sort((a, b) => b.sum - a.sum)[0]
   const s = best ?? sized(Math.ceil(Math.sqrt(many)))
-  const cw = Math.min(s.cw, s.ch * (size ? 1.9 : 1.3))
+  const { cw, ch } = s
   const step = Math.min(cw + g * 3, (room.w - cw) / Math.max(1, s.c - 1))
-  const ch = Math.min(s.ch, cw * 1.55)
   const down = s.rows > 1 ? Math.min(ch + pegs + g * 3, (room.h - ch - pegs) / (s.rows - 1)) : 0
   const y0 = room.y + pegs + (room.h - pegs - ch - down * (s.rows - 1)) / 2
   // No row has more than one kite fewer than another.
@@ -242,27 +278,39 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     Array.from({ length: c }, (_, i) => {
       const x = room.x + room.w / 2 - cw / 2 + (i - (c - 1) / 2) * step
       const r = rect(x, y0 + row * down, cw, ch)
-      const { edge } = s
-      // A tail may hang from a corner at the side.
-      const inset = size ? 2 : cw * 0.045
-      const kh = ch - 2 * edge - s.tail - label(s.cw) - 3
       return {
         r,
-        line: r.y - pegs * 0.35,
-        kite: rect(x + edge + inset, r.y + edge + 4, cw - 2 * (edge + inset), kh),
+        line: r.y - (small ? 2 : 4),
+        kite: rect(x + (cw - s.w) / 2, r.y + hold, s.w, s.h),
         tail: s.tail,
-        name: size ? { x: x + cw / 2, y: foot(r) - 3 - label(s.cw) * 0.48, size, w: cw - 7 } : null,
+        name: size
+          ? {
+              x: x + cw / 2,
+              y: foot(r) - (small ? 3.5 : 4.5) - (label(cw) - (small ? 5 : 3.5)) / 2,
+              size,
+              w: cw - 12,
+            }
+          : null,
       }
     }),
   )
-  const lines = Math.ceil(job.asks.length / cols)
+  const lines = Math.ceil((job.asks.length + q.skip) / cols)
   const between = small ? 2 : shape === 'wide' ? 2.6 : 6
-  const chipH = Math.min((list.h - between * (lines - 1)) / lines, 104)
+  const chipH = Math.min(
+    (list.h - between * (Math.max(lines, 3 * q.skip) - 1)) / Math.max(lines, 3 * q.skip),
+    104,
+  )
   const every = lines > 1 ? Math.min(chipH + 14, (list.h - chipH) / (lines - 1)) : 0
   const chipW = (list.w - 6 * (cols - 1)) / cols
   const from = list.y + (list.h - chipH - every * (lines - 1)) / 2
-  const chips = job.asks.map((_, i) =>
-    rect(list.x + (i % cols) * (chipW + 6), from + Math.floor(i / cols) * every, chipW, chipH),
-  )
+  const chips = job.asks.map((_, n) => {
+    const i = n + q.skip
+    return rect(
+      list.x + (i % cols) * (chipW + 6),
+      from + Math.floor(i / cols) * every,
+      chipW,
+      chipH,
+    )
+  })
   return { ...q, shape, cards, chips, sign, over: q.sign !== null }
 }
