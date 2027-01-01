@@ -9,6 +9,7 @@ import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import { CRITTERS } from './critters.ts'
+import { type Lay, layOf } from './lay.ts'
 import * as rules from './light.ts'
 import { cave, crystal, hollow, knoll, lantern, light, mirror, rock, slot, splash, type Spot, tray } from './pieces.ts' // prettier-ignore
 
@@ -27,10 +28,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let played = was !== null
   let sheet: Sheet = { shape: 'wide', w: 980, h: 474 }
   let view: View | null = null
-  let at = { x: 0, y: 0, k: 60 }
-  let places: Spot[] = []
+  let at: Lay['at'] = { x: 0, y: 0, k: 60 }
+  let places: readonly Spot[] = []
   let size = 64
-  let count = { x: 0, y: 0, w: 1, h: 1 }
+  let count: Lay['count'] = { x: 0, y: 0, w: 1, h: 1 }
 
   const stage = makeStage(box, host, {
     name: 'Bouncing light',
@@ -87,75 +88,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   // ── what stays where it is ──
   function lay(): void {
     if (!view) return
-    const { shape, w, h } = sheet
+    const { shape } = sheet
     const b = rules.boardOf(now)
     const [across, down] = shape === 'tall' ? [rules.DEEP, rules.WIDE] : [rules.WIDE, rules.DEEP]
-    const edge = 21
-    // the lamp has a place of its own, on one side of the hollow
-    const on = shape === 'tall' ? { L: 'T', T: 'L', R: 'B', B: 'R' }[b.side] : b.side
-    const lamp = 0.74
-    const fit = (x0: number, x1: number, y0: number, y1: number): void => {
-      const beside = on === 'L' || on === 'R' ? lamp : 0
-      const over = on === 'T' || on === 'B' ? lamp : 0
-      const k = Math.min((x1 - x0 - 2 * edge) / (across + beside), (y1 - y0 - 2 * edge) / (down + over)) // prettier-ignore
-      const [bw, bh] = [(across + beside) * k, (down + over) * k]
-      at = {
-        k,
-        x: (x0 + x1 - bw) / 2 + (on === 'L' ? lamp * k : 0),
-        y: (y0 + y1 - bh) / 2 + (on === 'T' ? lamp * k : 0),
-      }
-    }
-    const many = b.mirrors
-    let box: readonly [number, number, number, number]
-    let label: readonly [number, number, number]
-    let foot: number
-    if (shape === 'wide') {
-      size = 64
-      fit(158, w - 156, 58, h - 2)
-      const rows = Math.ceil(many / 2)
-      box = [0, 64, 152, 44 + rows * (size + 8)]
-      label = [76, 94, 22]
-      places = Array.from({ length: many }, (_, i) => [i === many - 1 && many % 2 ? 76 : 40 + (i % 2) * 72, 64 + 38 + size / 2 + Math.floor(i / 2) * (size + 8)]) // prettier-ignore
-      count = { x: w - 150, y: 64, w: 150, h: 112 }
-      sign.at(w - 150, h - 78, 150, 70)
-      hasan.at(w - 74, h - 88, 1.3, -0.5)
-      foot = h - 40
-    } else if (shape === 'roomy') {
-      size = 88
-      const low = Math.max(238, h - ((w - 2 * edge) / (across + (on === 'L' || on === 'R' ? lamp : 0))) * (down + (on === 'T' || on === 'B' ? lamp : 0)) - 2 * edge - 12) // prettier-ignore
-      fit(4, w - 4, 2, h - low)
-      const y = h - low + (low - 226) / 2
-      const wide = 26 + many * (size + 8)
-      box = [12, y + 50, wide, 134]
-      label = [12 + wide / 2, y + 81, 26]
-      places = Array.from({ length: many }, (_, i) => [
-        12 + 17 + size / 2 + i * (size + 8),
-        y + 134,
-      ])
-      const x = Math.max(w - 250, 12 + wide + 120)
-      count = { x, y: y + 16, w: w - 10 - x, h: 104 }
-      sign.at(x, y + 136, w - 10 - x, 76)
-      hasan.at((12 + wide + x) / 2, y + 206, Math.min(1.6, (x - wide) / 96), 0.3)
-      foot = h - low + 20
-    } else {
-      size = 92
-      fit(4, w - 4, 2, h - 264)
-      const y = h - 250
-      const wide = 26 + many * (size + 8)
-      box = [10, y, Math.max(wide, 226), 128]
-      label = [10 + Math.max(wide, 226) / 2, y + 30, 25]
-      places = Array.from({ length: many }, (_, i) => [10 + Math.max(0, (226 - wide) / 2) + 17 + size / 2 + i * (size + 8), y + 80]) // prettier-ignore
-      count = { x: 10, y: y + 146, w: 292, h: 96 }
-      sign.at(312, y + 148, 200, 92)
-      hasan.at(576, h - 8, 1.56, -0.4)
-      foot = h - 300
-    }
+    const is = layOf(sheet, b)
+    ;({ at, places, size, count } = is)
+    sign.at(is.sign.x, is.sign.y, is.sign.w, is.sign.h)
+    hasan.at(...is.hasan)
     const top = shape === 'wide' ? 30 : Math.max(-10, view.top + 62)
     back.innerHTML =
-      knoll(view, top, foot) +
+      knoll(view, top, is.foot) +
       hollow(at.x, at.y, across, down, at.k) +
-      tray(...box) +
-      text(label[0], label[1], label[2], 'Mirrors')
+      tray(...is.box) +
+      text(...is.label, 'Mirrors')
     label2()
     draw()
   }
@@ -171,7 +116,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let blink = 0
   let poke = { what: '', t: 0 }
   /** Each mirror's lean as it is seen: it swings round to where it is. */
-  let leans: number[] = []
+  const leans: number[] = []
   let ghost: { p: Spot; t: number } | null = null
   /** The place under what is held, if it can stand there. */
   const over = (p: Point, i: number): rules.P2 | null => {

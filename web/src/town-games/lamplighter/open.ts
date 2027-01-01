@@ -144,7 +144,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       return litLane([...line.slice(0, Math.floor(t * (line.length - 1)) + 1), along(line, t)])
     }
     put(lit, settled.map((l) => litLane(lie?.lines[l] ?? [])).join('') + (on && on.t > 0.02 ? part(on.lane, on.from, on.t) : '')) // prettier-ignore
-    const isLit = (l: number): boolean => on?.lane === l ? on.t >= (map.lanes[l]?.from === on.from ? 0.5 : 0.5) : now.way.includes(l) // prettier-ignore
+    const isLit = (l: number): boolean => on?.lane === l ? on.t >= 0.5 : now.way.includes(l) // prettier-ignore
     const been = rules.corners(now)
     const busy = on !== null
     const ahead = busy || rules.isDone(now) ? [] : rules.open(now).map((l) => rules.over(map, l, at ?? 0)) // prettier-ignore

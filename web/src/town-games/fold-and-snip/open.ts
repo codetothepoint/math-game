@@ -1,43 +1,21 @@
 // Fold and snip up close (specs/games/w04-compass-point.md CO-301 to CO-306): Margherita's paper on her table, folded, snipped and opened.
 import { CAST } from '../../places/compass-point/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
-import { box as rect, INK, path } from '../draw.ts'
-import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
+import { box as rect, path } from '../draw.ts'
+import { n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
+import { NAMES, panel, type Room } from './panel.ts'
 import * as rules from './paper.ts'
-import {
-  creaseOf,
-  creasesOn,
-  DRAWN,
-  flat,
-  foldIcon,
-  paper,
-  scissors,
-  shade,
-  table,
-} from './pieces.ts'
+import { creaseOf, creasesOn, DRAWN, flat, paper, scissors, shade, table } from './pieces.ts'
 
-const NAMES: Readonly<Record<rules.Fold, string>> = {
-  book: 'Like a book',
-  down: 'Top down',
-  corner: 'Corner',
-  twice: 'Twice',
-  thrice: 'Three times',
-}
 /** How far off the paper a finger may be, in dp. */
 const NEARBY = 14
 /** Seconds to undo one crease. */
 const TURN = 0.62
 const S = rules.N
-interface Room {
-  readonly x: number
-  readonly y: number
-  readonly w: number
-  readonly h: number
-}
 /** A bit of paper in the air. */
 interface Bit {
   x: number
@@ -175,7 +153,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const colour = pic().paper
     const creases = fold ? rules.CREASES[fold] : []
     const all = creases.length
-    let s = ''
+    let s: string
     if (!fold) {
       // not folded yet: it lies there flat, and waits
       s = `<g transform="translate(${n(x)} ${n(y)})">${flat(new Set(), k, colour)}</g>`
@@ -259,77 +237,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     }
     put(air, flying + blades)
   }
-  function beside(): void {
-    const { x, y, k } = want
-    const p = pic()
-    const pw = Math.max(S * k + 36, count.w * (sheet.shape === 'tall' ? 0 : 1))
-    const px = x + (S * k) / 2 - pw / 2
-    const waits = !now.fold
-    // what it has become is said only once it lies open
-    const flatNow = now.open && turned >= rules.CREASES[now.fold ?? 'book'].length
-    const done = flatNow && rules.isDone(now)
-    const bad = flatNow && !done
-    const left = rules.left(now)
-    const said = done ? [`${p.name}!`] : bad ? ['Not yet. Look at', 'the red squares'] : waits ? ['First choose', 'a fold'] : left || now.open ? [`Snips left: ${String(left)}`] : ['No snips left.', 'Open it!'] // prettier-ignore
-    const size = said.length > 1 ? Math.min(25, count.w / 9.5) : Math.min(34, count.w / 7.6)
-    const gap = size * 1.14
-    const first = count.y + count.h / 2 + size * 0.36 - ((said.length - 1) * gap) / 2 + 2
-    const beat = waits && !host.calm ? (Math.sin(clock * 4) + 1) / 2 : 0
-    put(
-      side,
-      card(px, y - 40, pw, S * k + 58) +
-        text(
-          px + pw / 2,
-          y - 11,
-          24,
-          `Make this: ${p.name.toLowerCase()}`.length * 12.4 < pw
-            ? `Make this: ${p.name.toLowerCase()}`
-            : p.name,
-        ) + // prettier-ignore
-        rect(px + 9, y - 2, pw - 18, S * k + 11, 8, { fill: '#e2b27a', w: 0 }) +
-        `<g transform="translate(${n(x)} ${n(y + 3)})">${flat(rules.holes(p), k, p.paper)}</g>` +
-        rect(count.x, count.y + 5, count.w, count.h, 14, { fill: '#c79a62', w: 4.5 }) +
-        rect(count.x, count.y, count.w, count.h, 14, { fill: '#fffaf0', w: 4.5 }) +
-        said
-          .map((t, i) =>
-            text(
-              count.x + count.w / 2,
-              first + i * gap,
-              size,
-              t,
-              done ? '#2f7a43' : bad ? '#c0321f' : waits ? '#a8431f' : INK,
-            ),
-          ) // prettier-ignore
-          .join('') +
-        (chips.length && sheet.shape === 'wide' ? text(83, 84, 22, 'Fold it:', '#5a3214') : '') + // prettier-ignore
-        chips
-          .map((c, i) => {
-            const f = p.folds[i] ?? 'book'
-            const on = now.fold === f
-            const words = c.w < 100 ? NAMES[f].split(/ (?=\w+$)/) : [NAMES[f]]
-            const big = c.w < 100 ? 17 : Math.min(19, c.w / 6.1)
-            const foot = c.y + c.h - 14 - (words.length - 1) * 17
-            const iconAt = c.y + (words.length > 1 || c.w < 100 ? 40 : 46)
-            return (
-              rect(c.x, c.y + 6, c.w, c.h, 14, { fill: '#a87440', w: 4.5 }) +
-              rect(c.x, c.y, c.w, c.h, 14, {
-                fill: on ? '#fff0b0' : '#fffaf0',
-                ink: on ? '#2f6fb5' : INK,
-                w: on ? 7 : 4.5,
-              }) + // prettier-ignore
-              (waits
-                ? rect(c.x - 4, c.y - 4, c.w + 8, c.h + 8, 17, {
-                    ink: `rgba(47,111,181,${(0.25 + beat * 0.7).toFixed(2)})`,
-                    w: 5,
-                  })
-                : '') + // prettier-ignore
-              `<g transform="translate(${n(c.x + c.w / 2)} ${n(iconAt)}) scale(${c.w < 100 ? '1.0' : '1.14'})">${foldIcon(f, p.paper)}</g>` + // prettier-ignore
-              words.map((t, j) => text(c.x + c.w / 2, foot + j * 17, big, t)).join('')
-            )
-          })
-          .join(''),
-    )
-  }
+  const beside = (): void =>
+    put(side, panel(now, { want, count, chips, shape: sheet.shape }, turned, !now.fold && !host.calm ? (Math.sin(clock * 4) + 1) / 2 : 0)) // prettier-ignore
 
   // ── names ──
   const rowsOf = (cut: ReadonlySet<string>): string => {

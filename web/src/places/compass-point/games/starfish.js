@@ -46,9 +46,13 @@ function star(k) {
     ring = (s, z) => rim.map(([x, y]) => [x * s, y * s, z])
   const faces = []
   for (const j of [0, 1]) for (let i = 0; i < n; i++) faces.push([j * n + i, (j + 1) * n + i, (j + 1) * n + ((i + 1) % n), j * n + ((i + 1) % n)]) // prettier-ignore
-  faces.push(Array.from({ length: n }, (_, i) => n - 1 - i).map((i) => 2 * n + i))
-  faces.push(Array.from({ length: n }, (_, i) => i))
-  k.solid([...ring(0.86, -0.1), ...ring(1, 0), ...ring(0.86, 0.1)], faces, SKIN)
+  // both faces go out from their middle, because an arm is no part of the next one's
+  for (let i = 0; i < n; i++) faces.push([2 * n + i, 3 * n, 2 * n + ((i + 1) % n)], [i, (i + 1) % n, 3 * n + 1]) // prettier-ignore
+  k.solid(
+    [...ring(0.86, -0.1), ...ring(1, 0), ...ring(0.86, 0.1), [0, 0, 0.11], [0, 0, -0.11]],
+    faces,
+    SKIN,
+  )
   // pale dots along every arm, and three freckles on the one that is up
   for (let a = 0; a < ARMS; a++)
     for (const d of [0.52, 0.68, 0.82]) {
@@ -63,7 +67,7 @@ function face(k) {
     k.ball(s * 0.072, 0.032, 0.02, 0.022, { c: '#17121f', n: 6, m: 4, sz: 0.5, flat: 1 })
     k.ball(s * 0.125, -0.03, 0, 0.02, { c: '#f5734f', n: 6, m: 4, sz: 0.4, sy: 0.7, flat: 1 })
   }
-  k.path([[-0.05, -0.035, 0.012], [-0.022, -0.062, 0.014], [0.022, -0.062, 0.014], [0.05, -0.035, 0.012]], '#7a3a0c', 1.5) // prettier-ignore
+  k.path([[-0.065, -0.03, 0.012], [-0.04, -0.06, 0.014], [0, -0.072, 0.014], [0.04, -0.06, 0.014], [0.065, -0.03, 0.012]], '#7a3a0c', 0.75) // prettier-ignore
 }
 
 export function make({ add, many, calm, play, keep, player, town }) {
