@@ -44,14 +44,27 @@ import {
   wayOf,
 } from './land.js'
 import { evenwheel, fillCorner } from './evenwheel.js'
+import { LIGHT, eulerwick } from './eulerwick.js'
 import { fourfair } from './fourfair.js'
 import { PAVING, portMyriad } from './port-myriad.js'
 export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
 
 /** How far below its town's middle a name stands. */
-const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6, cogsworth: 2.2, fairgrounds: 2.15 }
+const BELOW = {
+  'port-ledger': 2.4,
+  hearthbake: 2.6,
+  cogsworth: 2.2,
+  fairgrounds: 2.15,
+  'compass-point': 2.5,
+}
 const at = (id) => TOWNS.find((t) => t.id === id)
+/** From 0 to 1 at one speed, but for a soft start and a soft end. */
+const even = (k) => {
+  const a = 0.16,
+    soft = (t) => (t * t) / (2 * a * (1 - a))
+  return k < a ? soft(k) : k > 1 - a ? 1 - soft(1 - k) : (k - a / 2) / (1 - a)
+}
 
 export const makeRiverValley = (host, env) =>
   makeWorldMap(host, env, {
@@ -72,15 +85,16 @@ export const makeRiverValley = (host, env) =>
     sky: 0xa5d48c,
     shadow: { left: -34, right: 34, top: 30, bottom: -26 },
     pitch: 0.8,
-    land: { x0: -19.8, x1: 20.4, z0: -13.4, z1: 13.4 }, // the towns and their names
+    land: { x0: -19.8, x1: 21.2, z0: -13.4, z1: 13.4 }, // the towns and their names
     edge: { x0: -33, x1: 34, z0: -33, z1: 25 }, // as far as there is anything to see
     nameAt: (n) => [n.x, 0, n.z + (BELOW[n.id] ?? 1.9)],
-    // above the clock tower, the long tiled roof, the tower with the green one, and the tall round tent
+    // above the clock tower, the long tiled roof, the tower with the green one, the tall round tent and the lighthouse
     pins: [
       [at('hearthbake').x + 0.1, 2.58, at('hearthbake').z - 1.05],
       [at('port-ledger').x + 0.3, 1.3, at('port-ledger').z - 1.34],
       [YARD.x - 0.98, 2.95, YARD.z - 1.74],
       [LANE.x - 0.3, 2.3, LANE.z - 0.3],
+      [LIGHT.x, LIGHT.top, LIGHT.z],
     ],
     build,
   })
@@ -826,7 +840,7 @@ function build({ scene, R, S, calm, moving }) {
     })
   }
 
-  /* the towns. Those that can be gone into stand in full colour; Eulerwick is still a paper model */
+  /* the towns, in full colour */
   const smoke = []
   const box = (k, x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, o),
     roof = (k, x, y, z, w, d, h, o) => {
@@ -842,30 +856,6 @@ function build({ scene, R, S, calm, moving }) {
         o,
       )
       k.pop()
-    }
-  const paper = (m = {}) => ({
-      c: '#f6f0df',
-      tc: '#fffdf4',
-      ink: '#a08c6e',
-      edgeInk: '#c2b192',
-      edge: 0.6,
-      ...m,
-      w: (m.w ?? 1) * 1.1,
-    }),
-    plot = (k, r) => {
-      k.floor(
-        disc(r, 44).map((p) => [p[0] * 1.15, p[1]]),
-        0.058,
-        '#cfe3b0',
-      )
-      const d = disc(r, 40)
-      for (let i = 0; i < 40; i += 2)
-        k.seg(
-          [d[i][0] * 1.15, 0.064, d[i][1]],
-          [d[i + 1][0] * 1.15, 0.064, d[i + 1][1]],
-          '#fffdf4',
-          1.8,
-        )
     }
   const build = {
     hearthbake(k) {
@@ -945,52 +935,11 @@ function build({ scene, R, S, calm, moving }) {
       k.ball(1.3, 0.26, 1.45, 0.22, P(C.leaf, C.leafI, { n: 9, m: 6 }))
       k.ball(2.05, 0.3, -0.1, 0.26, P(C.leafD, C.leafI, { n: 9, m: 6 }))
     },
-    'compass-point'(k) {
-      k.lathe(
-        0,
-        -0.05,
-        0,
-        [
-          [2.35, 0],
-          [2.15, 0.3],
-          [1.9, 0.42],
-        ],
-        24,
-        { c: '#b9d99c', ink: '#7d9a62', w: 1.2, smooth: 1 },
-      )
-      k.push().move(0, 0.38, 0)
-      plot(k, 1.7)
-      k.cyl(0.35, 0, -0.5, 0.4, 0.26, 1.7, 14, paper())
-      k.cyl(0.35, 1.7, -0.5, 0.36, 0.36, 0.08, 14, paper())
-      k.cyl(0.35, 1.78, -0.5, 0.22, 0.22, 0.3, 10, paper())
-      k.cyl(0.35, 2.08, -0.5, 0.32, 0.02, 0.28, 12, paper())
-      k.box(-0.65, 0, -0.3, 0.7, 0.48, 0.55, paper())
-      roof(k, -0.65, 0.48, -0.3, 0.7, 0.55, 0.32, paper())
-      for (const [a, b] of [
-        [-0.2, -0.12],
-        [0.2, -0.12],
-        [0, 0.2],
-      ])
-        k.rod([-0.35, 0.62, 0.75], [-0.35 + a, 0, 0.75 + b], 0.028, 5, paper({ edge: 0 }))
-      k.push().move(-0.35, 0.66, 0.75).ry(0.5)
-      k.box(0, 0, 0, 0.3, 0.13, 0.13, paper())
-      k.pop()
-      k.slab(
-        [
-          [0.5, 0],
-          [1.35, 0],
-          [1.35, 0.42],
-        ],
-        0.55,
-        0.85,
-        paper(),
-      )
-      k.pop()
-    },
   }
   add(portMyriad)
   add(evenwheel)
   add(fourfair)
+  add(eulerwick)
   for (const t of TOWNS) if (build[t.id]) add(build[t.id], t.x, 0, t.z)
   {
     const S = []
@@ -1141,6 +1090,8 @@ function build({ scene, R, S, calm, moving }) {
       const { boatAt, aboard, near } = WAYS[S.way],
         [b0, b1] = [from, to].map((id) => BERTHS[S.way][id]),
         way = Math.sign(b1 - b0),
+        far = Math.abs(b1 - b0),
+        bySea = [from, to].includes('compass-point'),
         told = near(x, z), // where it lies, told by the way it goes now
         along = Math.abs(told - b0) > 0.1,
         b = along ? told : b0
@@ -1159,12 +1110,13 @@ function build({ scene, R, S, calm, moving }) {
             },
           },
           on: [aboard(b0, 0, BOAT.seat)],
-          // about the same pace for each, and never so short that it is over before it is seen
-          ms: clamp(Math.abs(b0 - b1) * 220, 3000, 6600),
+          // about the same pace for each, and never so short that it is over before it is seen. By sea it is twice as far: it
+          // goes faster there, and evenly all the way
+          ms: bySea ? lerp(6000, 8600, (far - 30) / 30) : clamp(far * 220, 3000, 6600),
           at(k) {
             S.astern = way < 0
             S.dock = k > 0.55
-            S.boat = lerp(b0, b1, ease(k))
+            S.boat = lerp(b0, b1, bySea ? even(k) : ease(k))
             S.paddle = Math.sin(k * PI) * way
           },
           off: [HOME[to]],

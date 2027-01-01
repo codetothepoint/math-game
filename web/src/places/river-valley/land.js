@@ -2,17 +2,26 @@
 // numbers. x runs east, z runs south. river-valley.js draws it.
 import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { curve, mouth, sides } from '../town/curves.js'
+import { BLUFF, SHELL, fromRound, offTop } from './bluff.js'
 
 const lerp = (a, b, t) => a + (b - a) * t,
   ease = (t) => t * t * (3 - 2 * t),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-// clear: how far from its middle a town keeps the woods, where that is more than the others do
+// clear: how far from its middle a town keeps the woods, where that is more than the others do; close: how near the view comes, for one
+// with something tall (../world-map/world-map.js)
 const AT = [
   { id: 'hearthbake', x: -14.6, z: -5.2, built: true },
   { id: 'port-ledger', x: 10.5, z: 7.8, built: true },
   { id: 'cogsworth', x: -1.8, z: -9.6, built: true },
   { id: 'fairgrounds', x: 10.6, z: -9.6, built: true, clear: 2.75 },
-  { id: 'compass-point', x: 17.2, z: -0.9 },
+  {
+    id: 'compass-point',
+    x: BLUFF.x,
+    z: BLUFF.z,
+    built: true,
+    clear: 3.3,
+    close: [7.4, 7.6, 10, 40],
+  },
 ]
 // Names and subjects are data (specs/worlds/world-04.yaml).
 export const TOWNS = AT.map((t) => {
@@ -143,10 +152,16 @@ const SHORE = smooth(
       [6, 14.6],
       [12, 13.9],
       [16.4, 12],
-      [19.2, 8.4],
-      [21, 4],
-      [21.7, -1.5],
-      [22.6, -6],
+      [18.7, 9],
+      // a bay, close under Eulerwick's cliff
+      [19.12, 6.9],
+      [18.92, 5.2],
+      [18.87, 3.4],
+      [19, 1.8],
+      [19.72, 0.3],
+      [20.14, -1.2],
+      [20.56, -3.2],
+      [22.3, -7],
       [26, -10.4],
       [33, -14],
       [46, -17],
@@ -260,6 +275,8 @@ const fromFair = (deg) => {
   return outFrom({ p, d: [d[1], -d[0]] }, ROAD - LANE.ring - 0.02)
 }
 const [WEST, SOUTH_EAST] = [fromFair(186), fromFair(50)]
+/** The same on Eulerwick's: to Fourfair, to Port Myriad, and down to its stage. */
+const [NORTH_WEST, SOUTH_WEST, SOUTH] = [217, 131, 97].map((a) => fromRound(a, SHELL - 0.01))
 /** The foot of the ship's ramp. */
 const fromPad = (d) => [PORT.x + Math.sin(PORT.turn) * d, PORT.z + Math.cos(PORT.turn) * d],
   FOOT = fromPad(2.58)
@@ -278,6 +295,8 @@ const STOPS = {
   cogsworth: stop(riverAt(GREAT, -5.6), -1, [], fromYard(58)),
   // from Fourfair's ring of lanes, down the other bank
   fairgrounds: stop(riverAt(GREAT, -2.4), 1, [], fromFair(98)),
+  // from Eulerwick's, down to the bay. The sea is as good as a river here, with the land to its west
+  'compass-point': stop([19.85, 4, 0.95], -1, [], SOUTH),
 }
 const each = (f) => Object.fromEntries(Object.entries(STOPS).map(([id, s]) => [id, f(s, id)]))
 // Raised ways: two bridges and the stages. Each has a level deck, and the road rises to it in one easy slope.
@@ -292,6 +311,7 @@ const DECK = 0.23, // how far a bridge's deck is above the roads
   }),
   SLOPE = 1.7,
   STAGE = 1.65, // how much road rises to a stage
+  CLIMB = 4.7, // and up to Eulerwick, on its bluff
   rise = (d, len) => (d <= 0 ? 1 : d >= len ? 0 : ease(1 - d / len))
 /** A way through some corners, [x, z, radius], with every corner rounded: a road never turns sharply. */
 const way = (pts) => {
@@ -365,12 +385,14 @@ const ROADS = [
       ...bend({ p: [6.4, -9.2], d: [1, 0] }, { p: WEST.p, d: WEST.d.map((v) => -v) }),
     ],
     // to Eulerwick, out on its bluff
-    bend(SOUTH_EAST, { p: [13.45, -5.3], d: [0.27, 0.96] }, { p: [16.4, -2], d: [0.78, 0.62] }),
+    bend(
+      SOUTH_EAST,
+      { p: [13.45, -5.3], d: [0.27, 0.96] },
+      { p: NORTH_WEST.p, d: NORTH_WEST.d.map((v) => -v) },
+    ),
     // and round to Port Myriad
     [
-      [16.8, 0],
-      [16.6, 2.4],
-      [15, 4.6],
+      ...bend(SOUTH_WEST, { p: [14.9, 4.6], d: [-0.2, 0.98] }),
       [14.8, 7],
       [14.2, 9.6],
       [12.5, 11.3],
@@ -389,7 +411,13 @@ const STAGES = Object.values(STOPS).map((stop) => {
     left = road.map(() => 0)
   for (let i = road.length - 2; i >= 0; i--)
     left[i] = left[i + 1] + Math.hypot(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])
-  return { road, left, side, end: road[road.length - 1] }
+  // how high it is, so far from the stage. Eulerwick's goes down to its stage, and every other one goes up
+  const top = offTop(...road[0]) ? 0 : BLUFF.high,
+    on = road.findLastIndex((p) => !offTop(...p)),
+    high = top
+      ? (d) => lerp(PIER, top, ease(clamp(d / left[on], 0, 1)))
+      : (d) => PIER * rise(d, STAGE)
+  return { road, left, side, high, end: road[road.length - 1] }
 })
 /**
  * The steamer, in its own terms: u across, v along it. Both its ends are bows, like a ferry's, so it goes either way and never
@@ -451,14 +479,28 @@ const line = (points) => {
     },
   }
 }
-// The three ways that the steamer goes: down its own river to Port Myriad; down it and up the great river to Fourfair and Evenwheel;
-// and from those two down the great river to Port Myriad. Where two of them share a river they are the same line.
+// The ways that the steamer goes: down its own river to Port Myriad; down it and up the great river to Fourfair and Evenwheel; from
+// those two down the great river to Port Myriad; and from both rivers out to sea, round the land's south-east corner and north into
+// the bay under Eulerwick. Where two of them share a river they are the same line.
 const UPPER = MAIN.slice(2, 10), // from above the bridge down to where the ways part
-  sail = (points) => line(smooth(points, 0.2).filter((p) => p[1] > -9 && p[1] < 12.5))
+  ROUND_BY_SEA = [
+    [7.9, 15.7],
+    [10.9, 16.9],
+    [14.3, 16.2],
+    [17.5, 14],
+    [19.8, 10.9],
+    [20.45, 7.9],
+    [20, 5.4],
+    [19.85, 3.2],
+    [19.85, 1.6],
+  ],
+  sail = (points, last = 12.5) => line(smooth(points, 0.2).filter((p) => p[1] > -9 && p[1] < last))
 export const WAYS = {
   down: sail(OWN),
   up: sail([...OWN.slice(0, 13), [0.4, 5.6], [2.3, 3.9], ...UPPER.toReversed()]),
   past: sail([...UPPER, [4.2, 3.4], ...OWN.slice(-4)]),
+  sea: sail([...OWN, ...ROUND_BY_SEA], 99),
+  out: sail([...UPPER, [4.2, 3.4], ...OWN.slice(-4), ...ROUND_BY_SEA], 99),
 }
 /** How far along a way the steamer is when its deck lies beside a stage. */
 const berth = ({ boatAt, aboard, near }, { at }) => {
@@ -473,6 +515,8 @@ const BERTHS = Object.fromEntries(
       down: ['hearthbake', 'spaceport', 'port-ledger'],
       up: ['hearthbake', 'spaceport', 'fairgrounds', 'cogsworth'],
       past: ['cogsworth', 'fairgrounds', 'port-ledger'],
+      sea: ['hearthbake', 'spaceport', 'port-ledger', 'compass-point'],
+      out: ['cogsworth', 'fairgrounds', 'compass-point'],
     }).map(([way, ids]) => [
       way,
       Object.fromEntries(ids.map((id) => [id, berth(WAYS[way], STOPS[id])])),
@@ -535,14 +579,14 @@ const quay = ({ at, side }, id) => {
         const [px, pz] = WAYS[way].aboard(b, ...c),
           [out, z] = [-side * px, pz - at[1]],
           slice = Math.round(z / 0.01)
-        if (Math.abs(z) <= DEEP + 0.01 && out < (near.get(slice)?.[0] ?? 9))
+        if (Math.abs(z) <= DEEP + 0.01 && out < (near.get(slice)?.[0] ?? 99))
           near.set(slice, [out, z])
       }
   }
   // a straight cut, at the slant that brings its middle nearest
   let best = [-99, 0]
   for (let m = -1; m <= 1; m += 0.02) {
-    let c = 9
+    let c = 99
     for (const [out, z] of near.values()) c = Math.min(c, out - m * z)
     if (c > best[0]) best = [c, m]
   }
@@ -557,7 +601,7 @@ const QUAYS = each(quay)
 const lift = (x, z) => {
   for (const b of BRIDGES)
     if (Math.abs(z - b.z) < 0.7) return DECK * rise(Math.abs(x - b.x) - b.w, SLOPE)
-  for (const { road, left, side, end } of STAGES) {
+  for (const { road, left, side, high, end } of STAGES) {
     const out = (end[0] - x) * side // from the end of the road, over the stage and the steamer's deck
     if (out >= 0 && out < 2.4 && Math.abs(z - end[1]) < DEEP + 0.02) return PIER
     let near = ROAD + 0.06,
@@ -569,12 +613,13 @@ const lift = (x, z) => {
         d = Math.hypot(a[0] + u * f - x, a[1] + v * f - z)
       if (d < near) {
         near = d
-        h = PIER * rise(lerp(left[i - 1], left[i], f), STAGE)
+        h = high(lerp(left[i - 1], left[i], f))
       }
     }
     if (h) return h
   }
-  return 0
+  if (Math.hypot(x - BLUFF.x, z - BLUFF.z) > 7.5) return 0
+  return BLUFF.high * rise(offTop(x, z), CLIMB)
 }
 /** Where wheels touch: the ground, or the slope or deck there. */
 const floorAt = (x, z) => 0.06 + lift(x, z)
@@ -601,7 +646,7 @@ const PONDS = [
     [14, -10.6, 1.5, 1.1, 1],
     [-3, 10.4, 1.9, 1.1, 0],
     [-17.6, 11.2, 2.2, 1.3, 1],
-    [19, 3.2, 1.2, 1.1, 2],
+    [17.2, 6.4, 1.1, 1, 2],
     [-25, 9.6, 3, 1.6, 2],
     [-4.6, 4.3, 1.5, 0.9, 2],
     [18.4, -8.6, 2.2, 1.6, 0],
@@ -617,7 +662,7 @@ const PONDS = [
     r,
   ]),
   HILLS = [
-    [12.6, 0.4, 1.3, 0.8],
+    [12.2, 0.5, 1.15, 0.75],
     [7.9, -6, 1.25, 0.8],
     [18.6, -12.8, 1.9, 1.2],
     [17.2, -11.5, 1.2, 0.75],
