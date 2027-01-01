@@ -20,7 +20,9 @@ import {
   CARD,
   footOf,
   LESSONS,
+  DRY,
   OPENINGS,
+  RAY,
   REAL,
   RESULT,
   ruleOf,
@@ -186,6 +188,41 @@ describe('the rounds (RC-15 to RC-22)', () => {
           expect(apartOf(way[rule.to]!, way[rule.who]!), j.id).toBeGreaterThanOrEqual(1)
     })
   })
+  it('RC-04: no road touches a house that it doesn’t go to, as the round begins and when it is done, whichever way the field lies', () => {
+    // The corners of a house asleep, and half of what a road and its edges take, where two pegs are 46 apart.
+    const house = [
+      [-11.3, -3.5],
+      [11.3, -3.5],
+      [-13.5, -16],
+      [13.5, -16],
+      [0, -30],
+    ] as const
+    const half = 11
+    const touches = (r: Road, h: Peg, turned: boolean): boolean => {
+      const at = ([x, y]: Peg): readonly [number, number] =>
+        turned ? [(6 - y) * 46, x * 46] : [x * 46, y * 46]
+      const [a, b, c] = [at(r.a), at(r.b), at(h)]
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+      const [u, v] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+      const near = house
+        .map(([x, y]) => [c[0] + x - a[0], c[1] + y - a[1]] as const)
+        .filter(([x, y]) => r.sort === 'line' || x * u + y * v > 0)
+        .filter(([x, y]) => r.sort !== 'bridge' || x * u + y * v < d)
+        .map(([x, y]) => y * u - x * v)
+      return Math.min(...near) < half && Math.max(...near) > -half
+    }
+    every((j) => {
+      const first = laid(j, fresh(j))
+      for (const h of j.homes)
+        for (const turned of [false, true]) {
+          const where = `${j.id} ${String(h)}`
+          if (!served(j, first, h))
+            for (const r of first) expect(touches(r, h, turned), `${where} ${r.hue}`).toBe(false)
+          for (const r of solution(j))
+            if (!over(r, h)) expect(touches(r, h, turned), `${where} ${r.hue} done`).toBe(false)
+        }
+    })
+  })
   it('every house is on just one of the roads, and where roads cross there is none', () => {
     every((j) => {
       for (const h of j.homes)
@@ -260,7 +297,7 @@ describe('when they can be opened (RC-04, RC-08)', () => {
         bridge!,
       ],
     }
-    expect(judge(j, wet).done).toBe(false)
+    expect(judge(j, wet)).toMatchObject({ dry: false, done: false })
     expect(
       judge(j, {
         at: [
@@ -272,7 +309,7 @@ describe('when they can be opened (RC-04, RC-08)', () => {
         ],
       }).homes[1],
     ).toBe(false)
-    expect(judge(j, { at: [blue!, bridge!] }).done).toBe(true)
+    expect(judge(j, { at: [blue!, bridge!] })).toMatchObject({ dry: true, done: true })
   })
   it('SH-50: reads back what can be, and nothing else', () => {
     every((j) => {
@@ -449,7 +486,15 @@ describe('the words (RC-25 to RC-30)', () => {
   }
   it('are the spec’s', () => {
     for (const t of [...Object.values(OPENINGS), ...Object.values(RESULT)]) inSpec(t)
-    for (const t of [CARD.head, CARD.count(1, 5), CARD.most(4), SIGN.built, SIGN.starts('Green')])
+    for (const t of [
+      CARD.head,
+      CARD.count(1, 5),
+      CARD.most(4),
+      SIGN.built,
+      SIGN.starts('Green'),
+      SIGN.drag,
+      DRY,
+    ])
       inSpec(`"${t}"`)
     for (const t of Object.values(TAG)) inSpec(`"${t}"`)
     inSpec('"Pond", "River"')
@@ -465,15 +510,19 @@ describe('the words (RC-25 to RC-30)', () => {
     const seen = new Set<string>()
     every((j) => {
       for (const r of j.rules) {
-        const { text, term } = ruleOf(j, r)
+        const { text, plain, term } = ruleOf(j, r)
+        const how = plain ? `"${plain}: ${term}"` : `"${term}"`
         expect(
-          rows.some((l) => l.includes(`"${shape(text)}"`) && l.includes(term)),
-          `${text}: ${term}`,
+          rows.some((l) => l.includes(`"${shape(text)}"`) && l.includes(how)),
+          `${text}: ${how}`,
         ).toBe(true)
         seen.add(shape(text))
       }
     })
-    expect(seen.size).toBe(9)
+    expect(seen.size).toBe(6)
+    expect(rows.some((l) => l.includes(`"${shape(RAY.text)}" | "${RAY.plain}: ${RAY.term}"`))).toBe(
+      true,
+    )
   })
   it('RC-31: no lesson speaks of a road, a house or a peg', () => {
     for (const p of LESSONS.flat()) expect(p.text).not.toMatch(/road|house|peg/i)

@@ -11,7 +11,7 @@ export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
   2: OPENING,
   3: OPENING,
-  4: 'Build the bridge, and put every house on a road',
+  4: 'Put every house on a road. The bridge is a road too',
   5: 'Make the corners, and put every house on a road',
 }
 export const RESULT = {
@@ -27,13 +27,14 @@ export const OPEN = 'Open the roads'
 export const CARD = {
   head: 'Road rules',
   count: (n: number, all: number) => `${String(n)} of ${String(all)} houses on a road`,
-  most: (n: number) => `At most ${String(n)} spaces long`,
+  most: (n: number) => `Up to ${String(n)} spaces`,
 } as const
 export const SIGN = {
   built: 'Red is built',
   starts: (hue: Hue) => `${hue} starts here`,
   pond: 'Pond',
   river: 'River',
+  drag: 'Drag the round handles',
 } as const
 export const TAG = {
   beside: 'parallel',
@@ -47,37 +48,57 @@ export const TAG = {
 
 /** Two roads that start at one place make a corner there; others cross. */
 export const atOne = (r: Road, s: Road): boolean => r.sort === 'ray' && s.sort === 'ray'
-/** RC-26: a rule in plain words, and its proper word. */
-export function ruleOf(
-  { roads, level }: Job,
-  { is, who, to }: Rule,
-): { readonly text: string; readonly term: string } {
+/** What stands on the card: who has to do what, in plain words, then how that is called (EU-07). */
+export interface Said {
+  readonly text: string
+  /** What the proper word means, where the rule hasn't said it. */
+  readonly plain: string
+  readonly term: string
+}
+/** RC-26. */
+export function ruleOf({ roads }: Job, { is, who, to }: Rule): Said {
   const [r, s] = [roads[who], roads[to]]
   if (!r || !s) throw new Error('a rule without its roads')
   const [a, b] = [r.hue, s.hue]
-  const starts = `${a} starts at the pond`
-  const lone = r.sort === 'ray' && s.sort !== 'ray'
+  const said = (text: string, term: string, plain = ''): Said => ({ text, plain, term })
   switch (is) {
     case 'beside':
-      return lone
-        ? { text: `${starts} and runs beside ${b}`, term: 'ray, parallel' }
-        : // By level 4 the first half says it.
-          {
-            text: `${a} runs beside ${b}${level > 3 ? '' : ' and never meets it'}`,
-            term: 'parallel',
-          }
+      return said(`${a} runs beside ${b}`, 'parallel', 'never meet')
     case 'square':
-      if (atOne(r, s)) return { text: `${a} and ${b} make a square corner`, term: 'right angle' }
-      return lone
-        ? { text: `${starts} and crosses ${b} at a square corner`, term: 'ray, perpendicular' }
-        : { text: `${a} crosses ${b} at a square corner`, term: 'perpendicular' }
+      return atOne(r, s)
+        ? said(`${a} and ${b} make a square corner`, 'right angle')
+        : said(`${a} crosses ${b} at a square corner`, 'perpendicular')
     case 'narrow':
-      return { text: `${a} and ${b} make a narrow corner`, term: 'acute angle' }
+      return said(`${a} and ${b} make a narrow corner`, 'acute angle')
     case 'wide':
-      return { text: `${a} and ${b} make a wide corner`, term: 'obtuse angle' }
+      return said(`${a} and ${b} make a wide corner`, 'obtuse angle')
     case 'joins':
-      return { text: 'Bridge AB goes from Red to Blue', term: 'line segment' }
+      return said('Bridge AB: Red to Blue', 'line segment', 'from A to B, no further')
   }
+}
+/** RC-17: what the green road is, the first time there is one. */
+export const RAY: Said = {
+  text: 'Green starts at the pond',
+  plain: 'goes on for ever',
+  term: 'ray',
+}
+/** RC-18. */
+export const DRY = 'No road in the river'
+/** RC-05: the card's rows. Only what has to be kept has a ring or a tick. */
+export interface Row extends Said {
+  readonly about: Rule | 'ray' | 'river'
+  readonly kept: (now: Standing) => boolean | null
+}
+export function rowsOf(job: Job): readonly Row[] {
+  const rows = job.rules.map((rule, i): Row => ({
+    ...ruleOf(job, rule),
+    about: rule,
+    kept: (now) => now.rules[i] ?? false,
+  }))
+  if (job.level === 3) rows.unshift({ ...RAY, about: 'ray', kept: () => null })
+  if (job.river)
+    rows.push({ text: DRY, plain: '', term: '', about: 'river', kept: (now) => now.dry })
+  return rows
 }
 
 const spot = ([x, y]: Peg): string => `${String(x)} across, ${String(y)} down`
@@ -99,10 +120,13 @@ export const NAME = {
       : r.sort === 'ray'
         ? `${r.hue} starts at the pond, at ${spot(r.a)}, and runs through ${spot(r.b)}.`
         : `${r.hue} runs through ${spot(r.a)} and ${spot(r.b)}.`,
-  stands: (job: Job, { homes, rules }: Standing): string =>
+  stands: (job: Job, now: Standing): string =>
     [
-      `${CARD.count(homes.filter(Boolean).length, homes.length)}.`,
-      ...job.rules.map((r, i) => `${ruleOf(job, r).text}: ${rules[i] ? 'yes' : 'not yet'}.`),
+      `${CARD.count(now.homes.filter(Boolean).length, now.homes.length)}.`,
+      ...rowsOf(job).flatMap((r) => {
+        const kept = r.kept(now)
+        return kept === null ? [] : [`${r.text}: ${kept ? 'yes' : 'not yet'}.`]
+      }),
     ].join(' '),
   job: (job: Job, roads: readonly Road[]): string =>
     [
@@ -112,7 +136,7 @@ export const NAME = {
         ? [`The river runs through ${spot(job.river.a)} and ${spot(job.river.b)}.`]
         : []),
       ...roads.map((r) => NAME.lies(r)),
-      ...job.rules.map((r) => `${ruleOf(job, r).text}.`),
+      ...rowsOf(job).map((r) => `${r.text}.`),
       ...(job.most ? [`The bridge is ${CARD.most(job.most).toLowerCase()}.`] : []),
     ].join(' '),
   all: (roads: readonly Road[]) => `${listed(roads.map((r) => who(r)))} are open.`,
@@ -162,7 +186,8 @@ export const footOf = (job: Job): readonly Bit[] => [
   ' roads for ',
   chip(String(job.homes.length)),
   ' houses, and ',
-  chip(String(job.rules.length), '#c3dcf8'),
+  // As many as have a ring on the card.
+  chip(String(rowsOf(job).filter((r) => r.about !== 'ray').length), '#c3dcf8'),
   ' rules.',
 ]
 /** RC-30, TS-57: the page on where this is done in the world. Its pictures are in real.ts, one for each panel. */

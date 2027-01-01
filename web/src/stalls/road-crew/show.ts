@@ -4,11 +4,12 @@ import type { Effect } from '../../sound/clips.ts'
 import { ease, type Step } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
 import { roller } from './crew.ts'
+import { slices } from './corners.ts'
 import { makeCrowd, type Standee } from './crowd.ts'
 import { FOLKS, snail } from './folk.ts'
 import { course, FIELD, unit } from './land.ts'
 import { apart, mix, see, type Spot } from './pen.ts'
-import { frameOf, ground, houses, pal, roadsOf, rules, signs, slices, type Scene } from './scene.ts'
+import { frameOf, ground, houses, pal, roadsOf, rules, signs, type Scene } from './scene.ts'
 import { why, type Why } from './why.ts'
 
 export interface Showing {

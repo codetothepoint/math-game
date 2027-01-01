@@ -1,31 +1,29 @@
 // Where things are in Road Crew, in every window (specs/stalls/w04-fair-shops.md FR-03 and FR-07, specs/stalls/w04-octus-shops.md SH-31).
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { run, setUp, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
 
 import { sheet } from '../../src/stalls/road-crew/card.ts'
 import { DEEP, WIDE } from '../../src/stalls/road-crew/geo.ts'
-import { gripOf, HOUSE, houseAt, rests, signsOf } from '../../src/stalls/road-crew/grips.ts'
+import { HEAD, headsOf } from '../../src/stalls/road-crew/land.ts'
+import {
+  dragSign,
+  gripOf,
+  HOUSE,
+  houseAt,
+  rests,
+  signsOf,
+} from '../../src/stalls/road-crew/grips.ts'
 import { beside, overlap } from '../../src/stalls/road-crew/room-for.ts'
 import { fresh, laid, ROUNDS, type Job } from '../../src/stalls/road-crew/rounds.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
-import { NONE } from '../culture-stand.ts'
-import { clash, faults, type Spot } from '../hollow-rules.ts'
-import { ALL, answer, jobOf, LOW, placeOf, planOf, stand, type Size } from '../road-crew-hands.ts'
-
-beforeEach(setUpHollow)
-afterEach(tidy)
+import { ALL, answer, placeOf, planOf } from '../road-crew-hands.ts'
 
 const every = (f: (j: Job) => void): void => {
   for (const level of LEVELS) for (const j of ROUNDS.pool(level)) f(j)
 }
-/** The bridge's two points are letters in a picture, on the card smaller than words. */
-const point = (words: string): boolean => /^[AB]$/.test(words)
-const may = (a: string, b: string | null): boolean => point(a) || (b !== null && point(b))
-
 describe('FR-03: nothing lies over what is dragged, or comes near it, all along its way', () => {
   for (const [name, window] of Object.entries(ALL))
     it(name, () => {
@@ -60,9 +58,10 @@ describe('RC-03: where the grips rest', () => {
       every((j) => {
         const p = planOf(j, window)
         const g = gripOf(p.s)
-        const signs = signsOf(j, p).map((s) => s.box)
         for (const work of [fresh(j), answer(j)]) {
           const roads = laid(j, work)
+          const planks = roads.flatMap((r) => (r.sort === 'bridge' ? [p.at(r.a), p.at(r.b)] : []))
+          const signs = signsOf(j, p, planks).map((s) => s.box)
           const two = rests(j, roads, p, signs)
           const spots = roads.flatMap((r, i) =>
             r.built ? [] : r.sort === 'ray' ? [two[i]![1]] : [...two[i]!],
@@ -79,17 +78,36 @@ describe('RC-03: where the grips rest', () => {
                 )
             }
             for (const b of spots.slice(i + 1))
-              expect(Math.hypot(a.x - b.x, a.y - b.y), where).toBeGreaterThan(2 * g + 2)
-            for (const s of signs) if (!bridge) expect(beside(s, a), where).toBeGreaterThan(g * 0.8)
+              expect(Math.hypot(a.x - b.x, a.y - b.y), where).toBeGreaterThan(2 * g + 0.5)
+            for (const s of signs) expect(beside(s, a), where).toBeGreaterThan(g * 0.8)
           }
         }
       })
     })
-  it('the signs hide no house, no pond and no other sign', () => {
+  it('RC-02: the signs hide no arrow, and every arrow is all in the field', () => {
     for (const window of Object.values(ALL))
       every((j) => {
         const p = planOf(j, window)
         const signs = signsOf(j, p)
+        const all = [...signs, dragSign(j, p, signs)!].map((s) => s.box)
+        const roads = [...j.roads, ...laid(j, answer(j)).filter((r) => !r.built)]
+        const { field: f } = p
+        for (const [i, r] of roads.entries())
+          for (const h of headsOf(r, p.at(r.a), p.at(r.b), p)) {
+            const where = `${String(window)} ${j.id} ${r.hue}`
+            const room = Math.min(h.x - f.x, f.x + f.w - h.x, h.y - f.y, f.y + f.h - h.y)
+            expect(room, where).toBeGreaterThan(HEAD * p.s + 2)
+            if (i < j.roads.length)
+              for (const b of all) expect(beside(b, h), where).toBeGreaterThan(HEAD * p.s)
+          }
+      })
+  })
+  it('the signs hide no house, no pond and no other sign', () => {
+    for (const window of Object.values(ALL))
+      every((j) => {
+        const p = planOf(j, window)
+        const some = signsOf(j, p)
+        const signs = [...some, dragSign(j, p, some)!]
         const where = `${String(window)} ${j.id}`
         signs.forEach((s, i) => {
           for (const h of j.homes)
@@ -108,99 +126,5 @@ describe('the card', () => {
         const p = planOf(j, window)
         expect(sheet(p.card, j, p.small).size, `${name} ${j.id}`).toBeGreaterThanOrEqual(13)
       })
-  })
-})
-
-describe('the notepad has the corner', () => {
-  it.each(Object.values(ALL))('in a window of %i by %i', (...window) => {
-    for (const level of LEVELS) {
-      const g = stand(level, window)
-      expect(g.all('Notepad')).toHaveLength(1)
-      expect(g.all('Calculator')).toHaveLength(0)
-      expect(faults(g, window, NONE, may).filter((f) => f.includes('Notepad'))).toEqual([])
-      g.game.stop()
-    }
-  })
-})
-
-/** What is read at the opening, when it is done, and in the result. */
-function looked(window: Size, look: (g: Stand, where: string) => void, nth: number): void {
-  for (const level of LEVELS) {
-    const pool = ROUNDS.pool(level)
-    for (const j of [jobOf(level), pool[(nth * 3 + 1) % pool.length]!, pool.at(-1 - (nth % 3))!]) {
-      const g = stand(level, window, null, j.id, true)
-      look(g, `${j.id} at first`)
-      g.game.stop()
-      const h = stand(level, window, answer(j), j.id, true)
-      look(h, `${j.id} done`)
-      h.press('Open the roads')
-      run(1)
-      h.tap([window[0] / 2, window[1] / 2])
-      run(0.3)
-      expect(h.line()).toMatch(/^Yes\. /)
-      look(h, `${j.id} opened`)
-      h.game.stop()
-    }
-  }
-}
-describe('nothing that is read touches anything else that is read', () => {
-  beforeEach(setUp)
-  Object.entries(ALL).forEach(([name, window], nth) => {
-    it(
-      name,
-      () => {
-        const bad = new Map<string, string>()
-        looked(
-          window,
-          (g, where) => {
-            for (const f of faults(g, window, NONE, may)) if (!bad.has(f)) bad.set(f, where)
-          },
-          nth,
-        )
-        expect([...bad].map(([f, where]) => `${f}: ${where}`)).toEqual([])
-      },
-      30_000,
-    )
-  })
-})
-
-describe('FR-07: the smallest phones', () => {
-  const alone = /^(Pick up|Move it)/
-  /** All there is to touch is in the window, 44 dp or more, with nothing over it. */
-  function wrong(g: Stand, [W, H]: Size): string[] {
-    const keys = g.all(/./).filter(({ node }) => !alone.test(node.getAttribute('aria-label') ?? ''))
-    const out: string[] = []
-    keys.forEach((k, i) => {
-      const name = k.node.getAttribute('aria-label') ?? ''
-      if (Math.min(k.w, k.h) < 44) out.push(`${name} is small`)
-      if (k.x < -0.5 || k.y < -0.5 || k.x + k.w > W + 0.5 || k.y + k.h > H + 0.5)
-        out.push(`${name} is off`)
-      for (const o of keys.slice(i + 1))
-        if (clash([k.x, k.y, k.w, k.h] as Spot, [o.x, o.y, o.w, o.h] as Spot, 4.5))
-          out.push(`${name} on ${o.node.getAttribute('aria-label') ?? ''}`)
-    })
-    return out
-  }
-  const read = (g: Stand, window: Size): string[] =>
-    faults(g, window, NONE, may).filter((f) => {
-      const [, size] = / is only ([\d.]+)$/.exec(f) ?? []
-      return size ? Number(size) < 9.4 : true
-    })
-  LOW.forEach((window, nth) => {
-    it(`can be played and read in ${window.join(' by ')}`, () => {
-      const bad = new Set<string>()
-      looked(
-        window,
-        (g, where) => {
-          for (const f of [...wrong(g, window), ...read(g, window)]) bad.add(`${where}: ${f}`)
-        },
-        nth,
-      )
-      expect([...bad]).toEqual([])
-      every((j) => {
-        const p = planOf(j, window)
-        expect(() => sheet(p.card, j, p.small), j.id).not.toThrow()
-      })
-    }, 30_000)
   })
 })

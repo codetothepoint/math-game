@@ -32,6 +32,12 @@ export interface River {
 
 export const same = ([x, y]: Peg, [u, v]: Peg): boolean => x === u && y === v
 export const inField = ([x, y]: Peg): boolean => x >= 0 && x <= WIDE && y >= 0 && y <= DEEP
+/** All the pegs of the field that are so. */
+export const pegsIn = (so: (p: Peg) => boolean): readonly Peg[] =>
+  Array.from({ length: (WIDE + 1) * (DEEP + 1) }, (_, i): Peg => [
+    i % (WIDE + 1),
+    Math.floor(i / (WIDE + 1)),
+  ]).filter(so)
 export const way = ({ a, b }: Pick<Road, 'a' | 'b'>): Peg => [b[0] - a[0], b[1] - a[1]]
 const cross = ([x, y]: Peg, [u, v]: Peg): number => x * v - y * u
 const dot = ([x, y]: Peg, [u, v]: Peg): number => x * u + y * v

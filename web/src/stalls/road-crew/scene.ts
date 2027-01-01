@@ -1,17 +1,17 @@
 // How a round of Road Crew is drawn (specs/stalls/w04-road-crew.md RC-01 to RC-09, RC-18 to RC-20): the ground, the roads on it, the houses, the
 // grips and the card. What a result shows is made of the same pieces.
-import { INK, path, word } from '../../town-games/draw.ts'
-import { card, point, type Sheet } from './card.ts'
+import { box, INK, path, word } from '../../town-games/draw.ts'
+import { card, type Sheet } from './card.ts'
 import { peek, stand, type Face } from './crew.ts'
 import type { Standee } from './crowd.ts'
-import { floods, wet, type Peg, type Road, type Rule } from './geo.ts'
-import { gripOf, houseAt, type Sign, type Two } from './grips.ts'
+import { floods, wet, type Peg, type Road } from './geo.ts'
+import { gripOf, type Sign, type Two } from './grips.ts'
 import { asleep, awake, FOLK, PUFF, puffAt, rock } from './house.ts'
-import { edge, flood, grass, inside, pegs, pond, road, square, unit, water } from './land.ts'
-import { at, COLOR, DARK, KEPT, n, name, type Spot } from './pen.ts'
-import type { Plan } from './plan.ts'
+import { edge, grass, inside, pegs, road, unit } from './land.ts'
+import { apart, at, COLOR, DARK, mix, n, name, type Spot } from './pen.ts'
+import { clamp, type Plan } from './plan.ts'
 import type { Job, Standing } from './rounds.ts'
-import { atOne } from './words.ts'
+import { flood, pond, splashes, water } from './water.ts'
 
 /** What a round looks like now. */
 export interface Scene {
@@ -26,14 +26,12 @@ export interface Scene {
   readonly seen: readonly Two[]
   readonly now: Standing
 }
-const clipped = (s: string): string => inside(s)
-
 export const ground = ({ job, plan: p }: Scene): string =>
-  grass(p.field) + clipped((job.river ? water(job.river, p) : '') + pegs(job, p))
+  grass(p.field) + inside((job.river ? water(job.river, p) : '') + pegs(job, p))
 
 /** All roads but the bridge, and then the water over those that are in it. `done`: how much of each is built. */
 export function roadsOf(
-  { job, plan: p, roads, seen }: Scene,
+  { job, plan: p, roads, seen, signs: named }: Scene,
   done: (i: number) => number,
   lit: number | null = null,
 ): string {
@@ -50,14 +48,26 @@ export function roadsOf(
         Number(lit === a) - Number(lit === b) || Number(roads[b]?.built) - Number(roads[a]?.built),
     )
   const { river } = job
+  // The rock, and the two ends and the middle of the river's name.
+  const river1 = named
+    .filter((q) => q.what === 'river')
+    .flatMap(({ box: b }) => [0.1, 0.5, 0.9].map((k) => ({ x: b.x + b.w * k, y: b.y + b.h / 2 })))
+  const water1 = river ? job.homes.filter((h) => wet(river, h)) : []
   const wets = river !== null && roads.some((r) => r.sort !== 'bridge' && floods(river, r))
-  return clipped(
+  return inside(
     order.map(one).join('') +
       (river && wets ? flood(river, p) : '') +
-      job.homes
-        .filter((h) => wet(river, h))
-        .map((h) => at(p.at(h).x, p.at(h).y + 9 * p.s, rock, p.s))
-        .join('') +
+      (river ? pegs(job, p, true) : '') +
+      water1.map((h) => at(p.at(h).x, p.at(h).y + p.s, rock, p.s * 0.84)).join('') +
+      (river && wets
+        ? roads
+            .map((r, i) => {
+              const two = seen[i]
+              const off = [...water1.map((h) => p.at(h)), ...river1]
+              return two ? splashes(river, r, two, p, off) : ''
+            })
+            .join('')
+        : '') +
       all
         .filter((i) => roads[i]?.sort === 'bridge')
         .map(one)
@@ -65,53 +75,6 @@ export function roadsOf(
   )
 }
 
-/** RC-20: the turn between two roads that start at one pond. */
-export function slice(scene: Scene, rule: Rule, i: number): string {
-  const { plan: p, seen, now, roads } = scene
-  const [r, t] = [roads[rule.who], roads[rule.to]]
-  const [a, b] = [seen[rule.who], seen[rule.to]]
-  if (!r || !t || !a || !b || !atOne(r, t)) return ''
-  const o = a[0]
-  const [u, v] = [unit(o, a[1]), unit(o, b[1])]
-  const kept = now.rules[i] ?? false
-  const far = [66, 50, 82][i % 3] ?? 66
-  const q = far * p.s
-  const turn = u.x * v.y - u.y * v.x
-  const line = (w: Spot, by = q): string => `${n(o.x + w.x * by)} ${n(o.y + w.y * by)}`
-  const ink = kept ? KEPT : '#1f78b8'
-  const fill = kept ? 'rgba(120, 205, 110, .5)' : 'rgba(104, 182, 236, .46)'
-  const arc = `A${n(q)} ${n(q)} 0 0 ${turn > 0 ? '1' : '0'} ${line(v)}`
-  const even = Math.abs(u.x * v.x + u.y * v.y) < 0.002
-  const square = `L${n(o.x + (u.x + v.x) * q * 0.72)} ${n(o.y + (u.y + v.y) * q * 0.72)}L${line(v, q * 0.72)}`
-  return even
-    ? path(`M${n(o.x)} ${n(o.y)}L${line(u, q * 0.72)}${square}Z`, { fill, w: 0 }) +
-        path(`M${line(u, q * 0.72)}${square}`, { ink, w: 4 * p.s })
-    : path(`M${n(o.x)} ${n(o.y)}L${line(u)}${arc}Z`, { fill, w: 0 }) +
-        path(`M${line(u)}${arc}`, { ink, w: 4 * p.s })
-}
-export const slices = (s: Scene): string =>
-  clipped(s.job.rules.map((r, i) => slice(s, r, i)).join(''))
-/** RC-06: the square corners that are so, and where each is. */
-export const cornersOf = (
-  { job, plan: p, roads, seen, now }: Scene,
-  held = true,
-): readonly { readonly svg: string; readonly at: Spot }[] => {
-  const off = [
-    ...job.homes.map((h) => houseAt(p, h)),
-    ...(held ? roads.flatMap((r, i) => (r.built ? [] : (seen[i] ?? []))) : []),
-  ]
-  return job.rules.flatMap((rule, i) => {
-    const [r, t] = [roads[rule.who], roads[rule.to]]
-    if (rule.is !== 'square' || !now.rules[i] || !r || !t || atOne(r, t)) return []
-    return square(r, t, p, off) ?? []
-  })
-}
-export const squares = (s: Scene, held = true): string =>
-  clipped(
-    cornersOf(s, held)
-      .map((c) => c.svg)
-      .join(''),
-  )
 export const signs = ({ job, plan: p, signs: all }: Scene, hop = 0): string =>
   (job.pond ? pond(p.at(job.pond), p.s * (job.river ? 0.8 : 1)) : '') +
   all
@@ -141,8 +104,8 @@ export function houses(
   return job.homes.flatMap((h, i): Standee[] => {
     const c = p.at(h)
     const who = FOLK[(i + seed) % FOLK.length] ?? 'cat'
-    const k = p.s * (wet(job.river, h) ? 0.86 : 1)
-    const [x, y, up] = [c.x, c.y + 11 * p.s, joy(i) * 7 * p.s]
+    const k = p.s
+    const [x, y, up] = [c.x, c.y, joy(i) * 4 * p.s]
     const id = `house ${String(i)}`
     if (!now.homes[i]) return [{ id, x, y, k, svg: asleep }]
     // Heads go in small steps, and the smoke of each house at a time of its own.
@@ -165,33 +128,47 @@ export function houses(
   })
 }
 
+/** RC-03: how to move a road, on a board with a tail to the handle next to it. */
+export function handleSign({ at: c, size, text, box: b, to }: Sign, p: Plan): string {
+  const look = { fill: '#ffe27a', ink: INK, w: 2.4 }
+  const g = to ?? c
+  const foot = {
+    x: clamp(g.x, b.x + size, b.x + b.w - size),
+    y: clamp(g.y, b.y + size * 0.5, b.y + b.h - size * 0.5),
+  }
+  const u = unit(foot, g)
+  const tip = mix(foot, g, Math.max(0, 1 - (gripOf(p.s) + 4) / Math.max(1, apart(foot, g))))
+  const side = (by: number): string => `${n(foot.x - u.y * by)} ${n(foot.y + u.x * by)}`
+  const tail = `M${side(5.5)}L${n(tip.x)} ${n(tip.y)}L${side(-5.5)}`
+  return (
+    path(`${tail}Z`, look) +
+    box(b.x, b.y, b.w, b.h, size * 0.42, look) +
+    path(`${tail}Z`, { fill: look.fill, w: 0 }) +
+    word(c.x, c.y + size * 0.35, size, text, INK)
+  )
+}
+const ARROWS =
+  'M0 -11.4L3.5 -7.4H-3.5ZM0 11.4L3.5 7.4H-3.5ZM-11.4 0L-7.4 -3.5V3.5ZM11.4 0L7.4 -3.5V3.5Z'
+/** RC-03: a round handle with an arrow each way; the bridge's two have their letters on them. */
 export function grip(r: Road, end: 0 | 1, c: Spot, p: Plan, lit: boolean): string {
   const g = gripOf(p.s)
-  const halo = lit
-    ? `<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(g + 6)}" fill="#fffdf4" fill-opacity=".9" stroke="${INK}" stroke-width="1.6"/>`
-    : ''
-  const shade = `<circle cx="${n(c.x)}" cy="${n(c.y + 3)}" r="${n(g)}" fill="#2b2230" fill-opacity=".24"/>`
-  if (r.sort === 'bridge') return halo + shade + point(c.x, c.y, 'AB'[end] ?? '', g)
-  const k = g / 15.5
+  // White is faint on yellow.
+  const pale = r.hue === 'Yellow' ? DARK.Yellow : '#fff'
+  const look = { fill: pale, ink: pale, w: 1.2 }
   return (
-    halo +
-    shade +
+    (lit
+      ? `<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(g + 6)}" fill="#fffdf4" fill-opacity=".9" stroke="${INK}" stroke-width="1.6"/>`
+      : '') +
+    `<circle cx="${n(c.x)}" cy="${n(c.y + 3)}" r="${n(g)}" fill="#2b2230" fill-opacity=".24"/>` +
     at(
       c.x,
       c.y,
-      `<circle r="15.5" fill="${COLOR[r.hue]}" stroke="${INK}" stroke-width="3.2"/>` +
-        `<path d="M-10 -5A11.5 11.5 0 0 1 -3 -11" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2.6" stroke-linecap="round"/>` +
-        // It goes any way there is.
-        path(
-          'M0 -9.6L3.6 -5.4H-3.6ZM0 9.6L3.6 5.4H-3.6ZM-9.6 0L-5.4 -3.6V3.6ZM9.6 0L5.4 -3.6V3.6Z',
-          {
-            fill: '#fff',
-            ink: '#fff',
-            w: 1.2,
-          },
-        ) +
-        '<circle r="2.6" fill="#fff"/>',
-      k,
+      `<circle r="15.5" fill="${r.sort === 'bridge' ? '#a8602a' : COLOR[r.hue]}" stroke="${INK}" stroke-width="3"/>` +
+        path(ARROWS, look) +
+        (r.sort === 'bridge'
+          ? word(0, 4.9, 13.5, 'AB'[end] ?? '', '#fff')
+          : `<circle r="3" fill="${pale}"/>`),
+      g / 15.5,
     )
   )
 }
@@ -223,7 +200,7 @@ export const place = (peg: Peg, p: Plan): string => {
 /** RC-19: how far the planks reach from the bridge's other end. */
 export const within = (peg: Peg, p: Plan, most: number): string => {
   const c = p.at(peg)
-  return clipped(
+  return inside(
     `<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n((most + 0.12) * p.k)}" fill="#fffdf4" fill-opacity=".3" stroke="#8a5426" stroke-width="2.6" stroke-dasharray="8 7"/>`,
   )
 }

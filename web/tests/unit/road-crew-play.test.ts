@@ -3,7 +3,17 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { Peg } from '../../src/stalls/road-crew/geo.ts'
 import { gripOf, rests, signsOf, type Two } from '../../src/stalls/road-crew/grips.ts'
 import { fresh, laid, ROUNDS, type Job, type Work } from '../../src/stalls/road-crew/rounds.ts'
-import { CARD, NAME, OPENINGS, ruleOf, SIGN } from '../../src/stalls/road-crew/words.ts'
+import { DARK } from '../../src/stalls/road-crew/pen.ts'
+import {
+  CARD,
+  DRY,
+  NAME,
+  OPENINGS,
+  RAY,
+  ruleOf,
+  SIGN,
+  TAG,
+} from '../../src/stalls/road-crew/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 import {
@@ -32,11 +42,13 @@ const xy = (p: { readonly x: number; readonly y: number }): Size => [p.x, p.y]
 /** Where the grips rest, by the road. */
 function restsOf(j: Job, w: Work, window: Size): readonly Two[] {
   const p = planOf(j, window)
+  const roads = laid(j, w)
+  const ends = roads.flatMap((r) => (r.sort === 'bridge' ? [p.at(r.a), p.at(r.b)] : []))
   return rests(
     j,
-    laid(j, w),
+    roads,
     p,
-    signsOf(j, p).map((s) => s.box),
+    signsOf(j, p, ends).map((s) => s.box),
   )
 }
 function pull(g: Stand, from: Size, to: Size, touch = false): void {
@@ -310,11 +322,14 @@ describe('what shows meanwhile', () => {
         const g = stand(level, WINDOWS.wide, null, j.id, true)
         const all = texts(g).join(' ')
         for (const r of j.rules) {
-          const { text, term } = ruleOf(j, r)
+          const { text, plain, term } = ruleOf(j, r)
           expect(all, j.id).toContain(text)
+          expect(all, j.id).toContain(plain)
           expect(all, j.id).toContain(term)
         }
         if (level === 4) expect(all).toContain(CARD.most(j.most))
+        expect(all.includes(DRY), j.id).toBe(level === 4)
+        expect(all.includes(RAY.text) && all.includes(RAY.plain), j.id).toBe(level === 3)
         const rays = j.roads.filter((r) => r.sort === 'ray').length
         expect(all.includes(SIGN.starts('Green')), j.id).toBe(rays === 1)
         expect(all.includes(SIGN.pond), j.id).toBe(rays > 1)
@@ -323,15 +338,63 @@ describe('what shows meanwhile', () => {
         g.game.stop()
       }
   })
-  it('RC-20: the turn between two roads is a slice, and turns green where the corner is right', () => {
-    const j = jobOf(5)
-    const first = stand(5, WINDOWS.wide)
-    expect(svg(first)).toContain('rgba(104, 182, 236, .46)')
-    expect(svg(first)).not.toContain('rgba(120, 205, 110, .5)')
-    first.game.stop()
-    const g = stand(5, WINDOWS.wide, answer(j))
-    expect(svg(g)).not.toContain('rgba(104, 182, 236, .46)')
-    expect(svg(g)).toContain('rgba(120, 205, 110, .5)')
+  it('RC-20: each corner at the pond is a slice of its own, in its road’s color, and has its name while it is right', () => {
+    const names = Object.values<string>(TAG)
+    for (const j of ROUNDS.pool(5)) {
+      const mine = j.rules.filter(
+        (r) => j.roads[r.who]!.sort === 'ray' && j.roads[r.to]!.sort === 'ray',
+      )
+      /** The rims of the slices, by their inks. */
+      const rims = (g: Stand): string[] =>
+        [
+          ...svg(g).matchAll(
+            /<path d="M[-\d. ]+(?:A|L[-\d. ]+L)[^"]*" fill="none" stroke="(#\w+)"/g,
+          ),
+        ]
+          .map((m) => m[1]!)
+          .filter((c) => c === DARK.Blue || c === DARK.Green)
+          .sort()
+      const inks = mine.map((r) => DARK[j.roads[r.who]!.hue]).sort()
+      const first = stand(5, WINDOWS.wide, null, j.id, true)
+      expect(rims(first), j.id).toEqual(inks)
+      const said = (g: Stand): string[] => texts(g).filter((t) => names.includes(t))
+      const onCard = said(first)
+      first.game.stop()
+      const g = stand(5, WINDOWS.wide, answer(j), j.id, true)
+      expect(rims(g), j.id).toEqual(inks)
+      // Besides what stands on the card.
+      expect(said(g).length - onCard.length, j.id).toBe(mine.length)
+      g.game.stop()
+    }
+  })
+  it('RC-03: says how to move a road, by a handle, until the first move', () => {
+    for (const level of LEVELS) {
+      const j = jobOf(level)
+      const g = stand(level, WINDOWS.wide)
+      expect(texts(g)).toContain(SIGN.drag)
+      const r = j.roads.find((q) => !q.built)!
+      g.press(NAME.grip(r, 1))
+      expect(texts(g)).toContain(SIGN.drag)
+      for (const turn of ['up', 'left'] as const) g.press(NAME.move(turn))
+      run(0.1)
+      expect(texts(g)).not.toContain(SIGN.drag)
+      const now = made(g)
+      g.game.stop()
+      const again = stand(level, WINDOWS.wide, now)
+      expect(texts(again)).not.toContain(SIGN.drag)
+      again.game.stop()
+    }
+  })
+  it('RC-18: a road in the river has the sign on it, and the card its tick only without one', () => {
+    const wet = stand(4, WINDOWS.wide)
+    const j = jobOf(4)
+    const many = (g: Stand): number => svg(g).split('M-6.8 -6.8L6.8 6.8').length - 1
+    // One is on the card.
+    expect(many(wet)).toBe(2)
+    expect(ticks(wet)).toBe(0)
+    const dry = stand(4, WINDOWS.wide, { at: [answer(j).at[0]!, fresh(j).at[1]!] })
+    expect(many(dry)).toBe(1)
+    expect(ticks(dry)).toBe(2)
   })
   it('RC-25, FR-02: the job stays as it is until the roads are opened', () => {
     for (const level of LEVELS) {
