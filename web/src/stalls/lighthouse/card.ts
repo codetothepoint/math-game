@@ -245,8 +245,8 @@ export function whyCard(q: Plan, job: Job, on: readonly number[]): string {
       const y = r.y + head + high * (i + 0.5)
       const rr = Math.min(high * 0.42, r.w * (small ? 0.105 : 0.13))
       const x = r.x + 12 + rr
-      const bk = Math.min(0.56, high / 110, r.w / 460)
-      const room = r.w - 24 - rr * 2 - 10 - 88 * bk - 8
+      const bk = Math.min(0.52, high / 114, r.w / 490)
+      const room = r.w - 24 - rr * 2 - 10 - 88 * bk - 5
       const big = Math.min(20, high * 0.3)
       s += fade(
         small1({ x, y }, rr) +

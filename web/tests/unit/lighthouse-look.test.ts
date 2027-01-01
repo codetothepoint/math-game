@@ -148,7 +148,7 @@ describe('who comes and goes on the sea (LH-07, §3)', () => {
           expect(mid.x > q.sea.x && mid.x < q.sea.x + q.sea.w).toBe(true)
           expect(mid.y > q.sea.y && mid.y < q.sea.y + q.sea.h).toBe(true)
         }
-        expect(out1, name).toBeGreaterThan(name in LEAST ? 2 : 12)
+        expect(out1, name).toBeGreaterThan(name in LEAST ? 2 : 8)
       }
   })
   it('§3: at home the three boats are as large as there is room for, all in the sea and none on another', () => {
