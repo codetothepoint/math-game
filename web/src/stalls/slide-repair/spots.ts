@@ -5,7 +5,7 @@ import type { Rect } from '../shop/kind.ts'
 import { go, type Ground } from './ground.ts'
 import { offLine, tagSize } from './pen.ts'
 import { footOfPulled, type Corner, type Slide } from './rounds.ts'
-import { boxOf, keep, offBox, offTool, type Laid } from './tool.ts'
+import { boxOf, keep, offBody, offBox, offTool, type Laid } from './tool.ts'
 
 /** How much START is turned before anybody has touched it. */
 export const AT_FIRST = 20
@@ -120,10 +120,11 @@ const findName = (
         h,
       }
       if (b.y < g.scene.y + 5 || b.y + h > g.scene.y + g.scene.h - 5) continue
+      let cost = far * 0.12 + Math.abs(((d + 180) % 360) - 180) * 0.05
+      if (cost >= least) continue
       const near = dots(b, 12)
       const ring = Math.min(...near.map((q) => Math.hypot(q.x - v.x, q.y - v.y)))
       if (ring < 21) continue
-      let cost = far * 0.12 + Math.abs(((d + 180) % 360) - 180) * 0.05
       // At the foot of a slide that is pulled, it goes as soon as the protractor comes.
       if (!g.run && offBox(right, g.r, b) < CLEAR) cost += 30
       for (const q of near) {
@@ -168,30 +169,34 @@ const findLens = (
 ): { readonly at: Point; readonly r: number } => {
   const c = g.scene
   const rim = go(t, t.turn + deg, g.r)
-  for (let r = rl; r >= 40; r -= 4) {
-    let best: Point | null = null
-    let least = Infinity
+  let best = { at: { x: c.x + 46, y: c.y + c.h - 46 }, r: 40 }
+  let least = Infinity
+  // Rather a little smaller than where nothing could join it to the rim.
+  for (let r = rl; r >= 40; r -= 4)
     for (let i = 0; i <= 24; i++)
       for (let j = 0; j <= 20; j++) {
         const p = {
           x: c.x + r + 6 + ((c.w - 2 * r - 12) * i) / 24,
           y: c.y + r + 6 + ((c.h - 2 * r - 14) * j) / 20,
         }
+        let cost = Math.hypot(p.x - rim.x, p.y - rim.y) * 0.35 + (rl - r) * 1.5
+        if (cost >= least) continue
         if (offTool(t, g.r, p) < r + CLEAR) continue
         if (shown.some((b) => offRect(b, p) < r + CLEAR)) continue
-        let cost = Math.hypot(p.x - rim.x, p.y - rim.y) * 0.5
-        // The lines that join it to the rim cross no number.
-        for (const k of [0.15, 0.3, 0.5])
-          if (offTool(t, g.r, { x: rim.x + (p.x - rim.x) * k, y: rim.y + (p.y - rim.y) * k }) <= 0)
-            cost += 50
-        for (const [k, v] of g.way.entries())
-          if (k > 0 && Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
-        if (offSlide(g, p) < r * 0.6) cost += 40
-        if (cost < least) [best, least] = [p, cost]
+        if (!joins(t, g.r, deg, p)) cost += 150
+        for (const v of g.way.slice(1, -1))
+          if (Math.hypot(p.x - v.x, p.y - v.y) < r + 20) cost += 90
+        if (offSlide(g, p) < r * 0.9) cost += 55
+        if (cost < least) [best, least] = [{ at: p, r }, cost]
       }
-    if (best) return { at: best, r }
-  }
-  return { at: { x: c.x + 46, y: c.y + c.h - 46 }, r: 40 }
+  return best
+}
+/** Whether a line from the rim, where the side points, comes to a place without crossing the protractor. */
+export function joins(t: Laid, r: number, deg: number, to: Point): boolean {
+  const f = go(t, t.turn + deg, r + 3)
+  for (let k = 0.15; k < 1; k += 0.1)
+    if (offBody(t, r, { x: f.x + (to.x - f.x) * k, y: f.y + (to.y - f.y) * k }) <= 0) return false
+  return true
 }
 export const nameSpot: typeof findName = (g, corners, i, text, size, taken = [], idle = null) =>
   once(

@@ -67,7 +67,7 @@ export function clearTo(t: Laid, r: number, dir: number): number {
   let least = r * 0.64
   for (let d = 20; d < 180; d += 20) {
     const p = go(t, t.turn + d, far)
-    const [w, h] = [wide(String(d), big) / 2 + big * 0.35 + 5, big * 0.7 + 5]
+    const [w, h] = [wide(String(d), big) / 2 + big * 0.35 + 8, big * 0.7 + 8]
     for (let k = 12; k < least; k += 2) {
       const q = go(t, dir, k)
       if (Math.abs(q.x - p.x) < w && Math.abs(q.y - p.y) < h) least = k
