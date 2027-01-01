@@ -122,7 +122,9 @@ function make(shop: Shop): ShopGame<Slide> {
       d.opens = Infinity
       const end = w.judge(s, m)
       // Level 5: what has to be changed is open.
-      d.missed = end.right ? null : s.job === 'bend' ? { ...m, bench: end.at === 1 } : m
+      d.missed = end.right
+        ? null
+        : w.fallen(s, s.job === 'bend' ? { ...m, bench: end.at === 1 } : m, end.at)
       if (m.bench) {
         d.work = { ...m, bench: false }
         draw()

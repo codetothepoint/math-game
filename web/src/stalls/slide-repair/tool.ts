@@ -4,6 +4,7 @@ import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { BAND, go, knobOf } from './ground.ts'
 import { at, BLUE, GOLD, GREEN, INK, n, offLine, pt, RED, SLICE, wide } from './pen.ts'
+import { START } from './words.ts'
 
 export interface Laid {
   readonly x: number
@@ -160,7 +161,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
     plate.x,
     plate.y,
     `<rect x="${n((from - to) / 2)}" y="${n(-BAND / 2)}" width="${n(to - from)}" height="${n(BAND)}" rx="5" fill="${GREEN}" stroke="#12521f" stroke-width="2.4"/>` +
-      word(0, name * 0.355, name, 'START 0', '#fff'),
+      word(0, name * 0.355, name, START, '#fff'),
     1,
     -turn + flip,
   )
@@ -248,32 +249,73 @@ export function keep(t: Laid, r: number, scene: Rect): Laid {
 // ── the lens ──
 /** How much of its width the ten degrees take. */
 const SPREAD = 1.12
+/**
+ * Where the number of a ten is in the glass, from the outer end of its mark: all of it past the rim's line, however the rim is turned,
+ * and all of it in the glass.
+ */
+function lensNumber(
+  at0: Point,
+  rl: number,
+  rim: Point,
+  dir: number,
+  d: number,
+): { readonly x: number; readonly y: number; readonly size: number } {
+  const [cos, sin] = [
+    Math.abs(Math.cos((dir * Math.PI) / 180)),
+    Math.abs(Math.sin((dir * Math.PI) / 180)),
+  ]
+  let best = { ...rim, size: 11 }
+  let least = Infinity
+  for (let size = Math.max(15, rl * 0.27); size >= 11; size -= 0.5) {
+    const [w, h] = [wide(String(d), size) / 2, size * 0.36]
+    const out = w * cos + h * sin + 4.5
+    // Along the rim toward the middle of the glass, as far as it has to go.
+    const along = { x: -Math.sin((dir * Math.PI) / 180), y: -Math.cos((dir * Math.PI) / 180) }
+    const p = go(rim, dir, out)
+    const to = Math.sign((at0.x - p.x) * along.x + (at0.y - p.y) * along.y) || 1
+    for (let by = 0; by <= rl * 0.3; by += 1) {
+      const q = { x: p.x + along.x * to * by, y: p.y + along.y * to * by }
+      const over = Math.max(
+        0,
+        Math.hypot(Math.abs(q.x - at0.x) + w, Math.abs(q.y - at0.y) + h) - (rl - 4.5),
+      )
+      const cost = over * 20 + by * 0.3 + (rl * 0.27 - size) * 0.6
+      if (cost < least) [best, least] = [{ ...q, size }, cost]
+    }
+  }
+  return best
+}
+/** The rim as the glass shows it: its middle, which is far off, and how far that is. */
+export function rimIn(at0: Point, rl: number, t: Laid, deg: number): readonly [Point, number] {
+  const R = (SPREAD * rl) / Math.sin(Math.PI / 18)
+  // It goes through the glass a little nearer to its outer edge.
+  return [go(at0, t.turn + tenOf(deg)[0] + 5, -R + rl * 0.1), R]
+}
+/** The two tens in the glass, each with the middle of its number and how big that is. */
+export function lensTens(at0: Point, rl: number, t: Laid, deg: number) {
+  const [c, R] = rimIn(at0, rl, t, deg)
+  return tenOf(deg).map((d) => ({
+    d,
+    ...lensNumber(at0, rl, go(c, t.turn + d, R), t.turn + d, d),
+  }))
+}
 /** SR-20: the ten degrees round where the side points, large, as they lie on the rim. */
-export function lens(at0: Point, rl: number, t: Laid, r: number, deg: number, id: string): string {
+export function lens(at0: Point, rl: number, t: Laid, deg: number, id: string): string {
   const ten = Math.min(170, Math.floor(deg / 10) * 10)
-  const mid = t.turn + ten + 5
-  const z = (SPREAD * rl) / (r * Math.sin(Math.PI / 18))
-  const R = r * z
-  // The rim goes through the glass a little nearer to its outer edge.
-  const c = go(at0, mid, -R + rl * 0.1)
-  const size = Math.max(15, rl * 0.27)
+  const [c, R] = rimIn(at0, rl, t, deg)
   let ticks = ''
   let five = ''
   let tens = ''
-  let names = ''
   for (let d = Math.max(0, ten - 4); d <= Math.min(180, ten + 14); d++) {
     const long = d % 10 === 0 ? 0.52 : d % 5 === 0 ? 0.42 : 0.24
     const line = `M${pt(go(c, t.turn + d, R))}L${pt(go(c, t.turn + d, R - rl * long))}`
     if (d % 10 === 0) tens += line
     else if (d % 5 === 0) five += line
     else ticks += line
-    if (d === ten || d === ten + 10) {
-      const p = go(c, t.turn + d, R + rl * 0.27)
-      // A little toward the middle, so that all of it is in the glass.
-      const q = { x: p.x + (at0.x - p.x) * 0.1, y: p.y + (at0.y - p.y) * 0.1 }
-      names += word(q.x, q.y + size * 0.355, size, String(d))
-    }
   }
+  const names = lensTens(at0, rl, t, deg)
+    .map((q) => word(q.x, q.y + q.size * 0.355, q.size, String(q.d)))
+    .join('')
   const [a, b] = [go(c, t.turn + deg, R - rl * 1.4), go(c, t.turn + deg, R + rl * 0.06)]
   return (
     oval(at0.x + 2, at0.y + 5, rl + 2, rl + 2, { fill: 'rgba(30,50,80,.25)', w: 0 }) +

@@ -2,10 +2,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as part from '../../src/stalls/slide-repair/open.ts'
 import { go } from '../../src/stalls/slide-repair/ground.ts'
-import { ROUNDS, type Work } from '../../src/stalls/slide-repair/rounds.ts'
+import { fallen, ROUNDS, type Slide, type Work } from '../../src/stalls/slide-repair/rounds.ts'
 import { gripAt } from '../../src/stalls/slide-repair/scene.ts'
 import { knobAt } from '../../src/stalls/slide-repair/tool.ts'
-import { NAME, RESULT } from '../../src/stalls/slide-repair/words.ts'
+import {
+  ANOTHER,
+  ANOTHER_AT,
+  BACK_TO_2,
+  BENCH,
+  NAME,
+  noteOf,
+  PULL_TO,
+  RESULT,
+  THERE,
+  THERE_1,
+} from '../../src/stalls/slide-repair/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
 import {
@@ -158,7 +169,7 @@ describe('the round (§2, §4)', () => {
       expect(g.line()).toMatch(/^Not yet\. /)
       const fell = g.state()
       g.press('Change it')
-      expect(made(g)).toEqual({ ...work, bench: s.job === 'bend' })
+      expect(made(g)).toMatchObject({ ...work, bench: s.job === 'bend' })
       expect(g.key(SEND).node.disabled).toBe(false)
       run(0.8)
       g.press(SEND)
@@ -166,6 +177,71 @@ describe('the round (§2, §4)', () => {
       expect(g.state()).toMatchObject({ level: fell['level'], fall: fell['fall'] })
       g.game.stop()
     }
+  })
+  it('SR-06: another piece for the corner the protractor is on takes the place of the one it has', () => {
+    const g = stand(2, WINDOWS.wide, { tool: laid(0, 180) })
+    g.press(NAME.piece(150))
+    g.press(NAME.piece(130))
+    expect(made(g).picks).toEqual([1, null])
+    expect(g.said()).toBe('The 130° piece is for corner 1.')
+    // On no corner it goes to the first that has none.
+    const off = stand(2, WINDOWS.wide, { tool: laid(null, 20), picks: [1, null] })
+    off.press(NAME.piece(150))
+    expect(made(off).picks).toEqual([1, 0])
+  })
+  it('SR-05: after a miss the note says what to do until something has changed', () => {
+    const cases: readonly (readonly [Level, (s: Slide) => Partial<Work>, string, string])[] = [
+      [1, (s) => ({ picks: [0], tool: laid(0, s.corners[0]!.a) }), ANOTHER, 'All set'],
+      [
+        1,
+        () => ({ picks: [0], tool: laid(null, 20) }),
+        'Put its red dot on the corner.',
+        'All set',
+      ],
+      [2, () => ({ picks: [0, 3], tool: laid(0, 180) }), ANOTHER_AT(0), 'All set'],
+      [2, () => ({ picks: [1, 0], tool: laid(0, 180) }), 'Put its red dot on corner 2.', 'All set'],
+      [2, (s) => ({ picks: [1, 0], tool: laid(1, s.corners[1]!.a) }), ANOTHER_AT(1), 'All set'],
+      [3, () => ({ steep: 50, tool: laid(0, 0) }), PULL_TO(40), THERE(40)],
+      [4, (s) => ({ picks: [0], tool: laid(0, s.corners[0]!.a) }), ANOTHER, 'All set'],
+      [5, () => ({ picks: [0], tool: laid(0, 180) }), ANOTHER, 'All set'],
+      [5, () => ({ bend: 140, tool: laid(0, 180) }), BENCH(146), THERE(146)],
+    ]
+    for (const [level, more, want, after] of cases) {
+      const s = slideOf(level)
+      const work = { ...answer(s), ...more(s) }
+      const g = stand(level, WINDOWS.wide, work)
+      g.press(SEND)
+      run(12)
+      g.press('Change it')
+      run(0.8)
+      const said = (stand1 = g): string => art(stand1).replace(/\s+/g, '')
+      expect(said(), `${String(level)} ${want}`).toContain(want.replace(/\s+/g, ''))
+      expect(said()).not.toContain('Allset')
+      expect(said()).not.toContain('allset')
+      // It is kept with the rest.
+      const back = open(part, { window: WINDOWS.wide, kept: g.wrote.at(-1)! })
+      run(0.3)
+      expect(said(back)).toContain(want.replace(/\s+/g, ''))
+      back.game.stop()
+      // Something else in its place, and it is as it was before.
+      const now = made(g)
+      if (s.job === 'build') g.press(NAME.flatter)
+      else if (now.bench) g.press(NAME.more)
+      else {
+        if (now.tool?.on !== now.fell?.at) g.press(NAME.lay(s, now.fell!.at))
+        const other = s.rack.findIndex((_, i) => !now.picks.includes(i))
+        g.press(NAME.piece(s.rack[other]!))
+      }
+      expect(said()).toContain(after.replace(/\s+/g, ''))
+      g.game.stop()
+    }
+    // Level 5: from the slide back to the bench, and from there to the slide.
+    const s = slideOf(5)
+    const right = { ...answer(s), tool: laid(0, 180) }
+    const at2 = fallen(s, { ...right, bend: 140 }, 1)
+    expect(noteOf(s, at2, s.corners, 0, 180)).toBe(BACK_TO_2)
+    const at1 = fallen(s, { ...right, picks: [0], bench: true }, 0)
+    expect(noteOf(s, at1, s.corners, 0, 180)).toBe(THERE_1(146))
   })
   it('SH-08: comes back with the protractor where it lay', () => {
     const g = stand(4, WINDOWS.tall, { tool: laid(null, 35, 0.4, 0.3) })

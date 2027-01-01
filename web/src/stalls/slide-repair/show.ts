@@ -3,17 +3,19 @@ import type { Point, Step } from '../../town-games/stage.ts'
 import { ease } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
 import { tintOf, whyArt, type Line } from './cart.ts'
-import { dirOf, gap, go, type Ground } from './ground.ts'
+import { go, type Ground } from './ground.ts'
 import { path } from '../../town-games/draw.ts'
 import { at, BLUE, fade, GREEN, MADE, n, patch, SLICE, tag } from './pen.ts'
 import type { Plan } from './plan.ts'
+import { endingOf, landing, norm180, onWay, route } from './ride.ts'
 import { plow, rider, stuck, type How, type Rider } from './riders.ts'
-import { fitOf, pieceAt, type Corner, type End, type Slide, type Work } from './rounds.ts'
-import { endOf, fitted, OUT, seated, watcher, yard } from './scene.ts'
-import { cornersOf, post, spotOf } from './spots.ts'
+import { pieceAt, type End, type Slide, type Work } from './rounds.ts'
+import { fitted, seated, watcher, yard } from './scene.ts'
+import { cornersOf, spotOf } from './spots.ts'
 import { slice } from './tool.ts'
+import { around, begins, DASHED, said, sizeOf, type Said } from './why.ts'
 import { cornerName, degrees, WHY } from './words.ts'
-import { dashes, heap, spray } from './yard.ts'
+import { heap, missing, spray } from './yard.ts'
 
 export interface Show {
   readonly steps: readonly Step[]
@@ -54,72 +56,10 @@ export function begin(g: Given): Show {
   let why = 0
   let clock = 0
   let over = Infinity
-  /** Under the sand, or stuck halfway. */
-  const how = build
-    ? end.right
-      ? 'right'
-      : end.how === 'low'
-        ? 'stops'
-        : 'plows'
-    : end.right
-      ? 'right'
-      : 'flies'
+  const how = endingOf(d, end)
 
-  /** The places the rider goes by. */
-  function route(f: Ground): Point[] {
-    const from = { x: f.seat.x, y: f.seat.y + f.thick * 0.5 }
-    const [first, ...rest] = f.way
-    const way = [from, first as Point, ...rest]
-    if (build) {
-      const foot = f.way[1] as Point
-      if (how === 'stops') {
-        const k = 0.5
-        return [from, first as Point, mix(first as Point, foot, k)]
-      }
-      return how === 'plows' ? [from, first as Point, foot] : way.slice(0, 4)
-    }
-    if (how === 'right') return way
-    const c = d.corners[end.at]
-    const v = spotOf(f, end.at)
-    if (!c) return way
-    return [...way.slice(0, end.at + 2), v, go(v, endOf(c, pieceAt(d, w, end.at)), f.miss * 1.05)]
-  }
-  /** Where they come down. */
-  function landing(f: Ground, last: Point, dir: number): Point {
-    if (how === 'right') return f.land
-    const s = f.scene
-    const [l, r] = [s.x + 46 * f.k, s.x + s.w - 46 * f.k]
-    if (how === 'plows') return { x: l, y: f.stand + 10 * f.k }
-    const side = Math.cos((dir * Math.PI) / 180) >= 0 ? 1 : -1
-    let x = last.x + side * 124 * f.k
-    if (x < l || x > r) x = last.x - side * 124 * f.k
-    const want = Math.max(l, Math.min(r, x))
-    // Well in front of it all, where there is sand enough.
-    const low = s.y + s.h - 14
-    const y = Math.min(low, Math.max(f.stand + 26 * f.k, Math.min(f.stand + 66 * f.k, low - 8)))
-    // Where neither the slide nor the gull is behind them, as near to there as that can be.
-    const full = (at0: number): number => {
-      let near = Math.abs(at0 - post(f).x) < 62 * f.k ? 300 : 0
-      for (let i = 0; i + 1 < f.way.length; i++)
-        for (let k = 0; k <= 1; k += 0.1) {
-          const q = mix(f.way[i] as Point, f.way[i + 1] as Point, k)
-          if (Math.abs(q.x - at0) < 46 * f.k + f.thick / 2 && q.y > y - 84 * f.k) near += 40
-        }
-      return near + Math.abs(at0 - want)
-    }
-    let [x0, least] = [want, full(want)]
-    for (let i = 0; i <= 24; i++) {
-      const at0 = l + ((r - l) * i) / 24
-      const cost = full(at0)
-      if (cost < least) [x0, least] = [at0, cost]
-    }
-    return { x: x0, y }
-  }
   function someone(f: Ground): string {
-    const way = route(f)
-    const all = way.slice(1).map((p, i) => gap(p, way[i] as Point))
-    const long = all.reduce((a, b) => a + b, 0)
-    const spot = along(way, all, ride.on * long)
+    const spot = onWay(route(d, w, end, f), ride.on)
     const face: 1 | -1 = Math.cos((spot.dir * Math.PI) / 180) >= -0.05 ? 1 : -1
     const turn = norm180(face === 1 ? -spot.dir : 180 - spot.dir)
     const off = { x: spot.p.x + spot.up.x * f.thick * 0.5, y: spot.p.y + spot.up.y * f.thick * 0.5 }
@@ -138,7 +78,7 @@ export function begin(g: Given): Show {
       const at0 = ride.on <= 0 ? f.seat : { x: off.x, y: off.y - scoot }
       return seated(f, at0, rider(who, mood), ride.on <= 0 ? f.face : face, ride.on <= 0 ? 0 : turn)
     }
-    const to = landing(f, off, spot.dir)
+    const to = landing(d, end, f, off, spot.dir)
     if (how === 'plows') {
       const x = off.x + (to.x - off.x) * ease(ride.air)
       const y = to.y
@@ -209,66 +149,30 @@ export function begin(g: Given): Show {
       })
       .join('')
   }
-  /** How far from a corner its slice goes: past the ends of the piece. */
-  const around = (f: Ground): number => f.miss * OUT + f.thick * 0.3
-  /** Where a piece's own slice begins, on the side it is bolted to or at its free end. */
-  const begins = (c: Corner, p: number): number =>
-    (endOf(c, p) - c.from + 360) % 360 < 180 ? c.from : endOf(c, p)
   function reasons(f: Ground): string {
     if (why <= 0) return ''
-    const size = Math.max(15, 17 * Math.sqrt(f.k))
-    const named = (
-      v: Point,
-      dir: number,
-      far: number,
-      text: string,
-      edge: string,
-      ink: string,
-    ): string => {
-      const p = go(v, dir, far)
-      return fade(why, tag(p.x, p.y, text, size, { edge, ink }))
-    }
-    /** Where the numbers begin: under that side, clear of what is on it. */
-    const start = (v: Point, a: number, g1: Ground): string => {
-      const p = go(v, a, g1.miss * 0.9)
-      return fade(
-        why,
-        tag(p.x, p.y + g1.thick * 1.3, 'START 0', size, {
-          fill: GREEN,
-          edge: '#12521f',
-          ink: '#fff',
-        }),
-      )
-    }
+    const size = sizeOf(f)
     if (build) {
-      const foot = f.way[1] as Point
-      return named(
-        foot,
-        w.steep / 2,
-        f.r * 0.72 + 30 * f.k,
-        degrees(w.steep),
-        end.right ? BLUE : '#c05a12',
-        end.right ? MADE : '#8a3a08',
-      )
+      const p = go(f.way[1] as Point, w.steep / 2, f.r * 0.72 + 30 * f.k)
+      const [edge, ink] = end.right ? [BLUE, MADE] : ['#c05a12', '#8a3a08']
+      return fade(why, tag(p.x, p.y, degrees(w.steep), size, { edge, ink }))
     }
-    return d.corners
-      .map((c, i) => {
-        const v = spotOf(f, i)
-        const p = pieceAt(d, w, i)
-        const fit = fitOf(c, p)
-        const r = around(f)
-        if (fit === 'right')
-          return named(v, c.a + c.deg / 2, r + 20 * f.k, degrees(c.deg), BLUE, MADE)
-        // Only the corner where they came off is looked at.
-        if (i !== end.at) return ''
-        const [, edge, ink] = tintOf(d, w, i)
-        return (
-          fade(why, dashes(go(v, c.to, 8), go(v, c.to, f.miss * 1.7), 5)) +
-          named(v, begins(c, p) + p / 2, r + 20 * f.k, degrees(p), edge, ink) +
-          (fit === 'back' ? start(v, c.a, f) : '')
-        )
-      })
-      .join('')
+    const c = end.right ? undefined : d.corners[end.at]
+    const v = spotOf(f, end.at)
+    const [, edge, ink] = tintOf(d, w, Math.max(0, end.at))
+    const looks: Readonly<Record<Said['what'], Parameters<typeof tag>[4]>> = {
+      fits: { edge: BLUE, ink: MADE },
+      piece: { edge, ink },
+      start: { fill: GREEN, edge: '#12521f', ink: '#fff' },
+    }
+    // Only the corner where they came off is looked at.
+    return fade(
+      why,
+      (c ? missing(go(v, c.to, 8), go(v, c.to, f.miss * DASHED)) : '') +
+        said(d, w, end, f)
+          .map((q) => tag(q.at.x + q.at.w / 2, q.at.y + q.at.h / 2, q.text, size, looks[q.what]))
+          .join(''),
+    )
   }
   function lines(): Line[] {
     if (build)
@@ -443,27 +347,6 @@ export function begin(g: Given): Show {
       return going || over === Infinity
     },
   }
-}
-const mix = (a: Point, b: Point, k: number): Point => ({
-  x: a.x + (b.x - a.x) * k,
-  y: a.y + (b.y - a.y) * k,
-})
-const norm180 = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180
-/** So far along some places: where that is, which way it goes there, and which way is up from it. */
-function along(
-  way: readonly Point[],
-  all: readonly number[],
-  far: number,
-): { readonly p: Point; readonly dir: number; readonly up: Point } {
-  let s = far
-  let i = 0
-  while (i < all.length - 1 && s > (all[i] ?? 0)) s -= all[i++] ?? 0
-  const [a, b] = [way[i], way[i + 1]] as [Point, Point]
-  const long = all[i] ?? 1
-  const dir = dirOf(a, b)
-  const p = mix(a, b, long > 0 ? Math.min(1, s / long) : 1)
-  const r = ((dir + (Math.cos((dir * Math.PI) / 180) >= 0 ? 90 : -90)) * Math.PI) / 180
-  return { p, dir, up: { x: Math.cos(r), y: -Math.sin(r) } }
 }
 /** The furrow they leave, from `x0` on to the heap in front of them at `x1`. */
 const trail = (x0: number, x1: number, y: number, k: number): string => {

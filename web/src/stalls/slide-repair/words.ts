@@ -4,6 +4,7 @@ import type { Bit } from '../shop/board.ts'
 import { GIVEN } from '../shop/look.ts'
 import { listed } from '../shop/say.ts'
 import {
+  fellAt,
   FIRST,
   lies,
   pieceAt,
@@ -67,6 +68,8 @@ export function resultOf(s: Slide, e: End): string {
 export const CHANGE = 'Change it'
 
 // ── on the screen (SR-23) ──
+/** On the protractor's edge, and beside a result where the numbers begin. */
+export const START = 'START 0'
 export const BROKEN = 'Broken corner'
 export const FOOT = 'Foot of the slide'
 export const PIECES = 'New pieces'
@@ -124,6 +127,11 @@ export const BENCH = (deg: number): string =>
 export const THERE = (deg: number): string =>
   `When it points to ${String(deg)}, you’re all set. Press ${SEND.build}.`
 export const THERE_1 = (deg: number): string => `When it points to ${String(deg)}, tap Corner 1.`
+/** After a miss, until what didn't fit has been changed. */
+export const ANOTHER = 'That piece didn’t fit. Pick another.'
+export const ANOTHER_AT = (i: number): string =>
+  `The piece at ${cornerName(i).toLowerCase()} didn’t fit. Pick another.`
+export const BACK_TO_2 = 'The piece for corner 2 didn’t fit. Tap Corner 2.'
 /** `held`: something is in hand, so what is being done isn't over. */
 export function noteOf(
   s: Slide,
@@ -135,14 +143,18 @@ export function noteOf(
 ): string {
   const given = w.picks.every((p) => p !== null)
   const bent = w.bend !== STRAIGHT
+  const fell = fellAt(s, w)
   if (w.bench) {
     const deg = s.corners[1]?.deg ?? 0
-    return held || !bent ? BENCH(deg) : given ? THERE(deg) : THERE_1(deg)
+    if (held || !bent || fell === 1) return BENCH(deg)
+    return given && fell < 0 ? THERE(deg) : THERE_1(deg)
   }
-  if (s.job !== 'build' && given) return s.job === 'bend' && !bent ? ON_TO_2 : allSet(s)
-  // The one it is on has its piece: on to the other.
-  const over = on !== null && typeof w.picks[on] === 'number'
-  const to = corners.findIndex((_, i) => typeof w.picks[i] !== 'number')
+  if (s.job === 'bend' && given && fell === 1) return BACK_TO_2
+  if (s.job !== 'build' && given && fell < 0) return s.job === 'bend' && !bent ? ON_TO_2 : allSet(s)
+  // The one it is on has its piece: on to the other. One that didn't fit is no piece.
+  const has = (i: number): boolean => typeof w.picks[i] === 'number' && i !== fell
+  const over = on !== null && has(on)
+  const to = corners.findIndex((_, i) => !has(i))
   const where =
     s.job === 'build'
       ? 'the foot'
@@ -152,7 +164,8 @@ export function noteOf(
   const c = on === null || over ? undefined : corners[on]
   const how = lies(c, { on, turn })
   if (s.job === 'build' && how === 'good')
-    return held || w.steep === s.start ? PULL_TO(s.plan) : THERE(s.plan)
+    return held || w.steep === s.start || fell === 0 ? PULL_TO(s.plan) : THERE(s.plan)
+  if (how === 'good' && on === fell) return s.job === 'two' ? ANOTHER_AT(fell) : ANOTHER
   return NOTES[how](where, c ? sideOf(s, c) : '')
 }
 
@@ -259,14 +272,18 @@ export function footOf(s: Slide): Bit[] {
   if (s.job === 'build')
     return ['Your plan says ', chip(s.plan), '. Is that gentle enough for a playground?']
   if (s.job === 'bend')
-    return ['Your bend is ', chip(s.corners[1]?.deg ?? 0), '. An electrician could make that one.']
+    return [
+      'Your corner is ',
+      chip(s.corners[1]?.deg ?? 0),
+      '. An electrician could bend a pipe for it.',
+    ]
   const sorted = s.rack.toSorted((a, b) => a - b)
   return [
     `You have ${String(s.rack.length)} pieces, from `,
     chip(sorted[0] ?? 0),
     ' to ',
     chip(sorted.at(-1) ?? 0),
-    '. Each is named by its bend.',
+    '. Each is named by the corner it makes.',
   ]
 }
 export const REAL = {
@@ -278,7 +295,7 @@ export const REAL = {
     },
     {
       head: 'Bent by the degree',
-      text: 'Electricians bend metal pipe with a tool that has degree marks on it: 10°, 30°, 45°.',
+      text: 'Electricians bend metal pipe with a tool marked 10°, 30°, 45°. It counts from straight.',
     },
     {
       head: 'Twelve twists',

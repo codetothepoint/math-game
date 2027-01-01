@@ -220,9 +220,10 @@ export function desk(shop: Shop, refresh: () => void, placeKeys: () => void) {
       done(NAME.home(s.rack[i] ?? 0))
       return
     }
-    const here = d.on !== null && d.on < m.picks.length ? d.on : null
+    // SR-06: to the corner the protractor is on, or the first that has none, or the one that didn't fit.
     const empty = m.picks.indexOf(null)
-    give(i, here !== null && m.picks[here] === null ? here : empty >= 0 ? empty : (here ?? 0))
+    const next = empty >= 0 ? empty : Math.max(0, w.fellAt(s, m))
+    give(i, d.on !== null && d.on < m.picks.length ? d.on : Math.min(next, m.picks.length - 1))
   }
   function turnTab(toBench: boolean): void {
     if (!live() || now().job !== 'bend' || made().bench === toBench) return

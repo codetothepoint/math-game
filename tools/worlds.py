@@ -333,7 +333,8 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
             prereqs = node.get("prerequisites", [])
             needs = [stall_of_skill[p] for p in prereqs if p in stall_of_skill]
             earlier = [p for p in prereqs if p not in world_skills]
-            leads = [stall_of_skill[d] for d in node.get("dependents", []) if d in stall_of_skill]
+            # Whoever needs the skill needs the first of its two stalls, so a second one leads nowhere.
+            leads = [] if "shares" in s else [stall_of_skill[d] for d in node.get("dependents", []) if d in stall_of_skill]
             for need in needs:
                 if town_of[need] != t["id"]:
                     roads.setdefault((town_of[need], t["id"]), []).append(

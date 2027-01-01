@@ -36,7 +36,7 @@ const steep = ((): string => {
     path('M138 68Q118 72 112 84', { ink: '#c98706', w: 3 })
   )
 })()
-/** A pipe in the curved shoe of a bender, with its marks. */
+/** A pipe in the curved shoe of a bender, with its marks, and how far it is bent out of straight: that is what the tool counts. */
 const bender = ((): string => {
   const c = { x: 104, y: 16 }
   const r = 98
@@ -51,6 +51,8 @@ const bender = ((): string => {
   const end = go(c, 315, r + 9)
   const along = go(end, 45, 62)
   const a = go(c, 315, r + 9)
+  // Where the straight pipe and the bent one would meet.
+  const v = { x: end.x - (c.y + r + 9 - end.y), y: c.y + r + 9 }
   return (
     sky('#f3e6cf') +
     box(0, 130, 258, 20, 0, { fill: '#d9b98b', ink: '#a27a45', w: 2.6 }) +
@@ -60,6 +62,8 @@ const bender = ((): string => {
       `M${pt(go(c, 262, r))}A${n(r)} ${n(r)} 0 0 0 ${pt(go(c, 330, r))}L${pt(go(c, 330, 44))}Q${n(c.x + 10)} ${n(c.y + 20)} ${n(c.x - 24)} ${n(c.y + 34)}Z`,
       { fill: '#3f8fdc', w: 3.4 },
     ) +
+    slice(v, 62, 0, 45, 'rgba(255,201,60,.75)', '#c98706') +
+    path(`M${pt(v)}H250`, { ink: '#8a5a00', w: 3, more: 'stroke-dasharray="6 6"' }) +
     // The pipe, bent round it by 45 degrees.
     ((d: string): string =>
       path(d, { w: 15 }) + path(d, { ink: '#aeb9c6', w: 9 }) + path(d, { ink: '#e3e9ef', w: 3 }))(
@@ -68,21 +72,22 @@ const bender = ((): string => {
     path(`M${n(c.x - 30)} ${n(c.y + r - 8)}q-9 4 -9 17`, { w: 7 }) +
     mark(10, '10°') +
     mark(30, '30°') +
-    mark(45, '45°')
+    mark(45, '45°') +
+    tag(227, 94, '45°', 15, { edge: '#c98706', ink: '#7a5200' })
   )
 })()
 /** A slide wound round a red tower by the river. */
 const tower = ((): string => {
-  const turns = [0, 1, 2, 3, 4]
+  const turns = Array.from({ length: 12 }, (_, i) => i)
   const half = (i: number, front: boolean): string => {
-    const y = 34 + i * 20
-    const w = 36 - i * 2.6
+    const y = 27 + i * 8.9
+    const w = 38 - i * 1.1
     return front
-      ? `M${n(128 - w)} ${n(y)}Q128 ${n(y + 18)} ${n(128 + w)} ${n(y + 10)}`
-      : `M${n(128 + w)} ${n(y + 10)}Q128 ${n(y + 2)} ${n(128 - w + 2)} ${n(y + 20)}`
+      ? `M${n(128 - w)} ${n(y)}Q128 ${n(y + 11)} ${n(128 + w)} ${n(y + 4)}`
+      : `M${n(128 + w)} ${n(y + 4)}Q128 ${n(y - 2)} ${n(128 - w)} ${n(y + 8.9)}`
   }
   const tube = (d: string): string =>
-    path(d, { w: 11 }) + path(d, { ink: '#cfd8e2', w: 6 }) + path(d, { ink: '#fff', w: 1.8 })
+    path(d, { w: 6.6 }) + path(d, { ink: '#dfe6ee', w: 3.6 }) + path(d, { ink: '#fff', w: 1.2 })
   const lattice = `M112 140L120 22M144 140L136 22M112 140L138 112L117 88L137 64L121 42L135 24M144 140L118 112L139 88L119 64L135 42L121 24`
   return (
     sky() +
@@ -97,7 +102,7 @@ const tower = ((): string => {
     path('M98 22Q128 -4 158 22L150 34H106Z', { fill: '#d8342a', w: 3.2 }) +
     path('M108 22h40', { ink: '#ffd9c9', w: 4 }) +
     tube(turns.map((i) => half(i, true)).join('')) +
-    tube('M108 134Q96 142 78 140') +
+    tube('M102 133.8Q92 142 76 140') +
     at(58, 138, rider('mina', { mood: 'glad', up: 1, pose: 'stand' }), 0.5) +
     path('M176 58L160 70', { ink: '#5b6b7c', w: 3.4 }) +
     box(172, 32, 76, 42, 9, { fill: '#fffaf0', ink: '#5b6b7c', w: 2.8 }) +

@@ -230,7 +230,7 @@ export function over(s: Seen): string {
       all.map((l) => l.at),
     )
     if (joins(t, g.r, c.deg, spot.at)) out += beams(spot.at, spot.r, t, g.r, c.deg)
-    out += lens(spot.at, spot.r, t, g.r, c.deg, 'sr-lens')
+    out += lens(spot.at, spot.r, t, c.deg, 'sr-lens')
   }
   const grip = d.job === 'build' ? gripAt(g, d) : null
   if (grip) out += pull(grip, d.pull === 'foot', s.held === 'grip')
@@ -362,9 +362,7 @@ export function bench(s: Seen): string {
     }) +
     mark(go(v, bend, r * 0.91), go(v, bend, r + 6)) +
     vise(go(v, 0, r + 26), thick) +
-    (bent
-      ? beams(look.at, look.r, t, r, bend) + lens(look.at, look.r, t, r, bend, 'sr-bench')
-      : '') +
+    (bent ? beams(look.at, look.r, t, r, bend) + lens(look.at, look.r, t, bend, 'sr-bench') : '') +
     (bend < STRAIGHT ? turning(-1) : '') +
     turning(1) +
     at(

@@ -241,7 +241,9 @@ export interface Line {
 /** SR-11: beside a result. `k` brings it in. */
 export function whyArt(r: Rect, lines: readonly Line[], k: number): string {
   const rows = lines.reduce((s, l) => s + (l.head ? 1 : 0) + l.rows.length + (l.more ? 1.3 : 0), 0)
-  const across = lines.length > 1 && r.w > 420
+  // Beside each other where the cart is broad, or too low for one under the other (SR-09).
+  const low = r.h < 186
+  const across = lines.length > 1 && (r.w > 420 || low)
   const cols = across ? lines.length : 1
   const most = across
     ? Math.max(...lines.map((l) => (l.head ? 1 : 0) + l.rows.length + (l.more ? 1.3 : 0)))
@@ -273,7 +275,13 @@ export function whyArt(r: Rect, lines: readonly Line[], k: number): string {
       const from = r.x + 14 + (across ? i * w : 0)
       out += fade(
         k,
-        note({ x: from, y, w, h: size * 1.9 }, l.more, Math.min(19, size * 0.86), 12.5, '#a5281b'),
+        note(
+          { x: from + 2, y, w: w - 4, h: size * (low ? 2.2 : 1.9) },
+          l.more,
+          Math.min(19, size * 0.86),
+          low ? 10.5 : 12.5,
+          '#a5281b',
+        ),
       )
       y += size * 1.42 * 1.3
     }
