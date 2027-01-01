@@ -118,9 +118,9 @@ describe('what is written before Submit', () => {
               7.9,
             )
         }
-        // The top of the hat is 122 of her units over her feet, and what is drawn of her starts 128 over them.
+        // The top of the hat is 122 of her units over her feet, and what is drawn of her starts 136 over them.
         const front = g.root.getElementById('keeper')!
-        const high = parseFloat(front.style.top) + (parseFloat(front.style.height) * 6) / 136
+        const high = parseFloat(front.style.top) + (parseFloat(front.style.height) * 14) / 144
         const said = g.root.querySelector('#ui rect[rx="16"]')
         expect(said).not.toBeNull()
         const box = [...g.root.querySelectorAll('#ui rect[rx="16"][stroke-width="3"]')][0]!

@@ -122,7 +122,7 @@ function laidOut(
             ...wrap(row.text, text, size).map((t): readonly Run[] => [[t, 'text']]),
             ...named(row, text, size),
           ]
-          const strip = brief
+          const strip: Cell['strip'] = brief
             ? 'none'
             : widthOf(most, size, 700) + size * 0.5 + rulerWide(job.most, size) < text
               ? 'after'
