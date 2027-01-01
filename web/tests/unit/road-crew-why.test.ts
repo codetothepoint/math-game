@@ -1,0 +1,115 @@
+// specs/stalls/w04-road-crew.md RC-11: what shows that each rule is kept, when the roads are open.
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { laid, ROUNDS, type Job } from '../../src/stalls/road-crew/rounds.ts'
+import { CARD, ruleOf, TAG } from '../../src/stalls/road-crew/words.ts'
+import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { ALL, answer, jobOf, planOf, stand, type Size } from '../road-crew-hands.ts'
+
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+afterAll(putBack)
+beforeEach(setUp)
+afterEach(tidy)
+
+const svg = (g: Stand): string => g.root.getElementById('art')!.innerHTML
+const texts = (g: Stand): string[] =>
+  [...g.root.querySelectorAll('#art text')]
+    .filter((t) => !t.getAttribute('aria-hidden'))
+    .map((t) => t.textContent)
+/** The same without the card, which comes after them. */
+const onField = (g: Stand, j: Job): string[] => {
+  const all = texts(g)
+  const first = ruleOf(j, j.rules[0]!).text
+  return all.slice(
+    0,
+    all.findIndex((t) => t === CARD.head || (t.length > 3 && first.startsWith(t))),
+  )
+}
+/** Opens a round that is ready, and sees it to its end at once by a tap. */
+function shown(level: Level, window: Size, id?: string): Stand {
+  const g = stand(level, window, answer(jobOf(level, id)), id, true)
+  g.press('Open the roads')
+  run(0.7)
+  g.tap([window[0] / 2, window[1] / 2])
+  run(0.1)
+  return g
+}
+/** The proper words that a round's result has beside its rules. */
+const wanted = (j: Job): string[] => {
+  const out = new Set<string>()
+  for (const r of j.rules) {
+    const { term } = ruleOf(j, r)
+    for (const t of term.split(', ')) out.add(t.replace(' angle', ''))
+  }
+  return [...out].sort()
+}
+
+describe('why (RC-11)', () => {
+  for (const [name, window] of Object.entries(ALL))
+    it(`has the proper word of every rule in every round (${name})`, () => {
+      const lacks: string[] = []
+      for (const level of LEVELS)
+        for (const j of ROUNDS.pool(level)) {
+          const g = shown(level, window, j.id)
+          const all = texts(g)
+          const on = onField(g, j).filter((t) => Object.values<string>(TAG).includes(t))
+          const plain = wanted(j)
+          for (const t of plain)
+            if (!on.some((o) => o === t)) lacks.push(`${t}: ${j.id} (${String(level)})`)
+          for (const o of on) expect(plain, `${o}: ${j.id}`).toContain(o)
+          expect(
+            all.some((t) => /built|starts here/.test(t)),
+            j.id,
+          ).toBe(false)
+          expect(all).toContain(CARD.count(j.homes.length, j.homes.length))
+          if (level === 4) expect(all).toEqual(expect.arrayContaining(['A', 'B', 'River']))
+          g.game.stop()
+        }
+      expect(lacks).toEqual([])
+    }, 60_000)
+  it('draws the arrows between two parallel roads straight across, and all of one length', () => {
+    for (const level of [1, 2, 3, 4] as const)
+      for (const j of ROUNDS.pool(level)) {
+        const g = shown(level, WINDOWS.wide, j.id)
+        const arrows = [
+          ...svg(g).matchAll(
+            /translate\(([-\d.]+) ([-\d.]+)\)(?: rotate\(([-\d.]+)\))?"><path d="M0 0H([\d.]+)M/g,
+          ),
+        ].map((m) => m.slice(1).map((v) => Number(v ?? 0)))
+        const beside = j.rules.filter((r) => r.is === 'beside')
+        expect(arrows.length, j.id).toBeGreaterThanOrEqual(beside.length)
+        expect(arrows.length, j.id).toBeLessThanOrEqual(2 * beside.length)
+        // Each is square to two of the roads.
+        const roads = laid(j, answer(j))
+        const p = planOf(j, WINDOWS.wide)
+        for (const [, , deg = 0] of arrows) {
+          const square = beside.some((r) => {
+            const q = roads[r.who]!
+            const [a, b] = [p.at(q.a), p.at(q.b)]
+            const to = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+            const d = Math.abs((((deg - to) % 180) + 180) % 180)
+            return Math.abs(d - 90) < 0.5
+          })
+          expect(square, j.id).toBe(true)
+        }
+        if (beside.length === 1 && arrows[1])
+          expect(Math.abs(arrows[0]![3]! - arrows[1][3]!), j.id).toBeLessThan(0.3)
+        g.game.stop()
+      }
+  })
+  it('stays as it is when the phone is turned or folded', () => {
+    for (const level of LEVELS) {
+      const g = shown(level, WINDOWS.wide)
+      const j = jobOf(level)
+      const want = wanted(j)
+      for (const size of [WINDOWS.tall, WINDOWS.square, WINDOWS.wide]) {
+        for (const of of [HTMLElement.prototype, SVGElement.prototype])
+          vi.spyOn(of, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, ...size))
+        window.dispatchEvent(new Event('resize'))
+        run(0.2)
+        for (const t of want) expect(onField(g, j), String(level)).toContain(t)
+      }
+      g.game.stop()
+    }
+  })
+})

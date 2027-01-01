@@ -6,10 +6,9 @@ import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
 import { sheet, type Sheet } from './card.ts'
 import { makeCrowd } from './crowd.ts'
 import type { Peg, Road } from './geo.ts'
-import { gripOf, rests, signsOf, type Sign, type Two } from './grips.ts'
+import { rests, signsOf, type Sign, type Two } from './grips.ts'
 import { pulled, shifted, slid, stepped } from './hold.ts'
 import { makeKeys, type Pick } from './keys.ts'
-import { course, roadWide, unit } from './land.ts'
 import { art } from './lessons.ts'
 import { apart, type Spot } from './pen.ts'
 import { fit, place, plan, type Plan } from './plan.ts'
@@ -42,12 +41,10 @@ import {
   within,
   type Scene,
 } from './scene.ts'
+import { gripUnder, roadUnder } from './touch.ts'
 import { makeShow, type Showing } from './show.ts'
 import { footOf, LESSONS, lineOf, NAME, OPEN, OPENING, OPENINGS, REAL, type Turn } from './words.ts'
 
-/** FR-04: how far beside a grip, or a road, a finger may come down. */
-const BY_GRIP = 16
-const BY_ROAD = 10
 interface Held {
   readonly road: number
   readonly end: 0 | 1 | 'all'
@@ -110,7 +107,7 @@ function make(shop: Shop): ShopGame<Job> {
     return at.two
   }
   const settle = (): void => {
-    seen = rested().map((two) => two)
+    seen = [...rested()]
   }
   const sceneNow = (): Scene => ({
     job: now(),
@@ -257,34 +254,10 @@ function make(shop: Shop): ShopGame<Job> {
   }
 
   // ── a finger ──
-  function gripAt(a: Spot): { readonly road: number; readonly end: 0 | 1 } | null {
-    const g = gripOf(p().s)
-    let best: { road: number; end: 0 | 1; d: number } | null = null
-    now().roads.forEach((r, road) => {
-      const two = seen[road]
-      if (r.built || !two) return
-      for (const end of [0, 1] as const) {
-        if (r.sort === 'ray' && end === 0) continue
-        const d = apart(two[end], a) - g
-        if (d < BY_GRIP && (!best || d < best.d)) best = { road, end, d }
-      }
-    })
-    return best
-  }
-  function roadAt(a: Spot, built: boolean): number | null {
-    const { s, field } = p()
-    let best: { road: number; d: number } | null = null
-    now().roads.forEach((r, road) => {
-      const two = seen[road]
-      if (r.built !== built || !two) return
-      const [from, to] = course(r, two[0], two[1], field)
-      const u = unit(from, to)
-      const t = Math.max(0, Math.min(apart(from, to), (a.x - from.x) * u.x + (a.y - from.y) * u.y))
-      const d = apart(a, { x: from.x + u.x * t, y: from.y + u.y * t }) - roadWide(s) / 2
-      if (d < BY_ROAD && (!best || d < best.d)) best = { road, d }
-    })
-    return (best as { road: number } | null)?.road ?? null
-  }
+  const gripAt = (a: Spot): { readonly road: number; readonly end: 0 | 1 } | null =>
+    gripUnder(now().roads, seen, p(), a)
+  const roadAt = (a: Spot, built: boolean): number | null =>
+    roadUnder(now().roads, seen, p(), a, built)
   const onField = (a: Point): boolean => {
     const { field: f } = p()
     return a.x > f.x && a.x < f.x + f.w && a.y > f.y && a.y < f.y + f.h
@@ -390,7 +363,7 @@ function make(shop: Shop): ShopGame<Job> {
   function tapped(a: Point, h: Held | null): void {
     const on = h && { road: h.road, end: h.end }
     const grip = gripAt(a) !== null
-    if (pick && !(on && (grip || on.road === pick.road))) {
+    if (pick && !(on && grip)) {
       const r = now().roads[pick.road]
       const was = work.at[mine(pick.road)]
       if (r && was) {
@@ -406,7 +379,8 @@ function make(shop: Shop): ShopGame<Job> {
         }
         const { road } = pick
         pick = null
-        if (two) {
+        // A second tap on the same spot of a road only puts it out.
+        if (two && String(two) !== String(was)) {
           shop.begun()
           changed(withAt(road, two))
           done(road)

@@ -267,7 +267,7 @@ export const snail = (t: number, asleep = false): string => {
   )
 }
 
-export type Traveler = (t: number) => string
+type Traveler = (t: number) => string
 /** Each with its sound, and how far its tail is behind it. */
 export const FOLKS = [
   { draw: ducks, sound: 'quack', tail: 80 },

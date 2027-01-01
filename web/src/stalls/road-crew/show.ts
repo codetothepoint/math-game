@@ -17,7 +17,7 @@ export interface Showing {
   /** Whether anything goes on moving by itself, and whether it has to be drawn now. */
   moving(t: number): 'now' | 'later' | 'no'
 }
-export interface Given {
+interface Given {
   readonly shop: Shop
   readonly layer: SVGGElement
   readonly scene: () => Scene
@@ -68,7 +68,7 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
   const crowd = makeCrowd(stage, folkG)
   const first = scene()
   const planned = first.roads.map((_, i) => i).filter((i) => !first.roads[i]?.built)
-  const state = { rolled: 0, drive: 0, why: 0, hop: 0 }
+  const state = { rolled: 0, drive: 0, why: 0 }
   let began: number | null = null
   let clock = 0
   let beaten = -1

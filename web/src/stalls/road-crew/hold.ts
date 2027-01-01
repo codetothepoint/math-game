@@ -13,7 +13,7 @@ const drawn = (t: number): number => {
   const a = Math.abs(d)
   return whole + (a < 0.22 ? 0 : (Math.sign(d) * (a - 0.22) * 0.5) / 0.28)
 }
-export interface Pull {
+interface Pull {
   /** The peg where it would stay. */
   readonly to: Peg
   /** Where it is drawn, in spaces. */
@@ -40,7 +40,7 @@ export function pulled(job: Job, r: Road, end: 0 | 1, [x, y]: Float, was: Two): 
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a))
 /** The pegs of the field that a line runs over, in order. */
-export function pegsOn(r: Pick<Road, 'a' | 'b'>): Peg[] {
+function pegsOn(r: Pick<Road, 'a' | 'b'>): Peg[] {
   const [dx, dy] = way(r)
   const g = gcd(dx, dy) || 1
   const [ux, uy] = [dx / g, dy / g]
@@ -69,7 +69,7 @@ export function shifted(job: Job, r: Road, was: Two, [dx, dy]: Peg): Two | null 
   const [u, v] = [way({ a, b }), way({ a: one, b: two })]
   return u[0] * v[0] + u[1] * v[1] > 0 ? [one, two] : [two, one]
 }
-export interface Slide {
+interface Slide {
   readonly to: Two
   /** How far over it is drawn, in spaces. */
   readonly shown: Float

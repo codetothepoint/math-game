@@ -9,7 +9,7 @@ export interface Pick {
   readonly road: number
   readonly end: 0 | 1 | 'all'
 }
-export const TURNS: readonly Turn[] = ['left', 'right', 'up', 'down']
+const TURNS: readonly Turn[] = ['left', 'right', 'up', 'down']
 interface Lie {
   readonly roads: readonly Road[]
   readonly at: readonly Two[]

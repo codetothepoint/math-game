@@ -10,7 +10,7 @@ import type { Job } from './rounds.ts'
 import { SIGN } from './words.ts'
 
 /** Round a grip, and round a house, whose middle is a little over its peg. */
-export const GRIP = 15.5
+const GRIP = 15.5
 export const HOUSE = 21
 const LIFT = 6
 export const gripOf = (s: number): number => Math.max(11, GRIP * s)
@@ -88,7 +88,7 @@ export interface Sign {
 /** RC-27: the signs on the field, where they hide nothing of how the round begins. */
 export function signsOf(job: Job, p: Plan): readonly Sign[] {
   const { s, field: f } = p
-  const size = clamp(14.5 * s, 11.5, 20)
+  const size = clamp(14.5 * s, p.small ? 11 : 13.2, 20)
   const start = rests(job, job.roads, p, [])
   const g = gripOf(s)
   const homes = job.homes.map((h) => houseAt(p, h))
@@ -141,11 +141,13 @@ export function signsOf(job: Job, p: Plan): readonly Sign[] {
     const all = along(p.at(red.a), p.at(red.b))
     const o = p.at(red.a)
     const u = unit(o, p.at(red.b))
-    put(
-      'built',
-      SIGN.built,
-      red.sort === 'ray' ? all.filter((c) => (c.x - o.x) * u.x + (c.y - o.y) * u.y > 20 * s) : all,
+    const on =
+      red.sort === 'ray' ? all.filter((c) => (c.x - o.x) * u.x + (c.y - o.y) * u.y > 20 * s) : all
+    // Right beside it where there is no room on it.
+    const beside1 = on.flatMap((c) =>
+      [26, -26, 40, -40].map((d) => ({ x: c.x - u.y * d * 1.5 * s, y: c.y + u.x * d * s })),
     )
+    put('built', SIGN.built, [...on, ...beside1])
   }
   if (job.river) put('river', SIGN.river, along(p.at(job.river.a), p.at(job.river.b)))
   return out

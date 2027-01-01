@@ -119,7 +119,7 @@ function upright(v: View, submit: Rect, many: number): Frame {
   const say = foot - 54 - 8 - sayH
   // As high as its rules need, and a little more where there is room.
   const cardH = clamp(
-    (high - BAR) * ((slim ? 0.054 : 0.05) + many * (slim ? 0.064 : 0.058)),
+    (high - BAR) * ((slim ? 0.054 : 0.05) + many * (slim ? 0.071 : 0.059)),
     32 + many * 24,
     24 + many * 58,
   )

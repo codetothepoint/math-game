@@ -2,6 +2,7 @@
 // makes one by keys or has it made already.
 import * as part from '../src/stalls/road-crew/open.ts'
 import type { Peg, Road } from '../src/stalls/road-crew/geo.ts'
+import { stepped } from '../src/stalls/road-crew/hold.ts'
 import { place, plan, type Plan } from '../src/stalls/road-crew/plan.ts'
 import { ROUNDS, weight, type Job, type Work } from '../src/stalls/road-crew/rounds.ts'
 import { NAME, type Turn } from '../src/stalls/road-crew/words.ts'
@@ -191,6 +192,26 @@ export function placeOf([W, H]: Size): ReturnType<typeof place> {
     shapeOf(W, H),
   )
 }
+type Two = readonly [Peg, Peg]
+/** The fewest presses that take the bridge there: its planks are short, and there is a river. */
+function crossing(job: Job, r: Road, from: Two, to: Two, turned: boolean): [0 | 1 | 'all', Turn][] {
+  const WAYS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] } as const
+  const seen = new Map<string, [0 | 1 | 'all', Turn][]>([[String(from), []]])
+  const queue: Two[] = [from]
+  for (const two of queue) {
+    const how = need(seen.get(String(two)))
+    if (String(two) === String(to)) return how
+    for (const end of [0, 1, 'all'] as const)
+      for (const turn of ['left', 'right', 'up', 'down'] as const) {
+        const [x, y] = WAYS[turn]
+        const next = stepped(job, r, end, turned ? [y, 0 - x] : [x, y], two)
+        if (!next || seen.has(String(next))) continue
+        seen.set(String(next), [...how, [end, turn]])
+        queue.push(next)
+      }
+  }
+  throw new Error(`the bridge can't come to ${String(to)}`)
+}
 /** Picks the ends up by their keys and moves them, by turns, until each is where it should be. */
 export function bring(g: Stand, job: Job, to: Work, window: Size): void {
   const { turned } = planOf(job, window)
@@ -198,6 +219,14 @@ export function bring(g: Stand, job: Job, to: Work, window: Size): void {
     .filter((r) => !r.built)
     .forEach((r, i) => {
       const want = need(to.at[i])
+      if (r.sort === 'bridge') {
+        for (const [end, turn] of crossing(job, r, need(made(g).at[i]), want, turned)) {
+          g.press(end === 'all' ? NAME.slide(r) : NAME.grip(r, end))
+          g.press(NAME.move(turn))
+          g.press(end === 'all' ? NAME.slide(r) : NAME.grip(r, end))
+        }
+        return
+      }
       const now = (end: 0 | 1): Peg => need(made(g).at[i])[end]
       /** One step nearer, across or else down. */
       const nearer = (end: 0 | 1): boolean => {
@@ -218,8 +247,7 @@ export function bring(g: Stand, job: Job, to: Work, window: Size): void {
         for (const end of [0, 1] as const) {
           if ((r.sort === 'ray' && end === 0) || String(now(end)) === String(want[end])) continue
           g.press(NAME.grip(r, end))
-          // A bridge is short, so its ends go together.
-          while (nearer(end) && r.sort !== 'bridge');
+          while (nearer(end));
           g.press(NAME.grip(r, end))
         }
     })
