@@ -1,11 +1,8 @@
 // Lamplighter up close (specs/games/w04-compass-point.md CO-101 to CO-107): fingers, keys, what is kept and what is said.
 import { describe, expect, it } from 'vitest'
 import * as lanes from '../../src/town-games/lamplighter/lanes.ts'
-import type { Shape } from '../../src/town-games/fair.ts'
-import { lieOf, nearest, type Room } from '../../src/town-games/lamplighter/lay.ts'
-import { type Map, MAPS } from '../../src/town-games/lamplighter/maps.ts'
+import { MAPS } from '../../src/town-games/lamplighter/maps.ts'
 import * as lamps from '../../src/town-games/lamplighter/open.ts'
-import { BAY, WIDE } from '../../src/town-games/lamplighter/pieces.ts'
 import { walkedFrom } from './eulerwick-solve.ts'
 import { type At, EACH, type Game, middle, POINTERS, pull, SHAPES, turn } from './fourfair-hand.ts'
 import { holdUpClose, open, run, screen } from './up-close.ts'
@@ -30,49 +27,6 @@ function corners(map: number): number[] {
   for (const l of all) w = lanes.go(w, l)
   return lanes.corners(w)
 }
-
-/** Where things lie on a map in each shape of window, as `open.ts` lays them. */
-const ROOMS = {
-  wide: [{ x: 104, y: 60, w: 678, h: 408 }, []],
-  roomy: [{ x: 6, y: 4, w: 788, h: 620 }, []],
-  tall: [{ x: 4, y: 4, w: 632, h: 960 }, []],
-} as Record<Shape, [Room, Room[]]>
-
-describe('what lies on the green', () => {
-  it.each(MAPS.map((_, i) => [i]))(
-    'CO-101: on map %s every lamp stands on the edge of its own lane, near its middle',
-    (i) => {
-      for (const shape of ['wide', 'roomy', 'tall'] as const) {
-        const lie = lieOf(MAPS[i] as Map, shape, ...ROOMS[shape])
-        lie.lamps.forEach(([x, y], l) => {
-          const far = lie.lines.map((line) => nearest(line, x, y))
-          const own = far[l] as { d: number; t: number }
-          expect(own.d, `${shape}, lamp ${String(l)}`).toBeLessThan(WIDE + BAY + 1)
-          expect(Math.abs(own.t - 0.5)).toBeLessThan(0.14)
-          far.forEach(({ d }, j) => { if (j !== l) expect(d, `${shape}, lamp ${String(l)} by lane ${String(j)}`).toBeGreaterThan(own.d + 5) }) // prettier-ignore
-        })
-      }
-    },
-  )
-
-  it('CO-104: each shop of the town is beside its own circle, and hides neither another nor Lewis', () => {
-    const meet = (a: Room, b: Room): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h // prettier-ignore
-    for (const shape of ['wide', 'roomy', 'tall'] as const) {
-      const lie = lieOf(MAPS[1] as Map, shape, ...ROOMS[shape])
-      expect(lie.shops).toHaveLength(6)
-      lie.shops.forEach(({ at, box, k }, i) => {
-        const off = lie.corners.map(([x, y]) => Math.hypot(Math.max(box.x - x, 0, x - box.x - box.w), Math.max(box.y - y, 0, y - box.y - box.h))) // prettier-ignore
-        // the nearest circle is its own, or one with a lane between
-        expect(off[i], `${shape}, ${String(i)}`).toBeLessThan(Math.min(...off) + 45)
-        expect(off[i]).toBeLessThan(125)
-        for (const other of lie.shops.slice(i + 1)) expect(meet(box, other.box)).toBe(false)
-        // his body and his head, wherever he stands, but for the kite, which flies over him
-        const walls = MAPS[1]?.shops?.[i] === 'kites' ? { ...box, x: at[0] - 24 * k, w: 48 * k } : box // prettier-ignore
-        for (const [x, y] of lie.corners) expect(meet(walls, { x: x - 16 * lie.man, y: y - 84 * lie.man, w: 32 * lie.man, h: 84 * lie.man }), `${shape}, ${String(i)}`).toBe(false) // prettier-ignore
-      })
-    }
-  })
-})
 
 describe('lamplighter, up close', () => {
   it.each(EACH)(

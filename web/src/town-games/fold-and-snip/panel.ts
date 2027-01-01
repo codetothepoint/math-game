@@ -38,7 +38,7 @@ export function panel(
   const bad = flatNow && !done
   const left = rules.left(now)
   // what there is to do, and under a count, how
-  const said = done ? [`${p.name}!`] : bad ? ['Not yet. Look at', 'the red squares'] : waits ? ['First choose', 'a fold'] : left ? [`Snips left: ${String(left)}`, now.cut.length ? 'Tap again to put back' : 'Tap squares to snip'] : ['No snips left.', 'Open it!'] // prettier-ignore
+  const said = done ? [`${p.name}!`] : bad ? ['Not yet. Look at', 'the red squares'] : waits ? ['First choose', 'a fold'] : now.open ? ['It opens...'] : left ? [`Snips left: ${String(left)}`, now.cut.length ? 'Tap again to put back' : 'Tap squares to snip'] : ['No snips left.', 'Open it!'] // prettier-ignore
   const counts = said[0]?.startsWith('Snips left') ?? false
   const even = said.length > 1 ? Math.min(25, count.w / 9.5) : Math.min(34, count.w / 7.6)
   const sizes = counts ? [Math.min(29, count.w / 7.6), Math.min(21.5, (count.w - 26) / (21 * 0.53))] : said.map(() => even) // prettier-ignore

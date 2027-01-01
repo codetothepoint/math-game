@@ -10,7 +10,7 @@ import type { GameHost } from '../types.ts'
 import * as rules from './lanes.ts'
 import { along, type Lie, lieOf, nearest, RIVER, type Room } from './lay.ts'
 import { MAPS } from './maps.ts'
-import { bridge, bush, cart, cottage, green, lamp, lanes, litLane, pier, river, shop, type Spot, steps, tree } from './pieces.ts' // prettier-ignore
+import { bridge, bush, cart, cottage, green, lamp, litLane, pier, river, shop, type Spot, steps, tree } from './pieces.ts' // prettier-ignore
 
 /** How near a corner, a lane or Lewis a finger may be, in dp. */
 const CORNER = 34
@@ -106,12 +106,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       green(view) +
       lie.water.map((l) => river(l, RIVER)).join('') +
       lie.shops.map((s, i) => steps(lie?.corners[i] ?? [0, 0], s.at, lie?.lines ?? [])).join('') + // prettier-ignore
-      lanes(
-        lie.lines,
-        lie.corners,
-        lie.r,
-        lie.lamps.filter((p) => !lie?.piers.includes(p)),
-      ) +
+      lie.shells +
       lie.piers.map((p) => pier(...p)).join('') +
       lie.bridges.map(bridge).join('') +
       cart(...wagon)

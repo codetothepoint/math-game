@@ -2,7 +2,7 @@
 // trees and gorse that stand where no lane is.
 import type { Sheet } from '../fair.ts'
 import { type Map, MAPS, type P2 } from './maps.ts'
-import { BAY, type Spot, WIDE } from './pieces.ts'
+import { BAY, lanes, type Spot, WIDE } from './pieces.ts'
 
 export interface Room {
   readonly x: number
@@ -16,6 +16,8 @@ export interface Lie {
   readonly lamps: readonly Spot[]
   /** The lamps that stand over the water, on a landing of a bridge. */
   readonly piers: readonly Spot[]
+  /** The lanes as they are drawn, before any lamp is lit. */
+  readonly shells: string
   /** How big Lewis is. */
   readonly man: number
   /** In the town's own map: its shops, each beside its circle, and how big they are. */
@@ -243,6 +245,7 @@ function layOut(map: Map, shape: Sheet['shape'], all: Room, keep: readonly Room[
   const rough = lines.map((l) => l.filter((_, i) => i % 4 === 0))
   const lamps = lampsOf(lines, rough, corners, men, water, r, map.water ? 0.5 : 0.62, all.y + all.h)
   const piers = lamps.filter((p) => water.some((l) => nearest(l, ...p).d < RIVER / 2 + 4))
+  const shells = lanes(lines, corners, r, lamps.filter((p) => !piers.includes(p))) // prettier-ignore
   const bridges = lines.flatMap((line) =>
     water.flatMap((arm) => {
       const over = line.filter(([x, y]) => nearest(arm, x, y).d < RIVER / 2 + 10)
@@ -296,7 +299,20 @@ function layOut(map: Map, shape: Sheet['shape'], all: Room, keep: readonly Room[
     taken.push([p[0], p[1], tall ? 40 : 30])
     plants.push([p[0], p[1] + (tall ? 32 : 10), Number(tall)] as unknown as Spot & { readonly 2: number }) // prettier-ignore
   }
-  return { corners, lines, lamps, r, piers, man: tall, shops, cottages, plants, water, bridges }
+  return {
+    corners,
+    lines,
+    lamps,
+    r,
+    piers,
+    shells,
+    man: tall,
+    shops,
+    cottages,
+    plants,
+    water,
+    bridges,
+  }
 }
 
 /** A smooth line through some places. */

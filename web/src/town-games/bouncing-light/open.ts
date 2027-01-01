@@ -216,7 +216,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const name = who().name
     // a long name goes in two lines
     const cut =
-      name.length * 14 > w - 18 ? name.lastIndexOf(' ', Math.ceil(name.length * 0.62)) : -1
+      name.length * 11.6 > w - 18 ? name.lastIndexOf(' ', Math.ceil(name.length * 0.62)) : -1
     type Row = [words: string, size: number, ink: string]
     // in one line where there is room for it
     const two = (a: string, b: string, size: number, ink: string): Row[] => ((a.length + b.length + 1) * size * 0.5 < w - 22 ? [[`${a} ${b}`, size, ink]] : [[a, size, ink], [b, size, ink]]) // prettier-ignore
