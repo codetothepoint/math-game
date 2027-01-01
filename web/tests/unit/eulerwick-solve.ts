@@ -30,7 +30,16 @@ export function lit(board: number, most: number): light.Play[] {
   let found: (readonly light.Mirror[])[] = []
   let least = most
   const from = light.lampOf(b)
-  const follow = (x: number, y: number, d: number, set: ReadonlyMap<string, light.Mirror>, bare: ReadonlySet<string>, gems: ReadonlySet<string>, left: number): void => { // prettier-ignore
+  const follow = (
+    x: number,
+    y: number,
+    d: number,
+    set: ReadonlyMap<string, light.Mirror>,
+    bare: ReadonlySet<string>,
+    gems: ReadonlySet<string>,
+    left: number,
+  ): void => {
+    // prettier-ignore
     for (; left > 0; left--) {
       const [dx, dy] = steps[d] ?? [0, 0]
       ;[x, y] = [x + dx, y + dy]

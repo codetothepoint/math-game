@@ -128,7 +128,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const wide = 26 + many * (size + 8)
       box = [12, y + 50, wide, 134]
       label = [12 + wide / 2, y + 81, 26]
-      places = Array.from({ length: many }, (_, i) => [12 + 17 + size / 2 + i * (size + 8), y + 134])
+      places = Array.from({ length: many }, (_, i) => [
+        12 + 17 + size / 2 + i * (size + 8),
+        y + 134,
+      ])
       const x = Math.max(w - 250, 12 + wide + 120)
       count = { x, y: y + 16, w: w - 10 - x, h: 104 }
       sign.at(x, y + 136, w - 10 - x, 76)
@@ -184,7 +187,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const to = over(held.p, held.i)
     return to ? rules.place(now, held.i, { x: to[0], y: to[1], back: held.back }) : rules.takeBack(now, held.i) // prettier-ignore
   }
-  const shaken = (what: string): number => (poke.what === what ? Math.sin(poke.t * 40) * poke.t * 5 : 0)
+  const shaken = (what: string): number =>
+    poke.what === what ? Math.sin(poke.t * 40) * poke.t * 5 : 0
   function draw(): void {
     if (!view) return
     const b = rules.boardOf(now)
@@ -207,7 +211,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     put(
       beams,
       (dark ? '' : light([post, ...way.slice(1)], k, flow) + (ray.stops === 'cave' ? '' : splash(...(way.at(-1) as Spot), k))) + // prettier-ignore
-        b.crystals.map((c, i) => crystal(...spot(c), k, !dark && ray.lit.includes(i), flow * 0.3 + (poke.what === `gem${String(i)}` ? poke.t * 2 : 0))).join('') + // prettier-ignore
+        b.crystals
+          .map((c, i) =>
+            crystal(
+              ...spot(c),
+              k,
+              !dark && ray.lit.includes(i),
+              flow * 0.3 + (poke.what === `gem${String(i)}` ? poke.t * 2 : 0),
+            ),
+          )
+          .join('') + // prettier-ignore
         lantern(...post, k * 1.02, turn ?? 0, !dark),
     )
     const to = held ? over(held.p, held.i) : null
@@ -270,9 +283,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     put(
       side,
       places
-        .map(([px, py], i) =>
-          slot(px, py, size, now.mirrors[i] !== null || held?.i === i || (!!ghost && i === 0)) +
-          (now.mirrors[i] === null && held?.i !== i && !(ghost && i === 0) ? mirror(px, py, size * 0.94, LEAN.back, { ring: picked === i }) : '')) // prettier-ignore
+        .map(
+          ([px, py], i) =>
+            slot(px, py, size, now.mirrors[i] !== null || held?.i === i || (!!ghost && i === 0)) +
+            (now.mirrors[i] === null && held?.i !== i && !(ghost && i === 0)
+              ? mirror(px, py, size * 0.94, LEAN.back, { ring: picked === i })
+              : ''),
+        ) // prettier-ignore
         .join('') +
         card(x, y, w, h) +
         words
@@ -308,7 +325,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!p) return
       k.at(p[0] - size / 2, p[1] - size / 2, size, size)
       const m = now.mirrors[i]
-      k.name(m ? `Put mirror ${String(i + 1)} back in the tray` : `Mirror ${String(i + 1)}, in the tray`)
+      k.name(
+        m ? `Put mirror ${String(i + 1)} back in the tray` : `Mirror ${String(i + 1)}, in the tray`,
+      )
       k.pressed(picked === i)
     })
     mirrors.forEach((k, i) => {
@@ -388,7 +407,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function finish(): void {
     hasan.mood('glad', true)
     picked = -1
-    stage.say(`The cave is lit. ${who().name} ${who().name.startsWith('Three') ? 'come' : 'comes'} out!`)
+    stage.say(
+      `The cave is lit. ${who().name} ${who().name.startsWith('Three') ? 'come' : 'comes'} out!`,
+    )
     stage.react(
       [
         { at: 0.1, sound: () => host.play('shine') },

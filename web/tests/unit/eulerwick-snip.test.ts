@@ -14,82 +14,91 @@ const last = (g: Game) => paper.read(g.wrote.at(-1) ?? '')
 const shows = (g: Game): string => g.art.textContent
 
 describe('fold and snip, up close', () => {
-  it.each(EACH)('CO-302: in a window of %s taps snip squares out and put them back, till the snips are gone', (size) => {
-    screen.size = [...size]
-    for (const type of POINTERS) {
-      const g = open(table)
-      expect(shows(g)).toContain('Snips left: 3')
-      expect(shows(g)).toContain('Tap a square')
-      const [x, y] = middle(square(g, '11'))
-      // the square is shown before it is let go, and the finger can still slide to another
-      g.send('down', x, y, { pointerType: type })
-      expect(g.wrote).toEqual([])
-      const to = middle(square(g, '22'))
-      pull(g, [x, y], to, { type })
-      expect(last(g)?.cut).toEqual(['22'])
-      expect(g.line()).toBe(false)
-      expect(shows(g)).toContain('Snips left: 2')
-      expect(shows(g)).not.toContain('Tap a square')
-      g.tap(...to)
-      expect(last(g)?.cut).toEqual([])
-      for (const s of ['00', '11', '22']) g.tap(...middle(square(g, s)))
-      const wrote = g.wrote.length
-      g.tap(...middle(square(g, '33')))
-      expect(g.wrote).toHaveLength(wrote)
-      expect(g.said()).toContain('No snips left')
-      pull(g, middle(square(g, '11')), middle(square(g, '12')), { type, end: 'cancel' })
-      expect(g.wrote).toHaveLength(wrote)
-    }
-  })
+  it.each(EACH)(
+    'CO-302: in a window of %s taps snip squares out and put them back, till the snips are gone',
+    (size) => {
+      screen.size = [...size]
+      for (const type of POINTERS) {
+        const g = open(table)
+        expect(shows(g)).toContain('Snips left: 3')
+        expect(shows(g)).toContain('Tap a square')
+        const [x, y] = middle(square(g, '11'))
+        // the square is shown before it is let go, and the finger can still slide to another
+        g.send('down', x, y, { pointerType: type })
+        expect(g.wrote).toEqual([])
+        const to = middle(square(g, '22'))
+        pull(g, [x, y], to, { type })
+        expect(last(g)?.cut).toEqual(['22'])
+        expect(g.line()).toBe(false)
+        expect(shows(g)).toContain('Snips left: 2')
+        expect(shows(g)).not.toContain('Tap a square')
+        g.tap(...to)
+        expect(last(g)?.cut).toEqual([])
+        for (const s of ['00', '11', '22']) g.tap(...middle(square(g, s)))
+        const wrote = g.wrote.length
+        g.tap(...middle(square(g, '33')))
+        expect(g.wrote).toHaveLength(wrote)
+        expect(g.said()).toContain('No snips left')
+        pull(g, middle(square(g, '11')), middle(square(g, '12')), { type, end: 'cancel' })
+        expect(g.wrote).toHaveLength(wrote)
+      }
+    },
+  )
 
-  it.each(EACH)('CO-303: in a window of %s it opens, a crease at a time, into the picture, and is drawn on', (size) => {
-    screen.size = [...size]
-    const way = made(2)
-    const g = open(table, { kept: paper.write({ ...way, open: false }) })
-    g.tap(...middle(g.key('Open the paper')))
-    expect(last(g)).toEqual(way)
-    run(0.4)
-    // it says nothing of how it will come out while it is still on its way
-    expect(shows(g)).not.toContain('Snowflake!')
-    expect(g.played.filter((s) => s === 'cloth')).toHaveLength(1)
-    run(3)
-    expect(g.played.filter((s) => s === 'cloth')).toHaveLength(2)
-    expect(g.played).toContain('star')
-    expect(shows(g)).toContain('Snowflake!')
-    expect(g.art.querySelector('[data-drawn]')).not.toBeNull()
-    expect(g.said()).toBe('It is the picture: snowflake!')
-    g.tap(...middle(g.key('Next picture')))
-    expect(g.wrote.at(-1)).toBe(paper.write(paper.fresh(3)))
-    expect(shows(g)).toContain('Make this: cat')
-    expect(g.art.querySelector('[data-drawn]')).toBeNull()
-  })
+  it.each(EACH)(
+    'CO-303: in a window of %s it opens, a crease at a time, into the picture, and is drawn on',
+    (size) => {
+      screen.size = [...size]
+      const way = made(2)
+      const g = open(table, { kept: paper.write({ ...way, open: false }) })
+      g.tap(...middle(g.key('Open the paper')))
+      expect(last(g)).toEqual(way)
+      run(0.4)
+      // it says nothing of how it will come out while it is still on its way
+      expect(shows(g)).not.toContain('Snowflake!')
+      expect(g.played.filter((s) => s === 'cloth')).toHaveLength(1)
+      run(3)
+      expect(g.played.filter((s) => s === 'cloth')).toHaveLength(2)
+      expect(g.played).toContain('star')
+      expect(shows(g)).toContain('Snowflake!')
+      expect(g.art.querySelector('[data-drawn]')).not.toBeNull()
+      expect(g.said()).toBe('It is the picture: snowflake!')
+      g.tap(...middle(g.key('Next picture')))
+      expect(g.wrote.at(-1)).toBe(paper.write(paper.fresh(3)))
+      expect(shows(g)).toContain('Make this: cat')
+      expect(g.art.querySelector('[data-drawn]')).toBeNull()
+    },
+  )
 
-  it.each(EACH)('CO-301, CO-305: in a window of %s a fold is chosen, and what is wrong is shown and can be put right', (size) => {
-    screen.size = [...size]
-    const g = open(table, { kept: paper.write(paper.fresh(3)) })
-    expect(shows(g)).toContain('First choose')
-    expect(g.key('Open the paper').node.hidden).toBe(true)
-    g.tap(...middle(fold(g, 'down')))
-    expect(fold(g, 'down').node.getAttribute('aria-pressed')).toBe('true')
-    run(1)
-    g.tap(...middle(fold(g, 'book')))
-    run(1)
-    const way = made(3)
-    for (const s of way.cut.slice(1)) g.tap(...middle(square(g, s)))
-    g.tap(...middle(g.key('Open the paper')))
-    run(3)
-    expect(shows(g)).toContain('the red squares')
-    expect(g.art.querySelectorAll('rect[stroke="#d8362a"]')).toHaveLength(2)
-    expect(g.said()).toMatch(/^Not yet/)
-    expect(g.art.querySelector('[data-drawn]')).toBeNull()
-    g.tap(...middle(g.key('Fold it back')))
-    run(1)
-    expect(last(g)?.cut).toEqual(way.cut.slice(1))
-    g.tap(...middle(square(g, way.cut[0] ?? '')))
-    g.tap(...middle(g.key('Open the paper')))
-    run(4)
-    expect(shows(g)).toContain('Cat!')
-  })
+  it.each(EACH)(
+    'CO-301, CO-305: in a window of %s a fold is chosen, and what is wrong is shown and can be put right',
+    (size) => {
+      screen.size = [...size]
+      const g = open(table, { kept: paper.write(paper.fresh(3)) })
+      expect(shows(g)).toContain('First choose')
+      expect(g.key('Open the paper').node.hidden).toBe(true)
+      g.tap(...middle(fold(g, 'down')))
+      expect(fold(g, 'down').node.getAttribute('aria-pressed')).toBe('true')
+      run(1)
+      g.tap(...middle(fold(g, 'book')))
+      run(1)
+      const way = made(3)
+      for (const s of way.cut.slice(1)) g.tap(...middle(square(g, s)))
+      g.tap(...middle(g.key('Open the paper')))
+      run(3)
+      expect(shows(g)).toContain('the red squares')
+      expect(g.art.querySelectorAll('rect[stroke="#d8362a"]')).toHaveLength(2)
+      expect(g.said()).toMatch(/^Not yet/)
+      expect(g.art.querySelector('[data-drawn]')).toBeNull()
+      g.tap(...middle(g.key('Fold it back')))
+      run(1)
+      expect(last(g)?.cut).toEqual(way.cut.slice(1))
+      g.tap(...middle(square(g, way.cut[0] ?? '')))
+      g.tap(...middle(g.key('Open the paper')))
+      run(4)
+      expect(shows(g)).toContain('Cat!')
+    },
+  )
 
   it('CO-304, TG-24: every picture can be made with keys alone, each looks like itself, and then the first again', () => {
     const g = open(table)

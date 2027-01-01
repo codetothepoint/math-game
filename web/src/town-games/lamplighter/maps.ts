@@ -43,7 +43,10 @@ function town(): Map {
   const [y0, y1] = [Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))]
   // its lowest lanes, which the view from so low leaves no grass between, a little further apart
   const low = (t: number): number => (t < 0.8 ? t * 0.86 : 0.688 + (t - 0.8) * 1.56)
-  const fit = ([x, y]: P2): P2 => [4 + ((x - x0) / (x1 - x0)) * 92, 13 + low((y - y0) / (y1 - y0)) * 44]
+  const fit = ([x, y]: P2): P2 => [
+    4 + ((x - x0) / (x1 - x0)) * 92,
+    13 + low((y - y0) / (y1 - y0)) * 44,
+  ]
   const corners = SIX.map((id): P2 => {
     const ends = LANES.flatMap((l, i) => [...(l.from === id ? [lines[i]?.[0]] : []), ...(l.to === id ? [lines[i]?.at(-1)] : [])]) as P2[] // prettier-ignore
     const mean = (k: 0 | 1): number => ends.reduce((s, p) => s + p[k], 0) / ends.length
@@ -70,7 +73,13 @@ function bow(corners: readonly P2[], from: number, to: number, by = 0, lamp = 0.
   const [[ax, ay], [bx, by2]] = [corners[from] as P2, corners[to] as P2]
   return [from, to, (ax + bx) / 2 + (by2 - ay) * by, (ay + by2) / 2 - (bx - ax) * by, lamp]
 }
-const bows = (home: number | null, corners: readonly P2[], lanes: readonly (readonly [number, number, number?, number?])[], more: Partial<Map> = {}): Map => // prettier-ignore
+const bows = (
+  home: number | null,
+  corners: readonly P2[],
+  lanes: readonly (readonly [number, number, number?, number?])[],
+  more: Partial<Map> = {},
+): Map =>
+  // prettier-ignore
   map(home, corners, lanes.map(([a, b, by, lamp]) => bow(corners, a, b, by, lamp)), more)
 
 /** CO-104: in this order, and then the first again. */

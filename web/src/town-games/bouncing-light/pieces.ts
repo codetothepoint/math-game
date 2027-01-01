@@ -35,13 +35,23 @@ export function knoll(v: View, top: number, foot: number): string {
   return (
     fill(v, '#c6e9f6') +
     fill(v, '#93cde6', top - 46, top + 30) +
-    [0.1, 0.34, 0.52, 0.78, 0.93].map((f, i) => path(`M${n(x + w * f)} ${n(top - 32 + (i % 2) * 14)}q9 -7 18 0t18 0`, { ink: '#dff3fa', w: 4 })).join('') + // prettier-ignore
+    [0.1, 0.34, 0.52, 0.78, 0.93]
+      .map((f, i) =>
+        path(`M${n(x + w * f)} ${n(top - 32 + (i % 2) * 14)}q9 -7 18 0t18 0`, {
+          ink: '#dff3fa',
+          w: 4,
+        }),
+      )
+      .join('') + // prettier-ignore
     bands +
     cracks +
     blades +
     path(`M${n(x)} ${n(top - 6)}${hang}H${n(x + w)}V${n(top - 6)}Z`, { fill: '#a5d48c', w: 0 }) + // prettier-ignore
     fill(v, '#b9e09f', foot) +
-    path(`M${n(x)} ${n(foot + 2)}${Array.from({ length: Math.ceil(w / 60) }, (_, i) => `q15 ${n(-18 - (i % 3) * 7)} 30 0t30 0`).join('')}V${n(foot + 30)}H${n(x)}Z`, { fill: '#b9e09f', w: 0 }) + // prettier-ignore
+    path(
+      `M${n(x)} ${n(foot + 2)}${Array.from({ length: Math.ceil(w / 60) }, (_, i) => `q15 ${n(-18 - (i % 3) * 7)} 30 0t30 0`).join('')}V${n(foot + 30)}H${n(x)}Z`,
+      { fill: '#b9e09f', w: 0 },
+    ) + // prettier-ignore
     turf
   )
 }
@@ -101,12 +111,29 @@ export const crystal = (x: number, y: number, k: number, on: boolean, turn = 0):
   }</g>`
 
 /** The cave: an arch of chalk with the dark in it, and two eyes, till it is lit. `blink`: 0 open, 1 shut. */
-export function cave(x: number, y: number, k: number, who: Critter, { lit = 0, blink = 0, look = [0, 0] as Spot, shake = 0 } = {}): string { // prettier-ignore
+export function cave(
+  x: number,
+  y: number,
+  k: number,
+  who: Critter,
+  { lit = 0, blink = 0, look = [0, 0] as Spot, shake = 0 } = {},
+): string {
+  // prettier-ignore
   const [apart, high, size, colour] = who.eyes
   const eyes = [-1, 1]
-    .map((s) =>
-      oval(s * apart * 0.5 + shake, 30 - high * 0.94, size, Math.max(1, size * 1.15 * (1 - blink)), { fill: colour, w: 0 }) + // prettier-ignore
-      (blink > 0.6 ? '' : oval(s * apart * 0.5 + shake + look[0] * size * 0.4, 30 - high * 0.94 + look[1] * size * 0.4, size * 0.48, size * 0.62, { fill: '#1d1426', w: 0 }))) // prettier-ignore
+    .map(
+      (s) =>
+        oval(s * apart * 0.5 + shake, 30 - high * 0.94, size, Math.max(1, size * 1.15 * (1 - blink)), { fill: colour, w: 0 }) + // prettier-ignore
+        (blink > 0.6
+          ? ''
+          : oval(
+              s * apart * 0.5 + shake + look[0] * size * 0.4,
+              30 - high * 0.94 + look[1] * size * 0.4,
+              size * 0.48,
+              size * 0.62,
+              { fill: '#1d1426', w: 0 },
+            )),
+    ) // prettier-ignore
     .join('')
   return g(
     x,
@@ -114,8 +141,14 @@ export function cave(x: number, y: number, k: number, who: Critter, { lit = 0, b
     k / 82,
     (lit ? oval(0, 2, 60, 54, { fill: `rgba(255,226,120,${(0.3 * lit).toFixed(2)})`, w: 0 }) : '') +
       path('M-40 36Q-47 -36 0 -40Q47 -36 40 36Z', { fill: '#fdf6e3', w: 5 }) +
-      path('M-37 8l9 3M-33 -14l9 5M-18 -31l5 8M37 8l-9 3M33 -14l-9 5M18 -31l-5 8M0 -38v8', { ink: '#cbbd9c', w: 4 }) + // prettier-ignore
-      path('M-27 36Q-31 -20 0 -24Q31 -20 27 36Z', { fill: lit > 0.5 ? '#ffe48a' : '#22182e', w: 4.5 }) + // prettier-ignore
+      path('M-37 8l9 3M-33 -14l9 5M-18 -31l5 8M37 8l-9 3M33 -14l-9 5M18 -31l-5 8M0 -38v8', {
+        ink: '#cbbd9c',
+        w: 4,
+      }) + // prettier-ignore
+      path('M-27 36Q-31 -20 0 -24Q31 -20 27 36Z', {
+        fill: lit > 0.5 ? '#ffe48a' : '#22182e',
+        w: 4.5,
+      }) + // prettier-ignore
       (lit > 0.5 ? '' : eyes) +
       path('M-44 36q6 -12 15 -3q4 -6 10 3ZM22 36q7 -11 14 -3q6 -4 9 3Z', { fill: '#d9ccb0', w: 4 }),
   )
@@ -150,7 +183,14 @@ export const lantern = (x: number, y: number, k: number, turn: number, on = true
   )
 
 /** A mirror on its round foot, in a place k wide. `turns`: it has the little arrow that says a tap turns it. `lean`: degrees. */
-export function mirror(x: number, y: number, k: number, lean: number, { up = false, turns = false, ring = false } = {}): string { // prettier-ignore
+export function mirror(
+  x: number,
+  y: number,
+  k: number,
+  lean: number,
+  { up = false, turns = false, ring = false } = {},
+): string {
+  // prettier-ignore
   const a = 31
   return (
     (up ? oval(x + 4, y + 11, k * 0.42, k * 0.42, { fill: 'rgba(20,20,50,.32)', w: 0 }) : '') +

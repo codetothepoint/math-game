@@ -65,7 +65,8 @@ export function outline(squares: ReadonlySet<string>, k: number, r = k * 0.1): s
       const i = Math.max(0, out.findIndex(([x, y]) => out.length > 1 && (x - at[0]) * -came[1] + (y - at[1]) * came[0] < 0)) // prettier-ignore
       const to = out[i]
       if (!to) break
-      if (out.length > 1) edges.set(at.join(), out.filter((_, j) => j !== i)) // prettier-ignore
+      if (out.length > 1)
+        edges.set(at.join(), out.filter((_, j) => j !== i)) // prettier-ignore
       else edges.delete(at.join())
       came = [to[0] - at[0], to[1] - at[1]]
       at = to
@@ -141,7 +142,13 @@ interface Look {
   readonly ink?: number
 }
 /** A piece of paper, as it is after some creases, with what is cut out of it left out. */
-function piece(creases: readonly Crease[], cut: ReadonlySet<string>, k: number, { colour, grid = false, ink = 4.5 }: Look): string { // prettier-ignore
+function piece(
+  creases: readonly Crease[],
+  cut: ReadonlySet<string>,
+  k: number,
+  { colour, grid = false, ink = 4.5 }: Look,
+): string {
+  // prettier-ignore
   const on = new Set(ALL.filter((p) => key(creases.reduce((q, c) => over(c, q), p)) === key(p) && !cut.has(key(p))).map(key)) // prettier-ignore
   const id = `fold${String(clips++ % 400)}`
   const d = outline(on, k)
@@ -175,7 +182,15 @@ function flap(c: Crease, t: number, k: number): string {
  * The paper on the table, its corner at 0, 0, each square k wide. `t`: how far it is opened, in creases: 0 is folded all up, and every
  * whole number has one crease more undone.
  */
-export function paper(fold: Fold, cut: readonly string[], t: number, k: number, colour: string, grid = false): string { // prettier-ignore
+export function paper(
+  fold: Fold,
+  cut: readonly string[],
+  t: number,
+  k: number,
+  colour: string,
+  grid = false,
+): string {
+  // prettier-ignore
   const creases = CREASES[fold]
   const done = Math.min(creases.length, Math.floor(t + 1e-6))
   const part = t - done
@@ -206,7 +221,9 @@ export const flat = (cut: ReadonlySet<string>, k: number, colour: string, crease
 
 /** A small picture of a fold: paper with its creases, and an arrow for the way it goes over. */
 export function foldIcon(f: Fold, colour: string): string {
-  const [side, low, across] = (['side', 'low', 'across'] as const).map((c) => CREASES[f].includes(c))
+  const [side, low, across] = (['side', 'low', 'across'] as const).map((c) =>
+    CREASES[f].includes(c),
+  )
   const crease = (d: string): string => `<path d="${d}" fill="none" stroke="#2f6fb5" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7"/>` // prettier-ignore
   const arrow = (d: string, tip: string): string => path(d, { w: 9 }) + path(tip, { w: 9 }) + path(d, { ink: '#ffffff', w: 4 }) + path(tip, { ink: '#ffffff', w: 4 }) // prettier-ignore
   const both = f === 'twice' || f === 'thrice'
@@ -244,7 +261,8 @@ export function foldIcon(f: Fold, colour: string): string {
 /** Scissors, their blades' tips at 0, 0, pointing up to the left. `open`: how far apart, 0 to 1. */
 export const scissors = (open = 1): string =>
   [-1, 1]
-    .map((s) =>
+    .map(
+      (s) =>
       `<g transform="translate(24 24) rotate(${n(s * open * 15)}) translate(-24 -24)">${
         path(s < 0 ? 'M0 0L29 20L23 28Z' : 'M0 0L20 29L28 23Z', { fill: '#dfe7ee', w: 4 }) +
         path(s < 0 ? 'M26 24Q34 40 42 44' : 'M24 26Q40 34 44 42', { w: 10 }) +
@@ -271,20 +289,30 @@ export const DRAWN: Readonly<Record<string, string>> = {
   Clover: pen('M16 16Q22 24 27 27M64 16Q58 24 53 27M16 64Q22 56 27 53M64 64Q58 56 53 53', 2) + pen('M50 74q4 10 14 12', 3), // prettier-ignore
   Fish: pen('M33 24q6 6 0 12M33 44q6 6 0 12M43 24q6 6 0 12M43 44q6 6 0 12M26 34q5 6 0 12') + pen('M62 12l8 5M62 68l8 -5') + oval(-8, 26, 3.5, 3.5, { ink: '#3f8fb5', w: 1.6 }) + oval(-13, 14, 2.4, 2.4, { ink: '#3f8fb5', w: 1.6 }), // prettier-ignore
   Star: dot(34, 37, 2.4) + dot(46, 37, 2.4) + pen('M34 43q6 6 12 0', 2) + blush(43, 28) + spark(10, 14, 5, '#fff3b0') + spark(70, 66, 5, '#fff3b0'), // prettier-ignore
-  Ghost: blush(46, 15) + pen('M20 24q5 -4 9 0M51 24q5 -4 9 0') + pen('M-4 20q-6 -2 -4 -8M84 20q6 -2 4 -8', 2),
+  Ghost:
+    blush(46, 15) +
+    pen('M20 24q5 -4 9 0M51 24q5 -4 9 0') +
+    pen('M-4 20q-6 -2 -4 -8M84 20q6 -2 4 -8', 2),
   Crab: pen('M30 58q10 8 20 0', 2) + blush(54, 15) + pen('M10 2v12M70 2v12M14 32q26 -6 52 0'),
   'Bow tie': rect(31, 30, 18, 20, 4, { fill: '#e0a938', ink: P, w: 2 }) + pen('M28 34Q16 30 6 22M28 46Q16 50 6 58M52 34Q64 30 74 22M52 46Q64 50 74 58'), // prettier-ignore
   Heart: path('M14 22Q15 14 24 14', { ink: '#ffffff', w: 4 }) + dot(13, 30, 2.4, '#ffffff') + dot(31, 31, 2.2) + dot(49, 31, 2.2) + pen('M34 37q6 6 12 0', 2) + blush(37, 25), // prettier-ignore
   Rabbit: pen('M28 58L8 54M28 62L8 66M52 58L72 54M52 62L72 66') + path('M15 4v14M65 4v14', { ink: '#f5a3bb', w: 4.5 }) + blush(47, 14) + path('M36 62h8v7h-8Z', { fill: '#fff', ink: P, w: 1.5 }) + pen('M40 62v7', 1.2), // prettier-ignore
-  Leaf: pen('M6 6Q40 38 74 74M74 74l12 11', 2.4) + pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
+  Leaf:
+    pen('M6 6Q40 38 74 74M74 74l12 11', 2.4) +
+    pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
   Flower: dot(40, 40, 7, '#fbc231') + pen('M40 4v18M40 58v18M4 40h18M58 40h18'),
   Owl: oval(20, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + oval(60, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + dot(21, 30, 3) + dot(59, 30, 3) + pen('M6 52q4 5 8 0M14 58q4 5 8 0M66 52q4 5 8 0M58 58q4 5 8 0M6 62q4 5 8 0M66 62q4 5 8 0'), // prettier-ignore
   Rocket: path('M-2 30Q-18 34 -24 40Q-18 46 -2 50Q-8 40 -2 30Z', { fill: '#fbc231', ink: P, w: 2 }) + path('M-2 35Q-10 37 -13 40Q-10 43 -2 45Z', { fill: '#f0785a', w: 0 }) + pen('M34 12V68M14 6q-4 34 0 68'), // prettier-ignore
   Crown: dot(15, 55, 4.2, '#e4573d') + oval(40, 55, 8, 4.2, { fill: '#4f97de', w: 0 }) + dot(65, 55, 4.2, '#e4573d') + pen('M2 42H78M2 68H78') + spark(40, 6, 5, '#fff3b0') + spark(5, 4, 4, '#fff3b0') + spark(75, 4, 4, '#fff3b0'), // prettier-ignore
   'T-shirt': pen('M30 2q10 14 20 0', 2) + pen('M2 25H19M61 25H78') + path('M40 32v26M33 38h14M28 48q3 11 12 11q9 0 12 -11', { ink: '#ffffff', w: 3.5 }) + oval(40, 29, 3.5, 3.5, { ink: '#ffffff', w: 2.6 }), // prettier-ignore
   Turtle: dot(36, 5, 1.8) + dot(44, 5, 1.8) + pen('M30 20L30 60M50 20V60M12 30H68M12 50H68M30 20q10 -6 20 0') + pen('M34 12q6 3 12 0', 1.3), // prettier-ignore
-  'Ice star': spark(40, 40, 8) + spark(5, 40, 4) + spark(75, 40, 4) + spark(40, 5, 4) + spark(40, 75, 4),
+  'Ice star':
+    spark(40, 40, 8) + spark(5, 40, 4) + spark(75, 40, 4) + spark(40, 5, 4) + spark(40, 75, 4),
   Robot: pen('M40 0V-10', 2.4) + dot(40, -12, 4, '#e4573d') + pen('M0 30h-7v14h7M80 30h7v14h-7', 2.4) + dot(8, 62, 1.6) + dot(72, 62, 1.6) + pen('M26 22h28', 1.5), // prettier-ignore
-  Frog: blush(42, 10) + pen('M36 36v3M44 36v3', 2) + pen('M14 8q5 -5 10 -2M66 8q-5 -5 -10 -2') + pen('M22 66q18 8 36 0', 1.5),
+  Frog:
+    blush(42, 10) +
+    pen('M36 36v3M44 36v3', 2) +
+    pen('M14 8q5 -5 10 -2M66 8q-5 -5 -10 -2') +
+    pen('M22 66q18 8 36 0', 1.5),
   Mushroom: pen('M20 60H60', 2.2) + pen('M30 64v12M40 64v12M50 64v12', 1.3) + pen('M8 82q4 -10 6 0q2 -14 6 0M62 82q4 -12 6 0q3 -9 6 0', 2), // prettier-ignore
 }

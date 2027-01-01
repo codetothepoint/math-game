@@ -70,7 +70,10 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
   const turned = shape === 'tall' && !map.shops
   const [w, h] = turned ? [60, 100] : [100, 60]
   const k = Math.min(all.w / w, all.h / h)
-  const [kx, ky] = [Math.min(all.w / w, k * 1.25), Math.min(all.h / h, k * (map.shops ? 1.9 : 1.25))]
+  const [kx, ky] = [
+    Math.min(all.w / w, k * 1.25),
+    Math.min(all.h / h, k * (map.shops ? 1.9 : 1.25)),
+  ]
   const [x0, y0] = [all.x + (all.w - w * kx) / 2, all.y + (all.h - h * ky) / 2]
   const spot = ([x, y]: P2): Spot =>
     turned ? [x0 + (60 - y) * kx, y0 + x * ky] : [x0 + x * kx, y0 + y * ky]
@@ -83,7 +86,10 @@ export function lieOf(map: Map, shape: Sheet['shape'], all: Room, keep: readonly
     // it stands on the side that is further off, or to the right of a lane that runs up and down
     const s = q[0] - p[0] > -0.35 * long ? 1 : -1
     const [x, y] = along(line, lamp)
-    return [x + ((q[1] - p[1]) / long) * (WIDE + 5) * s, y - ((q[0] - p[0]) / long) * (WIDE + 5) * s]
+    return [
+      x + ((q[1] - p[1]) / long) * (WIDE + 5) * s,
+      y - ((q[0] - p[0]) / long) * (WIDE + 5) * s,
+    ]
   })
   const r = map.shops ? 25 : 24
   const water = (map.water ?? []).map((l) => even(smooth(l.map(spot)), 60))

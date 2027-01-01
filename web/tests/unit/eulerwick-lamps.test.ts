@@ -29,88 +29,97 @@ function corners(map: number): number[] {
 }
 
 describe('lamplighter, up close', () => {
-  it.each(EACH)('CO-101: in a window of %s taps on corners walk, light lamps, and finish', (size) => {
-    screen.size = [...size]
-    const g = open(lamps)
-    expect(g.line()).toBe(true)
-    expect(drawn(g)).toEqual({ lit: 0, all: 6, card: [0, 6] })
-    const all = corners(0)
-    all.slice(1).forEach((c, i) => {
-      // one tap right after another: each counts, though he is still on his way
-      g.tap(...middle(corner(g, c)))
-      expect(last(g)?.way).toHaveLength(i + 1)
-      if (i === 2) {
-        run(2)
-        expect(drawn(g)).toEqual({ lit: 3, all: 6, card: [3, 6] })
-      }
-    })
-    expect(g.line()).toBe(false)
-    expect(g.said()).toMatch(/^Every lamp is lit/)
-    run(4)
-    expect(g.played).toContain('star')
-    expect(drawn(g)).toEqual({ lit: 6, all: 6, card: [6, 6] })
-    g.tap(...middle(g.key('More lanes')))
-    expect(g.wrote.at(-1)).toBe(lanes.write(lanes.fresh(1)))
-    expect(drawn(g)).toEqual({ lit: 0, all: 12, card: [0, 12] })
-  })
-
-  it.each(EACH)('CO-102: in a window of %s a drag leads him along a lane, and on along the next', (size) => {
-    screen.size = [...size]
-    for (const type of POINTERS) {
+  it.each(EACH)(
+    'CO-101: in a window of %s taps on corners walk, light lamps, and finish',
+    (size) => {
+      screen.size = [...size]
       const g = open(lamps)
-      const at = (i: number): At => middle(corner(g, i))
-      const [a, b, c] = [at(0), at(2), at(3)]
-      g.send('down', ...a, { pointerType: type })
-      for (const [p, q] of [[a, b], [b, c]] as const) // prettier-ignore
-        for (let i = 1; i <= 12; i++) g.send('move', p[0] + ((q[0] - p[0]) * i) / 12, p[1] + ((q[1] - p[1]) * i) / 12, { pointerType: type }) // prettier-ignore
-      g.send('up', ...c, { pointerType: type })
-      expect(last(g)?.way).toEqual([2, 3])
-      // taken from his hat, and let go before half way, he goes back
-      const wrote = g.wrote.length
-      run(2)
-      const [x, y] = at(3)
-      const to = at(4)
-      pull(g, [x, y - 30], [x + (to[0] - x) * 0.2, y + (to[1] - y) * 0.2], { type })
-      run(2)
-      expect(g.wrote).toHaveLength(wrote)
-      // past half way he goes on to the end by himself
-      pull(g, at(3), [x + (to[0] - x) * 0.72, y + (to[1] - y) * 0.72], { type })
-      expect(last(g)?.way).toEqual([2, 3, 4])
-      // cancelled, nothing has changed
-      const back = g.wrote.length
-      pull(g, at(4), [(at(4)[0] + b[0]) / 2, (at(4)[1] + b[1]) / 2], { type, end: 'cancel' })
-      expect(g.wrote).toHaveLength(back)
-      // back along the lane he came, its lamp goes out
-      pull(g, at(4), at(3), { type })
-      run(1)
-      expect(last(g)?.way).toEqual([2, 3])
-      expect(drawn(g).lit).toBe(2)
-    }
-  })
-
-  it.each(EACH)('CO-102: in a window of %s a flick is a walk, and the lane is the one under the finger', (size) => {
-    screen.size = [...size]
-    // two lanes go from the island to the bank: a tap on the lamp of one takes that one
-    for (const lane of [0, 1]) {
-      const g = open(lamps, { kept: '5:0:' })
-      const lamp = [...g.art.querySelectorAll('[data-lamp]')]
-      expect(lamp).toHaveLength(8)
-      const [left = 0, top = 0, wide = 1] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
-      const dp = wide / size[0]
-      // lamps are drawn from the top down: this lane's is the one beside the middle of its line
-      const spots = lamp.map((l) => (/translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(l.getAttribute('transform') ?? '') ?? []).slice(1).map(Number)) // prettier-ignore
-      const hits = spots.map(([x = 0, y = 0]): At => [(x - left) / dp, (y - top) / dp - 24])
-      const took = hits.map((p) => {
-        const h = open(lamps, { kept: '5:0:' })
-        h.tap(...p)
-        return last(h)?.way[0]
+      expect(g.line()).toBe(true)
+      expect(drawn(g)).toEqual({ lit: 0, all: 6, card: [0, 6] })
+      const all = corners(0)
+      all.slice(1).forEach((c, i) => {
+        // one tap right after another: each counts, though he is still on his way
+        g.tap(...middle(corner(g, c)))
+        expect(last(g)?.way).toHaveLength(i + 1)
+        if (i === 2) {
+          run(2)
+          expect(drawn(g)).toEqual({ lit: 3, all: 6, card: [3, 6] })
+        }
       })
-      expect(took).toContain(lane)
-    }
-    const g = open(lamps)
-    pull(g, middle(corner(g, 0)), middle(corner(g, 1)), { flick: 0 })
-    expect(last(g)?.way).toEqual([0])
-  })
+      expect(g.line()).toBe(false)
+      expect(g.said()).toMatch(/^Every lamp is lit/)
+      run(4)
+      expect(g.played).toContain('star')
+      expect(drawn(g)).toEqual({ lit: 6, all: 6, card: [6, 6] })
+      g.tap(...middle(g.key('More lanes')))
+      expect(g.wrote.at(-1)).toBe(lanes.write(lanes.fresh(1)))
+      expect(drawn(g)).toEqual({ lit: 0, all: 12, card: [0, 12] })
+    },
+  )
+
+  it.each(EACH)(
+    'CO-102: in a window of %s a drag leads him along a lane, and on along the next',
+    (size) => {
+      screen.size = [...size]
+      for (const type of POINTERS) {
+        const g = open(lamps)
+        const at = (i: number): At => middle(corner(g, i))
+        const [a, b, c] = [at(0), at(2), at(3)]
+        g.send('down', ...a, { pointerType: type })
+        for (const [p, q] of [[a, b], [b, c]] as const) // prettier-ignore
+        for (let i = 1; i <= 12; i++) g.send('move', p[0] + ((q[0] - p[0]) * i) / 12, p[1] + ((q[1] - p[1]) * i) / 12, { pointerType: type }) // prettier-ignore
+        g.send('up', ...c, { pointerType: type })
+        expect(last(g)?.way).toEqual([2, 3])
+        // taken from his hat, and let go before half way, he goes back
+        const wrote = g.wrote.length
+        run(2)
+        const [x, y] = at(3)
+        const to = at(4)
+        pull(g, [x, y - 30], [x + (to[0] - x) * 0.2, y + (to[1] - y) * 0.2], { type })
+        run(2)
+        expect(g.wrote).toHaveLength(wrote)
+        // past half way he goes on to the end by himself
+        pull(g, at(3), [x + (to[0] - x) * 0.72, y + (to[1] - y) * 0.72], { type })
+        expect(last(g)?.way).toEqual([2, 3, 4])
+        // cancelled, nothing has changed
+        const back = g.wrote.length
+        pull(g, at(4), [(at(4)[0] + b[0]) / 2, (at(4)[1] + b[1]) / 2], { type, end: 'cancel' })
+        expect(g.wrote).toHaveLength(back)
+        // back along the lane he came, its lamp goes out
+        pull(g, at(4), at(3), { type })
+        run(1)
+        expect(last(g)?.way).toEqual([2, 3])
+        expect(drawn(g).lit).toBe(2)
+      }
+    },
+  )
+
+  it.each(EACH)(
+    'CO-102: in a window of %s a flick is a walk, and the lane is the one under the finger',
+    (size) => {
+      screen.size = [...size]
+      // two lanes go from the island to the bank: a tap on the lamp of one takes that one
+      for (const lane of [0, 1]) {
+        const g = open(lamps, { kept: '5:0:' })
+        const lamp = [...g.art.querySelectorAll('[data-lamp]')]
+        expect(lamp).toHaveLength(8)
+        const [left = 0, top = 0, wide = 1] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
+        const dp = wide / size[0]
+        // lamps are drawn from the top down: this lane's is the one beside the middle of its line
+        const spots = lamp.map((l) => (/translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(l.getAttribute('transform') ?? '') ?? []).slice(1).map(Number)) // prettier-ignore
+        const hits = spots.map(([x = 0, y = 0]): At => [(x - left) / dp, (y - top) / dp - 24])
+        const took = hits.map((p) => {
+          const h = open(lamps, { kept: '5:0:' })
+          h.tap(...p)
+          return last(h)?.way[0]
+        })
+        expect(took).toContain(lane)
+      }
+      const g = open(lamps)
+      pull(g, middle(corner(g, 0)), middle(corner(g, 1)), { flick: 0 })
+      expect(last(g)?.way).toEqual([0])
+    },
+  )
 
   it('CO-103: stuck is said softly, and Back a lane is there from the first lane on', () => {
     const g = open(lamps, { kept: '3:2:' })

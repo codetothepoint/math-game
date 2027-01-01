@@ -8,7 +8,17 @@ import { makeSign } from '../signs.ts'
 import { ease, makeStage, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import * as rules from './paper.ts'
-import { creaseOf, creasesOn, DRAWN, flat, foldIcon, paper, scissors, shade, table } from './pieces.ts'
+import {
+  creaseOf,
+  creasesOn,
+  DRAWN,
+  flat,
+  foldIcon,
+  paper,
+  scissors,
+  shade,
+  table,
+} from './pieces.ts'
 
 const NAMES: Readonly<Record<rules.Fold, string>> = {
   book: 'Like a book',
@@ -174,19 +184,25 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       s =
         rect(x, y, open, open, 4, { fill: 'rgba(255,255,255,.16)', ink: '#a8703c', w: 3, more: 'stroke-dasharray="9 11"' }) + // prettier-ignore
         `<g transform="translate(${n(x)} ${n(y)})">${paper(fold, cut, turned, k, colour, true)}${
-          turned === 0
-            ? path(creaseOf(creases, new Set(cut), k), { ink: '#2f6fb5', w: 7 })
-            : ''
+          turned === 0 ? path(creaseOf(creases, new Set(cut), k), { ink: '#2f6fb5', w: 7 }) : ''
         }</g>` +
         (turned === 0 ? tagged(fold) : '')
     } else {
-      const wiggle = joy > 0 && joy < 1 && !host.calm ? Math.sin(joy * Math.PI * 5) * 4 * (1 - joy) : 0
+      const wiggle =
+        joy > 0 && joy < 1 && !host.calm ? Math.sin(joy * Math.PI * 5) * 4 * (1 - joy) : 0
       const grow = joy > 0 && joy < 1 && !host.calm ? 1 + Math.sin(joy * Math.PI) * 0.05 : 1
       const c = (S * k) / 2
       s =
         `<g transform="translate(${n(x + c)} ${n(y + c)}) rotate(${n(wiggle)}) scale(${grow.toFixed(3)}) translate(${n(-c)} ${n(-c)})">` +
-        flat(rules.opened(fold, cut), k, colour, path(creasesOn(fold, rules.opened(fold, cut), k), { ink: shade(colour, 0.12), w: 2.5 })) + // prettier-ignore
-        (joy > 0.2 ? `<g data-drawn="" opacity="${n(Math.min(1, (joy - 0.2) * 3))}" transform="scale(${n((k / 10) * 100)}e-2)">${DRAWN[pic().name] ?? ''}</g>` : '') + // prettier-ignore
+        flat(
+          rules.opened(fold, cut),
+          k,
+          colour,
+          path(creasesOn(fold, rules.opened(fold, cut), k), { ink: shade(colour, 0.12), w: 2.5 }),
+        ) + // prettier-ignore
+        (joy > 0.2
+          ? `<g data-drawn="" opacity="${n(Math.min(1, (joy - 0.2) * 3))}" transform="scale(${n((k / 10) * 100)}e-2)">${DRAWN[pic().name] ?? ''}</g>`
+          : '') + // prettier-ignore
         '</g>'
       if (now.open && !rules.isDone(now))
         s += rules
@@ -225,7 +241,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
   function above(): void {
     const flying = bits
-      .map((b) => `<g transform="translate(${n(b.x)} ${n(b.y)}) rotate(${n(b.turn)}) scale(1 ${Math.cos(b.turn / 23).toFixed(2)})" opacity="${n(Math.min(1, b.life * 2))}">${rect(-b.size / 2, -b.size / 2, b.size, b.size, 3, { fill: pic().paper, ink: '#7a3f5c', w: 3 })}</g>`) // prettier-ignore
+      .map(
+        (b) =>
+          `<g transform="translate(${n(b.x)} ${n(b.y)}) rotate(${n(b.turn)}) scale(1 ${Math.cos(b.turn / 23).toFixed(2)})" opacity="${n(Math.min(1, b.life * 2))}">${rect(-b.size / 2, -b.size / 2, b.size, b.size, 3, { fill: pic().paper, ink: '#7a3f5c', w: 3 })}</g>`,
+      ) // prettier-ignore
       .join('')
     const k = sheet.shape === 'wide' ? 0.95 : 1.1
     let blades = ''
@@ -259,13 +278,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     put(
       side,
       card(px, y - 40, pw, S * k + 58) +
-        text(px + pw / 2, y - 11, 24, `Make this: ${p.name.toLowerCase()}`.length * 12.4 < pw ? `Make this: ${p.name.toLowerCase()}` : p.name) + // prettier-ignore
+        text(
+          px + pw / 2,
+          y - 11,
+          24,
+          `Make this: ${p.name.toLowerCase()}`.length * 12.4 < pw
+            ? `Make this: ${p.name.toLowerCase()}`
+            : p.name,
+        ) + // prettier-ignore
         rect(px + 9, y - 2, pw - 18, S * k + 11, 8, { fill: '#e2b27a', w: 0 }) +
         `<g transform="translate(${n(x)} ${n(y + 3)})">${flat(rules.holes(p), k, p.paper)}</g>` +
         rect(count.x, count.y + 5, count.w, count.h, 14, { fill: '#c79a62', w: 4.5 }) +
         rect(count.x, count.y, count.w, count.h, 14, { fill: '#fffaf0', w: 4.5 }) +
         said
-          .map((t, i) => text(count.x + count.w / 2, first + i * gap, size, t, done ? '#2f7a43' : bad ? '#c0321f' : waits ? '#a8431f' : INK)) // prettier-ignore
+          .map((t, i) =>
+            text(
+              count.x + count.w / 2,
+              first + i * gap,
+              size,
+              t,
+              done ? '#2f7a43' : bad ? '#c0321f' : waits ? '#a8431f' : INK,
+            ),
+          ) // prettier-ignore
           .join('') +
         (chips.length && sheet.shape === 'wide' ? text(83, 84, 22, 'Fold it:', '#5a3214') : '') + // prettier-ignore
         chips
@@ -278,8 +312,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
             const iconAt = c.y + (words.length > 1 || c.w < 100 ? 40 : 46)
             return (
               rect(c.x, c.y + 6, c.w, c.h, 14, { fill: '#a87440', w: 4.5 }) +
-              rect(c.x, c.y, c.w, c.h, 14, { fill: on ? '#fff0b0' : '#fffaf0', ink: on ? '#2f6fb5' : INK, w: on ? 7 : 4.5 }) + // prettier-ignore
-              (waits ? rect(c.x - 4, c.y - 4, c.w + 8, c.h + 8, 17, { ink: `rgba(47,111,181,${(0.25 + beat * 0.7).toFixed(2)})`, w: 5 }) : '') + // prettier-ignore
+              rect(c.x, c.y, c.w, c.h, 14, {
+                fill: on ? '#fff0b0' : '#fffaf0',
+                ink: on ? '#2f6fb5' : INK,
+                w: on ? 7 : 4.5,
+              }) + // prettier-ignore
+              (waits
+                ? rect(c.x - 4, c.y - 4, c.w + 8, c.h + 8, 17, {
+                    ink: `rgba(47,111,181,${(0.25 + beat * 0.7).toFixed(2)})`,
+                    w: 5,
+                  })
+                : '') + // prettier-ignore
               `<g transform="translate(${n(c.x + c.w / 2)} ${n(iconAt)}) scale(${c.w < 100 ? '1.0' : '1.14'})">${foldIcon(f, p.paper)}</g>` + // prettier-ignore
               words.map((t, j) => text(c.x + c.w / 2, foot + j * 17, big, t)).join('')
             )

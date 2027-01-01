@@ -108,7 +108,8 @@ function bell({ live, out }, k, x, z) {
 function pool({ out }, k) {
   const q = seeded(31),
     { x, z } = SPOTS.pool,
-    y = sand(x, z)
+    // its water is level, over the highest sand that is in it
+    y = Math.max(...Array.from({ length: 16 }, (_, i) => sand(x + Math.cos(i * 0.3927) * 1.4, z + Math.sin(i * 0.3927) * 1.3))) // prettier-ignore
   const edge = (r) => Array.from({ length: 22 }, (_, i) => {
       const t = (i / 22) * 6.283,
         e = r * (1 + 0.1 * Math.sin(t * 3 + 1) + 0.05 * Math.sin(t * 5))

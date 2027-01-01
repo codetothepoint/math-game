@@ -32,7 +32,18 @@ interface Furry {
   readonly wide?: number
 }
 /** Something furry, sitting up. */
-function furry({ fur, pale, ears, inner = pale, face = '', tail = '', over = '', nose = INK, wide = 1 }: Furry): string { // prettier-ignore
+function furry({
+  fur,
+  pale,
+  ears,
+  inner = pale,
+  face = '',
+  tail = '',
+  over = '',
+  nose = INK,
+  wide = 1,
+}: Furry): string {
+  // prettier-ignore
   const look = { fill: fur, w: 4 }
   const both = (d: string, l: Parameters<typeof path>[1]): string => path(d, l) + `<g transform="scale(-1 1)">${path(d, l)}</g>` // prettier-ignore
   const ear = {
@@ -44,7 +55,10 @@ function furry({ fur, pale, ears, inner = pale, face = '', tail = '', over = '',
   }[ears]
   return (
     tail +
-    path(`M${String(-19 * wide)} -2Q${String(-25 * wide)} -36 0 -40Q${String(25 * wide)} -36 ${String(19 * wide)} -2Z`, look) + // prettier-ignore
+    path(
+      `M${String(-19 * wide)} -2Q${String(-25 * wide)} -36 0 -40Q${String(25 * wide)} -36 ${String(19 * wide)} -2Z`,
+      look,
+    ) + // prettier-ignore
     oval(0, -14, 11 * wide, 13, { fill: pale, w: 0 }) +
     oval(-11 * wide, -2, 9, 5, look) +
     oval(11 * wide, -2, 9, 5, look) +
@@ -74,7 +88,10 @@ export const CRITTERS: readonly Critter[] = [
     eyes: [24, 34, 9, '#ffd94f'],
     art:
       path('M-26 -62L-20 -44ZM26 -62L20 -44Z', ink()) +
-      path('M-27 -66Q-18 -56 0 -58Q18 -56 27 -66Q32 -8 0 -2Q-32 -8 -27 -66Z', { fill: '#a8764a', w: 4 }) + // prettier-ignore
+      path('M-27 -66Q-18 -56 0 -58Q18 -56 27 -66Q32 -8 0 -2Q-32 -8 -27 -66Z', {
+        fill: '#a8764a',
+        w: 4,
+      }) + // prettier-ignore
       path('M-16 -34Q0 -44 16 -34Q20 -8 0 -5Q-20 -8 -16 -34Z', { fill: '#f3dcb6', w: 0 }) +
       path('M-8 -27l4 4l4 -4M0 -27l4 4l4 -4M-4 -18l4 4l4 -4', { ink: '#a8764a', w: 2.6 }) +
       path('M-27 -40Q-38 -22 -24 -10ZM27 -40Q38 -22 24 -10Z', { fill: '#7f5433', w: 4 }) +
@@ -113,10 +130,16 @@ export const CRITTERS: readonly Critter[] = [
       path('M-20 -14l-16 8M-20 -8l-13 11M20 -14l16 8M20 -8l13 11', { ink: '#e4573d', w: 3 }) +
       path('M-18 -30Q-34 -34 -32 -48M18 -30Q34 -34 32 -48', { w: 11 }) +
       path('M-18 -30Q-34 -34 -32 -48M18 -30Q34 -34 32 -48', { ink: '#e4573d', w: 5 }) +
-      path('M-34 -46Q-52 -60 -40 -78L-34 -64L-25 -76Q-16 -58 -34 -46ZM34 -46Q52 -60 40 -78L34 -64L25 -76Q16 -58 34 -46Z', { fill: '#f0745c', w: 4 }) + // prettier-ignore
+      path(
+        'M-34 -46Q-52 -60 -40 -78L-34 -64L-25 -76Q-16 -58 -34 -46ZM34 -46Q52 -60 40 -78L34 -64L25 -76Q16 -58 34 -46Z',
+        { fill: '#f0745c', w: 4 },
+      ) + // prettier-ignore
       path('M-7 -50L-8 -60M7 -50L8 -60', { w: 5 }) +
       path('M-12 -54Q-24 -70 -14 -88M12 -54Q24 -70 14 -88', { ink: '#b8351f', w: 3 }) +
-      path('M-20 -26Q-22 -52 0 -52Q22 -52 20 -26Q18 -2 0 0Q-18 -2 -20 -26Z', { fill: '#e4573d', w: 4 }) + // prettier-ignore
+      path('M-20 -26Q-22 -52 0 -52Q22 -52 20 -26Q18 -2 0 0Q-18 -2 -20 -26Z', {
+        fill: '#e4573d',
+        w: 4,
+      }) + // prettier-ignore
       path('M-17 -18Q0 -12 17 -18M-14 -9Q0 -4 14 -9', { ink: '#a82f1a', w: 3 }) +
       oval(-8, -61, 6.5, 6.5, { fill: '#fff', w: 3.5 }) +
       oval(8, -61, 6.5, 6.5, { fill: '#fff', w: 3.5 }) +
@@ -129,9 +152,15 @@ export const CRITTERS: readonly Critter[] = [
     eyes: [14, 44, 5, '#ff9a5c'],
     art:
       path('M-10 -44Q-34 -74 -56 -52Q-48 -48 -50 -36Q-40 -42 -36 -28Q-26 -36 -12 -24ZM10 -44Q34 -74 56 -52Q48 -48 50 -36Q40 -42 36 -28Q26 -36 12 -24Z', { fill: '#7a5f9c', w: 4 }) + // prettier-ignore
-      path('M-14 -42L-38 -52M-14 -36L-36 -36M14 -42L38 -52M14 -36L36 -36', { ink: '#563f78', w: 3 }) + // prettier-ignore
+      path('M-14 -42L-38 -52M-14 -36L-36 -36M14 -42L38 -52M14 -36L36 -36', {
+        ink: '#563f78',
+        w: 3,
+      }) + // prettier-ignore
       path('M-15 -50L-17 -72L-4 -60H4L17 -72L15 -50Z', { fill: '#8d72b0', w: 4 }) +
-      path('M-17 -42Q-18 -62 0 -62Q18 -62 17 -42Q16 -14 0 -12Q-16 -14 -17 -42Z', { fill: '#8d72b0', w: 4 }) + // prettier-ignore
+      path('M-17 -42Q-18 -62 0 -62Q18 -62 17 -42Q16 -14 0 -12Q-16 -14 -17 -42Z', {
+        fill: '#8d72b0',
+        w: 4,
+      }) + // prettier-ignore
       oval(0, -28, 9, 11, { fill: '#c9b4e0', w: 0 }) +
       cheeks(-43, 12) +
       eye(-7, -50) +
@@ -150,7 +179,10 @@ export const CRITTERS: readonly Critter[] = [
     eyes: [20, 38, 6, '#fff'],
     art:
       ['M-16 -20Q-40 -18 -42 -2Q-44 8 -34 2', 'M-10 -16Q-22 -2 -18 3', 'M10 -16Q22 -2 18 3', 'M16 -20Q40 -18 42 -2Q44 8 34 2', 'M0 -16V2'].map((d) => path(d, { w: 15 }) + path(d, { ink: '#f0789a', w: 8 })).join('') + // prettier-ignore
-      path('M-26 -40Q-28 -76 0 -76Q28 -76 26 -40Q24 -14 0 -14Q-24 -14 -26 -40Z', { fill: '#f0789a', w: 4 }) + // prettier-ignore
+      path('M-26 -40Q-28 -76 0 -76Q28 -76 26 -40Q24 -14 0 -14Q-24 -14 -26 -40Z', {
+        fill: '#f0789a',
+        w: 4,
+      }) + // prettier-ignore
       path('M-22 -19Q0 -12 22 -19L18 -12H-18Z', { fill: '#f0789a', w: 0 }) +
       oval(-14, -64, 5, 3.6, { fill: '#ffb3c6', w: 0 }) +
       oval(-3, -69, 3.4, 2.6, { fill: '#ffb3c6', w: 0 }) +
@@ -171,7 +203,10 @@ export const CRITTERS: readonly Critter[] = [
     eyes: [26, 32, 7, '#d7ff8a'],
     art:
       path('M-26 -6Q-44 -8 -38 -24Q-32 -34 -22 -24ZM26 -6Q44 -8 38 -24Q32 -34 22 -24Z', { fill: '#57ab52', w: 4 }) + // prettier-ignore
-      path('M-30 -26Q-30 -50 0 -50Q30 -50 30 -26Q30 -2 0 -2Q-30 -2 -30 -26Z', { fill: '#6cc263', w: 4 }) + // prettier-ignore
+      path('M-30 -26Q-30 -50 0 -50Q30 -50 30 -26Q30 -2 0 -2Q-30 -2 -30 -26Z', {
+        fill: '#6cc263',
+        w: 4,
+      }) + // prettier-ignore
       oval(0, -14, 17, 11, { fill: '#dff2b4', w: 0 }) +
       oval(-15, -51, 11, 11, { fill: '#6cc263', w: 4 }) +
       oval(15, -51, 11, 11, { fill: '#6cc263', w: 4 }) +
@@ -195,7 +230,10 @@ export const CRITTERS: readonly Critter[] = [
       path('M-40 0Q-44 -10 -32 -12H6Q16 -14 16 -34Q18 -48 30 -46Q42 -42 38 -20Q36 -2 16 0Z', { fill: '#f0cf8e', w: 4 }) + // prettier-ignore
       path('M24 -44L20 -62M34 -43L40 -60', { w: 6 }) +
       oval(-10, -30, 27, 25, { fill: '#c9638d', w: 4 }) +
-      path('M-10 -30m0 0q6 -6 9 1q1 11 -10 11q-14 -2 -13 -15q3 -15 18 -14q16 3 16 18', { ink: '#8d3559', w: 4 }) + // prettier-ignore
+      path('M-10 -30m0 0q6 -6 9 1q1 11 -10 11q-14 -2 -13 -15q3 -15 18 -14q16 3 16 18', {
+        ink: '#8d3559',
+        w: 4,
+      }) + // prettier-ignore
       oval(20, -65, 6, 6, { fill: '#fff', w: 3.5 }) +
       oval(41, -63, 6, 6, { fill: '#fff', w: 3.5 }) +
       eye(20.5, -65, 2.8) +
@@ -209,7 +247,10 @@ export const CRITTERS: readonly Critter[] = [
     art:
       path('M22 -10Q46 -6 50 -24Q56 -12 48 -4Q56 0 46 4Q32 4 20 0Z', { fill: '#d5dde6', w: 4 }) +
       path('M-26 -4Q-34 -62 0 -62Q34 -62 28 -4Q0 4 -26 -4Z', { fill: '#eef3f7', w: 4 }) +
-      path('M-24 -18Q-42 -10 -36 2Q-26 2 -16 -8ZM24 -18Q40 -10 36 2Q26 2 16 -8Z', { fill: '#d5dde6', w: 4 }) + // prettier-ignore
+      path('M-24 -18Q-42 -10 -36 2Q-26 2 -16 -8ZM24 -18Q40 -10 36 2Q26 2 16 -8Z', {
+        fill: '#d5dde6',
+        w: 4,
+      }) + // prettier-ignore
       cheeks(-32, 17) +
       eye(-10, -42, 5.6) +
       eye(10, -42, 5.6) +
@@ -226,7 +267,10 @@ export const CRITTERS: readonly Critter[] = [
       path('M-20 1H-5M5 1H20', { ink: '#f28a35', w: 6 }) +
       path('M-22 -44Q-34 -20 -22 -6M22 -44Q34 -20 22 -6', { ink: INK, w: 15 }) +
       path('M-22 -44Q-34 -20 -22 -6M22 -44Q34 -20 22 -6', { ink: '#3b3440', w: 8 }) +
-      path('M-22 -44Q-24 -74 0 -74Q24 -74 22 -44Q28 -4 0 -3Q-28 -4 -22 -44Z', { fill: '#3b3440', w: 4 }) + // prettier-ignore
+      path('M-22 -44Q-24 -74 0 -74Q24 -74 22 -44Q28 -4 0 -3Q-28 -4 -22 -44Z', {
+        fill: '#3b3440',
+        w: 4,
+      }) + // prettier-ignore
       path('M-14 -36Q0 -44 14 -36Q20 -7 0 -6Q-20 -7 -14 -36Z', { fill: '#fffdf6', w: 0 }) +
       oval(-9, -55, 10.5, 11, { fill: '#fffdf6', w: 0 }) +
       oval(9, -55, 10.5, 11, { fill: '#fffdf6', w: 0 }) +
@@ -260,9 +304,15 @@ export const CRITTERS: readonly Critter[] = [
     eyes: [13, 20, 4.5, '#fff'],
     art:
       path('M-38 -2v-8h14v8ZM12 -2v-8h14v8Z', { fill: '#9cc46a', w: 4 }) +
-      path('M22 -14Q32 -18 32 -32Q34 -46 46 -44Q58 -40 54 -28Q50 -16 30 -6Z', { fill: '#b5d884', w: 4 }) + // prettier-ignore
+      path('M22 -14Q32 -18 32 -32Q34 -46 46 -44Q58 -40 54 -28Q50 -16 30 -6Z', {
+        fill: '#b5d884',
+        w: 4,
+      }) + // prettier-ignore
       path('M-44 -8Q-42 -50 -6 -50Q30 -50 32 -8Z', { fill: '#b57b45', w: 4 }) +
-      path('M-18 -46L-26 -28L-12 -16H2L16 -28L8 -46M-26 -28L-42 -22M16 -28L31 -22M-12 -16L-16 -9M2 -16L6 -9', { ink: '#7d4f26', w: 3.5 }) + // prettier-ignore
+      path(
+        'M-18 -46L-26 -28L-12 -16H2L16 -28L8 -46M-26 -28L-42 -22M16 -28L31 -22M-12 -16L-16 -9M2 -16L6 -9',
+        { ink: '#7d4f26', w: 3.5 },
+      ) + // prettier-ignore
       path('M-46 -9H34', { w: 10 }) +
       path('M-46 -9H34', { ink: '#e0b070', w: 4.5 }) +
       eye(43, -35, 3.2) +
@@ -318,8 +368,17 @@ export const CRITTERS: readonly Critter[] = [
       path('M-18 -16L-34 -2M18 -16L32 0M-16 -32L-36 -34', { w: 11 }) +
       path('M-18 -16L-34 -2M18 -16L32 0M-16 -32L-36 -34', { ink: '#35b59a', w: 5 }) +
       path('M-18 -8Q-22 -40 0 -40Q22 -40 18 -8Q0 0 -18 -8Z', { fill: '#35b59a', w: 4 }) +
-      path('M-30 -46Q-30 -66 0 -66Q30 -66 30 -46Q28 -28 0 -28Q-28 -28 -30 -46Z', { fill: '#4cc9ae', w: 4 }) + // prettier-ignore
-      [[-8, -18], [6, -24], [3, -12]].map(([a = 0, b = 0]) => oval(a, b, 3.4, 3.4, { fill: '#f0785a', w: 0 })).join('') + // prettier-ignore
+      path('M-30 -46Q-30 -66 0 -66Q30 -66 30 -46Q28 -28 0 -28Q-28 -28 -30 -46Z', {
+        fill: '#4cc9ae',
+        w: 4,
+      }) + // prettier-ignore
+      [
+        [-8, -18],
+        [6, -24],
+        [3, -12],
+      ]
+        .map(([a = 0, b = 0]) => oval(a, b, 3.4, 3.4, { fill: '#f0785a', w: 0 }))
+        .join('') + // prettier-ignore
       oval(-17, -56, 9.5, 9.5, { fill: '#fff6c9', w: 3.5 }) +
       oval(17, -56, 9.5, 9.5, { fill: '#fff6c9', w: 3.5 }) +
       path('M-17 -62v12M17 -62v12', { w: 4 }) +
@@ -332,8 +391,14 @@ export const CRITTERS: readonly Critter[] = [
       path('M-20 1H-5M5 1H20', { w: 11 }) +
       path('M-20 1H-5M5 1H20', { ink: '#f5a93a', w: 5 }) +
       path('M-22 -44L-36 -18L-22 -22ZM22 -44L36 -18L22 -22Z', { fill: '#35507e', w: 4 }) +
-      path('M-24 -40Q-24 -76 0 -76Q24 -76 24 -40Q28 -3 0 -2Q-28 -3 -24 -40Z', { fill: '#3f5f94', w: 4 }) + // prettier-ignore
-      path('M-15 -52Q-16 -66 -7 -65Q0 -64 0 -58Q0 -64 7 -65Q16 -66 15 -52Q20 -7 0 -6Q-20 -7 -15 -52Z', { fill: '#fffdf6', w: 0 }) + // prettier-ignore
+      path('M-24 -40Q-24 -76 0 -76Q24 -76 24 -40Q28 -3 0 -2Q-28 -3 -24 -40Z', {
+        fill: '#3f5f94',
+        w: 4,
+      }) + // prettier-ignore
+      path(
+        'M-15 -52Q-16 -66 -7 -65Q0 -64 0 -58Q0 -64 7 -65Q16 -66 15 -52Q20 -7 0 -6Q-20 -7 -15 -52Z',
+        { fill: '#fffdf6', w: 0 },
+      ) + // prettier-ignore
       path('M-22 -40Q0 -30 22 -40L22 -31Q0 -21 -22 -31Z', { fill: '#e4573d', w: 4 }) +
       path('M8 -30L16 -8L5 -10L2 -28Z', { fill: '#e4573d', w: 4 }) +
       eye(-7, -56, 3.6) +
@@ -349,7 +414,8 @@ export const CRITTERS: readonly Critter[] = [
     name: 'Three glow-worms',
     eyes: [13, 18, 3.5, '#eaff9a'],
     art: [[-26, 0, 0.86, '#9ee06a'], [26, 0, 0.86, '#7fd6c9'], [0, 2, 1.2, '#ffd95c']] // prettier-ignore
-      .map(([x, y, k, c]) =>
+      .map(
+        ([x, y, k, c]) =>
         at(Number(x), Number(y), Number(k), oval(0, -16, 27, 25, { fill: 'rgba(255,250,170,.35)', w: 0 }) + path('M-14 0Q-20 -10 -12 -14Q-16 -24 -8 -27Q-10 -44 4 -44Q18 -43 15 -28Q20 -20 14 -14Q20 -6 12 0Z', { fill: String(c), w: 4 }) + path('M-10 -14H10M-7 -27H12', { ink: 'rgba(60,40,20,.45)', w: 3 }) + path('M0 -43L-4 -54M8 -43L13 -53', { w: 3 }) + oval(-4, -55, 3, 3, { fill: '#fff6a8', w: 2.6 }) + oval(13, -54, 3, 3, { fill: '#fff6a8', w: 2.6 }) + eye(-1, -36, 3) + eye(9, -36, 3) + smile(4, -31, 3.5)), // prettier-ignore
       )
       .join(''),

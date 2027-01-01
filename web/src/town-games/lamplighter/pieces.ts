@@ -52,7 +52,12 @@ function sides(line: readonly Spot[], by: number): Spot[][] {
   )
 }
 /** Lanes of crushed shell, all in one shape, with white stones along them. */
-export function lanes(lines: readonly (readonly Spot[])[], rounds: readonly Spot[], r: number): string { // prettier-ignore
+export function lanes(
+  lines: readonly (readonly Spot[])[],
+  rounds: readonly Spot[],
+  r: number,
+): string {
+  // prettier-ignore
   const all = lines.map(d).join('')
   const discs = (by: number, colour: string): string => rounds.map(([x, y]) => oval(x, y, r + by, r + by, { fill: colour, w: 0 })).join('') // prettier-ignore
   return (
@@ -60,10 +65,16 @@ export function lanes(lines: readonly (readonly Spot[])[], rounds: readonly Spot
     discs(7.5, DUSK.edge) +
     lines
       .flatMap((line) => sides(line, WIDE + 1))
-      .map((side) => `<path d="${d(side)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`) // prettier-ignore
+      .map(
+        (side) =>
+          `<path d="${d(side)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`,
+      ) // prettier-ignore
       .join('') +
     rounds
-      .map(([x, y]) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r + 1)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`) // prettier-ignore
+      .map(
+        ([x, y]) =>
+          `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r + 1)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`,
+      ) // prettier-ignore
       .join('') +
     path(all, { ink: DUSK.lane, w: 2 * WIDE - 4 }) +
     discs(-3, DUSK.lane)
@@ -107,7 +118,9 @@ export function lamp(x: number, y: number, lit: boolean, k = 1): string {
     path('M0 -1V-26', { ink: '#5b7796', w: 3 }) +
     rect(-8, -4, 16, 7, 3, { fill: '#5b7796', w: 3.5 }) +
     path('M-8 -27H8L12 -50H-12Z', { fill: glass, w: 4 }) +
-    (lit ? path('M0 -31C-6 -35 -4 -41 0 -46C4 -41 6 -35 0 -31Z', { fill: '#ff9d3a', w: 0 }) : path('M-5 -44l-2 11', { ink: '#b9d0dd', w: 3 })) + // prettier-ignore
+    (lit
+      ? path('M0 -31C-6 -35 -4 -41 0 -46C4 -41 6 -35 0 -31Z', { fill: '#ff9d3a', w: 0 })
+      : path('M-5 -44l-2 11', { ink: '#b9d0dd', w: 3 })) + // prettier-ignore
     path('M-16 -50H16L8 -59H-8Z', { fill: '#5b7796', w: 4 }) +
     oval(0, -61, 3.5, 3.5, { fill: '#e8b23c', w: 3 })
   }</g>`
@@ -139,7 +152,10 @@ export const tree = (x: number, y: number, k = 1): string =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})">${
     oval(4, 1, 24, 6, { fill: 'rgba(15,35,45,.28)', w: 0 }) +
     path('M-4 0Q-4 -22 4 -34H11Q5 -20 7 0Z', { fill: '#7c563e', w: 4 }) +
-    path('M-18 -34Q-30 -58 -4 -64Q12 -82 30 -64Q50 -56 38 -38Q30 -26 14 -30Q-4 -22 -18 -34Z', { fill: '#3f8a63', w: 4.5 }) + // prettier-ignore
+    path('M-18 -34Q-30 -58 -4 -64Q12 -82 30 -64Q50 -56 38 -38Q30 -26 14 -30Q-4 -22 -18 -34Z', {
+      fill: '#3f8a63',
+      w: 4.5,
+    }) + // prettier-ignore
     path('M-4 -52q8 -9 18 -6', { ink: '#64ab7f', w: 4.5 })
   }</g>`
 
@@ -155,7 +171,10 @@ export function shop(id: string, x: number, y: number, lit: boolean, k = 1): str
       path('M10 -28L22 -46H50L58 -28Z', { fill: '#4d6787', w: 4 }) +
       rect(28, -19, 11, 11, 1, { fill: glass, w: 3 }) +
       path('M-18 0L-11 -84H11L18 0Z', white) +
-      path('M-16.500 -18L-15 -36H15L16.500 -18ZM-13.500 -54L-12 -71H12L13.500 -54Z', { fill: '#e0684c', w: 0 }) + // prettier-ignore
+      path('M-16.500 -18L-15 -36H15L16.500 -18ZM-13.500 -54L-12 -71H12L13.500 -54Z', {
+        fill: '#e0684c',
+        w: 0,
+      }) + // prettier-ignore
       path('M-18 0L-11 -84H11L18 0Z', { w: 4.5 }) +
       rect(-15, -90, 30, 7, 2, { fill: '#e8b23c', w: 3.5 }) +
       rect(-9, -105, 18, 15, 2, { fill: glass, w: 3.5 }) +
@@ -164,8 +183,14 @@ export function shop(id: string, x: number, y: number, lit: boolean, k = 1): str
     glass:
       rect(-26, -38, 52, 38, 2, white) +
       path('M-34 -36L0 -86L34 -36Z', { fill: '#4d6787', w: 4.5 }) +
-      path('M-11 -24V-45Q-11 -58 0 -66Q11 -58 11 -45V-24Z', { fill: lit ? '#ffd257' : '#7a5aa8', w: 3.5 }) + // prettier-ignore
-      path('M-11 -24V-45Q-11 -52 -6 -58L0 -45L6 -58Q11 -52 11 -45V-24L0 -45Z', { fill: lit ? '#ff8f6b' : '#57709c', w: 2.5 }) + // prettier-ignore
+      path('M-11 -24V-45Q-11 -58 0 -66Q11 -58 11 -45V-24Z', {
+        fill: lit ? '#ffd257' : '#7a5aa8',
+        w: 3.5,
+      }) + // prettier-ignore
+      path('M-11 -24V-45Q-11 -52 -6 -58L0 -45L6 -58Q11 -52 11 -45V-24L0 -45Z', {
+        fill: lit ? '#ff8f6b' : '#57709c',
+        w: 2.5,
+      }) + // prettier-ignore
       door('#8d63c9'),
     roads:
       rect(-46, -42, 92, 42, 2, { fill: '#e8853a', w: 4.5 }) +
@@ -197,7 +222,10 @@ export function shop(id: string, x: number, y: number, lit: boolean, k = 1): str
       path('M-42 -31H42', { ink: '#4fa9d0', w: 2.5 }) +
       path('M-9 0Q-3 -12 0 -27Q3 -12 9 0Z', { fill: lit ? '#ffe27a' : '#6e4a1c', w: 3 }),
     ramp:
-      path('M-50 -44Q-46 -4 -12 -4H24Q56 -4 60 -44L68 -44V0H-58V-44Z', { fill: '#d6a468', w: 4.5 }) +
+      path('M-50 -44Q-46 -4 -12 -4H24Q56 -4 60 -44L68 -44V0H-58V-44Z', {
+        fill: '#d6a468',
+        w: 4.5,
+      }) +
       path('M-43 -24Q-36 -10 -12 -9H24Q46 -10 53 -24', { ink: '#a87440', w: 3 }) +
       path('M-60 -46H-48M58 -46H70', { ink: INK, w: 9 }) +
       path('M-60 -46H-48M58 -46H70', { ink: '#f0785a', w: 4 }) +
@@ -218,7 +246,10 @@ export function cart(x: number, y: number, k = 1): string {
     path(`M${n(a - 8)} ${n(b)}h16`, { ink: '#e8b23c', w: 4 })
   const wheel = (a: number): string =>
     oval(a, -18, 19, 19, { fill: '#a7794f', w: 5 }) +
-    path(`M${n(a)} -34V-2M${n(a - 16)} -18H${n(a + 16)}M${n(a - 11)} -29l22 22M${n(a + 11)} -29l-22 22`, { ink: '#5a3724', w: 3 }) + // prettier-ignore
+    path(
+      `M${n(a)} -34V-2M${n(a - 16)} -18H${n(a + 16)}M${n(a - 11)} -29l22 22M${n(a + 11)} -29l-22 22`,
+      { ink: '#5a3724', w: 3 },
+    ) + // prettier-ignore
     oval(a, -18, 5, 5, { fill: '#e8b23c', w: 3 })
   return `<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})">${
     oval(0, 1, 68, 9, { fill: 'rgba(15,35,45,.35)', w: 0 }) +

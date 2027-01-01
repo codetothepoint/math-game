@@ -18,75 +18,101 @@ const way = (board: number): light.Play => lit(board, light.BOARDS[board]?.mirro
 const turns = (g: Game): number => g.art.querySelectorAll('[data-turns]').length
 
 describe('bouncing light, up close', () => {
-  it.each(EACH)('CO-201: in a window of %s a mirror goes with the finger to the place it is let go over', (size) => {
-    screen.size = [...size]
-    const to = place(0, 4, 0)
-    const k = Math.abs(place(0, 5, 0)[0] - to[0]) + Math.abs(place(0, 5, 0)[1] - to[1])
-    expect(k).toBeGreaterThanOrEqual(48)
-    for (const [type, flick, off] of [['touch', undefined, [0, 0]], ...share(each(POINTERS, FLICKS, [[0, 0], [0.4, -0.4], [-0.4, 0.3]] as const, [0]), size)] as const) { // prettier-ignore
+  it.each(EACH)(
+    'CO-201: in a window of %s a mirror goes with the finger to the place it is let go over',
+    (size) => {
+      screen.size = [...size]
+      const to = place(0, 4, 0)
+      const k = Math.abs(place(0, 5, 0)[0] - to[0]) + Math.abs(place(0, 5, 0)[1] - to[1])
+      expect(k).toBeGreaterThanOrEqual(48)
+      for (const [type, flick, off] of [
+        ['touch', undefined, [0, 0]],
+        ...share(
+          each(
+            POINTERS,
+            FLICKS,
+            [
+              [0, 0],
+              [0.4, -0.4],
+              [-0.4, 0.3],
+            ] as const,
+            [0],
+          ),
+          size,
+        ),
+      ] as const) {
+        // prettier-ignore
+        const g = open(caves)
+        const from = middle(slot(g, 0))
+        const end: At = [to[0] + off[0] * k, to[1] + off[1] * k]
+        pull(g, from, end, { type, ...(flick !== undefined && { flick }) })
+        expect(last(g)?.mirrors[0]).toEqual({ x: 4, y: 0, back: true })
+        expect(g.line()).toBe(false)
+        expect(turns(g)).toBe(1)
+        // on a rock it goes back where it was; cancelled, too; off the hollow it goes to the tray
+        const rock = place(1, 0, 0) // the same place on every board of this window, near enough
+        void rock
+        const wrote = g.wrote.length
+        pull(g, to, [(to[0] + from[0]) / 2, (to[1] + from[1]) / 2], { type, end: 'cancel' })
+        expect(g.wrote).toHaveLength(wrote)
+        pull(g, to, from, { type })
+        expect(last(g)?.mirrors).toEqual([null, null])
+      }
+    },
+  )
+
+  it.each(EACH)(
+    'CO-201, CO-202: in a window of %s taps do it all: take one, set it, turn it, call it back',
+    (size) => {
+      screen.size = [...size]
       const g = open(caves)
-      const from = middle(slot(g, 0))
-      const end: At = [to[0] + off[0] * k, to[1] + off[1] * k]
-      pull(g, from, end, { type, ...(flick !== undefined && { flick }) })
-      expect(last(g)?.mirrors[0]).toEqual({ x: 4, y: 0, back: true })
-      expect(g.line()).toBe(false)
-      expect(turns(g)).toBe(1)
-      // on a rock it goes back where it was; cancelled, too; off the hollow it goes to the tray
-      const rock = place(1, 0, 0) // the same place on every board of this window, near enough
-      void rock
-      const wrote = g.wrote.length
-      pull(g, to, [(to[0] + from[0]) / 2, (to[1] + from[1]) / 2], { type, end: 'cancel' })
-      expect(g.wrote).toHaveLength(wrote)
-      pull(g, to, from, { type })
-      expect(last(g)?.mirrors).toEqual([null, null])
-    }
-  })
+      g.tap(...middle(slot(g, 1)))
+      expect(slot(g, 1).node.getAttribute('aria-pressed')).toBe('true')
+      const to = place(0, 2, 0)
+      g.tap(...to)
+      expect(last(g)?.mirrors[1]).toEqual({ x: 2, y: 0, back: true })
+      g.tap(...to)
+      expect(last(g)?.mirrors[1]?.back).toBe(false)
+      run(1)
+      g.tap(...to)
+      expect(last(g)?.mirrors[1]?.back).toBe(true)
+      g.tap(...middle(slot(g, 1)))
+      expect(last(g)?.mirrors[1]).toBeNull()
+    },
+  )
 
-  it.each(EACH)('CO-201, CO-202: in a window of %s taps do it all: take one, set it, turn it, call it back', (size) => {
-    screen.size = [...size]
-    const g = open(caves)
-    g.tap(...middle(slot(g, 1)))
-    expect(slot(g, 1).node.getAttribute('aria-pressed')).toBe('true')
-    const to = place(0, 2, 0)
-    g.tap(...to)
-    expect(last(g)?.mirrors[1]).toEqual({ x: 2, y: 0, back: true })
-    g.tap(...to)
-    expect(last(g)?.mirrors[1]?.back).toBe(false)
-    run(1)
-    g.tap(...to)
-    expect(last(g)?.mirrors[1]?.back).toBe(true)
-    g.tap(...middle(slot(g, 1)))
-    expect(last(g)?.mirrors[1]).toBeNull()
-  })
-
-  it.each(EACH)('CO-202, CO-203: in a window of %s the light follows what is held, and somebody comes out', (size) => {
-    screen.size = [...size]
-    const all = way(0)
-    const [a, b] = all.mirrors as [light.Mirror, light.Mirror]
-    const g = open(caves, { kept: light.write(light.place(light.fresh(0), 0, a)) })
-    const beam = (): string => g.art.querySelector('path[stroke="#ffd95c"]')?.getAttribute('d') ?? ''
-    const before = beam()
-    const [from, to] = [middle(slot(g, 1)), place(0, b.x, b.y)]
-    g.send('down', ...from)
-    g.send('move', from[0] + 9, from[1] + 9)
-    g.send('move', ...to)
-    // it bends already, but nothing counts till it is let go
-    if (b.back) expect(beam()).not.toBe(before)
-    expect(g.wrote).toEqual([])
-    expect(g.art.querySelector('[data-critter]')).toBeNull()
-    g.send('up', ...to)
-    if (!b.back) g.tap(...to)
-    expect(light.isDone(last(g) as light.Play)).toBe(true)
-    expect(g.said()).toBe('The cave is lit. A mouse comes out!')
-    expect(g.key('More caves').node.hidden).toBe(true)
-    run(3)
-    expect(g.art.querySelector('[data-critter]')).not.toBeNull()
-    expect(g.art.textContent).toContain('A mouse!')
-    expect(g.played).toEqual(expect.arrayContaining(['shine', 'pop', 'star']))
-    g.tap(...middle(g.key('More caves')))
-    expect(g.wrote.at(-1)).toBe(light.write(light.fresh(1)))
-    expect(g.art.querySelector('[data-critter]')).toBeNull()
-  })
+  it.each(EACH)(
+    'CO-202, CO-203: in a window of %s the light follows what is held, and somebody comes out',
+    (size) => {
+      screen.size = [...size]
+      const all = way(0)
+      const [a, b] = all.mirrors as [light.Mirror, light.Mirror]
+      const g = open(caves, { kept: light.write(light.place(light.fresh(0), 0, a)) })
+      const beam = (): string =>
+        g.art.querySelector('path[stroke="#ffd95c"]')?.getAttribute('d') ?? ''
+      const before = beam()
+      const [from, to] = [middle(slot(g, 1)), place(0, b.x, b.y)]
+      g.send('down', ...from)
+      g.send('move', from[0] + 9, from[1] + 9)
+      g.send('move', ...to)
+      // it bends already, but nothing counts till it is let go
+      if (b.back) expect(beam()).not.toBe(before)
+      expect(g.wrote).toEqual([])
+      expect(g.art.querySelector('[data-critter]')).toBeNull()
+      g.send('up', ...to)
+      if (!b.back) g.tap(...to)
+      expect(light.isDone(last(g) as light.Play)).toBe(true)
+      expect(g.said()).toBe('The cave is lit. A mouse comes out!')
+      expect(g.key('More caves').node.hidden).toBe(true)
+      run(3)
+      expect(g.art.querySelector('[data-critter]')).not.toBeNull()
+      expect(g.art.textContent).toContain('A mouse!')
+      expect(g.played).toEqual(expect.arrayContaining(['shine', 'pop', 'star']))
+      g.tap(...middle(g.key('More caves')))
+      expect(g.wrote.at(-1)).toBe(light.write(light.fresh(1)))
+      expect(g.art.querySelector('[data-critter]')).toBeNull()
+    },
+  )
 
   it('CO-205: what only answers, answers: a rock, a crystal, the lamp, the cave', () => {
     const b = light.BOARDS[2] as light.Board
@@ -98,7 +124,12 @@ describe('bouncing light, up close', () => {
       // in this tall window the hollow lies over its corner
       return [o[0] + (y - 1) * k[0], o[1] + (x - 1) * k[1]]
     }
-    for (const [p, sound] of [[b.rocks[0], 'stone'], [b.crystals[0], 'ding'], [b.cave, 'squeak']] as [light.P2, string][]) { // prettier-ignore
+    for (const [p, sound] of [
+      [b.rocks[0], 'stone'],
+      [b.crystals[0], 'ding'],
+      [b.cave, 'squeak'],
+    ] as [light.P2, string][]) {
+      // prettier-ignore
       g.tap(...at(p))
       expect(g.played.at(-1)).toBe(sound)
     }

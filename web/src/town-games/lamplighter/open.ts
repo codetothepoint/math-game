@@ -206,7 +206,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     lewis.show(p !== null)
     if (!p) return void (seen = null)
     seen = seen && walk?.to === null ? seen : p
-    const k = sheet.shape === 'wide' ? (rules.mapOf(now).shops ? 0.64 : 0.76) : sheet.shape === 'roomy' ? 0.94 : 0.98
+    const k =
+      sheet.shape === 'wide'
+        ? rules.mapOf(now).shops
+          ? 0.64
+          : 0.76
+        : sheet.shape === 'roomy'
+          ? 0.94
+          : 0.98
     const hop = glow > 0 && glow < 1 && !host.calm ? Math.abs(Math.sin(glow * Math.PI * 3)) * 12 : 0
     lewis.step(walk && !host.calm ? stride % 1 : null)
     lewis.at(seen[0], seen[1] + 6 - hop, k, phi)
@@ -226,7 +233,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         text(x + w / 2, y + h * (words.length > 1 ? 0.25 : 0.3), slim ? 23 : 27, 'Lamps lit:') +
         text(x + w / 2, y + h * (words.length > 1 ? 0.52 : 0.6), big, many) +
         words
-          .map((s, i) => text(x + w / 2, y + h * (words.length > 1 ? 0.72 : 0.84) + i * (small + 2), small, s, stuck || waits ? '#a8431f' : rules.isDone(now) ? '#2f7a43' : INK)) // prettier-ignore
+          .map((s, i) =>
+            text(
+              x + w / 2,
+              y + h * (words.length > 1 ? 0.72 : 0.84) + i * (small + 2),
+              small,
+              s,
+              stuck || waits ? '#a8431f' : rules.isDone(now) ? '#2f7a43' : INK,
+            ),
+          ) // prettier-ignore
           .join(''),
     )
   }
@@ -499,7 +514,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       }
     }
     const p = spot()
-    if (p && seen && walk?.to === null) seen = [near(seen[0], p[0], dt, 26), near(seen[1], p[1], dt, 26)]
+    if (p && seen && walk?.to === null)
+      seen = [near(seen[0], p[0], dt, 26), near(seen[1], p[1], dt, 26)]
     draw()
     const going = walk !== null || wobble.t > 0 || stage.reacting()
     return going || (!host.calm && (!played || glow > 0))
