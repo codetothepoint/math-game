@@ -75,26 +75,28 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
     })
     if (low) {
       const top = BAR + clamp((high - 320) * 0.5, 30, 60)
-      const k = (top - 6) / 68
-      // With a notch there is hardly any room between the buttons and him, so he makes some.
-      const tight = across < 540
-      const learnW = tight ? 98 : small ? 112 : 150
-      const realW = tight ? 72 : small ? 82 : 104
+      // With a notch, or in the lowest of them, there is hardly any room between the buttons and him, so he makes some.
+      const tight = across < 600
+      const k = tight ? 0.85 : (top - 6) / 68
+      const learnW = tight ? 94 : small ? 112 : 150
+      const realW = tight ? 70 : small ? 82 : 104
       const learnHow = rect(62, 5, learnW, 48)
       const forReal = rect(62 + learnW + 8, 7, realW, 42)
       const face = tight ? w - 56 - 38 * k : x + col * 0.3
-      const from = forReal.x + realW + 10
+      const from = forReal.x + realW + (tight ? 6 : 10)
       return {
         tall: false,
         small,
         keeper: { x: face, y: top + 41 * k, k, phi: -0.35, cut: top + 1 },
         say: {
-          ...rect(from, 3, face - 34 * k - from, 54),
-          rows: tight ? 4 : 3,
+          ...(tight
+            ? rect(from, 2, face - 32 * k - from, 57)
+            : rect(from, 3, face - 34 * k - from, 54)),
+          rows: 3,
           size: 17,
-          least: small ? 10.5 : 14,
+          least: tight ? 10 : small ? 10.5 : 14,
           tail: 'right',
-          to: { x: face - 20 * k, y: 34 },
+          to: { x: face - 20 * k, y: tight ? 50 : 34 },
         },
         buttons: { submit, learnHow, ...row(foot - 54) },
         forReal,
@@ -196,8 +198,8 @@ export interface Plan extends Frame {
   readonly chest: number
   /** SV-30: nothing had to come closer than it should. */
   readonly roomy: boolean
-  /** SV-08: where the mole looks out, and whether there was a clear place for its hill. */
-  readonly mole: Spot & { readonly shown: boolean }
+  /** SV-08: where the mole looks out, how big its hill is, and whether there was a clear place for it. */
+  readonly mole: Spot & { readonly shown: boolean; readonly k: number }
 }
 
 /** The field's own biggest and smallest compass. */
@@ -231,7 +233,8 @@ function burrow(f: Find, l: Lay, k: number): Spot | null {
   const [w, h] = l.size
   const box = l.barn ? barnSize(w, h) : null
   let best: { at: Spot; room: number } | null = null
-  const [bw, bh] = [64 * k, 84 * k]
+  // As high as it is with its word over it, which has letters of its own size.
+  const [bw, bh] = [Math.max(l.r < 60 ? 0 : 56, 64 * k), 54 * k + 24]
   for (let x = bw / 2 + 8; x <= w - bw / 2 - 8; x += 9)
     for (let y = bh + 8; y <= h - 14; y += 9) {
       const at = { x, y: y - bh / 2 }
@@ -270,7 +273,11 @@ export function plan(at: Pick<Layout, 'view' | 'shape'>, f: Find): Plan {
   const l = laid(f, field.w, field.h, q.small)
   const here = (p: Spot): Spot => ({ x: p.x + field.x, y: p.y + field.y })
   const [bw, bh] = barnSize(field.w, field.h)
-  const hill = f.job === 'write' || f.job === 'mixed' ? burrow(f, l, l.r < 60 ? 0.8 : 1) : null
+  // Smaller where there is no place for it otherwise, and on the smallest phones.
+  const size = f.job === 'write' || f.job === 'mixed' ? (l.r < 60 ? [0.8] : [1, 0.9, 0.8]) : []
+  const hill = size
+    .map((k) => ({ k, at: burrow(f, l, k) }))
+    .find((b): b is { k: number; at: Spot } => b.at !== null)
   const sight = l.chests[seenChest(f)]
   const it: Plan = {
     ...q,
@@ -287,8 +294,8 @@ export function plan(at: Pick<Layout, 'view' | 'shape'>, f: Find): Plan {
     chest: chestOf(l.r),
     roomy: l.slack === 0,
     mole: hill
-      ? { ...here(hill), shown: true }
-      : { x: field.x + field.w * 0.5, y: field.y + field.h - 12, shown: false },
+      ? { ...here(hill.at), k: hill.k, shown: true }
+      : { x: field.x + field.w * 0.5, y: field.y + field.h - 12, k: 0.8, shown: false },
   }
   const all = plans.get(view) ?? new Map<string, Plan>()
   all.set(key, it)

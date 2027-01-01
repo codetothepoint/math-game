@@ -65,10 +65,10 @@ describe('the rounds (§4)', () => {
     const crews = new Set(LEVELS.flatMap((l) => all(l).flatMap((j) => j.calls.map((c) => c.who))))
     expect(crews.size).toBe(KINDS.length)
   })
-  it('LH-15: level 1 has quarters, and a whole turn only as the last boat of a few', () => {
+  it('LH-15: level 1 has quarters, and a whole turn only as the last boat of some', () => {
     const whole = all(1).filter((j) => said(j).includes('whole turn'))
     expect(whole.length).toBeGreaterThan(0)
-    expect(whole.length).toBeLessThan(all(1).length / 4)
+    expect(whole.length).toBeLessThanOrEqual(all(1).length / 2)
     for (const j of whole) {
       expect(said(j).indexOf('whole turn')).toBe(2)
       expect(j.calls[2].at).toBe(0)
@@ -78,6 +78,10 @@ describe('the rounds (§4)', () => {
       for (const s of said(j)) expect(s).toMatch(/^(1\/4|1\/2|3\/4|whole) turn$/)
     for (const level of [2, 3, 4, 5] as const)
       for (const j of all(level)) for (const c of j.calls) expect(c.turn).toBeLessThan(FULL)
+  })
+  it('LH-15, LH-20: no round has the same call twice', () => {
+    for (const level of LEVELS)
+      for (const j of all(level)) expect(new Set(said(j)).size, j.id).toBe(3)
   })
   it('LH-16: level 2 has two parts and one in degrees, never near each other', () => {
     for (const j of all(2)) {
@@ -188,7 +192,9 @@ describe('a flash (LH-07 to LH-11)', () => {
             if (t === 0 || finds(j, c, t)) continue
             const line = missLine(j, c, t)
             const far = Math.abs(t)
-            expect(line).toMatch(/^Nobody here\. You /)
+            expect(line).toMatch(
+              c === j.calls[0] ? /^Nobody here\. You / : /^No lost boat here\. You /,
+            )
             expect(line).not.toMatch(/!|wrong/)
             // It never says how far would be right.
             if (far !== c.turn) {
@@ -198,8 +204,8 @@ describe('a flash (LH-07 to LH-11)', () => {
             if (j.from && t < 0 !== c.back) {
               expect(line).toMatch(
                 c.back
-                  ? /^Nobody here\. You turned \d+° from the red buoy\. This boat says turn back\.$/
-                  : /^Nobody here\. You turned back \d+° from the red buoy\. This boat doesn’t say back\.$/,
+                  ? /here\. You turned \d+° from the red buoy\. This boat says turn back\.$/
+                  : /here\. You turned back \d+° from the red buoy\. This boat doesn’t say back\.$/,
               )
               expect(line).toContain(` ${String(far)}° `)
               continue
@@ -292,6 +298,18 @@ describe('words (§3, §6)', () => {
   })
   it('LH-31: For real? names the round’s own number, as a lookout says it', () => {
     expect(spoken(footOf(jobOf(3)))).toBe('Your first boat says 30°. A lookout says: 0-3-0.')
+    expect(spoken(footOf(jobOf(5)))).toBe(
+      'One boat says 90° from the red buoy. A lookout says: 0-9-0.',
+    )
+    // A lookout counts one way only, so it is never a boat that says back.
+    for (const j of all(5)) {
+      const [, n = ''] = /^One boat says (\d+)° from the red buoy/.exec(spoken(footOf(j))) ?? []
+      expect(
+        j.calls.some((c) => !c.back && c.turn === Number(n)),
+        j.id,
+      ).toBe(true)
+      expect(spoken(footOf(j))).toContain(`says: ${[...n.padStart(3, '0')].join('-')}.`)
+    }
     expect(spoken(footOf(jobOf(1)))).toBe(
       'Your first boat says 1/4 turn. How many degrees would a lookout say?',
     )

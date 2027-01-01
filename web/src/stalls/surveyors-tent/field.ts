@@ -92,7 +92,11 @@ export function gripAt(p: Plan, i: number, deg: number, others: readonly Spot[])
   for (let d = first - 4; d <= most; d += 4) if (free(d, false, 8) >= 0) return d
   for (let d = first - 6; d > p.mark + GRIP + 4; d -= 6)
     if (d <= most && free(d, false) >= 0) return d
-  return Math.max(p.mark + GRIP + 2, Math.min(first, most))
+  // Where nothing is free, as far from everything as it goes.
+  let best = Math.max(p.mark + GRIP + 2, Math.min(first, most))
+  for (let d = p.mark + GRIP + 2; d <= most; d += 4)
+    if (free(d, false) > free(best, false) + 0.5) best = d
+  return best
 }
 export const beside = (b: Rect, a: Point): number =>
   Math.hypot(Math.max(b.x - a.x, 0, a.x - b.x - b.w), Math.max(b.y - a.y, 0, a.y - b.y - b.h))

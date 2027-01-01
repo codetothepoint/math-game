@@ -25,7 +25,7 @@ import {
   stand,
   type Size,
 } from '../surveyors-tent-hands.ts'
-import { run } from '../shop-stand.ts'
+import { run, WINDOWS } from '../shop-stand.ts'
 
 beforeEach(setUpHollow)
 afterEach(tidy)
@@ -122,6 +122,33 @@ describe('without it', () => {
 })
 
 describe('FR-07: the smallest phones', () => {
+  it('nothing Radhanath says comes down over the field, and its compass', () => {
+    for (const window of [WINDOWS.wide, ...LOW.filter(([w, h]) => w > h)])
+      for (const level of LEVELS)
+        for (const r of ROUNDS.pool(level).filter((_, i) => i % 4 === 0)) {
+          const i = r.job === 'mixed' ? 2 : r.job === 'write' && r.blocked?.[0] === 0 ? 1 : 0
+          const g = stand(
+            level,
+            window,
+            slip(r, i, (d) => -d),
+            r.id,
+            true,
+          )
+          const low = (): number => {
+            const b = g.root.querySelector('#line rect')!
+            return Number(b.getAttribute('y')) + Number(b.getAttribute('height'))
+          }
+          const { field } = planOf(r, window)
+          expect(low(), `${String(window)} ${r.id}`).toBeLessThanOrEqual(field.y)
+          g.press(/^Dig/)
+          run(1)
+          g.tap([window[0] / 2, window[1] / 2])
+          run(0.3)
+          expect(g.line()).toMatch(/^Not yet/)
+          expect(low(), `${String(window)} ${r.id}: ${g.line()}`).toBeLessThanOrEqual(field.y)
+          g.game.stop()
+        }
+  }, 40_000)
   const alone = /^(Turn the|Put the compass)/
   /** All there is to touch is in the window, 44 dp or more, with nothing over it. */
   function wrong(g: Stand, [W, H]: Size): string[] {

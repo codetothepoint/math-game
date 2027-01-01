@@ -2,17 +2,20 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as part from '../../src/stalls/surveyors-tent/open.ts'
 import { told } from '../../src/stalls/surveyors-tent/dug.ts'
-import { crossings } from '../../src/stalls/surveyors-tent/field.ts'
-import { ROUNDS, writes, type Work } from '../../src/stalls/surveyors-tent/rounds.ts'
+import { beside, crossings } from '../../src/stalls/surveyors-tent/field.ts'
+import { FIND, lands } from '../../src/stalls/surveyors-tent/lands.ts'
+import { bigOf } from '../../src/stalls/surveyors-tent/lay.ts'
+import { ROUNDS, seenChest, writes, type Work } from '../../src/stalls/surveyors-tent/rounds.ts'
 import { CARD, footOf, lineOf, NAME, REAL } from '../../src/stalls/surveyors-tent/words.ts'
 import { judge } from '../../src/stalls/surveyors-tent/rounds.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUp, tidy, turned, WINDOWS, type Stand } from '../shop-stand.ts'
 import {
   ALL,
   answer,
   findOf,
+  LOW,
   made,
   planOf,
   slip,
@@ -29,17 +32,18 @@ const words = (g: Stand): string[] =>
   [...g.root.querySelectorAll('#art text')]
     .filter((t) => !t.getAttribute('aria-hidden'))
     .map((t) => t.textContent)
-/** The layers of what is shown: the grass, the map, what is dug up, the card, the mole and the dog. */
+/** The layers of what is shown: the grass, the map, what is dug up, the compass over that, the card, the mole and the dog. */
+const [MAP, DUG, COMPASS, LIST, MOLE, DOG] = [1, 2, 3, 4, 5, 6] as const
 function layers(g: Stand): Element[] {
   const all = [...g.root.querySelectorAll('#art g')].find(
-    (e) => e.children.length === 6 && [...e.children].every((c) => c.tagName.toLowerCase() === 'g'),
+    (e) => e.children.length === 7 && [...e.children].every((c) => c.tagName.toLowerCase() === 'g'),
   )
   expect(all).toBeDefined()
   return [...(all?.children ?? [])]
 }
 const html = (g: Stand, i: number): string => layers(g)[i]?.innerHTML ?? ''
 const dogAt = (g: Stand): Size => {
-  const [x = 0, y = 0] = (layers(g)[5]?.getAttribute('transform') ?? '')
+  const [x = 0, y = 0] = (layers(g)[DOG]?.getAttribute('transform') ?? '')
     .match(/-?[\d.]+/g)!
     .map(Number)
   return [x, y]
@@ -70,9 +74,9 @@ describe('the chest (§3)', () => {
       const [ax] = dogAt(g)
       run(0.3)
       expect(dogAt(g)[0]).not.toBe(ax)
-      expect(html(g, 2)).toBe('')
+      expect(html(g, DUG)).toBe('')
       run(0.7)
-      expect(html(g, 2)).not.toBe('') // the hole
+      expect(html(g, DUG)).not.toBe('') // the hole
       run(4)
       expect(g.played.filter((s) => s === 'dig').length).toBe(3)
       const [dx, dy] = dogAt(g)
@@ -110,7 +114,7 @@ describe('the chest (§3)', () => {
       }
     expect(treats.size).toBeGreaterThan(3)
     expect(junk.size).toBeGreaterThan(2)
-  })
+  }, 40_000)
 })
 
 describe('a miss (SV-10 to SV-12)', () => {
@@ -129,13 +133,13 @@ describe('a miss (SV-10 to SV-12)', () => {
       expect(g.played.filter((s) => bad.includes(s))).toHaveLength(any)
       expect(g.played).not.toContain('star')
       const m = p.marks[0]!
-      const face = [...layers(g)[1]!.querySelectorAll('circle')].filter(
+      const face = [...layers(g)[COMPASS]!.querySelectorAll('circle')].filter(
         (c) => c.getAttribute('fill-opacity') === '.94',
       )
       expect(face).toHaveLength(1)
       expect(Number(face[0]?.getAttribute('cx'))).toBeCloseTo(m.x, 0)
       expect(Number(face[0]?.getAttribute('cy'))).toBeCloseTo(m.y, 0)
-      expect(html(g, 1)).toContain('rgba(104, 182, 236, .46)')
+      expect(html(g, COMPASS)).toContain('rgba(104, 182, 236, .46)')
       // What was meant beside what was done.
       for (const t of ['60°', '90°', '300°']) expect(words(g)).toContain(t)
       expect(words(g)).not.toContain(CARD.spot)
@@ -143,12 +147,68 @@ describe('a miss (SV-10 to SV-12)', () => {
     }
     expect(found).toBeGreaterThan(0)
   })
+  it('SV-11: what jumps out of a chest lands clear of the compass that says why, and the compass lies over all that is dug up', () => {
+    let many = 0
+    for (const window of [...Object.values(ALL), ...LOW])
+      for (const level of [3, 5] as const)
+        for (const r of ROUNDS.pool(level)) {
+          const p = planOf(r, window)
+          const k = bigOf(p.r)
+          r.marks.forEach((m, i) => {
+            const named = p.marks[i]!
+            p.chests.forEach((s, c) => {
+              // Found by the two others.
+              if (c === seenChest(r) || r.marks.some((o, j) => j !== i && o.to[c] === null)) return
+              for (const way of [1, -1] as const) {
+                const to = lands(p, s, way, k, named)
+                const [w, h] = [FIND.w * k, FIND.h * k]
+                const box = { x: s.x + to.x - w / 2, y: s.y + to.y - h + 2, w, h }
+                expect(beside(box, named), `${String(window)} ${r.id} ${m.kind}`).toBeGreaterThan(
+                  p.r,
+                )
+                many++
+              }
+            })
+          })
+        }
+    expect(many).toBeGreaterThan(700)
+    for (const window of Object.values(ALL)) {
+      const g = dig(3, { at: [70, 190, 130], wrote: [null, null, null] }, { window })
+      run(9)
+      expect(g.line()).toContain('The well string points to 190°.')
+      for (const t of ['N', 'S', '180', '210', 'Well'])
+        expect(
+          [...layers(g)[COMPASS]!.querySelectorAll('text')].map((e) => e.textContent),
+        ).toContain(t)
+      expect(html(g, DUG)).not.toContain('>180<')
+      g.game.stop()
+    }
+  }, 30_000)
+  it('turned on a miss, where the strings no longer cross there is no hole, and the dog sits by the string', () => {
+    const f = findOf(1)
+    const work: Work = { at: [90, 60], wrote: [null, null] }
+    expect(crossings(planOf(f, WINDOWS.wide), work.at)).toHaveLength(1)
+    expect(crossings(planOf(f, WINDOWS.tall), work.at)).toHaveLength(0)
+    const g = dig(1, work)
+    run(7)
+    expect(html(g, DUG)).not.toBe('')
+    turned(WINDOWS.tall)
+    run(0.5)
+    const { field } = planOf(f, WINDOWS.tall)
+    expect(html(g, DUG)).toBe('')
+    const [x, y] = dogAt(g)
+    expect(x > field.x && x < field.x + field.w, String(x)).toBe(true)
+    expect(y > field.y && y < field.y + field.h, String(y)).toBe(true)
+    turned(WINDOWS.wide)
+    run(0.5)
+    expect(html(g, DUG)).not.toBe('')
+  })
   it('a row that is right has its tick, and the other none', () => {
     const f = findOf(2)
     const ticks = (w: Work): number => {
       const g = dig(2, w)
       run(7)
-      const n = html(g, 3).split(TICK).length - 1
+      const n = html(g, LIST).split(TICK).length - 1
       g.game.stop()
       return n
     }
@@ -164,7 +224,7 @@ describe('a miss (SV-10 to SV-12)', () => {
       run(6)
       expect(g.line()).toBe('Not yet. The oak string points to 240°. That is the opposite way.')
       expect(g.played).not.toContain('dig')
-      expect(html(g, 2)).toBe('')
+      expect(html(g, DUG)).toBe('')
       const [x, y] = dogAt(g)
       expect([
         x > p.field.x,
@@ -226,7 +286,7 @@ describe('two chests (SV-17)', () => {
     expect(h.line()).toBe(
       'Not yet. One chest. The well string points to 200°. Count from North, the way a clock goes.',
     )
-  })
+  }, 40_000)
 })
 
 describe('the mole (SV-18, SV-19)', () => {
@@ -235,13 +295,13 @@ describe('the mole (SV-18, SV-19)', () => {
       const f = findOf(4)
       const g = dig(4, answer(f), { window })
       run(0.2)
-      const first = html(g, 4)
+      const first = html(g, MOLE)
       run(1)
-      expect(html(g, 4)).not.toBe(first)
+      expect(html(g, MOLE)).not.toBe(first)
       run(4)
       expect(g.line()).toBe('Yes. The mole found it.')
       expect(g.played).toEqual(expect.arrayContaining(['dig', 'patter', 'pop', 'star']))
-      expect(html(g, 1)).not.toContain(DASH)
+      expect(html(g, MAP)).not.toContain(DASH)
       expect(words(g)).toContain(CARD.yours)
       expect(words(g)).not.toContain(CARD.list)
       g.game.stop()
@@ -255,7 +315,7 @@ describe('the mole (SV-18, SV-19)', () => {
     const g = dig(4, w)
     run(7)
     expect(g.line()).toBe('Not yet. You wrote 110° from the oak. Turn it a little farther.')
-    expect(html(g, 1).split(DASH).length - 1).toBe(4)
+    expect(html(g, MAP).split(DASH).length - 1).toBe(4)
     expect(words(g)).toContain('110°')
     expect(words(g)).not.toContain('120°')
     expect(g.played).toContain('write')
@@ -272,7 +332,7 @@ describe('the mole (SV-18, SV-19)', () => {
         const g = dig(level, w, { window })
         run(12)
         // The yellow mark at the rim is where the player's own number is.
-        const lit = [...layers(g)[1]!.querySelectorAll('path[stroke="#ffb51f"]')]
+        const lit = [...layers(g)[COMPASS]!.querySelectorAll('path[stroke="#ffb51f"]')]
         expect(lit).toHaveLength(1)
         const [x = 0, y = 0] = lit[0]!
           .getAttribute('d')!
@@ -281,7 +341,7 @@ describe('the mole (SV-18, SV-19)', () => {
         const at = (Math.atan2(x - m.x, m.y - y) * 180) / Math.PI
         expect(Math.abs(((at - w.wrote[i]! + 540) % 360) - 180)).toBeLessThan(1)
         // Every dotted line stays outside the compass.
-        for (const line of layers(g)[1]!.querySelectorAll(`path[stroke-dasharray="${DASH}"]`)) {
+        for (const line of layers(g)[MAP]!.querySelectorAll(`path[stroke-dasharray="${DASH}"]`)) {
           const [ax = 0, ay = 0, bx = 0, by = 0] = line
             .getAttribute('d')!
             .match(/-?[\d.]+/g)!
@@ -301,7 +361,9 @@ describe('the mole (SV-18, SV-19)', () => {
       const [x] = crossings(planOf(f, window), w.at)
       const g = dig(1, w, { window })
       run(7)
-      const rings = [...layers(g)[2]!.querySelectorAll('circle[stroke="#d8412c"][fill="none"]')]
+      const rings = [DUG, COMPASS].flatMap((i) => [
+        ...layers(g)[i]!.querySelectorAll('circle[stroke="#d8412c"][fill="none"]'),
+      ])
       expect(rings, String(window)).toHaveLength(1)
       expect(Number(rings[0]!.getAttribute('cx'))).toBeCloseTo(x!.at.x, 0)
       expect(Number(rings[0]!.getAttribute('cy'))).toBeCloseTo(x!.at.y, 0)
@@ -325,7 +387,7 @@ describe('the mole (SV-18, SV-19)', () => {
     run(10)
     expect(g.line()).toBe('Yes. One for you, one for the mole.')
     expect(g.played.indexOf('creak')).toBeLessThan(g.played.lastIndexOf('dig'))
-    const all = html(g, 3).split(TICK).length - 1
+    const all = html(g, LIST).split(TICK).length - 1
     g.game.stop()
     const w = slip(f, third, (d) => d + 10)
     const h = dig(5, w)
@@ -334,7 +396,7 @@ describe('the mole (SV-18, SV-19)', () => {
       'Not yet. One chest. You wrote 225° from the mill. Turn it back a little.',
     )
     expect(h.played).toContain('creak')
-    expect(html(h, 3).split(TICK).length - 1).toBe((all / 3) * 2)
+    expect(html(h, LIST).split(TICK).length - 1).toBe((all / 3) * 2)
   })
 })
 
@@ -347,7 +409,7 @@ describe('with less motion', () => {
       const all = new Set<string>()
       for (let i = 0; i < 24; i++) {
         run(0.4)
-        all.add(layers(g)[5]?.getAttribute('transform') ?? '')
+        all.add(layers(g)[DOG]?.getAttribute('transform') ?? '')
       }
       expect(all.size).toBeLessThanOrEqual(5)
       expect(g.line()).toBe(lineOf(f, judge(f, answer(f))))

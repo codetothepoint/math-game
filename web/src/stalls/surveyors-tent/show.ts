@@ -11,6 +11,7 @@ import { beside, crossings, dots, glow, reach, string } from './field.ts'
 import { barn, chest, clods, GOODS, hole, JUNK, shine, type Good, type Junk } from './finds.ts'
 import { landmark } from './landmarks.ts'
 import { along, apart, bearing, bigOf, OUT, type Spot } from './lay.ts'
+import { astray, lands } from './lands.ts'
 import { at, n, see, STRING, STRING_DARK } from './pen.ts'
 import type { Plan } from './plan.ts'
 import { pulls, seenChest, writes, type Find, type Verdict, type Work } from './rounds.ts'
@@ -121,11 +122,10 @@ export function makeShow(g: Given): Showing {
     })
     // The best comes last.
     .sort((a, b) => a.chest - b.chest)
-  const spotOf = ({ pair: [i, j] }: Pit): Spot =>
-    crossings(g.plan(), work.at).find((c) => c.pair[0] === i && c.pair[1] === j)?.at ?? {
-      x: -99,
-      y: -99,
-    }
+  /** In a window that was turned since, two strings of a miss may no longer cross in the field: then there is no hole, and nothing in it. */
+  const isAt = ({ pair: [i, j] }: Pit): Spot | null =>
+    crossings(g.plan(), work.at).find((c) => c.pair[0] === i && c.pair[1] === j)?.at ?? null
+  const spotOf = (it: Pit): Spot => isAt(it) ?? { x: -999, y: -999 }
   const size = (): number => bigOf(g.plan().r)
   /** She digs at one side of a hole, and what jumps out lands on the other: whichever way round has more room. */
   const side = (s: Spot): 1 | -1 => {
@@ -148,6 +148,9 @@ export function makeShow(g: Given): Showing {
     return score(-1) > score(1) + 1 ? -1 : 1
   }
 
+  /** SV-11: after a miss, the landmark that the compass comes to lie round. */
+  const named = (p: Plan): Spot | null =>
+    (!v.right && v.what.is === 'points' && p.marks[v.mark]) || null
   // Once every chest is found she leaves the other places be, and always those right beside a chest, where what came out would lie over it.
   const left = pits.filter(
     (o) =>
@@ -159,36 +162,14 @@ export function makeShow(g: Given): Showing {
   // ── the dog ──
   const dog = { doing: 'none' as Doing, from: -1, to: 0, go: 0, beat: 0, wag: 0, glad: false }
   /** Where no strings cross she goes along the one the keeper names, and finds nothing. */
-  const stray = (): Spot => {
-    const p = g.plan()
-    const from = p.marks[v.mark] ?? { x: 0, y: 0 }
-    const d = work.at[v.mark] ?? 0
-    const { field: q } = p
-    const k = size()
-    const far = p.r + OUT + 44 * k
-    const fits = (s: Spot): boolean =>
-      s.x > q.x + 40 * k &&
-      s.x < q.x + q.w - 40 * k &&
-      s.y > q.y + 62 * k &&
-      s.y < q.y + q.h - 8 &&
-      p.marks.every((m) => apart(m, { x: s.x, y: s.y - 24 * k }) > p.mark + 34 * k)
-    // As near to the string as there is room for her, and never on the compass.
-    for (let off = 0; off <= 180; off += 8)
-      for (const way of [-1, 1]) {
-        const s = along(from, d + way * off, far)
-        const feet = { x: s.x, y: s.y + 24 * k }
-        if (fits(feet)) return feet
-      }
-    return { x: q.x + q.w / 2, y: q.y + q.h / 2 }
-  }
+  const stray = (): Spot => astray(g.plan(), v.mark, work.at[v.mark] ?? 0, size())
   const post = (i: number): Spot => {
-    const pit = pits[i]
-    if (!pit && i >= 0) return stray()
-    if (!pit) {
+    if (i < 0) {
       const { dog: d } = g.plan()
       return { x: d.x, y: d.y }
     }
-    const s = spotOf(pit)
+    const s = pits[i] && isAt(pits[i])
+    if (!s) return stray()
     // Near the field's upper edge she keeps her head under it.
     return {
       x: s.x - side(s) * 46 * size(),
@@ -321,9 +302,10 @@ export function makeShow(g: Given): Showing {
 
   // ── drawing ──
   layer.replaceChildren()
-  const [groundG, mapG, pitG, cardG, moleG, dogG] = Array.from({ length: 6 }, () =>
+  // The compass lies over what was dug up, so that all of it can be read.
+  const [groundG, mapG, pitG, dialG, cardG, moleG, dogG] = Array.from({ length: 7 }, () =>
     shop.stage.group(layer),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   const made = new WeakMap<Element, string>()
   const put = (el: Element, from: readonly unknown[], svg: () => string): void => {
     const key = from.join('|')
@@ -355,66 +337,73 @@ export function makeShow(g: Given): Showing {
     }
     return far > from ? out + dots(along(m, d, from), along(m, d, far), STRING_DARK[i] ?? '') : out
   }
-  function map(p: Plan): string {
-    const after = !v.right && why > 0
-    const m = p.marks[v.mark]
+  const ropes = (p: Plan): string =>
+    f.marks
+      .map((_, i) => {
+        const d = work.at[i]
+        const from = p.marks[i]
+        return pulls(f, i) && typeof d === 'number' && from
+          ? string(from, d, reach(p, i, d).far, i)
+          : ''
+      })
+      .join('')
+  const stands = (p: Plan, i: number, dialed: boolean): string => {
+    const [k, s] = [f.marks[i], p.marks[i]]
+    const big = p.r < 58 ? 11.5 : Math.max(14, Math.min(25, p.r * 0.2))
+    return k && s ? landmark(k.kind, s.x, s.y, p.mark, STRING[i] ?? '', dialed ? p.r : 0, big) : ''
+  }
+  const map = (p: Plan): string =>
+    ropes(p) +
+    (v.right ? '' : rows.map((i) => dashes(p, i, digger.dash)).join('')) +
+    (p.barn ? at(p.barn.x, p.barn.y, barn(p.barn.w, p.barn.h)) : '') +
+    f.marks.map((_, i) => (why > 0 && named(p) && i === v.mark ? '' : stands(p, i, false))).join('')
+  /** How far an empty hole has made way for the compass that comes there: only its ring is left. */
+  const goneAt = (p: Plan, s: Spot): number => {
+    const m = named(p)
+    return m && apart(m, s) < p.r + OUT + 30 * size() ? why : 0
+  }
+  const ringAt = (p: Plan, s: Spot): number => {
+    const { field: q } = p
+    // All of it is seen, by the field's edge as well.
+    const edge = Math.min(s.x - q.x, q.x + q.w - s.x, s.y - q.y, q.y + q.h - s.y)
+    return lerp(Math.max(17, Math.min(38 * size(), edge + 4)), 15, goneAt(p, s))
+  }
+  /** SV-11: the compass round the landmark that the keeper names, with the strings that run over it. */
+  function compass(p: Plan): string {
+    const m = named(p)
+    if (!m || why <= 0) return ''
     // The player's own, and never what it should have been.
     const mine = work.at[v.mark] ?? work.wrote[v.mark] ?? null
-    const on = after && m && v.what.is === 'points'
-    const big = p.r < 58 ? 11.5 : Math.max(14, Math.min(25, p.r * 0.2))
+    const rings = pits
+      .map((it) => ({ it, s: isAt(it) }))
+      .filter(({ it, s }) => it.chest < 0 && s && goneAt(p, s) > 0)
+      .map(({ s }) => (s ? glow(s.x, s.y, 0, ringAt(p, s)) : ''))
+      .join('')
     return (
-      (on ? see(why, dial(m.x, m.y, p.r, mine)) : '') +
-      f.marks
-        .map((_, i) => {
-          const d = work.at[i]
-          const from = p.marks[i]
-          return pulls(f, i) && typeof d === 'number' && from
-            ? string(from, d, reach(p, i, d).far, i)
-            : ''
-        })
-        .join('') +
-      (on
-        ? see(why, sweep(m.x, m.y, p.r, mine) + ring(m.x, m.y, p.r, f.level === 5 ? 5 : 10, mine))
-        : '') +
-      (v.right ? '' : rows.map((i) => dashes(p, i, digger.dash)).join('')) +
-      (p.barn ? at(p.barn.x, p.barn.y, barn(p.barn.w, p.barn.h)) : '') +
-      f.marks
-        .map((k, i) => {
-          const s = p.marks[i]
-          return s
-            ? landmark(
-                k.kind,
-                s.x,
-                s.y,
-                p.mark,
-                STRING[i] ?? '',
-                on === true && i === v.mark ? p.r : 0,
-                big,
-              )
-            : ''
-        })
-        .join('')
+      see(
+        why,
+        `<clipPath id="svc"><circle cx="${n(m.x)}" cy="${n(m.y)}" r="${n(p.r + 1.7)}"/></clipPath>` +
+          `<g clip-path="url(#svc)">${dial(m.x, m.y, p.r, mine)}${ropes(p)}</g>` +
+          sweep(m.x, m.y, p.r, mine) +
+          ring(m.x, m.y, p.r, f.level === 5 ? 5 : 10, mine),
+      ) +
+      stands(p, v.mark, true) +
+      rings
     )
   }
   function pit(p: Plan, it: Pit, t: number): string {
-    if (it.hole <= 0) return ''
-    const s = spotOf(it)
+    const s = isAt(it)
+    if (it.hole <= 0 || !s) return ''
     const k = size()
     const way = side(s)
     if (it.chest < 0) {
-      // An empty hole makes way for the compass that comes there, and only its ring is left.
-      const m = p.marks[v.mark]
-      const gone =
-        !v.right && v.what.is === 'points' && m && apart(m, s) < p.r + OUT + 30 * k ? why : 0
-      const { field: q } = p
-      // All of it is seen, by the field's edge as well.
-      const edge = Math.min(s.x - q.x, q.x + q.w - s.x, s.y - q.y, q.y + q.h - s.y)
-      const ring = lerp(Math.max(17, Math.min(38 * k, edge + 4)), 15, gone)
-      const small = Math.min(k, Math.max(0.42, (s.y - q.y) / 48))
+      const gone = goneAt(p, s)
+      const ring = ringAt(p, s)
+      const small = Math.min(k, Math.max(0.42, (s.y - p.field.y) / 48))
       const rise =
         it.up <= 0 ? 0 : Math.min(1, it.up * 1.25) + Math.sin(Math.min(1, it.up) * Math.PI) * 0.35
       return (
-        see(it.up, glow(s.x, s.y, 0, ring)) +
+        (gone > 0 ? '' : see(it.up, glow(s.x, s.y, 0, ring))) +
         see(
           1 - gone,
           at(
@@ -428,18 +417,14 @@ export function makeShow(g: Given): Showing {
     }
     // It lands beside the hole, and bobs a little.
     const arc = it.out
-    const room = way > 0 ? p.field.x + p.field.w - s.x : s.x - p.field.x
-    // Where there is no room beside it, it stays on the lid.
-    const beside1 = room > 72 * k
-    const land = beside1 ? Math.min(50 * k, room - 28 * k) : 0
-    const rest = beside1 ? 6 : -40 * k
+    const to = lands(p, s, way, k, named(p))
     const item =
       arc <= 0
         ? ''
         : at(
-            s.x + way * land * ease(arc),
+            s.x + to.x * ease(arc),
             s.y +
-              rest * arc -
+              to.y * arc -
               Math.sin(arc * Math.PI) * 44 * k -
               (shop.calm ? 0 : Math.abs(Math.sin(t * 2.6)) * 2.4 * arc),
             GOODS[it.good],
@@ -516,6 +501,7 @@ export function makeShow(g: Given): Showing {
             .map((i) => pit(p, i, clock))
             .join(''),
       )
+      put(dialG, [q.w, q.h, why], () => compass(p))
       const tenth = shop.calm ? 0 : Math.floor(clock * 12)
       put(moleG, [q.w, q.h, ...Object.values(digger), seen < 0 || digger.up < 1 ? 0 : tenth], () =>
         moleNow(p, clock, {

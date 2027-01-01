@@ -120,12 +120,14 @@ export function landmark(
   dial: number,
   size: number,
 ): string {
-  const tight = dial > 0 && dial < 50 + TITLE[kind].length * 2.8
+  const tight = dial > 0 && dial < 48 + TITLE[kind].length * 2.8
+  // Just room for it: a little smaller, so that it keeps clear of 120 and 240.
+  const close = dial > 0 && dial < 66
   const r = dial > 0 && dial < 76 ? Math.min(mark, dial * 0.38) : mark
   return (
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${dial ? '#fffdf0' : '#fbf6e6'}" stroke="${INK}" stroke-width="6.4"/>` +
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="${rim}" stroke-width="3.4"/>` +
     at(x, y - r * 0.06, ART[kind], (r / 30) * 0.86) +
-    (tight ? '' : name(x, y + r * 0.78, size, TITLE[kind]))
+    (tight ? '' : name(x, y + r * 0.78, close ? Math.min(13, size) : size, TITLE[kind]))
   )
 }

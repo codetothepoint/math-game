@@ -260,6 +260,13 @@ export const kept = (level: number, id: string, more: object = {}, state: object
     unfinished: { level, id, seed: 7, fixed: false, counts: 'all', work: null, ...more },
   })
 
+/** The window gets another size, as a phone that is turned does. */
+export function turned(window: Size): void {
+  size = window
+  vi.stubGlobal('innerWidth', window[0])
+  vi.stubGlobal('innerHeight', window[1])
+  globalThis.dispatchEvent(new Event('resize'))
+}
 export interface Open {
   readonly window?: Size
   /** What a notch and the bar for going home take of it. */

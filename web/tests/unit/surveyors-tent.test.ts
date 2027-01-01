@@ -1,7 +1,7 @@
 // specs/stalls/w04-surveyors-tent.md §3 and §4: the rounds, what is right, and what is said of what isn't.
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { crossings, gripAt, GRIP } from '../../src/stalls/surveyors-tent/field.ts'
-import { TITLE } from '../../src/stalls/surveyors-tent/landmarks.ts'
+import { landmark, TITLE } from '../../src/stalls/surveyors-tent/landmarks.ts'
 import { along, apart, bearing, hits, OUT } from '../../src/stalls/surveyors-tent/lay.ts'
 import {
   judge,
@@ -17,6 +17,8 @@ import {
   type Find,
   type Work,
 } from '../../src/stalls/surveyors-tent/rounds.ts'
+import { makeRests } from '../../src/stalls/surveyors-tent/hold.ts'
+import type { Plan } from '../../src/stalls/surveyors-tent/plan.ts'
 import { told } from '../../src/stalls/surveyors-tent/dug.ts'
 import { LESSONS, lineOf } from '../../src/stalls/surveyors-tent/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
@@ -24,6 +26,7 @@ import { ALL, answer, findOf, LOW, planOf, slip } from '../surveyors-tent-hands.
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
+type Rests = ReturnType<typeof makeRests>
 const every = (f: (r: Find) => void): void => {
   for (const level of LEVELS) for (const r of ROUNDS.pool(level)) f(r)
 }
@@ -143,6 +146,21 @@ describe('where everything is (SV-06)', () => {
         })
       })
     }, 60_000)
+  it('SV-08, SV-30: the mole has a clear place for its hill in every round that has one, and every landmark keeps its name', () => {
+    for (const [name, window] of wholly)
+      every((r) => {
+        const p = planOf(r, window)
+        if (seenChest(r) >= 0) {
+          expect(p.mole.shown, `${name} ${r.id}`).toBe(true)
+          for (const m of p.marks)
+            expect(apart(m, { ...p.mole, y: p.mole.y - 20 })).toBeGreaterThan(p.r + OUT)
+        }
+        for (const { kind } of r.marks)
+          expect(landmark(kind, 0, 0, p.mark, '', p.r, 14), `${name} ${r.id}`).toContain(
+            TITLE[kind],
+          )
+      })
+  })
   it('SV-17, SV-18: the barn stops the string that it is before, and no other that the card speaks of', () => {
     for (const window of Object.values(ALL))
       for (const level of [3, 4] as const)
@@ -184,6 +202,63 @@ describe('where everything is (SV-06)', () => {
         })
       })
   })
+})
+
+describe('the handles at rest (SV-13)', () => {
+  /** How close any two handles come, and any handle to a place where strings cross. */
+  const closest = (r: Find, p: Plan, rest: Rests, at: readonly (number | null)[]) => {
+    const all = rest(p, r, at).map((s, i) => along(p.marks[i]!, s.deg, s.out))
+    const mine = all.filter((_, i) => pulls(r, i))
+    return {
+      two: Math.min(...mine.flatMap((a, i) => mine.slice(i + 1).map((b) => apart(a, b)))),
+      cross: Math.min(99, ...crossings(p, at).flatMap((c) => mine.map((a) => apart(c.at, a)))),
+    }
+  }
+  it('with some strings pulled to a number on the card and others not, no handle is on another or on a crossing', () => {
+    const windows = [...Object.values(ALL), ...LOW]
+    for (const window of windows)
+      every((r) => {
+        if (r.job === 'write') return
+        const p = planOf(r, window)
+        const rest = makeRests()
+        const [a = [], b = [], c = []] = [0, 1, 2].map((i): (number | null)[] => [
+          null,
+          ...new Set(
+            (pulls(r, i) ? (r.marks[i]?.to ?? []) : []).filter(
+              (d, k) => d !== null && k !== seenChest(r),
+            ),
+          ),
+        ])
+        for (const x of a)
+          for (const y of b)
+            for (const z of c) {
+              const at = [x, y, z].slice(0, r.marks.length)
+              const { two, cross } = closest(r, p, rest, at)
+              const where = `${String(window)} ${r.id} [${at.join()}]`
+              if (LOW.includes(window)) expect(two, where).toBeGreaterThan(GRIP * 1.5)
+              else {
+                expect(two, where).toBeGreaterThan(GRIP * 2)
+                expect(cross, where).toBeGreaterThan(GRIP + 13)
+              }
+            }
+      })
+  }, 60_000)
+  it('and wherever one is pulled to', () => {
+    for (const [name, window] of Object.entries(ALL))
+      every((r) => {
+        if (r.job === 'write') return
+        const p = planOf(r, window)
+        const rest = makeRests()
+        r.marks.forEach((_, i) => {
+          for (let d = 0; pulls(r, i) && d < 360; d += STEP[r.level]) {
+            const at = r.marks.map((_, j) => (j === i ? d : null))
+            expect(closest(r, p, rest, at).two, `${name} ${r.id} ${String(d)}`).toBeGreaterThan(
+              GRIP * 2 - 5,
+            )
+          }
+        })
+      })
+  }, 60_000)
 })
 
 describe('what is right (§3)', () => {

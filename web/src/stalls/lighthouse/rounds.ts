@@ -172,13 +172,16 @@ function threes(all: readonly number[], far: number): (readonly [number, number,
 const steps = (from: number, to: number, by: number): number[] =>
   Array.from({ length: Math.floor((to - from) / by) + 1 }, (_, i) => from + i * by)
 
-/** LH-15. */
+/** LH-15: no boat says what another in its round says. */
 function parts(): readonly Three[] {
   const q = ['1/4', '1/2', '3/4'] as const
-  const out: Three[] = []
-  for (const a of q)
-    for (const b of q) if (a !== b) for (const c of q) if (c !== b) out.push([a, b, c])
-  return [...out, ['1/2', '1/4', '1/1'], ['3/4', '1/2', '1/1'], ['1/4', '3/4', '1/1']]
+  return q.flatMap((a) =>
+    q
+      .filter((b) => b !== a)
+      .flatMap((b): Three[] =>
+        [...q.filter((c) => c !== a && c !== b), '1/1'].map((c) => [a, b, c]),
+      ),
+  )
 }
 /** LH-16. */
 export const PARTS_2: readonly string[] = ['1/12', '1/8', '1/6', '1/3', '3/8']

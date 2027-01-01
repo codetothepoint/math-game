@@ -1,7 +1,7 @@
 // What the player has made and has in hand, and how the strings lie when nobody holds them (specs/stalls/w04-surveyors-tent.md SV-02, SV-13).
 import type { Point } from '../../town-games/stage.ts'
 import { crossings, GRIP, gripAt, reach, slack, toEdge } from './field.ts'
-import { along, OUT, type Spot } from './lay.ts'
+import { along, apart, OUT, type Spot } from './lay.ts'
 import type { Plan } from './plan.ts'
 import { pulls, STEP, writes, type Find, type Work } from './rounds.ts'
 
@@ -84,16 +84,41 @@ export function makeRests(): (p: Plan, f: Find, at: readonly (number | null)[]) 
   return (p, f, at) => {
     const key = at.join()
     if (rest?.p === p && rest.key === key) return rest.all
+    const spotOf = (i: number, way: Way): Spot =>
+      along(p.marks[i] ?? { x: 0, y: 0 }, way.deg, way.out)
     const taken: Spot[] = crossings(p, at).map((s) => s.at)
-    const all = f.marks.map((_, i): Way => {
-      const d = at[i] ?? null
-      const way: Way =
-        d === null
-          ? (loose(p, f)[i] ?? { deg: 0, out: 0, reach: 0 })
-          : { deg: d, out: gripAt(p, i, d, taken), reach: reach(p, i, d).far }
-      if (pulls(f, i)) taken.push(along(p.marks[i] ?? { x: 0, y: 0 }, way.deg, way.out))
-      return way
+    const crossed = taken.length
+    // Those that nobody has pulled stay where they are, but for a place where strings cross, and the others make room for them.
+    const still = loose(p, f).map((way, i): Way => {
+      if (!pulls(f, i) || typeof at[i] === 'number') return way
+      const on = taken.slice(0, crossed).some((s) => apart(s, spotOf(i, way)) < GRIP + 18)
+      const out = on ? gripAt(p, i, way.deg, taken) : way.out
+      const now = { deg: way.deg, out, reach: out }
+      taken.push(spotOf(i, now))
+      return now
     })
+    /** Those that are pulled, one after another, and how close any two handles come. */
+    const inTurn = (order: readonly number[]): { all: readonly Way[]; least: number } => {
+      const all = [...still]
+      const held = taken.slice(crossed)
+      let least = Infinity
+      for (const i of order) {
+        const d = at[i]
+        if (typeof d !== 'number') continue
+        const out = gripAt(p, i, d, [...taken.slice(0, crossed), ...held])
+        const now = { deg: d, out, reach: reach(p, i, d).far }
+        const spot = spotOf(i, now)
+        least = Math.min(least, ...held.map((h) => apart(h, spot)))
+        held.push(spot)
+        all[i] = now
+      }
+      return { all, least }
+    }
+    const order = [...still.keys()]
+    const one = inTurn(order)
+    // Where the last of them has no room left, the other way round may have.
+    const two = one.least < GRIP * 2 ? inTurn(order.reverse()) : one
+    const { all } = two.least > one.least ? two : one
     rest = { p, key, all }
     return all
   }

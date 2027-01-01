@@ -274,8 +274,17 @@ describe('a flash that misses (LH-06, LH-07)', () => {
     turnBy(h, 60)
     h.press(FLASH)
     expect(h.line()).toBe(
-      'Nobody here. You turned 60° from the red buoy. This boat says turn back.',
+      'No lost boat here. You turned 60° from the red buoy. This boat says turn back.',
     )
+  })
+  it('LH-07: with a boat that was found in the light, he never says that nobody is there', () => {
+    for (const window of Object.values(ALL)) {
+      const g = stand(1, window, { found: 1 })
+      turnBy(g, 75)
+      g.press(FLASH)
+      expect(g.line()).toBe('No lost boat here. You turned 75°. Turn a lot farther.')
+      g.game.stop()
+    }
   })
   it('SH-33: the keyboard is handed on from the button that has gone dead', () => {
     const g = stand(1)

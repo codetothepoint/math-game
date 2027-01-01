@@ -53,14 +53,15 @@ export const CALLED: Readonly<Record<Kind, string>> = {
   longship: 'sheep in a longship',
 }
 export const foundLine = (who: Kind): string => `You found ${CALLED[who]}.`
-/** LH-07, LH-19, LH-21: what the player did, and which way to go. */
+/** LH-07, LH-19, LH-21: what the player did, and which way to go. Once a boat waits on the sea it may be in the light, but it isn’t lost. */
 export function missLine(job: Job, call: Call, turned: number): string {
+  const none = job.calls.indexOf(call) > 0 ? 'No lost boat here.' : 'Nobody here.'
   const far = Math.abs(turned)
   const other = job.from > 0 && turned < 0 !== call.back
   if (other)
     return call.back
-      ? `Nobody here. You turned ${deg(far)} from the red buoy. This boat says turn back.`
-      : `Nobody here. You turned back ${deg(far)} from the red buoy. This boat doesn’t say back.`
+      ? `${none} You turned ${deg(far)} from the red buoy. This boat says turn back.`
+      : `${none} You turned back ${deg(far)} from the red buoy. This boat doesn’t say back.`
   // The same words as the boat's, where its level has them for what the player did.
   const same = call.part
     ? [
@@ -86,7 +87,7 @@ export function missLine(job: Job, call: Call, turned: number): string {
     ? `You made a ${saidOf({ part: [same[0] ?? 0, same[1] ?? 1], turn: far })}.`
     : `You turned ${call.back ? 'back ' : ''}${deg(far)}${job.from ? ' from the red buoy' : ''}.`
   const lot = Math.abs(call.turn - far) > 45
-  return `Nobody here. ${did} ${
+  return `${none} ${did} ${
     far < call.turn
       ? `Turn a ${lot ? 'lot' : 'little'} farther.`
       : `That’s ${lot ? 'much' : 'a little'} too far.`
@@ -173,17 +174,15 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   ],
 ]
 
-/** LH-31, TS-57. */
+/** LH-31, TS-57. A lookout never counts back, so at level 5 it is a boat that doesn't either. */
 export function footOf(job: Job): Bit[] {
-  const [call] = job.calls
+  const call = job.calls.find((c) => !c.back) ?? job.calls[0]
   const n: Bit = { chip: saidOf(call), fill: '#fff3d0', ink: GIVEN }
-  return call.part
-    ? ['Your first boat says ', n, '. How many degrees would a lookout say?']
-    : [
-        'Your first boat says ',
-        n,
-        `. A lookout says: ${[...String(call.turn).padStart(3, '0')].join('-')}.`,
-      ]
+  if (call.part) return ['Your first boat says ', n, '. How many degrees would a lookout say?']
+  const digits = [...String(call.turn).padStart(3, '0')].join('-')
+  return job.from
+    ? ['One boat says ', n, ` from the red buoy. A lookout says: ${digits}.`]
+    : ['Your first boat says ', n, `. A lookout says: ${digits}.`]
 }
 export const REAL = {
   title: 'Do lighthouses really turn?',

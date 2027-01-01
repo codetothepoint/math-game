@@ -205,8 +205,8 @@ export function makeScene(shop: Shop): Scene {
           )
           .join('') +
         (hill.shown
-          ? at(hill.x, hill.y, mole('ask'), r < 60 ? 0.8 : 1) +
-            name(hill.x, hill.y - (r < 60 ? 54 : 66), r < 60 ? 12 : 14.5, WHERE)
+          ? at(hill.x, hill.y, mole('ask'), hill.k) +
+            name(hill.x, hill.y - 54 * hill.k - 11, r < 60 ? 12 : hill.k < 1 ? 13.5 : 14.5, WHERE)
           : ''),
     )
   }
