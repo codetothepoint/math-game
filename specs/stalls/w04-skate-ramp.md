@@ -66,7 +66,7 @@ The rider pushes off, rolls up the ramp and flies, with a trail of dots behind.
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | A whole turn | A whole pizza in four quarters, one of them lifted out | "All the way round is 360 *degrees*. A quarter of it is 90°, a *right angle*." |
+| 1 | A whole turn | A whole pizza in four quarters, one of them lifted out | "All the way round is 360 *degrees*. A quarter of it is 90°, a *right* *angle*." |
 | 2 | Two long names | A right angle and a straight angle, each in two parts | "Two angles that make 90° are *complementary*. Two that make 180° are *supplementary*." |
 | 3 | A letter for it | A right angle of 50° and *n* | "Sometimes the missing angle is a letter: 50 + n = 90. So n is 40." |
 
