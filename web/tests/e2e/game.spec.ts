@@ -2298,7 +2298,13 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
 // Every shop but the Bakery stands on one frame (specs/stalls/w04-octus-shops.md §9). Its own play is in the unit tests; here
 // a round goes through on a real screen, with room for a finger in each shape.
 /** `town` is Octus Valley where it isn't said. */
-const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise<void> }[] = [
+/** `submit`: what the big button says, where a shop has better words for it (SH-36). */
+const SHOPS: readonly {
+  id: string
+  town?: string
+  submit?: string
+  made: (page: Page) => Promise<void>
+}[] = [
   {
     id: 'pizza-counter',
     made: async (page) => {
@@ -2457,11 +2463,106 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
       await press(button(page, /^Put on: Brass band/))
     },
   },
+  {
+    id: 'lighthouse',
+    town: 'compass-point',
+    submit: 'Flash the lamp',
+    made: async (page) => {
+      // 1/4, 1/2 and 3/4 of the way round: the first two are flashed here, and the third by the big button
+      for (const thirties of [3, 6, 9]) {
+        for (let i = 0; i < thirties; i++) await press(button(page, 'Turn the lamp on 30 degrees'))
+        if (thirties < 9) await press(button(page, 'Flash the lamp'))
+      }
+    },
+  },
+  {
+    id: 'surveyors-tent',
+    town: 'compass-point',
+    submit: 'Dig',
+    made: async (page) => {
+      // the oak's string to 60°, and the well's the short way round to 300°
+      for (let i = 0; i < 2; i++) await press(button(page, 'Turn the oak string on 30°'))
+      for (let i = 0; i < 2; i++) await press(button(page, 'Turn the well string back 30°'))
+    },
+  },
+  {
+    id: 'slide-repair',
+    town: 'compass-point',
+    submit: 'Put it in',
+    made: async (page) => {
+      // the corner is 140 degrees wide: the red dot on it, START on the flat part, and the piece with that number
+      await press(button(page, 'Protractor to the broken corner'))
+      await press(button(page, 'Turn START to the next side'))
+      await press(button(page, 'The 140° piece'))
+    },
+  },
+  {
+    id: 'skate-ramp',
+    town: 'compass-point',
+    submit: 'Try the jump',
+    made: async (page) => {
+      // 30 and 20 make the 50 degrees that the jump needs
+      for (const angle of [30, 20])
+        await press(button(page, `Put the ${String(angle)} degree wedge on the ramp`))
+    },
+  },
+  {
+    id: 'road-crew',
+    town: 'compass-point',
+    submit: 'Open the roads',
+    made: async (page) => {
+      // Blue beside Red, along the row with two houses: from (2, 3), (5, 2) to (2, 1), (5, 1).
+      await press(button(page, 'Pick up Blue’s grip 2'))
+      await press(button(page, 'Move it up'))
+      await press(button(page, 'Pick up Blue’s grip 1'))
+      await press(button(page, 'Move it up'))
+      await press(button(page, 'Move it up'))
+      // Yellow across Red, down the column with the other two: from (7, 4), (11, 2) to (9, 4), (9, 2).
+      await press(button(page, 'Pick up Yellow’s grip 1'))
+      for (let i = 0; i < 2; i++) await press(button(page, 'Move it right'))
+      await press(button(page, 'Pick up Yellow’s grip 2'))
+      for (let i = 0; i < 2; i++) await press(button(page, 'Move it left'))
+    },
+  },
+  {
+    id: 'kite-shop',
+    town: 'compass-point',
+    submit: 'Hand it over',
+    made: async (page) => {
+      // the house is the lost one: it has parallel sides, a square corner and a wide one
+      for (const asks of ['Any parallel sides?', 'Any square corners?', 'Any wide corners?'])
+        await press(button(page, `Ask: ${asks}`))
+      for (const kite of [
+        '1: four sides, four square corners, two pairs of parallel sides, all sides equal',
+        '2: three sides, three narrow corners, no pairs of parallel sides, two sides equal',
+        '3: four sides, two narrow corners and two wide corners, two pairs of parallel sides, two sides equal and two sides equal',
+        '4: three sides, one square corner and two narrow corners, no pairs of parallel sides, no sides equal',
+      ])
+        await press(button(page, `Turn over kite ${kite}`))
+    },
+  },
+  {
+    id: 'stained-glass',
+    town: 'compass-point',
+    submit: 'Let the sun in',
+    made: async (page) => {
+      // the butterfly: each pane as far from the line as its match, on the same row
+      for (const [piece, place] of [
+        ['Pick an orange piece', 'row 6, column 2'],
+        ['Pick a blue piece', 'row 5, column 4'],
+        ['Pick a pink piece', 'row 2, column 1'],
+        ['Pick a pink piece', 'row 2, column 4'],
+      ] as const) {
+        await press(button(page, piece).first())
+        await press(button(page, `Put it in ${place}`))
+      }
+    },
+  },
 ]
-for (const { id, town = 'hearthbake', made } of SHOPS)
+for (const { id, town = 'hearthbake', submit: big = 'Submit', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
     await page.goto(`./#/worlds/4/towns/${town}/stalls/${id}/play`)
-    const submit = button(page, 'Submit')
+    const submit = button(page, big)
     // By its whole name: a place in a tag can be the next to stamp.
     const next = page.getByRole('button', { name: 'Next', exact: true })
     await expect(submit).toBeDisabled({ timeout: 30_000 })
