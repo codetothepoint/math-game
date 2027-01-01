@@ -8,7 +8,7 @@ import { EACH, type Game, middle, POINTERS, pull, SHAPES } from './fourfair-hand
 import { holdUpClose, open, run, screen } from './up-close.ts'
 
 const square = (g: Game, s: string) => g.key(new RegExp(`^Row ${String(Number(s[1]) + 1)}, place ${String(Number(s[0]) + 1)}(,|$)`)) // prettier-ignore
-const NAMES = { book: 'like a book', down: 'top down', corner: 'corner', twice: 'twice', thrice: 'three times' } // prettier-ignore
+const NAMES = { book: 'like a book', up: 'bottom up', corner: 'corner up', twice: 'twice', thrice: 'three times' } // prettier-ignore
 const fold = (g: Game, f: paper.Fold) => g.key(`Fold it: ${NAMES[f]}`)
 const last = (g: Game) => paper.read(g.wrote.at(-1) ?? '')
 const shows = (g: Game): string => g.art.textContent
@@ -21,7 +21,7 @@ describe('fold and snip, up close', () => {
       for (const type of POINTERS) {
         const g = open(table)
         expect(shows(g)).toContain('Snips left: 3')
-        expect(shows(g)).toContain('Tap a square')
+        expect(shows(g)).toContain('Tap squares to snip')
         const [x, y] = middle(square(g, '11'))
         // the square is shown before it is let go, and the finger can still slide to another
         g.send('down', x, y, { pointerType: type })
@@ -31,7 +31,7 @@ describe('fold and snip, up close', () => {
         expect(last(g)?.cut).toEqual(['22'])
         expect(g.line()).toBe(false)
         expect(shows(g)).toContain('Snips left: 2')
-        expect(shows(g)).not.toContain('Tap a square')
+        expect(shows(g)).toContain('Tap again to put back')
         g.tap(...to)
         expect(last(g)?.cut).toEqual([])
         for (const s of ['00', '11', '22']) g.tap(...middle(square(g, s)))
@@ -77,8 +77,8 @@ describe('fold and snip, up close', () => {
       const g = open(table, { kept: paper.write(paper.fresh(3)) })
       expect(shows(g)).toContain('First choose')
       expect(g.key('Open the paper').node.hidden).toBe(true)
-      g.tap(...middle(fold(g, 'down')))
-      expect(fold(g, 'down').node.getAttribute('aria-pressed')).toBe('true')
+      g.tap(...middle(fold(g, 'up')))
+      expect(fold(g, 'up').node.getAttribute('aria-pressed')).toBe('true')
       run(1)
       g.tap(...middle(fold(g, 'book')))
       run(1)

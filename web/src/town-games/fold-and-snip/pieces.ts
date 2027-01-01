@@ -14,8 +14,14 @@ export function shade(c: string, by: number): string {
   return `#${[1, 3, 5].map((i, k) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t) + (to[k] ?? 0) * t).toString(16).padStart(2, '0')).join('')}` // prettier-ignore
 }
 
-/** Her table on the green, under its parasol: its far edge at `y`. */
-export function table(v: View, y: number): string {
+interface Room {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+/** Her table on the green, under its parasol: its far edge at `y`. No scrap of paper lies where something stands (`keep`). */
+export function table(v: View, y: number, keep: readonly Room[]): string {
   const [x, w] = [v.left - 10, v.right - v.left + 20]
   const many = Math.ceil((v.bottom - y) / 64) + 1
   const boards = Array.from({ length: many }, (_, i) => path(`M${n(x)} ${n(y + 30 + i * 64)}h${n(w)}`, { ink: '#dba668', w: 4 })).join('') // prettier-ignore
@@ -25,6 +31,7 @@ export function table(v: View, y: number): string {
   }).join('')
   const scraps = Array.from({ length: 16 }, (_, i) => {
     const [sx, sy] = [x + ((i * 0.5698 + 0.07) % 1) * w, y + 40 + ((i * 0.7321) % 1) * (v.bottom - y - 50)] // prettier-ignore
+    if (keep.some((q) => sx > q.x - 14 && sx < q.x + q.w + 14 && sy > q.y - 14 && sy < q.y + q.h + 18)) return '' // prettier-ignore
     const c = ['#f6c3d2', '#bfe0f5', '#fbe3a2', '#c3e6bd', '#dccbee'][i % 5] ?? ''
     return `<g transform="translate(${n(sx)} ${n(sy)}) rotate(${n(i * 47)})">${i % 3 ? rect(-7, -7, 14, 14, 2, { fill: c, w: 0 }) : path('M-8 7L0 -8L9 6Z', { fill: c, w: 0 })}</g>` // prettier-ignore
   }).join('')
@@ -232,7 +239,7 @@ export function foldIcon(f: Fold, colour: string): string {
     path(
       f === 'book'
         ? 'M-24 -24H0V24H-24Z'
-        : f === 'down'
+        : f === 'up'
           ? 'M-24 -24H24V0H-24Z'
           : f === 'corner'
             ? 'M-24 -24H24V24Z'
@@ -246,7 +253,7 @@ export function foldIcon(f: Fold, colour: string): string {
     (across ? crease(both ? 'M-25 -25L0 0' : 'M-25 -25L25 25') : '') +
     (f === 'book'
       ? arrow('M17 4Q0 -18 -15 2', 'M-16 -8L-15 2L-5 1')
-      : f === 'down'
+      : f === 'up'
         ? arrow('M-4 17Q18 0 -2 -15', 'M8 -16L-2 -15L-1 -5')
         : f === 'corner'
           ? arrow('M-12 14Q-12 -10 12 -12', 'M4 -18L12 -12L6 -4')
@@ -283,32 +290,27 @@ export const DRAWN: Readonly<Record<string, string>> = {
   Face: blush(46, 13) + pen('M18 14q7 -5 14 -1M48 13q7 -4 14 1'),
   Arrow: pen('M58 54l8 8M64 48l7 7M52 60l7 7', 2.4),
   Snowflake: spark(12, 12) + spark(68, 12, 4) + spark(12, 68, 4) + spark(68, 68),
-  Cat: pen('M16 52L-3 48M16 57L-3 60M64 52L83 48M64 57L83 60') + blush(48, 14) + path('M5 5L12 12L5 13ZM75 5L68 12L75 13Z', { fill: '#f5a3bb', w: 0 }) + pen('M34 64q6 6 6 0q0 6 6 0'), // prettier-ignore
+  Cat: pen('M21 52L4 49M21 57L4 60M59 52L76 49M59 57L76 60') + blush(43, 13) + path('M5 5L12 12L5 13ZM75 5L68 12L75 13Z', { fill: '#f5a3bb', w: 0 }) + pen('M34 64q6 6 6 0q0 6 6 0'), // prettier-ignore
   Butterfly: path('M40 19Q46 40 40 61Q34 40 40 19Z', { fill: P, w: 0 }) + pen('M39 20Q36 8 28 3M41 20Q44 8 52 3', 2) + dot(28, 3) + dot(52, 3) + pen('M8 8q6 2 6 8M72 8q-6 2 -6 8M8 72q6 -2 6 -8M72 72q-6 -2 -6 -8'), // prettier-ignore
-  House: pen('M10 38h10M60 38h10M15 41v9M65 41v9') + dot(46, 70, 1.6) + pen('M58 10q-4 -5 1 -8t0 -9', 2.2) + pen('M24 28h32M30 20h20', 1.4), // prettier-ignore
-  Clover: pen('M16 16Q22 24 27 27M64 16Q58 24 53 27M16 64Q22 56 27 53M64 64Q58 56 53 53', 2) + pen('M50 74q4 10 14 12', 3), // prettier-ignore
-  Fish: pen('M33 24q6 6 0 12M33 44q6 6 0 12M43 24q6 6 0 12M43 44q6 6 0 12M26 34q5 6 0 12') + pen('M62 12l8 5M62 68l8 -5') + oval(-8, 26, 3.5, 3.5, { ink: '#3f8fb5', w: 1.6 }) + oval(-13, 14, 2.4, 2.4, { ink: '#3f8fb5', w: 1.6 }), // prettier-ignore
+  House: pen('M10 38h10M60 38h10M15 41v9M65 41v9') + dot(46, 70, 1.6) + pen('M61 18q-4 -4 1 -7t0 -7', 2.2) + pen('M24 28h32M30 20h20', 1.4), // prettier-ignore
+  Clover: pen('M16 16Q22 24 27 27M64 16Q58 24 53 27M16 64Q22 56 27 53M64 64Q58 56 53 53', 2) + pen('M40 52q-4 14 3 26', 3), // prettier-ignore
+  Fish: pen('M33 24q6 6 0 12M33 44q6 6 0 12M43 24q6 6 0 12M43 44q6 6 0 12M26 34q5 6 0 12') + pen('M62 12l8 5M62 68l8 -5') + oval(13, 5, 3.2, 3.2, { ink: '#2f7ba0', w: 1.6 }) + oval(4, 13, 2.4, 2.4, { ink: '#2f7ba0', w: 1.6 }), // prettier-ignore
   Star: dot(34, 37, 2.4) + dot(46, 37, 2.4) + pen('M34 43q6 6 12 0', 2) + blush(43, 28) + spark(10, 14, 5, '#fff3b0') + spark(70, 66, 5, '#fff3b0'), // prettier-ignore
-  Ghost:
-    blush(46, 15) +
-    pen('M20 24q5 -4 9 0M51 24q5 -4 9 0') +
-    pen('M-4 20q-6 -2 -4 -8M84 20q6 -2 4 -8', 2),
+  Ghost: blush(46, 15) + pen('M20 24q5 -4 9 0M51 24q5 -4 9 0'),
   Crab: pen('M30 58q10 8 20 0', 2) + blush(54, 15) + pen('M10 2v12M70 2v12M14 32q26 -6 52 0'),
   'Bow tie': rect(31, 30, 18, 20, 4, { fill: '#e0a938', ink: P, w: 2 }) + pen('M28 34Q16 30 6 22M28 46Q16 50 6 58M52 34Q64 30 74 22M52 46Q64 50 74 58'), // prettier-ignore
   Heart: path('M14 22Q15 14 24 14', { ink: '#ffffff', w: 4 }) + dot(13, 30, 2.4, '#ffffff') + dot(31, 31, 2.2) + dot(49, 31, 2.2) + pen('M34 37q6 6 12 0', 2) + blush(37, 25), // prettier-ignore
   Rabbit: pen('M28 58L8 54M28 62L8 66M52 58L72 54M52 62L72 66') + path('M15 4v14M65 4v14', { ink: '#f5a3bb', w: 4.5 }) + blush(47, 14) + path('M36 62h8v7h-8Z', { fill: '#fff', ink: P, w: 1.5 }) + pen('M40 62v7', 1.2), // prettier-ignore
-  Leaf:
-    pen('M6 6Q40 38 74 74M74 74l12 11', 2.4) +
-    pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
+  Leaf: pen('M6 6Q40 38 79 79', 2.4) + pen('M20 20l14 -5M20 20l-4 13M58 58l4 -14M58 58l-13 5'),
   Flower: dot(40, 40, 7, '#fbc231') + pen('M40 4v18M40 58v18M4 40h18M58 40h18'),
   Owl: oval(20, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + oval(60, 30, 6.5, 6.5, { fill: '#ffe27a', ink: P, w: 2 }) + dot(21, 30, 3) + dot(59, 30, 3) + pen('M6 52q4 5 8 0M14 58q4 5 8 0M66 52q4 5 8 0M58 58q4 5 8 0M6 62q4 5 8 0M66 62q4 5 8 0'), // prettier-ignore
-  Rocket: path('M-2 30Q-18 34 -24 40Q-18 46 -2 50Q-8 40 -2 30Z', { fill: '#fbc231', ink: P, w: 2 }) + path('M-2 35Q-10 37 -13 40Q-10 43 -2 45Z', { fill: '#f0785a', w: 0 }) + pen('M34 12V68M14 6q-4 34 0 68'), // prettier-ignore
+  Rocket: path('M19 31Q6 34 1 40Q6 46 19 49Q15 40 19 31Z', { fill: '#fbc231', ink: P, w: 2 }) + path('M17 36Q10 38 7 40Q10 42 17 44Q15.500 40 17 36Z', { fill: '#f0785a', w: 0 }) + pen('M38 12V68M25 4V76'), // prettier-ignore
   Crown: dot(15, 55, 4.2, '#e4573d') + oval(40, 55, 8, 4.2, { fill: '#4f97de', w: 0 }) + dot(65, 55, 4.2, '#e4573d') + pen('M2 42H78M2 68H78') + spark(40, 6, 5, '#fff3b0') + spark(5, 4, 4, '#fff3b0') + spark(75, 4, 4, '#fff3b0'), // prettier-ignore
   'T-shirt': pen('M30 2q10 14 20 0', 2) + pen('M2 25H19M61 25H78') + path('M40 32v26M33 38h14M28 48q3 11 12 11q9 0 12 -11', { ink: '#ffffff', w: 3.5 }) + oval(40, 29, 3.5, 3.5, { ink: '#ffffff', w: 2.6 }), // prettier-ignore
   Turtle: dot(36, 5, 1.8) + dot(44, 5, 1.8) + pen('M30 20L30 60M50 20V60M12 30H68M12 50H68M30 20q10 -6 20 0') + pen('M34 12q6 3 12 0', 1.3), // prettier-ignore
   'Ice star':
     spark(40, 40, 8) + spark(5, 40, 4) + spark(75, 40, 4) + spark(40, 5, 4) + spark(40, 75, 4),
-  Robot: pen('M40 0V-10', 2.4) + dot(40, -12, 4, '#e4573d') + pen('M0 30h-7v14h7M80 30h7v14h-7', 2.4) + dot(8, 62, 1.6) + dot(72, 62, 1.6) + pen('M26 22h28', 1.5), // prettier-ignore
+  Robot: pen('M40 20V9', 2.4) + dot(40, 6, 4, '#e4573d') + pen('M4.500 31v12M75.500 31v12', 2.6) + dot(8, 62, 1.6) + dot(72, 62, 1.6) + pen('M26 22h28', 1.5), // prettier-ignore
   Frog:
     blush(42, 10) +
     pen('M36 36v3M44 36v3', 2) +

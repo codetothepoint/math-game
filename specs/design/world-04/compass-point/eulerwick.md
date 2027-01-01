@@ -102,4 +102,4 @@ Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
 | 6 | Cartwheeling starfish | on the beach, (46.4, 24.3) | The rock pool, whose water is level and covers the sand all over its floor. From it a strip between two rows of six shells goes along the beach, in the usual view to the right and a little down, 2.6 long. That is the starfish's own as well |
 | 7 | Weathervane gulls | on the Surveyor's Tent, (-30.4, -13.5) | Its weathervane, a red arrow on a brass pole, with N, E, S and W under it. The four sit in a row along the arrow |
 
-All seven together add 4 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).
+The cart and the table are in sight from at least half of the way round, and the cave, which is let into its knoll, from where its mouth looks (TG-17). All seven together add 4 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).

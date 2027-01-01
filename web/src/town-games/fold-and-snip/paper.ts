@@ -2,9 +2,9 @@
 // opened.
 import { PICTURES, type Picture } from './pictures.ts'
 
-/** Like a book; top down; over its corner; twice; three times. */
-export type Fold = 'book' | 'down' | 'corner' | 'twice' | 'thrice'
-export const FOLDS: readonly Fold[] = ['book', 'down', 'corner', 'twice', 'thrice']
+/** Like a book; its bottom up; its corner up; twice; three times. */
+export type Fold = 'book' | 'up' | 'corner' | 'twice' | 'thrice'
+export const FOLDS: readonly Fold[] = ['book', 'up', 'corner', 'twice', 'thrice']
 export type P2 = readonly [x: number, y: number]
 /** How many squares the paper is wide and high. */
 export const N = 8
@@ -15,7 +15,7 @@ export type Crease = 'side' | 'low' | 'across'
 /** Each fold's creases, in the order they are made. */
 export const CREASES: Readonly<Record<Fold, readonly Crease[]>> = {
   book: ['side'],
-  down: ['low'],
+  up: ['low'],
   corner: ['across'],
   twice: ['side', 'low'],
   thrice: ['side', 'low', 'across'],

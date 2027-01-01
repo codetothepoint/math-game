@@ -10,10 +10,10 @@ export interface Picture {
   readonly rows: string
   readonly paper: string
 }
-const [BOOK, DOWN, CORNER, TWICE, THRICE] = ['book', 'down', 'corner', 'twice', 'thrice'] as const // prettier-ignore
-const THREE = [BOOK, DOWN, CORNER] as const
-const FOUR = [BOOK, DOWN, CORNER, TWICE] as const
-const ALL = [BOOK, DOWN, CORNER, TWICE, THRICE] as const
+const [BOOK, UP, CORNER, TWICE, THRICE] = ['book', 'up', 'corner', 'twice', 'thrice'] as const // prettier-ignore
+const THREE = [BOOK, UP, CORNER] as const
+const FOUR = [BOOK, UP, CORNER, TWICE] as const
+const ALL = [BOOK, UP, CORNER, TWICE, THRICE] as const
 
 export const PICTURES: readonly Picture[] = [
   { name: 'Face', snips: 3, folds: [BOOK], paper: '#ffe08a', rows: '........ ........ ..#..#.. ........ ........ ..#..#.. ...##... ........' }, // prettier-ignore

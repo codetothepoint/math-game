@@ -95,11 +95,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       at = { x: 186 + Math.max(0, (w - 983) * 0.2), y: 64, k }
       const right = at.x + S * k + 26
       const wide = Math.min(262, w - right - 112)
-      want = { x: right + (wide - 8 * 25) / 2, y: 102, k: 25 }
-      count = { x: right, y: 322, w: wide, h: 64 }
-      for (const s of signs) s.at(right, h - 78, wide, 70)
+      want = { x: right + (wide - 8 * 22) / 2, y: 102, k: 22 }
+      count = { x: right, y: 314, w: wide, h: 72 }
+      for (const s of signs) s.at(right, h - 72, wide, 66)
       margherita.at(w - 54, h - 12, 1.6, -0.5)
-      chips = Array.from({ length: many }, (_, i) => ({ x: (i % 2) * 86, y: 94 + Math.floor(i / 2) * 124, w: 80, h: 116 })) // prettier-ignore
+      chips = Array.from({ length: many }, (_, i) => ({ x: (i % 2) * 88, y: 94 + Math.floor(i / 2) * 124, w: 76, h: 110 })) // prettier-ignore
       top = 44
     } else if (shape === 'roomy') {
       const k = Math.min((w - 300) / S, (h - 168) / S)
@@ -108,11 +108,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       at = { x, y: 10 + gap, k }
       const right = Math.min(w - 262, x + S * k + 24)
       want = { x: right + (256 - 8 * 27) / 2, y: at.y + 42, k: 27 }
-      count = { x: right, y: at.y + 286, w: 256, h: 76 }
+      count = { x: right, y: at.y + 294, w: 256, h: 78 }
       const y = at.y + S * k + 24
-      chips = Array.from({ length: many }, (_, i) => ({ x: x + i * ((S * k + 8) / 5), y, w: (S * k + 8) / 5 - 8, h: 122 })) // prettier-ignore
+      chips = Array.from({ length: many }, (_, i) => ({ x: x + i * ((S * k + 16) / 5), y, w: (S * k + 16) / 5 - 16, h: 122 })) // prettier-ignore
       for (const s of signs) s.at(right, y + 16, 256, 88)
-      margherita.at(right + 128, y - 6, Math.min(1.9, (y - at.y - 372) / 112), -0.3)
+      margherita.at(right + 128, y - 6, Math.min(1.9, (y - at.y - 380) / 112), -0.3)
       top = view.top + 44
     } else {
       const k = Math.min(76, (h - 538) / S)
@@ -123,12 +123,20 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       margherita.at(w - 130, 184 + gap * 0.4, 1.5, -0.3)
       at = { x: (w - S * k) / 2, y: 304 + gap * 1.2, k }
       const y = at.y + S * k + 22 + gap
-      chips = Array.from({ length: many }, (_, i) => ({ x: 6 + i * 126, y, w: 120, h: 118 }))
+      chips = Array.from({ length: many }, (_, i) => ({
+        x: w / 2 - (many * 127 - 14) / 2 + i * 127,
+        y,
+        w: 113,
+        h: 122,
+      }))
       const low = many ? y + 132 + gap * 0.7 : y + 50
       for (const s of signs) s.at(w / 2 - 170, low, 340, Math.min(92, h - low - 8))
       top = Math.max(view.top + 40, -30)
     }
-    back.innerHTML = table(view, top)
+    const frame = { x: want.x - 30, y: want.y - 44, w: S * want.k + 60, h: S * want.k + 70 }
+    const sheetAt = { x: at.x, y: at.y, w: S * at.k, h: S * at.k }
+    const signAt = { x: count.x, y: h - 90, w: count.w, h: 90 }
+    back.innerHTML = table(view, top, [frame, count, sheetAt, ...chips, signAt])
     label()
     draw()
   }
@@ -201,21 +209,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     beside()
     above()
   }
-  /** The folded edge has its name on it, in the empty half beside it. */
+  /** Every folded edge has its name along it, on the empty side, beside the longest part of it that is left. */
   function tagged(f: rules.Fold): string {
     const { x, y, k } = at
-    const [a, b] = { book: [5.1, 2], down: [4, 4.62], corner: [2.15, 4.5], twice: [5.1, 2], thrice: [5.1, 2] }[f] as [number, number] // prettier-ignore
-    const [cx, cy] = [x + a * k, y + b * k]
-    // what a finger does, until it has done it: in the empty part, clear of the paper
-    const [tx, ty] = { book: [6, 4.2], down: [4, 6.1], corner: [2.1, 5.9], twice: [6, 4.2], thrice: [5.8, 5] }[f] as [number, number] // prettier-ignore
-    const size = Math.max(20, k * 0.42)
-    return (
-      rect(cx - 32, cy - 17, 64, 33, 10, { fill: '#2f6fb5', w: 4 }) +
-      text(cx, cy + 7, 20, 'fold', '#ffffff') +
-      (now.cut.length
-        ? ''
-        : ['Tap a square', 'to snip it out'].map((t, i) => text(x + tx * k, y + ty * k + i * size * 1.2, size, t, '#6b3d1a')).join('')) // prettier-ignore
-    )
+    const size = Math.max(22, k * 0.44)
+    const middleOf = (many: number, place: (i: number) => string): number => {
+      let [best, long, run] = [many / 2, 0, 0]
+      for (let i = 0; i < many; i++) {
+        run = now.cut.includes(place(i)) ? 0 : run + 1
+        if (run > long) [best, long] = [i + 1 - run / 2, run]
+      }
+      return best
+    }
+    const half = S / 2
+    const two = f === 'twice'
+    const side = (): string => name(half * k + 9, middleOf(two || f === 'thrice' ? half : S, (i) => `${String(half - 1)}${String(i)}`) * k, 90) // prettier-ignore
+    const low = (): string => name(middleOf(two ? half : S, (i) => `${String(i)}${String(half - 1)}`) * k, half * k + 8 + size * 0.74, 0) // prettier-ignore
+    const slant = (): string => {
+      const m = middleOf(f === 'thrice' ? half : S, (i) => `${String(i)}${String(i)}`) * k
+      return name(m - size * 0.64, m + size * 0.64, 45)
+    }
+    const name = (a: number, b: number, turn: number): string => `<g transform="translate(${n(x + a)} ${n(y + b)}) rotate(${String(turn)})">${text(0, 0, size, 'fold', '#1f5a9c')}</g>` // prettier-ignore
+    return { book: [side], up: [low], corner: [slant], twice: [side, low], thrice: [side, slant] }[f].map((g) => g()).join('') // prettier-ignore
   }
   function above(): void {
     const flying = bits
@@ -230,7 +245,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const [a, b] = middle(press ?? snap.at)
       blades = `<g transform="translate(${n(a)} ${n(b)}) scale(${String(k)})">${scissors(press ? 1 : Math.abs(Math.cos(snap.t * 7)))}</g>` // prettier-ignore
     } else if (ghost > 0 && now.fold) {
-      const [a, b] = middle({ book: '23', down: '32', corner: '52', twice: '22', thrice: '31' }[now.fold]) // prettier-ignore
+      const [a, b] = middle({ book: '23', up: '32', corner: '52', twice: '22', thrice: '31' }[now.fold]) // prettier-ignore
       const u = ease(Math.min(1, ghost * 2.2))
       const clip = ghost > 0.5 ? Math.abs(Math.cos((ghost - 0.5) * 18)) : 1
       blades = `<g opacity="${n(Math.min(1, ghost * 5, (1 - ghost) * 6))}" transform="translate(${n(a + 110 * (1 - u))} ${n(b + 90 * (1 - u))}) scale(${String(k)})">${scissors(clip)}</g>` // prettier-ignore

@@ -190,7 +190,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const sway = host.calm || u < 1 ? 0 : Math.sin(flow * 2.2) * 3
     put(
       den,
-      cave(cx, cy, k, who(), { lit: u > 0 ? 1 : good ? 0.45 : 0, blink: lit && !done ? 0.55 : blink, shake: shaken('cave'), look: [Math.sin(flow * 0.7) > 0.4 ? 1 : Math.sin(flow * 0.7) < -0.4 ? -1 : 0, 0] }) + // prettier-ignore
+      cave(cx, cy, k, who(), { out: u, lit: u > 0 ? 1 : good ? 0.45 : 0, blink: lit && !done ? 0.55 : blink, shake: shaken('cave'), look: [Math.sin(flow * 0.7) > 0.4 ? 1 : Math.sin(flow * 0.7) < -0.4 ? -1 : 0, 0] }) + // prettier-ignore
         (u > 0
           ? `<g data-critter="" transform="translate(${n(cx)} ${n(cy + k * 0.45 - up * (k / 82))}) rotate(${n(sway)}) scale(${grow.toFixed(3)})">${who().art}</g>` // prettier-ignore
           : ''),
@@ -208,22 +208,30 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function beside(shown: rules.Play): void {
     const b = rules.boardOf(now)
     const done = rules.isDone(now)
-    const { x, y, w, h } = count
+    const { x, y, h } = count
+    // in a tall window the sign for more takes some of its room
+    const w = upright() && rules.isDone(now) ? 292 : count.w
     const gems = b.crystals.length
     const lit = rules.beam(shown).lit.length
-    const slim = w < 200
     const name = who().name
     // a long name goes in two lines
-    const cut = name.length * 14 > w - 18 ? name.lastIndexOf(' ') : -1
-    const words = done
-      ? cut > 1
-        ? [name.slice(0, cut), `${name.slice(cut + 1)}!`]
-        : [`${name}!`]
-      : gems
-        ? [gems > 1 ? 'Crystals lit:' : 'Crystal lit:', `${String(lit)} of ${String(gems)}`]
-        : ['Who is in', 'the cave?']
-    const s = words.map((t) => Math.min(slim ? 25 : 29, (w - 18) / (t.length * 0.56))) // prettier-ignore
-    const all = s.reduce((a, c) => a + c * 1.2, 0)
+    const cut =
+      name.length * 11.6 > w - 18 ? name.lastIndexOf(' ', Math.ceil(name.length * 0.62)) : -1
+    type Row = [words: string, size: number, ink: string]
+    // in one line where there is room for it
+    const two = (a: string, b: string, size: number, ink: string): Row[] => ((a.length + b.length + 1) * size * 0.5 < w - 22 ? [[`${a} ${b}`, size, ink]] : [[a, size, ink], [b, size, ink]]) // prettier-ignore
+    const [big, small] =
+      w < 195 ? [22.5, 17.5] : w < 230 ? [21, 18] : w < 270 ? [24, 20] : [27, 21.5]
+    // what there is to do, how, and how far it has come
+    const rows: Row[] = done
+      ? (cut > 1 ? [name.slice(0, cut), `${name.slice(cut + 1)}!`] : [`${name}!`]).map((t): Row => [t, big + 2, '#2f7a43']) // prettier-ignore
+      : [
+          ...two('Light up', 'the cave', big, INK),
+          ...(now.mirrors.some((m) => m) ? two('Tap a mirror', 'to turn it', small, '#a8431f') : two('Drag mirrors', 'onto the squares', small, '#a8431f')), // prettier-ignore
+          ...(gems ? two(`${gems > 1 ? 'Crystals' : 'Crystal'} lit:`, `${String(lit)} of ${String(gems)}`, small, INK) : []), // prettier-ignore
+        ]
+    const s = rows.map(([t, size]) => Math.min(size, (w - 22) / (t.length * 0.54)))
+    const all = s.reduce((a, c) => a + c * 1.24, 0)
     let foot = y + (h - all) / 2 + 3
     put(
       side,
@@ -237,10 +245,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         ) // prettier-ignore
         .join('') +
         card(x, y, w, h) +
-        words
-          .map((t, i) => {
-            foot += (s[i] ?? 20) * 1.2
-            return text(x + w / 2, foot - (s[i] ?? 20) * 0.3, s[i] ?? 20, t, done ? '#2f7a43' : INK)
+        rows
+          .map(([t, , ink], i) => {
+            foot += (s[i] ?? 20) * 1.24
+            return text(x + w / 2, foot - (s[i] ?? 20) * 0.32, s[i] ?? 20, t, ink)
           })
           .join(''),
     )

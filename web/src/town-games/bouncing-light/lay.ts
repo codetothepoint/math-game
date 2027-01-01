@@ -54,17 +54,17 @@ export function layOf({ shape, w, h }: Sheet, b: Board): Lay {
   let foot: number
   if (shape === 'wide') {
     size = 64
-    fit(158, w - 156, 58, h - 2)
+    fit(158, w - 156, 56, h - 8)
     const rows = Math.ceil(many / 2)
     box = [0, 64, 152, 44 + rows * (size + 8)]
     label = [76, 94, 22]
     places = Array.from({ length: many }, (_, i) => [i === many - 1 && many % 2 ? 76 : 40 + (i % 2) * 72, 64 + 38 + size / 2 + Math.floor(i / 2) * (size + 8)]) // prettier-ignore
-    count = { x: w - 150, y: 64, w: 150, h: 112 }
+    count = { x: w - 150, y: 64, w: 150, h: 156 }
     sign = room(w - 150, h - 78, 150, 70)
-    hasan = [w - 74, h - 88, 1.3, -0.5]
+    hasan = [w - 74, h - 95, 1.08, -0.5]
     foot = h - 40
   } else if (shape === 'roomy') {
-    size = 88
+    size = many > 4 ? 78 : 88
     const low = Math.max(238, h - ((w - 2 * edge) / (across + (on === 'L' || on === 'R' ? lamp : 0))) * (down + (on === 'T' || on === 'B' ? lamp : 0)) - 2 * edge - 12) // prettier-ignore
     fit(4, w - 4, 2, h - low)
     const y = h - low + (low - 226) / 2
@@ -73,9 +73,9 @@ export function layOf({ shape, w, h }: Sheet, b: Board): Lay {
     label = [12 + wide / 2, y + 81, 26]
     places = Array.from({ length: many }, (_, i) => [12 + 17 + size / 2 + i * (size + 8), y + 134])
     const x = Math.max(w - 250, 12 + wide + 120)
-    count = { x, y: y + 16, w: w - 10 - x, h: 104 }
-    sign = room(x, y + 136, w - 10 - x, 76)
-    hasan = [(12 + wide + x) / 2, y + 206, Math.min(1.6, (x - wide) / 96), 0.3]
+    count = { x, y: y + 6, w: w - 10 - x, h: 122 }
+    sign = room(x, y + 140, w - 10 - x, 74)
+    hasan = [(12 + wide + x) / 2, y + 204, Math.min(1.46, (x - wide) / 96), 0.3]
     foot = h - low + 20
   } else {
     size = 92
@@ -85,7 +85,7 @@ export function layOf({ shape, w, h }: Sheet, b: Board): Lay {
     box = [10, y, Math.max(wide, 226), 128]
     label = [10 + Math.max(wide, 226) / 2, y + 30, 25]
     places = Array.from({ length: many }, (_, i) => [10 + Math.max(0, (226 - wide) / 2) + 17 + size / 2 + i * (size + 8), y + 80]) // prettier-ignore
-    count = { x: 10, y: y + 146, w: 292, h: 96 }
+    count = { x: 10, y: y + 146, w: 490, h: 100 }
     sign = room(312, y + 148, 200, 92)
     hasan = [576, h - 8, 1.56, -0.4]
     foot = h - 300

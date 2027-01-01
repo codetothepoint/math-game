@@ -49,6 +49,7 @@ describe('bouncing light, up close', () => {
         expect(last(g)?.mirrors[0]).toEqual({ x: 4, y: 0, back: true })
         expect(g.line()).toBe(false)
         expect(turns(g)).toBe(1)
+        expect(g.art.textContent).toMatch(/Tap a mirror ?to turn it/)
         // on a rock it goes back where it was; cancelled, too; off the hollow it goes to the tray
         const rock = place(1, 0, 0) // the same place on every board of this window, near enough
         void rock
@@ -139,7 +140,9 @@ describe('bouncing light, up close', () => {
 
   it('CO-202: with a crystal, the cave is not lit till the light has been through it', () => {
     const g = open(caves, { kept: light.write(light.fresh(2)) })
-    expect(g.art.textContent).toContain('Crystal lit:0 of 1')
+    expect(g.art.textContent).toMatch(/Light up ?the cave/)
+    expect(g.art.textContent).toMatch(/Drag mirrors ?onto the squares/)
+    expect(g.art.textContent).toMatch(/Crystal lit: ?0 of 1/)
     const all = way(2)
     const h = open(caves, { kept: light.write(all) })
     expect(h.art.querySelectorAll('[data-crystal="lit"]')).toHaveLength(1)
