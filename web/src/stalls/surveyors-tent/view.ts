@@ -1,29 +1,14 @@
 // Surveyor's Tent up close (specs/stalls/w04-surveyors-tent.md): strings that are pointed by a compass, and what is dug up where they
 // cross. What a result shows is in show.ts.
 import { CAST } from '../../places/compass-point/cast.js'
-import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
+import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { list, sheet, type Row, type Sheet } from './card.ts'
-import { dial, marks as ring, sweep } from './compass.ts'
-import { peek, sit } from './dog.ts'
-import {
-  crossings,
-  flag,
-  FLAG,
-  flagAt,
-  glow,
-  grass,
-  reach,
-  slack,
-  string,
-  toEdge,
-} from './field.ts'
-import { barn, chest } from './finds.ts'
-import { landmark } from './landmarks.ts'
+import { sheet, type Row, type Sheet } from './card.ts'
+import { crossings, FLAG, reach, toEdge } from './field.ts'
+import { makeRests, read, type Held, type Way } from './hold.ts'
+import { makeKeys } from './keys.ts'
 import { along, apart, bearing, OUT, type Spot } from './lay.ts'
 import { art } from './lessons.ts'
-import { mole } from './mole.ts'
-import { at, name, STRING } from './pen.ts'
 import { fit, place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { room } from './room.ts'
@@ -32,7 +17,6 @@ import {
   judge,
   pulls,
   ROUNDS,
-  seenChest,
   settled,
   STEP,
   turned,
@@ -40,6 +24,7 @@ import {
   type Find,
   type Work,
 } from './rounds.ts'
+import { makeScene, type Now } from './scene.ts'
 import { makeShow, type Showing } from './show.ts'
 import {
   CHANGE,
@@ -52,7 +37,6 @@ import {
   OPENINGS,
   REAL,
   THERE,
-  WHERE,
 } from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -63,89 +47,10 @@ const NEAR_BY = 16
 /** The short way round from one direction to another. */
 const between = (a: number, b: number): number => ((((b - a) % 360) + 540) % 360) - 180
 
-/** What was kept, if it is something this round can have (SH-50). */
-export function read(was: unknown, f: Find): Work | null {
-  if (typeof was !== 'object' || was === null) return null
-  const { at: a, wrote: b } = was as Record<string, unknown>
-  const step = STEP[f.level]
-  const ok = (x: unknown, may: (i: number) => boolean): x is (number | null)[] =>
-    Array.isArray(x) &&
-    x.length === f.marks.length &&
-    x.every(
-      (d: unknown, i) =>
-        d === null ||
-        (may(i) &&
-          typeof d === 'number' &&
-          Number.isInteger(d) &&
-          d >= 0 &&
-          d < 360 &&
-          d % step === 0),
-    )
-  return ok(a, (i) => pulls(f, i)) && ok(b, (i) => writes(f, i))
-    ? { at: [...a], wrote: [...b] }
-    : null
-}
-
-type Held =
-  | {
-      readonly what: 'string'
-      readonly i: number
-      /** From the finger's direction to the string's: none, where the compass itself was touched. */
-      readonly by: number
-      readonly start: Point
-      readonly was: Work
-      /** It came down on the compass: a tap there points the string. */
-      readonly dialed: boolean
-      at: Point
-      moved: boolean
-      /** Where it really is, between two places where it can stay. */
-      deg: number
-      far: number
-    }
-  | { readonly what: 'key'; readonly way: -1 | 1; readonly i: number; since: number; ran: boolean }
-  | {
-      readonly what: 'wheel'
-      readonly i: number
-      readonly from: number
-      readonly start: Point
-      readonly was: Work
-      by: number
-    }
-  | { readonly what: 'mark'; readonly i: number }
-
-/** A string as it is drawn: which way, how far out its flag is, and how far it runs. */
-interface Way {
-  deg: number
-  out: number
-  reach: number
-}
-
 function make(shop: Shop): ShopGame<Find> {
   const { stage } = shop
-  const playG = stage.group()
-  const [groundG, dialG, stringG, ringG, markG, glowG, flagG, cardG, dogG] = Array.from(
-    { length: 9 },
-    () => stage.group(playG),
-  ) as [
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-  ]
+  const scene = makeScene(shop)
   const showG = stage.group()
-  const drawn = new WeakMap<Element, string>()
-  /** A layer is only drawn again when what it is made from is different. */
-  function once(g: Element, from: readonly unknown[], svg: () => string): void {
-    const key = from.join('|')
-    if (drawn.get(g) === key) return
-    drawn.set(g, key)
-    g.innerHTML = svg()
-  }
 
   let find: Find | null = null
   let work: Work = { at: [], wrote: [] }
@@ -155,8 +60,6 @@ function make(shop: Shop): ShopGame<Find> {
   let page: Sheet | null = null
   /** Where each string is drawn, on its way to where it is, and how far out its flag is. */
   let seen: Way[] = []
-  let laidOut: { q: Plan; all: readonly Way[] } | null = null
-  let rest: { q: Plan; key: string; all: readonly Way[] } | null = null
   let show: Showing | null = null
   let missed: Work | null = null
   let stale = false
@@ -174,179 +77,34 @@ function make(shop: Shop): ShopGame<Find> {
   const live = (): boolean => shop.live() && find !== null && show === null
   const step = (): number => STEP[now().level]
   const markAt = (i: number): Spot => p().marks[i] ?? { x: 0, y: 0 }
-  /** Every string as it stands: pulled, or laid already to the chest that can be seen. */
-  const laid = (i: number): number | null => {
-    const f = now()
-    if (pulls(f, i)) return work.at[i] ?? null
-    const c = seenChest(f)
-    return f.marks[i]?.to[c] ?? null
-  }
+  const rests = makeRests()
   const spots = () => crossings(p(), work.at)
-  /** How every string lies before it is pulled. */
-  const loose = (): readonly Way[] => {
-    if (laidOut?.q === p()) return laidOut.all
-    const taken: Spot[] = []
-    const all = now().marks.map((_, i) => {
-      const deg = pulls(now(), i) ? slack(p(), i, taken) : 0
-      const out = Math.min(p().r + OUT + FLAG + 7, toEdge(markAt(i), deg, p().field, FLAG + 5))
-      if (pulls(now(), i)) taken.push(along(markAt(i), deg, out))
-      return { deg, out, reach: out }
-    })
-    laidOut = { q: p(), all }
-    return all
-  }
-  /** Where every string is when nobody holds it. No flag lies over another. */
-  function rested(): readonly Way[] {
-    const key = [...work.at, p().r].join()
-    if (rest?.q === p() && rest.key === key) return rest.all
-    const taken: Spot[] = spots().map((s) => s.at)
-    const all = now().marks.map((_, i): Way => {
-      const d = work.at[i] ?? null
-      const way: Way =
-        d === null
-          ? (loose()[i] ?? { deg: 0, out: 0, reach: 0 })
-          : { deg: d, out: flagAt(p(), i, d, taken), reach: reach(p(), i, d).far }
-      if (pulls(now(), i)) taken.push(along(markAt(i), way.deg, way.out))
-      return way
-    })
-    rest = { q: p(), key, all }
-    return all
-  }
+  const rested = () => rests(p(), now(), work.at)
   const settleAll = (): void => {
     seen = rested().map((s) => ({ ...s }))
   }
 
-  // ── drawing ──
-  function drawGround(): void {
-    const f = now()
-    const { field, marks, chests, mark, barn: b, mole: hill } = p()
-    once(groundG, [f.id, f.level, ...Object.values(field), mark], () => {
-      const all = [
-        ...marks,
-        ...chests,
-        ...(b ? [{ x: b.x + b.w / 2, y: b.y + b.h / 2 }] : []),
-        { x: hill.x, y: hill.y - 20 },
-      ]
-      const c = chests[seenChest(f)]
-      let s = grass(field, all, 46)
-      f.marks.forEach((_, i) => {
-        const d = laid(i)
-        const to = c ?? null
-        if (pulls(f, i) || d === null || !to) return
-        const { far, barn: stop } = reach(p(), i, d)
-        s += string(markAt(i), d, stop ? far : apart(markAt(i), to), i)
-      })
-      return s
-    })
-  }
-  /** The chest that is in sight. */
-  function drawChest(): string {
-    const c = p().chests[seenChest(now())]
-    return c
-      ? at(c.x, c.y + p().chest * 0.42, chest(0, now().job === 'mixed' ? '2' : ''), p().chest / 30)
-      : ''
-  }
-  function drawCompass(): void {
-    const f = now()
-    const { r } = p()
-    const m = markAt(active)
-    const mine = held?.what === 'string' && held.i === active
-    const d = laid(active)
-    const deg = d === null && !mine ? null : pulls(f, active) ? turned(seen[active]?.deg ?? 0) : d
-    const lit =
-      mine && pulls(f, active) ? settled(held && 'deg' in held ? held.deg : 0, step()) : null
-    once(dialG, [f.id, active, deg?.toFixed(1), r, m.x, m.y], () => dial(m.x, m.y, r, deg))
-    once(
-      ringG,
-      [f.id, active, deg?.toFixed(1), lit, r, m.x, m.y],
-      () => sweep(m.x, m.y, r, deg) + ring(m.x, m.y, r, step() === 5 ? 5 : 10, lit),
-    )
-  }
-  function drawStrings(): void {
-    const f = now()
-    const from = seen.flatMap((s, i) => (pulls(f, i) ? [s.deg.toFixed(2), s.reach.toFixed(1)] : []))
-    const { mark, marks, r, barn: b, mole: hill } = p()
-    once(stringG, [f.id, mark, marks[0]?.x, marks[0]?.y, ...from], () =>
-      f.marks
-        .map((_, i) =>
-          pulls(f, i) ? string(markAt(i), seen[i]?.deg ?? 0, seen[i]?.reach ?? 0, i) : '',
-        )
-        .join(''),
-    )
-    const size = r < 58 ? 11.5 : clamp(r * 0.2, 14, 19)
-    once(
-      markG,
-      [f.id, mark, marks[0]?.x, marks[0]?.y, active, crow.toFixed(2), b?.x, hill.x, hill.shown],
-      () =>
-        drawChest() +
-        (b ? at(b.x, b.y, barn(b.w, b.h, crow)) : '') +
-        f.marks
-          .map((m, i) =>
-            landmark(m.kind, markAt(i).x, markAt(i).y, mark, STRING[i] ?? '', i === active, size),
-          )
-          .join('') +
-        (hill.shown
-          ? at(hill.x, hill.y, mole('ask'), r < 60 ? 0.8 : 1) +
-            name(hill.x, hill.y - (r < 60 ? 54 : 66), r < 60 ? 12 : 14.5, WHERE)
-          : ''),
-    )
-  }
-  function drawLive(): void {
-    const f = now()
-    const moving = held?.what === 'string'
-    const all = moving ? crossings(p(), seenAt()) : spots()
-    // Each is only drawn again when something has changed that can be seen.
-    const beat = shop.calm ? 0 : Math.round(Math.sin(clock * 4) * 2.4) / 2
-    once(glowG, [beat, ...all.flatMap(({ at: a }) => [a.x.toFixed(1), a.y.toFixed(1)])], () =>
-      all.map(({ at: a }) => glow(a.x, a.y, beat)).join(''),
-    )
-    const wave =
-      shop.calm || called > 9 || work.at.some((d) => d !== null)
-        ? 0
-        : Math.round(Math.max(0, Math.sin(called * 3.4)) ** 2 * 8) / 8
-    const flags = f.marks.flatMap((_, i) => {
-      const s = seen[i]
-      if (!pulls(f, i) || !s) return []
-      const mine = held?.what === 'string' && held.i === i && held.moved
-      const a = along(markAt(i), s.deg, s.out)
-      return [{ i, x: a.x, y: a.y, mine, k: mine ? 1.12 : 1 + (i === active ? wave * 0.1 : 0) }]
-    })
-    once(
-      flagG,
-      flags.flatMap((o) => [o.x.toFixed(1), o.y.toFixed(1), o.mine, o.k]),
-      () => flags.map((o) => at(o.x, o.y, flag(o.i, o.mine), o.k)).join(''),
-    )
-  }
-  /** Where the strings really are while one is being turned: the held one between its places as well. */
-  const seenAt = (): (number | null)[] =>
-    work.at.map((d, i) => (held?.what === 'string' && held.i === i ? held.deg : d))
-  function drawCard(): void {
-    const f = now()
-    const { card, small, dog } = p()
-    const roll = held?.what === 'wheel' ? { mark: held.i, by: clamp(held.by, -7, 7) } : null
-    once(
-      cardG,
-      [f.id, f.level, ...Object.values(card), ...work.wrote, active, roll?.by.toFixed(1)],
-      () => list(card, cardOf(), f, small, { work, active, roll }),
-    )
-    const blink = clock % 4.3 > 4.15
-    once(dogG, [dog.x, dog.y, dog.k, dog.over, blink], () =>
-      at(dog.x, dog.y, dog.over ? peek('wait', blink) : sit('wait', 0, blink), dog.k),
-    )
-  }
+  const moment = (): Now => ({
+    find: now(),
+    plan: p(),
+    card: cardOf(),
+    work,
+    active,
+    held,
+    seen,
+    clock,
+    crow,
+    called,
+  })
   function draw(): void {
     stale = false
     if (!find) return
-    playG.style.display = show ? 'none' : ''
     if (show) {
       show.draw()
+      scene.clear()
       return
     }
-    drawGround()
-    drawStrings()
-    drawCompass()
-    drawLive()
-    drawCard()
+    scene.draw(moment())
   }
 
   // ── moves ──
@@ -407,59 +165,19 @@ function make(shop: Shop): ShopGame<Find> {
     done(i)
   }
 
-  // ── keys (SH-33) ──
-  const turns = [0, 1, 2].map((i) =>
-    ([-1, 1] as const).map((way) => ({
-      way,
-      key: stage.key('', () => {
-        const f = now()
-        if (pulls(f, i)) point(i, (work.at[i] ?? 0) + way * step())
-        else write(i, (work.wrote[i] ?? 0) + way * step())
-      }),
-    })),
-  )
-  const looks: Key[] = [0, 1, 2].map((i) =>
-    stage.key('', () => {
-      if (live()) {
-        look(i)
-        refresh()
-      }
-    }),
-  )
-  function placeKeys(): void {
-    const f = now()
-    const on = live()
-    const rows = cardOf().rows
-    turns.forEach((pair, i) => {
-      const kind = f.marks[i]?.kind
-      const row = rows.find((r) => r.mark === i && r.what === 'write')
-      for (const { way, key } of pair) {
-        key.node.hidden = !on || !kind || (!pulls(f, i) && !row)
-        key.on(on)
-        if (!kind) continue
-        const by = step()
-        if (row?.less && row.more) {
-          const r = way < 0 ? row.less : row.more
-          key.at(r.x, r.y, r.w, r.h)
-          key.name((way < 0 ? NAME.less : NAME.more)(kind, by))
-        } else {
-          const m = markAt(i)
-          key.at(m.x + (way < 0 ? -50 : 2), m.y - 24, 48, 48)
-          key.name((way < 0 ? NAME.back : NAME.on)(kind, by))
-        }
-      }
-    })
-    looks.forEach((key, i) => {
-      const kind = f.marks[i]?.kind
-      const row = rows.find((r) => r.mark === i && r.what === 'write')
-      key.node.hidden = !on || !kind || !row
-      key.on(on)
-      if (!kind) return
-      const m = markAt(i)
-      key.at(m.x - 24, m.y - 24, 48, 48)
-      key.name(NAME.compass(kind))
-      key.pressed(active === i)
-    })
+  const keys = makeKeys(stage, {
+    turn(i, way) {
+      if (pulls(now(), i)) point(i, (work.at[i] ?? 0) + way * step())
+      else write(i, (work.wrote[i] ?? 0) + way * step())
+    },
+    look(i) {
+      if (!live()) return
+      look(i)
+      refresh()
+    },
+  })
+  const placeKeys = (): void => {
+    keys({ find: now(), plan: p(), rows: cardOf().rows, active, live: live() })
   }
   function refresh(): void {
     if (!find) return
@@ -658,7 +376,6 @@ function make(shop: Shop): ShopGame<Find> {
         next.marks.findIndex((_, i) => pulls(next, i) || writes(next, i)),
       )
       seen = []
-      playG.style.display = ''
     },
     opening: () => OPENINGS[now().job],
     foot: () => (find ? footOf(find) : REAL.foot),
@@ -685,11 +402,7 @@ function make(shop: Shop): ShopGame<Find> {
         work,
         verdict: v,
         plan: p,
-        ground: () => {
-          drawn.delete(groundG)
-          drawGround()
-          return groundG.innerHTML
-        },
+        ground: () => scene.ground(moment()),
         changed: () => {
           stale = true
         },

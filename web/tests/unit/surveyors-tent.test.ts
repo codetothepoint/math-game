@@ -17,7 +17,7 @@ import {
   type Find,
   type Work,
 } from '../../src/stalls/surveyors-tent/rounds.ts'
-import { told } from '../../src/stalls/surveyors-tent/show.ts'
+import { told } from '../../src/stalls/surveyors-tent/dug.ts'
 import { LESSONS, lineOf } from '../../src/stalls/surveyors-tent/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { ALL, answer, findOf, LOW, planOf, slip } from '../surveyors-tent-hands.ts'

@@ -98,12 +98,13 @@ export const beside = (b: Rect, a: Point): number =>
 export function slack(p: Plan, i: number, taken: readonly Spot[] = []): number {
   const from = p.marks[i] ?? { x: 0, y: 0 }
   const need = p.r + OUT + FLAG * 2 + 12
-  const ways = [0, 180, 90, 270, 45, 315, 135, 225]
+  const ways = [0, 180, 90, 270, 45, 315, 135, 225, 20, 340, 160, 200, 70, 290, 110, 250]
   const room = (d: number): number => {
     const at = along(from, d, need - FLAG - 5)
     const clear = Math.min(
       ...p.marks.map((m, j) => (j === i ? 99 : apart(m, at) - p.r - OUT - FLAG - 3)),
       ...taken.map((o) => apart(o, at) - FLAG * 2 - 8),
+      ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - FLAG - p.chest * 0.8),
       p.barn ? beside(p.barn, at) - FLAG - 8 : 99,
       p.mole.shown ? apart({ x: p.mole.x, y: p.mole.y - 30 }, at) - FLAG - 40 : 99,
     )

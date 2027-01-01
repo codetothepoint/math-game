@@ -110,20 +110,22 @@ const ART: Readonly<Record<Kind, string>> = {
 /** Without its plate, as it stands on the card: about 40 wide, its middle at 0, 0. */
 export const icon = (kind: Kind, x: number, y: number, k: number): string =>
   at(x, y + 6 * k, ART[kind], k)
-/** On its plate, `r` in radius, with its name. */
+/** On its plate, `r` in radius, with its name. `dial`: how big the compass round it is, or 0. In a small one the numbers need the room, and the card's row has its name (SV-30). */
 export function landmark(
   kind: Kind,
   x: number,
   y: number,
-  r: number,
+  mark: number,
   rim: string,
-  lit: boolean,
+  dial: number,
   size: number,
 ): string {
+  const tight = dial > 0 && dial < 64
+  const r = tight ? Math.min(mark, dial * 0.38) : mark
   return (
-    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${lit ? '#fffdf0' : '#fbf6e6'}" stroke="${INK}" stroke-width="6.4"/>` +
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${dial ? '#fffdf0' : '#fbf6e6'}" stroke="${INK}" stroke-width="6.4"/>` +
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="${rim}" stroke-width="3.4"/>` +
     at(x, y - r * 0.06, ART[kind], (r / 30) * 0.86) +
-    name(x, y + r * 0.78, size, TITLE[kind])
+    (tight ? '' : name(x, y + r * 0.78, size, TITLE[kind]))
   )
 }

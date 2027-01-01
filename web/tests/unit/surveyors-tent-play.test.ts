@@ -8,7 +8,16 @@ import { fresh, pulls, ROUNDS, STEP, type Work } from '../../src/stalls/surveyor
 import { CARD, NAME, OPENINGS, WHERE } from '../../src/stalls/surveyors-tent/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import { run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
-import { ALL, answer, bring, findOf, made, planOf, stand, type Size } from '../surveyors-tent-hands.ts'
+import {
+  ALL,
+  answer,
+  bring,
+  findOf,
+  made,
+  planOf,
+  stand,
+  type Size,
+} from '../surveyors-tent-hands.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
@@ -16,7 +25,9 @@ beforeEach(setUp)
 afterEach(tidy)
 
 const art = (g: Stand): string[] =>
-  [...g.root.querySelectorAll('#art text')].filter((t) => !t.getAttribute('aria-hidden')).map((t) => t.textContent)
+  [...g.root.querySelectorAll('#art text')]
+    .filter((t) => !t.getAttribute('aria-hidden'))
+    .map((t) => t.textContent)
 const svg = (g: Stand): string => g.root.getElementById('art')!.innerHTML
 /** Where the flags are drawn, as they come. */
 const flags = (g: Stand): Size[] =>
@@ -31,7 +42,12 @@ function turn(g: Stand, from: Size, to: Size, touch = false): void {
   const more = touch ? { pointerType: 'touch' } : {}
   g.send('down', from, 'art', more)
   for (let i = 1; i <= 16; i++) {
-    g.send('move', [from[0] + ((to[0] - from[0]) * i) / 16, from[1] + ((to[1] - from[1]) * i) / 16], 'art', more)
+    g.send(
+      'move',
+      [from[0] + ((to[0] - from[0]) * i) / 16, from[1] + ((to[1] - from[1]) * i) / 16],
+      'art',
+      more,
+    )
     run(0.02)
   }
   g.send('up', to, 'art', more)
@@ -94,8 +110,13 @@ describe('the strings (SV-02)', () => {
       expect(made(g).at).toEqual([70, null])
       const lit = (): number => [...svg(g).matchAll(/>330</g)].length
       expect(lit()).toBe(2) // one compass, each number with its edge
-      const middle = (): string => /<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#fffdf4" fill-opacity=".94"/.exec(svg(g))?.slice(1).join() ?? ''
-      const at = (m: { x: number; y: number }): string => [m.x, m.y].map((v) => String(Math.round(v * 10) / 10)).join()
+      const middle = (): string =>
+        /<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#fffdf4" fill-opacity=".94"/
+          .exec(svg(g))
+          ?.slice(1)
+          .join() ?? ''
+      const at = (m: { x: number; y: number }): string =>
+        [m.x, m.y].map((v) => String(Math.round(v * 10) / 10)).join()
       expect(middle()).toBe(at(a!))
       g.tap(xy(b!))
       expect(middle()).toBe(at(b!))
@@ -163,8 +184,10 @@ describe('the strings (SV-02)', () => {
   it('SV-03: the compass has 12 numbers, four badges and its marks, by tens, and by fives at level 5', () => {
     const marks = (level: Level): number => {
       const g = stand(level, WINDOWS.wide)
-      for (const d of [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]) expect(art(g)).toContain(String(d))
-      for (const c of ['N', 'E', 'S', 'W']) expect(art(g).filter((t) => t === c).length).toBeGreaterThanOrEqual(1)
+      for (const d of [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330])
+        expect(art(g)).toContain(String(d))
+      for (const c of ['N', 'E', 'S', 'W'])
+        expect(art(g).filter((t) => t === c).length).toBeGreaterThanOrEqual(1)
       const fives = [...g.root.querySelectorAll('#art path[stroke="#6d6478"]')]
       const n = fives.reduce((s, e) => s + (e.getAttribute('d')!.match(/M/g)?.length ?? 0), 0)
       g.game.stop()
@@ -221,7 +244,10 @@ describe('writing a direction (SV-18, SV-19)', () => {
       const s = sheet(p.card, f, p.tall, p.small)
       const g = stand(4, window)
       const row = s.rows.find((r) => r.mark === 0)!
-      const mid = (r: { x: number; y: number; w: number; h: number }): Size => [r.x + r.w / 2, r.y + r.h / 2]
+      const mid = (r: { x: number; y: number; w: number; h: number }): Size => [
+        r.x + r.w / 2,
+        r.y + r.h / 2,
+      ]
       expect(art(g).filter((t) => t === '?')).toHaveLength(2)
       g.tap(mid(row.more!))
       g.tap(mid(row.more!))
@@ -275,7 +301,8 @@ describe('writing a direction (SV-18, SV-19)', () => {
   it('SV-19: both parts of level 5 are on the card, one direction is there already, and the other is asked', () => {
     for (const window of Object.values(ALL)) {
       const g = stand(5, window)
-      for (const t of [CARD.buried, CARD.mole, '85°', '310°', '130°', '?', WHERE]) expect(art(g), t).toContain(t)
+      for (const t of [CARD.buried, CARD.mole, '85°', '310°', '130°', '?', WHERE])
+        expect(art(g), t).toContain(t)
       expect(art(g)).not.toContain('215°')
       g.game.stop()
     }
@@ -299,7 +326,8 @@ describe('the job (SV-22, FR-02)', () => {
       for (const r of ROUNDS.pool(level)) {
         const g = stand(level, WINDOWS.wide, null, r.id)
         const all = art(g)
-        for (const m of r.marks) for (const d of m.to) if (d !== null) expect(all, r.id).toContain(`${String(d)}°`)
+        for (const m of r.marks)
+          for (const d of m.to) if (d !== null) expect(all, r.id).toContain(`${String(d)}°`)
         if (level === 3) expect(all).toContain(CARD.barn)
         else expect(all.join(' ')).toContain('Count from North, the way a clock goes')
         expect(all).toContain(level === 3 ? CARD.both : CARD.point)
@@ -323,7 +351,8 @@ describe('what is kept (SH-08, SH-50)', () => {
         { at: f.marks.map(() => null), wrote: f.marks.map((_, i) => (i === pulled ? 30 : null)) },
         { at: f.marks.map(() => 30), wrote: f.marks.map(() => 30) },
       ]) {
-        if (level === 4 && odd.wrote.every((d) => d === null) && odd.at.every((d) => d === null)) continue
+        if (level === 4 && odd.wrote.every((d) => d === null) && odd.at.every((d) => d === null))
+          continue
         const h = stand(level, WINDOWS.wide, odd as Work)
         expect(made(h), JSON.stringify(odd)).toEqual(fresh(f))
         h.game.stop()

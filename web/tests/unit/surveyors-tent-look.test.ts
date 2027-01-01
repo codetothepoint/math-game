@@ -1,6 +1,6 @@
 // Where things are in Surveyor's Tent, in every window (specs/stalls/w04-fair-shops.md FR-03 and FR-07, specs/stalls/w04-octus-shops.md SH-31).
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setUpHollow, tidy, type Stand } from '../shop-stand.ts'
+import { setUp, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
@@ -13,7 +13,18 @@ import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { NONE } from '../culture-stand.ts'
 import { clash, faults, nothingTouches, type Spot } from '../hollow-rules.ts'
-import { ALL, answer, bring, findOf, LOW, placeOf, planOf, slip, stand, type Size } from '../surveyors-tent-hands.ts'
+import {
+  ALL,
+  answer,
+  bring,
+  findOf,
+  LOW,
+  placeOf,
+  planOf,
+  slip,
+  stand,
+  type Size,
+} from '../surveyors-tent-hands.ts'
 import { run } from '../shop-stand.ts'
 
 beforeEach(setUpHollow)
@@ -22,8 +33,7 @@ afterEach(tidy)
 /** A lighter copy of a number lies under it, and the letters on a badge, on a chest or over a worm are parts of a picture. */
 const drawn = (words: string): boolean => /^([NESW12z])$/.test(words)
 /** On the ground a flag, a find or the dog may stand before a number of the compass or a name. Words on the card never touch. */
-const ground = (a: string, b: string | null): boolean =>
-  drawn(a) || (b !== null && drawn(b))
+const ground = (a: string, b: string | null): boolean => drawn(a) || (b !== null && drawn(b))
 
 describe('FR-03: nothing lies over what is dragged, or comes near it, all along its way', () => {
   const near = (a: Rect, b: Rect, by: number): boolean =>
@@ -78,18 +88,37 @@ describe('at first', () => {
   })
 })
 
-nothingTouches(TENT, {
-  right: (g, r) => {
-    bring(g, r, answer(r))
-  },
-  miss: (g, r, which) => {
-    const i = r.job === 'mixed' ? 2 : r.job === 'write' && r.blocked?.[0] === 0 ? 1 : 0
-    bring(g, r, slip(r, i, (d) => d + [180, 30, -30][which % 3]!))
-  },
-  may: ground,
-  windows: Object.values(ALL),
-  called: [/^Dig( there)?$/, /^Change it$/],
-  rounds: 1,
+describe('the notepad has the corner', () => {
+  it.each(Object.values(ALL))('in a window of %i by %i', (...window) => {
+    for (const level of LEVELS) {
+      const g = stand(level, window)
+      expect(g.all('Notepad')).toHaveLength(1)
+      expect(g.all('Calculator')).toHaveLength(0)
+      expect(faults(g, window, NONE, ground).filter((f) => f.includes('Notepad'))).toEqual([])
+      g.game.stop()
+    }
+  })
+})
+
+describe('without it', () => {
+  beforeEach(setUp)
+  nothingTouches(TENT, {
+    right: (g, r) => {
+      bring(g, r, answer(r))
+    },
+    miss: (g, r, which) => {
+      const i = r.job === 'mixed' ? 2 : r.job === 'write' && r.blocked?.[0] === 0 ? 1 : 0
+      bring(
+        g,
+        r,
+        slip(r, i, (d) => d + [180, 30, -30][which % 3]!),
+      )
+    },
+    may: ground,
+    windows: Object.values(ALL),
+    called: [/^Dig( there)?$/, /^Change it$/],
+    rounds: 1,
+  })
 })
 
 describe('FR-07: the smallest phones', () => {
@@ -101,7 +130,8 @@ describe('FR-07: the smallest phones', () => {
     keys.forEach((k, i) => {
       const name = k.node.getAttribute('aria-label') ?? ''
       if (Math.min(k.w, k.h) < 44) out.push(`${name} is small`)
-      if (k.x < -0.5 || k.y < -0.5 || k.x + k.w > W + 0.5 || k.y + k.h > H + 0.5) out.push(`${name} is off`)
+      if (k.x < -0.5 || k.y < -0.5 || k.x + k.w > W + 0.5 || k.y + k.h > H + 0.5)
+        out.push(`${name} is off`)
       for (const o of keys.slice(i + 1))
         if (clash([k.x, k.y, k.w, k.h] as Spot, [o.x, o.y, o.w, o.h] as Spot, 4.5))
           out.push(`${name} on ${o.node.getAttribute('aria-label') ?? ''}`)
@@ -120,7 +150,12 @@ describe('FR-07: the smallest phones', () => {
       const pool = ROUNDS.pool(level)
       for (const r of [findOf(level), pool[4]!, pool[8]!]) {
         for (const how of ['first', 'right', 'miss'] as const) {
-          const work = how === 'first' ? null : how === 'right' ? answer(r) : slip(r, level === 4 && r.blocked?.[0] === 0 ? 1 : 0, (d) => d + 30)
+          const work =
+            how === 'first'
+              ? null
+              : how === 'right'
+                ? answer(r)
+                : slip(r, level === 4 && r.blocked?.[0] === 0 ? 1 : 0, (d) => d + 30)
           const g = stand(level, window, work, r.id, true)
           for (const f of [...wrong(g, window), ...read(g, window)]) bad.add(`${r.id} ${how}: ${f}`)
           if (how !== 'first' && r === findOf(level)) {
@@ -128,7 +163,8 @@ describe('FR-07: the smallest phones', () => {
             run(1)
             g.tap([window[0] / 2, window[1] / 2])
             run(0.3)
-            for (const f of [...wrong(g, window), ...read(g, window)]) bad.add(`${r.id} ${how}, judged: ${f}`)
+            for (const f of [...wrong(g, window), ...read(g, window)])
+              bad.add(`${r.id} ${how}, judged: ${f}`)
           }
           g.game.stop()
         }

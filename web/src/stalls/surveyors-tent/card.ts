@@ -241,17 +241,19 @@ function who(
   size: number,
   over = false,
   room = 20,
+  /** Where its name has to end. */
+  ends = Infinity,
 ): { readonly svg: string; readonly end: number } {
   const { box: b, mark: i } = r
   const kind = f.marks[i]?.kind ?? 'oak'
   if (r.what === 'write' && !over && (r.less?.x ?? 0) - b.x < 104) {
-    const k = Math.min(0.78, b.h / 66)
+    const k = Math.min(0.78, b.h / 74)
     return {
       svg:
-        icon(kind, b.x + 25, b.y + 15, k) +
+        icon(kind, b.x + 25, b.y + 16, k) +
         words(
           b.x + 25 - widthOf(TITLE[kind], 14, 700) / 2,
-          b.y + b.h - 3,
+          b.y + b.h - 5,
           14,
           TITLE[kind],
           LETTERS,
@@ -262,7 +264,7 @@ function who(
   const high = over ? b.h - KEY : b.h
   const k = Math.min(room < 15 ? 0.66 : 0.9, (high - 2) / 42)
   const [x, y] = [b.x + 10 + 20 * k, b.y + high / 2]
-  const s = Math.min(size * 0.86, room, 20)
+  const s = fitted(TITLE[kind], Math.min(size * 0.86, room, 20), 10, ends - x - 24 * k - 3)
   return {
     svg: icon(kind, x, y, k) + words(x + 24 * k + 3, y + s * 0.36, s, TITLE[kind], LETTERS),
     end: x + 24 * k + 3 + widthOf(TITLE[kind], s, 700),
@@ -342,7 +344,9 @@ export function list(
     const lit = i === active && r.what !== 'given' && r.what !== 'shut'
     const over = r.what === 'write' && r.less !== undefined && r.less.x < b.x + 40
     out += strip(b, i, lit)
-    const { svg, end } = who(f, r, s.size, over, nameRoom(c, f))
+    // A long name is smaller where a number of three digits stands close to it.
+    const ends = r.what === 'dig' && !s.cols.length ? b.x + b.w - s.size * 2.7 : Infinity
+    const { svg, end } = who(f, r, s.size, over, nameRoom(c, f), ends)
     out += svg
     const y = b.y + b.h / 2
     if (r.what === 'dig') {
@@ -422,7 +426,14 @@ export function result(
     out += strip(b, i, bad)
     out += bare
       ? words(b.x + 12, b.y + b.h / 2 + 5, 14, TITLE[f.marks[i]?.kind ?? 'oak'], LETTERS)
-      : who(f, { mark: i, box: b, what: 'dig' }, 22, false, w < 170 ? 14 : w < 240 ? 16 : 19).svg
+      : who(
+          f,
+          { mark: i, box: b, what: 'dig' },
+          22,
+          false,
+          w < 170 ? 14 : w < 240 ? 16 : 19,
+          (cols[0] ?? yours) - size * 0.95,
+        ).svg
     const y = b.y + b.h / 2
     for (let q = 0; q < said; q++) {
       const d = f.marks[i]?.to[q]

@@ -105,6 +105,7 @@ export const stand = (
   const g = open(part, {
     window,
     calm,
+    world: 4,
     kept: kept(level, id ?? ROUNDS.fixed[level], work ? { work } : {}),
   })
   run(0.5)

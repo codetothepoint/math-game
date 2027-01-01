@@ -6,12 +6,12 @@ import type { Effect } from '../../sound/clips.ts'
 import type { Shop } from '../shop/kind.ts'
 import { result } from './card.ts'
 import { dial, marks as ring, sweep } from './compass.ts'
+import { moleNow, told, type Digger } from './dug.ts'
 import { dig, peek, run, sit, spin } from './dog.ts'
 import { beside, crossings, reach, string } from './field.ts'
 import { barn, chest, clods, GOODS, hole, JUNK, shine, type Good, type Junk } from './finds.ts'
 import { landmark } from './landmarks.ts'
-import { along, apart, bigOf, cross, OUT, type Spot } from './lay.ts'
-import { mole, mound, type Pose } from './mole.ts'
+import { along, apart, bigOf, OUT, type Spot } from './lay.ts'
 import { at, n, see, STRING, STRING_DARK } from './pen.ts'
 import type { Plan } from './plan.ts'
 import { pulls, seenChest, writes, written, type Find, type Verdict, type Work } from './rounds.ts'
@@ -64,27 +64,6 @@ interface Pit {
   out: number
 }
 type Doing = 'none' | 'run' | 'dig' | 'sit' | 'spin'
-
-/** Where the two directions that were written cross, or null where they don't, in the field (SV-18). */
-export function told(p: Plan, f: Find, w: Work): Spot | null {
-  const all = f.marks.flatMap((_, i) => {
-    const d = writes(f, i) ? w.wrote[i] : f.job === 'mixed' && i === 0 ? written(f, i) : null
-    return typeof d === 'number' ? [[i, d] as const] : []
-  })
-  const [a, b] = all
-  const [from, to] = [p.marks[a?.[0] ?? -1], p.marks[b?.[0] ?? -1]]
-  if (!a || !b || !from || !to) return null
-  const x = cross(from, a[1], to, b[1])
-  if (!x || x[0] < p.mark || x[1] < p.mark) return null
-  const spot = along(from, a[1], x[0])
-  const { field: q } = p
-  return spot.x < q.x + 24 ||
-    spot.x > q.x + q.w - 24 ||
-    spot.y < q.y + 30 ||
-    spot.y > q.y + q.h - 10
-    ? null
-    : spot
-}
 
 export function makeShow(g: Given): Showing {
   const { shop, find: f, work, verdict: v, layer } = g
@@ -294,10 +273,9 @@ export function makeShow(g: Given): Showing {
   })
 
   // ── the mole ──
-  const digger = { sunk: 0, way: 0, up: 0, dash: 0 }
+  const digger: Digger = { sunk: 0, way: 0, up: 0, dash: 0 }
   const there = (): Spot | null => told(g.plan(), f, work)
   const well = seen >= 0 && v.found[seen] === true
-  const pose = (): Pose => (there() ? 'hold' : 'shrug')
   if (seen >= 0) {
     now += pits.length ? 0.25 : 0
     if (!well) {
@@ -383,7 +361,15 @@ export function makeShow(g: Given): Showing {
         .map((k, i) => {
           const s = p.marks[i]
           return s
-            ? landmark(k.kind, s.x, s.y, p.mark, STRING[i] ?? '', on === true && i === v.mark, big)
+            ? landmark(
+                k.kind,
+                s.x,
+                s.y,
+                p.mark,
+                STRING[i] ?? '',
+                on === true && i === v.mark ? p.r : 0,
+                big,
+              )
             : ''
         })
         .join('')
@@ -472,41 +458,6 @@ export function makeShow(g: Given): Showing {
       svg: () => sit(dog.glad ? 'glad' : 'tilt', wag, blink),
     }
   }
-  function moleNow(p: Plan, t: number): string {
-    if (seen < 0) return ''
-    const k = Math.max(0.8, Math.min(1.25, p.r / 76))
-    const { mole: hill } = p
-    const c = p.chests[seen]
-    const to = there()
-    let s = ''
-    // The chest that is in sight stands where it is until the mole lifts it.
-    if (c && !(well && digger.up > 0))
-      s += at(c.x, c.y + p.chest * 0.42, chest(0, f.job === 'mixed' ? '2' : ''), p.chest / 30)
-    if (to) {
-      const far = apart(hill, to)
-      const many = Math.max(2, Math.floor(far / 30))
-      for (let i = 1; i < many; i++)
-        if (digger.way * many > i)
-          s += at(lerp(hill.x, to.x, i / many), lerp(hill.y, to.y + 8, i / many), mound(0.34), k)
-      if (hill.shown)
-        s += at(hill.x, hill.y, digger.sunk < 1 ? mole('ask', 1 - digger.sunk) : mound(0.8), k)
-      if (digger.up > 0) {
-        const up = digger.up + Math.sin(digger.up * Math.PI) * 0.16
-        const bob = shop.calm || digger.up < 1 ? 0 : Math.sin(t * 5) * 0.03
-        s += at(
-          to.x,
-          Math.max(to.y + 20 * k, p.field.y + 90 * k),
-          mole(pose(), up + bob, well ? chest(0, f.job === 'mixed' ? '2' : '') : JUNK[old], well),
-          k,
-        )
-      }
-      return s
-    }
-    const up = digger.up > 0 ? digger.up : 1 - digger.sunk
-    if (hill.shown || digger.up > 0)
-      s += at(hill.x, hill.y, mole(digger.up > 0 ? 'shrug' : 'ask', up), k)
-    return s
-  }
   /** At level 4 she only looks on. */
   const waiting = ({ dog: d }: Plan): string =>
     at(d.x, d.y, d.over ? peek('wait') : sit('wait'), d.k)
@@ -535,7 +486,15 @@ export function makeShow(g: Given): Showing {
       )
       const tenth = shop.calm ? 0 : Math.floor(clock * 12)
       put(moleG, [q.w, q.h, ...Object.values(digger), seen < 0 || digger.up < 1 ? 0 : tenth], () =>
-        moleNow(p, clock),
+        moleNow(p, clock, {
+          digger,
+          seen,
+          no: f.job === 'mixed' ? '2' : '',
+          to: there(),
+          well,
+          old,
+          calm: shop.calm,
+        }),
       )
       if (dog.doing === 'none') {
         dogG.removeAttribute('transform')
