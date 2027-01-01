@@ -166,7 +166,13 @@ export function signsOf(job: Job, p: Plan, ends: readonly Spot[] = []): readonly
     const c = p.at(job.pond)
     const rays = job.roads.filter((r) => r.sort === 'ray')
     const [only] = rays
-    const spots = around({ x: c.x, y: c.y }, 34 * s, 76 * s, 2)
+    const all = around({ x: c.x, y: c.y }, 34 * s, 76 * s, 2)
+    // Every corner at the pond has Red at one side, so behind Red there is none, or the edge of a wide one.
+    const back = rays.find((r) => r.built)
+    const u = back && unit(p.at(back.a), p.at(back.b))
+    const behind = (q: Spot): boolean =>
+      !!u && (q.x - c.x) * u.x + (q.y - c.y) * u.y < -0.7 * apart(q, c)
+    const spots = [...all.filter(behind), ...all.filter((q) => !behind(q))]
     put('pond', rays.length === 1 && only ? SIGN.starts(only.hue) : SIGN.pond, spots)
   }
   const red = job.roads.find((r) => r.built)

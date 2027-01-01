@@ -247,7 +247,7 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
     }
     const kept: Scene = {
       ...s,
-      signs: s.signs.filter((q) => q.what === 'river' || q.text === 'Pond'),
+      signs: s.signs.filter((q) => q.what === 'river'),
     }
     put('roads', slices(s) + roadsOf(s, done))
     put('signs', signs(kept))

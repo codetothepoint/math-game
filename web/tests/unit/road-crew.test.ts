@@ -21,6 +21,7 @@ import {
   footOf,
   LESSONS,
   DRY,
+  NAME,
   OPENINGS,
   RAY,
   REAL,
@@ -257,6 +258,11 @@ describe('the rounds (RC-15 to RC-22)', () => {
     expect(at(ALL['wide']!)).toBe(false)
     // There is more grass over the pegs here, and they are seen to cross.
     expect(at(ALL['upright']!)).toBe(true)
+  })
+  it('says in one sentence which roads are open, the bridge in the middle of it', () => {
+    expect(NAME.all(jobOf(4).roads)).toBe('Red, Blue and the bridge are open.')
+    for (const level of LEVELS)
+      for (const j of ROUNDS.pool(level)) expect(NAME.all(j.roads)).toMatch(/^Red.* are open\.$/)
   })
   it('every house is on just one of the roads, and where roads cross there is none', () => {
     every((j) => {

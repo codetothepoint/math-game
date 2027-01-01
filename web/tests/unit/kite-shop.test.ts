@@ -209,10 +209,9 @@ describe('the rounds (KS §4)', () => {
         ).toBe(true)
       expect(j.asks.includes('S') && j.asks.includes('R'), j.id).toBe(false)
       if (level < 3)
-        expect(
-          j.asks.every((a) => 'PSWETM'.includes(a)),
-          j.id,
-        ).toBe(true)
+        expect([...j.asks].sort().join(''), j.id).toMatch(
+          level === 1 ? /^(EPSTW|EMPSW)$/ : /^(EPSTW|EMPSW|MPSTW)$/,
+        )
       if (level !== 3)
         expect(
           j.asks.some((a) => 'NI'.includes(a)),

@@ -1,12 +1,12 @@
 // RC-11: what shows, in the end, that each rule is kept, with its proper word beside it (specs/stalls/w04-road-crew.md).
 import { path } from '../../town-games/draw.ts'
-import { cornersOf, squares } from './corners.ts'
+import { cornerNames, cornersOf, squares } from './corners.ts'
 import { HOUSE, houseAt } from './grips.ts'
-import { course, crossing, roadWide, unit } from './land.ts'
+import { course, roadWide, unit } from './land.ts'
 import { point } from './icons.ts'
 import { apart, at, mix, n, name, nameWide, TERM, type Spot } from './pen.ts'
 import { clamp } from './plan.ts'
-import { around, centered, offLine, roomFor, type Things } from './room-for.ts'
+import { around, beside, centered, offLine, wordAt, type Things } from './room-for.ts'
 import type { Scene } from './scene.ts'
 import { atOne, TAG } from './words.ts'
 
@@ -17,6 +17,36 @@ const gap = (a: Spot, b: Spot, s: number): string => {
   const d = `M0 0H${n(long)}M${n(6 * s)} ${n(-5 * s)}L0 0L${n(6 * s)} ${n(5 * s)}M${n(long - 6 * s)} ${n(-5 * s)}L${n(long)} 0L${n(long - 6 * s)} ${n(5 * s)}`
   return at(a.x, a.y, path(d, { w: 7.6 * s }) + path(d, { ink: '#fffdf4', w: 3.6 * s }), 1, deg)
 }
+
+type Spots = (w: number, h: number) => readonly Spot[]
+/** Places for a word with its edge right at a stretch of something, at either side of it, the ones at its middle first. */
+const along =
+  (a: Spot, b: Spot, by: number): Spots =>
+  (w, h) => {
+    const u = unit(a, b)
+    const out = (Math.abs(u.y) * w + Math.abs(u.x) * h) / 2 + by
+    return [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].flatMap((t) =>
+      [1, -1].map((k) => {
+        const c = mix(a, b, t)
+        return { x: c.x - u.y * k * out, y: c.y + u.x * k * out }
+      }),
+    )
+  }
+/** The same round one spot. */
+const about =
+  (c: Spot, by: readonly number[]): Spots =>
+  (w, h) =>
+    by.flatMap((gap) =>
+      Array.from({ length: 24 }, (_, i) => {
+        const [x, y] = [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)]
+        // So far out that the word's edge is so far from it.
+        const out = Math.min(
+          (w / 2 + gap) / Math.max(Math.abs(x), 0.01),
+          (h / 2 + gap) / Math.max(Math.abs(y), 0.01),
+        )
+        return { x: c.x + x * out, y: c.y + y * out }
+      }),
+    )
 
 export interface Why {
   readonly svg: string
@@ -46,23 +76,58 @@ export function why(scene: Scene): Why {
   const things: { -readonly [K in keyof Things]: Things[K] } = {
     field: f,
     round,
-    boxes: scene.signs.filter((q) => q.what === 'river' || q.text === 'Pond').map((q) => q.box),
+    boxes: scene.signs.filter((q) => q.what === 'river').map((q) => q.box),
     lines,
   }
   const size = clamp(15 * s, 12, 21)
   let marks = ''
+  /** All along every arrow. */
+  const pulls: Spot[] = []
   let points = ''
   let tags = ''
-  const tag = (text: string, c: Spot, from = 0, first: readonly Spot[] = []): void => {
-    const [w, h] = [nameWide(text, size), size * 1.4]
-    const spot = roomFor(things, w, h, [...first, ...around(c, from, from + 130 * s, 1.5)], 2.5)
-    if (!spot) return
-    things.boxes = [...things.boxes, centered(spot, w, h)]
-    tags += name(spot.x, spot.y, size, text, { ink: TERM, edge: TERM, fill: '#fffef8' })
+  /** Right beside what it is about if it can be, in smaller letters if need be. */
+  const tag = (text: string, c: Spot, from: number, first: Spots): void => {
+    const less = Math.max(12, size * 0.84)
+    const sizes = [size, less, size, less, less, size]
+    const lists = sizes.map((of, i) => {
+      const [w, h] = [nameWide(text, of), of * 1.4]
+      const near = first(w, h)
+      const spots = i < 5 ? near : [...near, ...around(c, from, from + 130 * s, 1.5)]
+      // At first not so near to an arrow that it could be that one's word.
+      const off = i < 2 && text !== TAG.beside ? pulls.map((q) => ({ ...q, r: 26 * s })) : []
+      // Then rather over the edge of something than far away.
+      return { w, h, spots, off, give: i === 4 ? 8 * s : 0.5 }
+    })
+    const found = wordAt(things, lists, 2.5)
+    if (!found) return
+    const { at: spot, list } = found
+    const of = sizes[list] ?? size
+    things.boxes = [...things.boxes, centered(spot, nameWide(text, of), of * 1.4)]
+    tags += name(spot.x, spot.y, of, text, { ink: TERM, edge: TERM, fill: '#fffef8' })
   }
   const within = (c: Spot, by: number): boolean =>
     c.x > f.x + by && c.x < f.x + f.w - by && c.y > f.y + by && c.y < f.y + f.h - by
 
+  // The corners at the pond and the bridge have their names first, in them and right at it, and the rest makes way.
+  for (const { svg, box } of cornerNames(scene, things, size)) {
+    tags += svg
+    things.boxes = [...things.boxes, box]
+  }
+  for (const l of lines.filter((_, i) => roads[i]?.sort === 'bridge')) {
+    // Its two points stay.
+    l.ends.forEach((e, i) => {
+      points += point(e.x, e.y, 'AB'[i] ?? '', 13 * s)
+      round.push({ ...e, r: 15 * s })
+    })
+    tag(TAG.segment, mix(...l.ends, 0.5), 24 * s, along(...l.ends, 12 * s))
+    // No other word comes so near that it could be the bridge's.
+    for (let t = 0.1; t < 0.95; t += 0.1) round.push({ ...mix(...l.ends, t), r: 26 * s })
+  }
+
+  const angles = cornersOf(scene, false)
+  const corners = angles.values()
+  /** A square corner has the fewest places for its word, so that one is first. */
+  const first: (() => void)[] = []
   const later: (() => void)[] = []
   for (const rule of job.rules) {
     const [r, t] = [roads[rule.who], roads[rule.to]]
@@ -83,6 +148,11 @@ export function why(scene: Scene): Why {
         const room = Math.min(
           40 * s,
           ...round.map((q) => offLine([a, b], q) - q.r),
+          // And not by a square corner, whose word needs its room.
+          ...angles.map((q) => offLine([a, b], q.at) - 40 * s),
+          ...things.boxes.flatMap((q) =>
+            [0, 0.2, 0.4, 0.6, 0.8, 1].map((e) => beside(q, mix(a, b, e)) - 20 * s),
+          ),
           ...lines.flatMap((q) =>
             q === l || q === m
               ? []
@@ -94,7 +164,7 @@ export function why(scene: Scene): Why {
       free.sort((a, b) => b.room - a.room)
       const [one] = free
       const two = one && free.find((q) => Math.abs(q.t - one.t) > 84 * s)
-      const mids: Spot[] = []
+      const arrows: (readonly [Spot, Spot])[] = []
       for (const q of [one, two]) {
         // A second one only where nothing is in its way.
         if (!q || (q === two && q.room < 0)) continue
@@ -105,55 +175,34 @@ export function why(scene: Scene): Why {
           { x: a.x + over.x * (far - edge), y: a.y + over.y * (far - edge) },
         ]
         marks += gap(x, y, s)
-        for (let e = 0; e <= 1; e += 0.1) round.push({ ...mix(x, y, e), r: 11 * s })
-        mids.push(mix(x, y, 0.5))
+        for (let e = 0; e <= 1.01; e += 0.1) {
+          pulls.push(mix(x, y, e))
+          round.push({ ...mix(x, y, e), r: 11 * s })
+        }
+        arrows.push([x, y])
       }
-      const [mid] = mids
-      if (mid)
+      const [arrow] = arrows
+      if (arrow)
         later.push(() => {
           // Right beside one of them.
-          const by = nameWide(TAG.beside, size) / 2 + 16 * s
-          const next = mids.flatMap((c) => [by, -by].map((dx) => ({ x: c.x + dx, y: c.y })))
-          tag(TAG.beside, mid, 0, next)
+          tag(TAG.beside, mix(...arrow, 0.5), 0, (w, h) =>
+            arrows.flatMap((q) => along(...q, 12 * s)(w, h)),
+          )
         })
     } else if (rule.is === 'square' && !atOne(r, t)) {
-      const c = crossing(r, t, p)
+      const c = corners.next().value?.at
       if (c)
-        later.push(() => {
-          tag(TAG.square, c, 30 * s)
+        first.push(() => {
+          tag(TAG.square, c, 30 * s, about(c, [13 * s, 18 * s, 24 * s, 31 * s]))
         })
-    } else if (rule.is === 'joins') {
-      const c = mix(...l.ends, 0.5)
-      // Its two points stay.
-      l.ends.forEach((e, i) => {
-        points += point(e.x, e.y, 'AB'[i] ?? '', 13 * s)
-        round.push({ ...e, r: 15 * s })
-      })
-      later.push(() => {
-        tag(TAG.segment, c, 24 * s)
-      })
-    } else {
-      const [a, b] = [unit(...l.ends), unit(...m.ends)]
-      const o = l.ends[0]
-      const mid = unit({ x: 0, y: 0 }, { x: a.x + b.x, y: a.y + b.y })
-      // Between the two roads, if need be further out.
-      const out = Array.from({ length: 16 }, (_, i) => {
-        const d = (76 + i * 8) * s
-        return { x: o.x + mid.x * d, y: o.y + mid.y * d }
-      })
-      later.push(() => {
-        const text = rule.is === 'narrow' ? TAG.narrow : rule.is === 'wide' ? TAG.wide : TAG.right
-        tag(text, out[0] ?? o, 0, out)
-      })
     }
     if (r.sort === 'ray' && t.sort !== 'ray') {
-      const c = mix(l.ends[0], l.ends[1], 0.4)
       later.push(() => {
-        tag(TAG.ray, c, 20 * s)
+        tag(TAG.ray, mix(...l.ends, 0.4), 20 * s, along(...l.ends, 13 * s))
       })
     }
   }
-  for (const put of later) put()
+  for (const put of [...first, ...later]) put()
   return {
     svg: squares(scene, false) + marks + points + tags,
     snail: place(scene, lines, { ...things, round }),
