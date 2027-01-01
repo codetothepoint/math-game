@@ -17,6 +17,8 @@ export const figures = (
   return { size, mark, at: r - mark - size * 0.74 - 1.5 }
 }
 export const BADGES = ['N', 'E', 'S', 'W'] as const
+/** How big a letter's round badge is, from its middle on the rim. */
+export const badge = (r: number): number => Math.min(OUT - 1, r * 0.17)
 
 /** What lies under the strings: its face, and the slice. */
 export function dial(x: number, y: number, r: number, deg: number | null): string {
@@ -77,7 +79,7 @@ export function marks(x: number, y: number, r: number, step: 5 | 10, lit: number
     const side = d === 270 || d === 90
     const in1 =
       side && r < 76
-        ? at - (r * 1.38 + 4 - Math.min(OUT - 1, r * 0.17)) / 2
+        ? at - (r * 1.38 + 4 - badge(r)) / 2
         : d === 270
           ? size * 0.28
           : d === 90
@@ -96,7 +98,7 @@ export function marks(x: number, y: number, r: number, step: 5 | 10, lit: number
   BADGES.forEach((c, i) => {
     const u = way(i * 90)
     const [bx, by] = [x + u.x * (r + 1), y + u.y * (r + 1)]
-    const q = Math.min(OUT - 1, r * 0.17)
+    const q = badge(r)
     s +=
       `<circle cx="${n(bx)}" cy="${n(by)}" r="${n(q)}" fill="${i ? '#fffdf4' : '#d8412c'}" stroke="${INK}" stroke-width="2.4"/>` +
       `<text x="${n(bx)}" y="${n(by + q * 0.5)}" font-size="${n(q * 1.42)}" text-anchor="middle" fill="${i ? INK : '#fff'}">${c}</text>`

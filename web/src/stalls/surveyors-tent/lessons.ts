@@ -4,7 +4,7 @@ import type { LessonArt } from '../bakery/view/lesson.js'
 import { widthOf } from '../bakery/view/writing.js'
 import { stepper } from '../shop/lesson.ts'
 import { sign, TERM } from '../shop/look.ts'
-import { dial, marks, sweep } from './compass.ts'
+import { badge, dial, marks, sweep } from './compass.ts'
 import { glow, string } from './field.ts'
 import { along, cross, type Spot } from './lay.ts'
 import { at, n, name, see, SLICE } from './pen.ts'
@@ -38,12 +38,27 @@ export const PLANE =
   path('M-4 0L-13 15H-5L9 2Z', { fill: '#e4573d', ink: '#6b1c10', w: 2.4 }) +
   path('M27 -9V9', { w: 3 })
 /** What a turn comes to, beside where it ends. */
+const tagWide = (size: number, text: string): number => widthOf(text, size, 700) + size * 0.8
 const tag = (x: number, y: number, size: number, text: string, ink = TERM): string => {
-  const w = widthOf(text, size, 700) + size * 0.8
+  const w = tagWide(size, text)
   return (
     `<rect x="${n(x - w / 2)}" y="${n(y - size * 0.72)}" width="${n(w)}" height="${n(size * 1.44)}" rx="8" fill="#fffef8" stroke="${ink}" stroke-width="2.6"/>` +
     sign(x, y, text, size, ink)
   )
+}
+/** Where the arrow round the rim ends: before the letter, not under it. */
+const short = (deg: number | null, r: number): number | null => {
+  if (deg === null) return null
+  const near = Math.round(deg / 90) * 90
+  const half = ((badge(r) + 1) / r) * 57.3
+  return Math.abs(deg - near) < half ? near - half : deg
+}
+/** The middle of a tag right outside a compass's rim, where `deg` is on it, and past the letter there if there is one. */
+const outside = (c: Spot, r: number, deg: number, size: number, text: string): Spot => {
+  const p = along(c, deg, r + (deg % 90 ? 7 : badge(r) + 7))
+  const u = along({ x: 0, y: 0 }, deg, 1)
+  const side = (v: number): number => (Math.abs(v) < 0.01 ? 0 : Math.sign(v))
+  return { x: p.x + (side(u.x) * tagWide(size, text)) / 2, y: p.y + side(u.y) * size * 0.72 }
 }
 
 export const art: LessonArt = (book, page, a, t, calm) => {
@@ -54,18 +69,24 @@ export const art: LessonArt = (book, page, a, t, calm) => {
   const c = { x: a.x + a.w / 2, y: a.y + a.h / 2 }
   const r = Math.min(a.w / 2 - size * 3.4, a.h / 2 - size * 1.1, 190)
   const compass = (p: Spot, q: number, deg: number | null): string =>
-    dial(p.x, p.y, q, deg) + sweep(p.x, p.y, q, deg) + marks(p.x, p.y, q, 10, null)
+    dial(p.x, p.y, q, deg) + sweep(p.x, p.y, q, short(deg, q)) + marks(p.x, p.y, q, 10, null)
   const inner = r * 0.34
 
-  if (book === 0 && page === 0) {
-    const deg = 359.9 * run(300, 1900)
-    return (
-      compass(c, r, deg) +
-      plate(c, inner, POLE) +
-      see(step(3.6), tag(c.x + r * 0.95, c.y - r * 0.86, size, '360°', SLICE.edge))
-    )
-  }
-  if (book === 0 && page === 1) {
+  if (book === 0 && page < 2) {
+    // As big as it can be with a tag over N or under S, and one on each side.
+    const high = size * 1.44 + 7
+    const q = Math.min(a.w / 2 - tagWide(size, '270°') - 24, (a.h - high) / 2 - 17, 190)
+    const o = { x: c.x, y: c.y + (page ? -high / 2 : high / 2) }
+    const put = (d: number, text: string, k: number, ink?: string): string => {
+      const p = outside(o, q, d, size, text)
+      return see(k, tag(p.x, p.y, size, text, ink))
+    }
+    if (page === 0)
+      return (
+        compass(o, q, 359.9 * run(300, 1900)) +
+        plate(o, q * 0.34, POLE) +
+        put(0, '360°', step(3.6), SLICE.edge)
+      )
     const stops = [45, 90, 180, 270] as const
     // From one stop to the next, and a moment's rest at each.
     const k = calm ? 4 : Math.min(4, Math.max(0, (t - 300) / 560))
@@ -73,25 +94,9 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     const from = i ? (stops[i - 1] ?? 0) : 0
     const deg = k >= 4 ? 270 : from + ((stops[i] ?? 0) - from) * Math.min(1, (k - i) / 0.7)
     return (
-      compass(c, r, deg) +
-      plate(c, inner, POLE) +
-      stops
-        .map((d) => {
-          const q = along(c, d, r + (d % 180 ? size * 1.9 : size * 1.25) + 6)
-          const shown = deg >= d - 0.5 ? 1 : 0
-          return d === 180
-            ? see(shown, tag(c.x + r * 0.62 + size * 1.6, c.y + r * 0.96, size, '180°'))
-            : see(
-                shown,
-                tag(
-                  q.x + (d === 90 ? size * 0.4 : d === 270 ? -size * 0.4 : size * 0.3),
-                  q.y,
-                  size,
-                  `${String(d)}°`,
-                ),
-              )
-        })
-        .join('')
+      compass(o, q, deg) +
+      plate(o, q * 0.34, POLE) +
+      stops.map((d) => put(d, `${String(d)}°`, deg >= d - 0.5 ? 1 : 0)).join('')
     )
   }
   if (book === 0) {
@@ -117,19 +122,28 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     )
   }
   if (page === 2) {
-    const far = r * (0.2 + 0.98 * run(900, 1300))
+    // What it is called goes ahead of the plane, out along its own direction.
+    const q = Math.min(
+      (a.w / 2 - tagWide(size, '045') + 6) / 1.06,
+      (a.h / 2 - size * 1.44 + 2) / 1.06,
+      190,
+    )
+    const big = Math.max(0.8, q / 120)
+    const far = q * 0.2 + (q * 0.84 + big * 24) * run(900, 1300)
     const p = along(c, 45, far)
+    const o = along(c, 45, q * 1.04 + big * 54)
+    const edge = q * 0.34
     return (
-      compass(c, r, 45 * run(250, 500)) +
-      plate(c, inner, POLE) +
-      (far > inner
-        ? path(`M${n(along(c, 45, inner).x)} ${n(along(c, 45, inner).y)}L${n(p.x)} ${n(p.y)}`, {
+      compass(c, q, 45 * run(250, 500)) +
+      plate(c, edge, POLE) +
+      (far > edge
+        ? path(`M${n(along(c, 45, edge).x)} ${n(along(c, 45, edge).y)}L${n(p.x)} ${n(p.y)}`, {
             ink: TERM,
             w: 4,
             more: 'stroke-dasharray="3 9"',
-          }) + at(p.x, p.y, PLANE, Math.max(0.8, r / 120), -45)
+          }) + at(p.x, p.y, PLANE, big, -45)
         : '') +
-      see(step(3.2), tag(c.x + r * 0.9 + size, c.y - r * 0.28, size, '045'))
+      see(step(3.2), tag(o.x + tagWide(size, '045') / 2, o.y - size * 0.72, size, '045'))
     )
   }
   // The turn between two directions.

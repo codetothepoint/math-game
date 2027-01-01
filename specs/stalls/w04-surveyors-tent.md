@@ -59,8 +59,8 @@ Where nothing crosses there is nothing to dig: the dog runs along the string tha
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | Start at North | A compass whose slice goes all the way round | "North is 0. Every turn is counted from there, in degrees. All the way round is 360°." |
-| 2 | The way a clock goes | The same, stopping at 45°, 90°, 180° and 270° | "East is 90°, South is 180°, West is 270°. Halfway to East is 45°." |
+| 1 | Start at North | A compass whose slice goes all the way round, and the tag 360° over N | "North is 0. Every turn is counted from there, in degrees. All the way round is 360°." |
+| 2 | The way a clock goes | The same, stopping at 45°, 90°, 180° and 270°, each with its tag right outside the rim where it stops | "East is 90°, South is 180°, West is 270°. Halfway to East is 45°." |
 | 3 | Where two cross | A string from the flagpole, then one from the pond | "One direction gives you a whole line. Two lines cross in just one spot." |
 
 - SV-26: **Learn more:**
@@ -69,7 +69,7 @@ Where nothing crosses there is nothing to dig: the dog runs along the string tha
 |------|---------|-------|-------|
 | 1 | The proper words | Two strings from one place, the turn between them lit | "How far it is from one direction to another is an *angle*. It is measured in *degrees*." |
 | 2 | The angle between | 45° and 135° on a compass, with a square corner between | "From 45° to 135° is 90° more. That is a *right* *angle*, like the corner of a page." |
-| 3 | Bearings | A small plane that flies out at 45° | "A direction from North is called a *bearing*. Pilots say it with three digits: 045." |
+| 3 | Bearings | A small plane that flies out at 45°, and the tag 045 ahead of it | "A direction from North is called a *bearing*. Pilots say it with three digits: 045." |
 
 - SV-27: No round has a direction of 45°, 135°, 225° or 315°.
 - SV-28: **For real?** (TS-57) "Who finds things with two directions?"

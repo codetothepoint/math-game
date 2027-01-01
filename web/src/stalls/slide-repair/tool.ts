@@ -130,6 +130,8 @@ export function protractor(t: Laid, r: number, s: Shows): string {
     }
   }
   for (let d = 20; d < 180; d += 20) {
+    // On a small one in a lesson, every other number, and the first.
+    if (r < 62 && d % 40 && d !== 20 && d !== lit) continue
     const p = go(c, turn + d, numbers)
     if (lit !== d)
       out += oval(p.x, p.y, big * 0.95, big * 0.66, { fill: 'rgba(255,255,255,.9)', w: 0 })
@@ -154,6 +156,8 @@ export function protractor(t: Laid, r: number, s: Shows): string {
   // Between the red dot and the knob.
   const [from, to] = [12, r + knobOf(r).out - knobOf(r).r - 2]
   const name = Math.min(15.5, BAND * 0.68, (to - from) * 0.235)
+  // A small one in a lesson has no room for the word, and says just what it counts from.
+  const [said, tall] = name < 9 ? ['0', Math.min(15.5, BAND * 0.68)] : [START, name]
   const plate = go(go(c, turn, (from + to) / 2), down, drop + BAND / 2)
   // It stands on its head when START points to the left, so it is written the other way up there.
   const flip = Math.cos((turn * Math.PI) / 180) < -0.01 ? 180 : 0
@@ -161,7 +165,7 @@ export function protractor(t: Laid, r: number, s: Shows): string {
     plate.x,
     plate.y,
     `<rect x="${n((from - to) / 2)}" y="${n(-BAND / 2)}" width="${n(to - from)}" height="${n(BAND)}" rx="5" fill="${GREEN}" stroke="#12521f" stroke-width="2.4"/>` +
-      word(0, name * 0.355, name, START, '#fff'),
+      word(0, tall * 0.355, tall, said, '#fff'),
     1,
     -turn + flip,
   )

@@ -174,7 +174,8 @@ export const art: LessonArt = (book, page, a, t, calm) => {
         step(1),
         text(
           mid.cx,
-          a.y + a.h - size * 0.75,
+          // Right under the line it is the name of.
+          Math.min(a.y + a.h - size * 0.75, c.cy + 64 * k + size * 1.4),
           fitted('line of symmetry', size, a.w * 0.94),
           'line of symmetry',
           TERM,
