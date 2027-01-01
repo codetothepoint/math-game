@@ -134,10 +134,8 @@ describe('nothing is in the way of a piece of glass (SW-08, FR-03)', () => {
               })
               const r = p.pane.k / 2
               const box: Rect = { x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r }
-              // As it is lifted it is still over its own tray, and that is where the buttons are near.
-              const lifting = apart(box, s) < 0
               for (const [name, q] of Object.entries(still))
-                if (apart(box, q) < (lifting ? 0 : 8)) bad.add(`${id}: ${name}`)
+                if (apart(box, q) < 8) bad.add(`${id}: ${name}`)
               expect(Math.min(box.x, box.y)).toBeGreaterThanOrEqual(0)
               expect(right(box)).toBeLessThanOrEqual(window[0])
             }
