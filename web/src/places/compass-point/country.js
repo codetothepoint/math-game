@@ -160,7 +160,16 @@ function flock({ make, stamp, taken }, q, open) {
     for (let i = 0; i < 9; i++) put(...f.f.w((q() - 0.5) * f.w * 1.7, (q() - 0.5) * f.d * 1.7))
   }
   // and out on the heath, in threes and fours
-  for (const [r, u] of [[-52, 33], [-66, 42], [-86, 36], [-104, 46], [-58, 50], [-44, 40], [-124, 40]]) // prettier-ignore
+  for (const [r, u] of [
+    [-52, 33],
+    [-66, 42],
+    [-86, 36],
+    [-104, 46],
+    [-58, 50],
+    [-44, 40],
+    [-124, 40],
+  ])
+    // prettier-ignore
     for (let i = 0; i < 4; i++) {
       const [x, z] = seen(r + (q() - 0.5) * 7, u + (q() - 0.5) * 5)
       if (open(x, z, 0.7)) put(x, z)
@@ -279,9 +288,32 @@ function sail(k, x, z, s, a, hull, cloth) {
 function buoy(k, x, z) {
   ring(k, x, z, 1.1)
   k.push().move(x, WATER, z).rz(0.08) // prettier-ignore
-  k.lathe(0, -0.2, 0, [[0.5, 0], [0.72, 0.24], [0.72, 0.5], [0.44, 0.66]], 14, { c: EW.coral, ink: EW.coralI })
+  k.lathe(
+    0,
+    -0.2,
+    0,
+    [
+      [0.5, 0],
+      [0.72, 0.24],
+      [0.72, 0.5],
+      [0.44, 0.66],
+    ],
+    14,
+    { c: EW.coral, ink: EW.coralI },
+  )
   for (let i = 0; i < 3; i++) k.rod([Math.sin(i * 2.094) * 0.38, 0.44, Math.cos(i * 2.094) * 0.38], [Math.sin(i * 2.094) * 0.13, 1.7, Math.cos(i * 2.094) * 0.13], 0.05, 5, { c: EW.white, ink: EW.coralI, w: 0.8 }) // prettier-ignore
-  k.lathe(0, 0.84, 0, [[0.2, 0], [0.16, 0.14], [0.05, 0.28]], 9, BRASS)
+  k.lathe(
+    0,
+    0.84,
+    0,
+    [
+      [0.2, 0],
+      [0.16, 0.14],
+      [0.05, 0.28],
+    ],
+    9,
+    BRASS,
+  )
   k.cyl(0, 1.66, 0, 0.18, 0.18, 0.1, 9, { c: EW.white, ink: EW.coralI })
   k.cyl(0, 1.76, 0, 0.11, 0.11, 0.24, 7, { c: '#ffe27a', ink: EW.brassI, w: 0.8 })
   k.cyl(0, 2, 0, 0.17, 0.02, 0.16, 8, { c: EW.coral, ink: EW.coralI, w: 0.8 })
@@ -290,7 +322,13 @@ function buoy(k, x, z) {
 /** Five rocks in a row, and three seals who have come up to lie in the sun. */
 function rocks(k, x, z) {
   const grey = ['#a4a6ae', '#8f929c', '#b9b7b6']
-  for (const [i, [r, u, s]] of [[-6.4, 1, 1.1], [-3, 0.2, 1.5], [0.6, -0.6, 1.9], [4.2, 0.3, 1.4], [7, 1.1, 0.9]].entries()) {
+  for (const [i, [r, u, s]] of [
+    [-6.4, 1, 1.1],
+    [-3, 0.2, 1.5],
+    [0.6, -0.6, 1.9],
+    [4.2, 0.3, 1.4],
+    [7, 1.1, 0.9],
+  ].entries()) {
     const [a, b] = seen(r, u),
       [X, Z] = [x + a, z + b]
     ring(k, X, Z, s * 1.45, 1.1)
@@ -328,13 +366,26 @@ function island(k, x, z) {
   k.push().move(x - 1, 2, z + 0.4).ry(YAW + 0.3) // prettier-ignore
   k.box(0, 0, 0, 2.4, 1.3, 1.6, { c: EW.white, ink: EW.whiteI })
   k.push().ry(Math.PI / 2)
-  k.slab([[-1, 1.3], [1, 1.3], [0, 2.3]], -1.35, 1.35, { c: EW.coral, ink: EW.coralI })
+  k.slab(
+    [
+      [-1, 1.3],
+      [1, 1.3],
+      [0, 2.3],
+    ],
+    -1.35,
+    1.35,
+    { c: EW.coral, ink: EW.coralI },
+  )
   k.pop()
   k.box(0.7, 1.9, 0, 0.3, 0.8, 0.3, { c: EW.white, ink: EW.whiteI, w: 0.8 })
   for (const u of [-0.7, 0.7]) k.slab([[u - 0.2, 0.45], [u + 0.2, 0.45], [u + 0.2, 0.9], [u - 0.2, 0.9]], 0.79, 0.84, { c: '#ffe27a', ink: EW.whiteI, w: 0.7 }) // prettier-ignore
   k.slab([[-0.2, 0], [0.2, 0], [0.2, 0.85], [-0.2, 0.85]], 0.79, 0.84, { c: EW.sea, ink: EW.seaI, w: 0.7 }) // prettier-ignore
   k.pop()
-  for (const [u, v, s] of [[2.6, -0.6, 1.1], [3.6, 0.5, 0.85], [-3.8, -0.4, 0.95]]) {
+  for (const [u, v, s] of [
+    [2.6, -0.6, 1.1],
+    [3.6, 0.5, 0.85],
+    [-3.8, -0.4, 0.95],
+  ]) {
     k.cyl(x + u, 1.5, z + v, 0.13, 0.1, 0.7, 5, { c: '#a8693a', ink: C.woodI, rim: 0 })
     for (const [r, y, h] of [[0.85, 0.5, 1.3], [0.6, 1.3, 1.2]]) k.cyl(x + u, 1.5 + y * s, z + v, r * s, 0.001, h * s, 8, { c: y > 1 ? '#5cab5c' : C.leafD, ink: C.leafI, rim: 0 }) // prettier-ignore
   }

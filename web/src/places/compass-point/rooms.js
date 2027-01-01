@@ -126,10 +126,14 @@ export const ROOMS = {
     }) // prettier-ignore
     who()
     counter(c, l, r, b, { front: '#2f9c93', line: '#1f6f69' })
-    for (const [x, k, i] of [[-74, EW.yellow, EW.yellowI], [-50, EW.coral, EW.coralI], [62, EW.sea, EW.seaI]]) {
+    for (const [x, k, i] of [
+      [-74, EW.yellow, EW.yellowI],
+      [-50, EW.coral, EW.coralI],
+      [62, EW.sea, EW.seaI],
+    ]) {
       sh(c, x, 138, 12)
       F(c, RR(x - 8, 119, 16, 17, 1), k, i, 1.3)
-      for (const y of [115, 134]) F(c, RR(x - 11, y, 22, 4.500, 1), '#f0c48b', '#6e3c17', 1.2)
+      for (const y of [115, 134]) F(c, RR(x - 11, y, 22, 4.5, 1), '#f0c48b', '#6e3c17', 1.2)
       L(c, `M${x - 8} 124h16M${x - 8} 129h16`, i, 0.9)
     }
   },
@@ -141,7 +145,8 @@ export const ROOMS = {
       F(c, `M${x - 20} 92V54Q${x - 18} 34 ${x} 22Q${x + 18} 34 ${x + 20} 54V92z`, '#f2ead6', '#8a7d63', 1.5) // prettier-ignore
       for (let j = 0; j < 4; j++)
         for (const s of [-1, 1]) F(c, `M${x} ${52 + j * 10}h${s * 16}v9h${-s * 16}z`, col[j % 4], INK, 1.1) // prettier-ignore
-      for (const s of [-1, 1]) F(c, `M${x} 51h${s * 16}Q${x + s * 14} 36 ${x} 27z`, '#b79df0', INK, 1.1)
+      for (const s of [-1, 1])
+        F(c, `M${x} 51h${s * 16}Q${x + s * 14} 36 ${x} 27z`, '#b79df0', INK, 1.1)
     }
     who()
     counter(c, l, r, b, { front: '#7a50b8', line: '#54348a' })

@@ -41,7 +41,10 @@ export function buildTent(town, R) {
     })
     nameOn(town, k, 'Surveyor’s Tent', { v: 0.34, u: 2.3, y: 3, w: 4.5, h: 0.84, look: LOOK, c: EW.sea, ink: EW.seaI }) // prettier-ignore
     apart(() =>
-      rear(k, -MID + W, (k) =>
+      rear(
+        k,
+        -MID + W,
+        (k) =>
         nameOn(town, k, 'Surveyor’s Tent', { v: 0.5, u: 2.3, y: 1.85, w: 4.5, h: 0.84, look: LOOK, c: EW.sea, ink: EW.seaI }), // prettier-ignore
       ),
     )
@@ -108,7 +111,11 @@ function theodolite(k, x, z) {
 }
 /** Red and white, each part as long as the next. */
 function poles(k, x, z) {
-  for (const [u, v, tilt] of [[-0.14, 0, 0.07], [0.1, 0.1, -0.05], [0.08, -0.16, -0.14]]) {
+  for (const [u, v, tilt] of [
+    [-0.14, 0, 0.07],
+    [0.1, 0.1, -0.05],
+    [0.08, -0.16, -0.14],
+  ]) {
     k.push().move(x + u, 0, z + v).rz(tilt) // prettier-ignore
     for (let i = 0; i < 5; i++) k.cyl(0, i * 0.38, 0, 0.05, 0.05, 0.38, 6, { c: i % 2 ? '#fffaf0' : EW.red, ink: EW.redI, w: 0.7, rim: 0 }) // prettier-ignore
     k.cyl(0, 1.9, 0, 0.05, 0.005, 0.14, 6, { c: '#d8dde0', ink: EW.ironI, w: 0.6, rim: 0 })
@@ -133,7 +140,13 @@ function vane({ out, live, slim, paint }) {
   const { x, z, y } = SPOTS.vane
   slim.rod([x, PEAK, z], [x, y + 0.16, z], 0.05, 6, BRASS)
   slim.ball(x, y - 0.56, z, 0.13, BRASS)
-  for (const [t, dx, dz] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]]) { // prettier-ignore
+  for (const [t, dx, dz] of [
+    ['N', 0, -1],
+    ['E', 1, 0],
+    ['S', 0, 1],
+    ['W', -1, 0],
+  ]) {
+    // prettier-ignore
     slim.rod([x, y - 0.28, z], [x + dx * 0.62, y - 0.28, z + dz * 0.62], 0.032, 5, { ...BRASS, w: 0.7 })
     slim.push().move(x + dx * 0.72, y - 0.24, z + dz * 0.72).ry(-Math.PI / 4) // prettier-ignore
     for (const a of [0, Math.PI]) {

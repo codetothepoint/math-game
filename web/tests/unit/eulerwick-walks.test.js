@@ -25,7 +25,20 @@ describe('Eulerwick: how long it takes', () => {
       all = []
     for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) all.push([await takes(a, b), a, b]) // prettier-ignore
     const time = (a, b) => all.find(([, p, q]) => (p === a && q === b) || (p === b && q === a))[0]
-    for (const [a, b] of [['light', 'glass'], ['light', 'roads'], ['glass', 'roads'], ['glass', 'kites'], ['roads', 'kites'], ['glass', 'tent'], ['roads', 'ramp'], ['kites', 'tent'], ['kites', 'ramp'], ['tent', 'slide'], ['glass', 'slide']]) { // prettier-ignore
+    for (const [a, b] of [
+      ['light', 'glass'],
+      ['light', 'roads'],
+      ['glass', 'roads'],
+      ['glass', 'kites'],
+      ['roads', 'kites'],
+      ['glass', 'tent'],
+      ['roads', 'ramp'],
+      ['kites', 'tent'],
+      ['kites', 'ramp'],
+      ['tent', 'slide'],
+      ['glass', 'slide'],
+    ]) {
+      // prettier-ignore
       expect(time(a, b), `${a}–${b}`).toBeGreaterThan(4)
       expect(time(a, b), `${a}–${b}`).toBeLessThan(7.5)
     }

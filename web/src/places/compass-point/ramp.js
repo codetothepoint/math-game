@@ -49,7 +49,11 @@ export function buildRamp(town) {
   })
   aboard(k, ...f.w(-2.02, 0.55), f.a + 0.25, chalk(['25° + 45°', '= 70°']))
   pot(k, ...f.w(-1.98, -0.5), 'flowers')
-  for (const [s, c, d] of [[-1, EW.coral, EW.cream], [1, EW.sea, EW.cream]]) { // prettier-ignore
+  for (const [s, c, d] of [
+    [-1, EW.coral, EW.cream],
+    [1, EW.sea, EW.cream],
+  ]) {
+    // prettier-ignore
     const [u, v] = f.w(PIPE.u + s * (OUT - 0.25), PIPE.v1 + 0.3)
     flag(town, u, HIGH, v, { h: 2, long: 1.3, wide: 0.54, c, d, ink: s < 0 ? EW.coralI : EW.seaI, late: s }) // prettier-ignore
   }
@@ -87,7 +91,10 @@ function pipe(k) {
   for (const v of [v0 - 1.9, v0 - 3.9]) k.path(RUN.map(([u, y]) => [u * 0.998, y + 0.012, v]), '#c99a5c', 0.5) // prettier-ignore
   // both ends: a coral board cut to its shape, with a pale line along the run and a fan of degrees on each side
   const shape = [[-OUT, 0], [OUT, 0], [OUT, HIGH], ...[...RUN].reverse(), [-OUT, HIGH]] // prettier-ignore
-  for (const [v, s] of [[v0, 1], [v1, -1]]) {
+  for (const [v, s] of [
+    [v0, 1],
+    [v1, -1],
+  ]) {
     k.push().move(0, 0, v)
     if (s < 0) k.ry(Math.PI)
     cut(k, shape, -0.02, 0.14, { c: EW.coral, sc: EW.coralD, ink: EW.coralI, w: 1 })
@@ -106,8 +113,15 @@ function pipe(k) {
   // the decks, each with a rail behind and a pipe of brass along its edge
   for (const s of [-1, 1]) {
     const u = s * (OUT - deck / 2)
-    k.box(u, HIGH - 0.1, (v0 + v1) / 2, deck, 0.1, v0 - v1, { c: '#d9a566', tc: '#e6bd84', ink: C.woodI })
-    k.box(s * (OUT - 0.05), 0, (v0 + v1) / 2, 0.1, HIGH - 0.1, v0 - v1, { c: EW.coralD, ink: EW.coralI })
+    k.box(u, HIGH - 0.1, (v0 + v1) / 2, deck, 0.1, v0 - v1, {
+      c: '#d9a566',
+      tc: '#e6bd84',
+      ink: C.woodI,
+    })
+    k.box(s * (OUT - 0.05), 0, (v0 + v1) / 2, 0.1, HIGH - 0.1, v0 - v1, {
+      c: EW.coralD,
+      ink: EW.coralI,
+    })
     k.rod([s * (PIPE.flat + PIPE.r), HIGH + 0.02, v0], [s * (PIPE.flat + PIPE.r), HIGH + 0.02, v1], 0.06, 7, BRASS) // prettier-ignore
     for (let i = 0; i <= 4; i++) k.cyl(s * (OUT - 0.1), HIGH, v0 - 0.1 + ((v1 - v0 + 0.2) * i) / 4, 0.055, 0.055, 0.74, 6, { ...WHITE, w: 0.7, rim: 0 }) // prettier-ignore
     for (const y of [0.4, 0.74]) k.rod([s * (OUT - 0.1), HIGH + y, v0 - 0.1], [s * (OUT - 0.1), HIGH + y, v1 + 0.1], 0.045, 5, { ...WHITE, w: 0.7 }) // prettier-ignore
@@ -130,12 +144,16 @@ function booth(k, doorway, board) {
   for (let i = 0; i < 7; i++) {
     if (i % 2) continue
     const s = w / 7
-    for (const v of [0.012, -d - 0.012]) k.push().move(-w / 2 + (i + 0.5) * s, 0, v) && (k.slab([[-s / 2, 0], [s / 2, 0], [s / 2, h], [-s / 2, h]], -0.01, 0.01, { ...CORAL, edge: 0, w: 0.5 }), k.pop()) // prettier-ignore
+    for (const v of [0.012, -d - 0.012]) {
+      k.push().move(-w / 2 + (i + 0.5) * s, 0, v)
+      k.slab([[-s / 2, 0], [s / 2, 0], [s / 2, h], [-s / 2, h]], -0.01, 0.01, { ...CORAL, edge: 0, w: 0.5 }) // prettier-ignore
+      k.pop()
+    }
   }
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(s * (w / 2 + 0.006), 0, -0.42 - i * 0.88, 0.02, h, 0.44, { ...CORAL, edge: 0, w: 0.5 }) // prettier-ignore
   k.box(0, h, -d / 2, w + 0.5, 0.2, d + 0.5, { c: EW.slate, tc: EW.slateL, ink: EW.slateI })
   sill(k, 2.7)
-    doorway(k, 'ramp', 0, 1.9, 2.26, { step: 0, frame: '#f2ead6', c: EW.sea, cl: '#8fd0ea', cI: EW.seaI, trim: EW.yellow }) // prettier-ignore
+  doorway(k, 'ramp', 0, 1.9, 2.26, { step: 0, frame: '#f2ead6', c: EW.sea, cl: '#8fd0ea', cI: EW.seaI, trim: EW.yellow }) // prettier-ignore
   board(k, 0, 3.02, 0.24, 3.9, 0.8, 'Skate Ramp', LOOK)
   // the board on the roof, tipped up so that its wheels show
   k.push().move(0, 3.9, -0.9).rx(-0.5).rz(0.1) // prettier-ignore
@@ -154,21 +172,41 @@ function booth(k, doorway, board) {
   }
   k.face(disc(0.16, 12), 0.13, EW.sea)
   k.pop()
-  for (const s of [-1, 1]) k.rod([s * 0.9, h + 0.2, -1.3], [s * 0.9, 3.9, -1.05], 0.06, 6, { ...BRASS })
+  for (const s of [-1, 1])
+    k.rod([s * 0.9, h + 0.2, -1.3], [s * 0.9, 3.9, -1.05], 0.06, 6, { ...BRASS })
 }
 /** Boards to lend, and helmets. */
 function rack(k, x, z) {
   k.push().move(x, 0, z)
   for (const s of [-1, 1]) k.box(s * 0.5, 0, 0, 0.09, 1.3, 0.36, { c: C.wood, ink: C.woodI, edge: 0, w: 0.8 }) // prettier-ignore
   for (const y of [0.3, 1.22]) k.box(0, y, 0, 1.1, 0.07, 0.36, { c: C.woodL, ink: C.woodI, w: 0.7 })
-  for (const [u, c, i] of [[-0.3, EW.teal, EW.tealI], [0, EW.yellow, EW.yellowI], [0.3, EW.red, EW.redI]]) {
+  for (const [u, c, i] of [
+    [-0.3, EW.teal, EW.tealI],
+    [0, EW.yellow, EW.yellowI],
+    [0.3, EW.red, EW.redI],
+  ]) {
     k.push().move(u, 0.38, 0.14).rx(-0.14) // prettier-ignore
     k.slab(rrect(0.23, 0.82, 0.11, 5, 0, 0.42), 0, 0.05, { c, ink: i, w: 0.8 })
     for (const y of [0.2, 0.64]) k.rod([-0.12, y, 0.09], [0.12, y, 0.09], 0.05, 6, { c: '#fffaf0', ink: EW.ink, w: 0.6 }) // prettier-ignore
     k.pop()
   }
-  for (const [u, c, i] of [[-0.24, EW.coral, EW.coralI], [0.24, EW.sea, EW.seaI]]) {
-    k.lathe(u, 1.29, 0, [[0.19, 0], [0.18, 0.1], [0.11, 0.19], [0.02, 0.22]], 12, { c, ink: i, w: 0.8 })
+  for (const [u, c, i] of [
+    [-0.24, EW.coral, EW.coralI],
+    [0.24, EW.sea, EW.seaI],
+  ]) {
+    k.lathe(
+      u,
+      1.29,
+      0,
+      [
+        [0.19, 0],
+        [0.18, 0.1],
+        [0.11, 0.19],
+        [0.02, 0.22],
+      ],
+      12,
+      { c, ink: i, w: 0.8 },
+    )
     k.seg([u, 1.5, -0.12], [u, 1.5, 0.12], '#fffaf0', 1.2)
   }
   k.pop()

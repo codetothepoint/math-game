@@ -113,7 +113,11 @@ function inside(k, crate) {
   const barrel = (u, v, y = 0) => k.lathe(u, y, v, [[0.3, 0], [0.38, 0.24], [0.38, 0.6], [0.3, 0.84]], 10, { c: '#4a4650', ink: '#17151c', bands: ['#4a4650', EW.orange, '#4a4650'] }) // prettier-ignore
   for (const [u, v] of [[3.75, -3.3], [4.55, -3.5], [4.1, -2.6]]) barrel(u, v) // prettier-ignore
   k.lathe(7.1, 0, -3, [[1.05, 0], [0.78, 0.36], [0.4, 0.66], [0.05, 0.84]], 12, { c: '#b9b2a8', ink: '#5a544c', smooth: 0 }) // prettier-ignore
-  for (const [u, c] of [[5.3, EW.red], [5.65, EW.blue], [6, EW.yellow]]) {
+  for (const [u, c] of [
+    [5.3, EW.red],
+    [5.65, EW.blue],
+    [6, EW.yellow],
+  ]) {
     k.rod([u, 0.1, -1.9], [u + 0.1, 1.7, -2.3], 0.035, 5, { ...PALE, w: 0.6 })
     k.push().move(u + 0.1, 1.7, -2.3) // prettier-ignore
     k.slab([[-0.14, 0], [0.14, 0], [0.15, 0.26], [0, 0.4], [-0.15, 0.26]], -0.02, 0.02, { c, ink: EW.ink, w: 0.6 }) // prettier-ignore
@@ -169,7 +173,8 @@ function roller(k) {
   k.box(0, 0.98, 1.2, 1.66, 0.14, 0.26, { ...green, w: 0.8 })
   k.push().move(0, 1.2, -0.35).rx(Math.PI / 2) // prettier-ignore
   k.cyl(0, 0, 0, 0.42, 0.42, 1.9, 14, { c: EW.teal, tc: '#4a4650', ink: EW.tealI })
-  for (const y of [0.3, 0.95, 1.6]) k.cyl(0, y, 0, 0.44, 0.44, 0.09, 14, { ...BRASS, w: 0.5, rim: 0 })
+  for (const y of [0.3, 0.95, 1.6])
+    k.cyl(0, y, 0, 0.44, 0.44, 0.09, 14, { ...BRASS, w: 0.5, rim: 0 })
   k.pop()
   k.cyl(0, 1.5, 1.22, 0.13, 0.11, 0.86, 9, { c: '#4a4650', ink: '#17151c' })
   k.cyl(0, 2.34, 1.22, 0.14, 0.23, 0.2, 9, BRASS)

@@ -90,14 +90,22 @@ export function buildKites(town) {
   solid(f, -2.28, -1.36, 0.1, 0.58)
   vol(f, -W / 2, W / 2, -D, 0, 0, H)
   vol(f, -1.5, 1.5, -D + 1, -1, H, H + 1.3)
-  stall('kites', 'Kite Shop', f, [0, 0.05], [0, 1.6], [-W / 2 - 0.1, W / 2 + 0.1, -D - 0.1, 0.3, H], {
-    over: [
-      [-1.9, 1.9, -D + 0.5, -0.5, H + 1.6, H],
-      [-2.5, -1.3, 0.1, 0.9, 0.9, 0.01],
-      [1.57, 2.47, 0.3, 1.15, 1.2, 0.01],
-    ],
-    ...{ dw: 1.9, dh: 2.02 },
-  })
+  stall(
+    'kites',
+    'Kite Shop',
+    f,
+    [0, 0.05],
+    [0, 1.6],
+    [-W / 2 - 0.1, W / 2 + 0.1, -D - 0.1, 0.3, H],
+    {
+      over: [
+        [-1.9, 1.9, -D + 0.5, -0.5, H + 1.6, H],
+        [-2.5, -1.3, 0.1, 0.9, 0.9, 0.01],
+        [1.57, 2.47, 0.3, 1.15, 1.2, 0.01],
+      ],
+      ...{ dw: 1.9, dh: 2.02 },
+    },
+  )
   out.keepers.kites = f.w(-1.5, 1.3)
   out.serve.kites = f.w(-1.3, 3.6)
   flying(town, f)
@@ -114,7 +122,13 @@ function roof(k) {
   k.push().move(0, 0, -D / 2)
   k.solid([...p, ...low], [[0, 1, 5, 4], [1, 2, 5], [2, 3, 4, 5], [3, 0, 4], [6, 7, 1, 0], [7, 8, 2, 1], [8, 9, 3, 2], [9, 6, 0, 3], [9, 8, 7, 6]], { c: (i) => (i < 4 ? EW.slateL : EW.slateD), ink: EW.slateI, edge: 0.8 }) // prettier-ignore
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
-  for (const [a, b, c, e2] of [[p[0], p[1], p[4], p[5]], [p[1], p[2], p[5], p[5]], [p[3], p[0], p[4], p[4]], [p[2], p[3], p[5], p[4]]]) // prettier-ignore
+  for (const [a, b, c, e2] of [
+    [p[0], p[1], p[4], p[5]],
+    [p[1], p[2], p[5], p[5]],
+    [p[3], p[0], p[4], p[4]],
+    [p[2], p[3], p[5], p[4]],
+  ])
+    // prettier-ignore
     for (let j = 1; j < 5; j++) {
       const [u, v] = [mix(a, c, j / 5), mix(b, e2, j / 5)],
         n = Math.max(2, Math.round(Math.hypot(v[0] - u[0], v[2] - u[2]) / 0.5)),
@@ -153,7 +167,12 @@ function loft(k) {
 }
 /** String by the mile. */
 function reels(k, x, z) {
-  for (const [u, v, y, r, c, i] of [[-0.2, 0, 0, 0.24, EW.yellow, EW.yellowI], [0.26, 0.02, 0, 0.22, EW.sea, EW.seaI], [0, 0, 0.5, 0.2, EW.coral, EW.coralI]]) { // prettier-ignore
+  for (const [u, v, y, r, c, i] of [
+    [-0.2, 0, 0, 0.24, EW.yellow, EW.yellowI],
+    [0.26, 0.02, 0, 0.22, EW.sea, EW.seaI],
+    [0, 0, 0.5, 0.2, EW.coral, EW.coralI],
+  ]) {
+    // prettier-ignore
     k.push().move(x + u, y, z + v)
     for (const e of [0, 0.4]) k.cyl(0, e, 0, r, r, 0.08, 12, { c: C.woodL, ink: C.woodI, w: 0.8 })
     k.cyl(0, 0.08, 0, r * 0.74, r * 0.74, 0.32, 12, { c, ink: i, w: 0.7, rim: 0 })

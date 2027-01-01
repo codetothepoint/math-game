@@ -40,10 +40,7 @@ export function buildKnoll(town) {
         foot = p.map(([u, v]) => [u * 1.02, v])
       k.solid(
         [...foot.map(([u, v]) => [u, y0, v]), ...p.map(([u, v]) => [u, y1, v])],
-        [
-          ...p.map((_, i) => [i, (i + 1) % N, N + ((i + 1) % N), N + i]),
-          p.map((_, i) => N + i),
-        ],
+        [...p.map((_, i) => [i, (i + 1) % N, N + ((i + 1) % N), N + i]), p.map((_, i) => N + i)],
         { c: (i) => (i === N ? '#fffdf3' : i % 3 === 1 ? EW.chalk : c), ink, w: 0.9 },
       )
       // the lines the sea once left in it
@@ -76,7 +73,10 @@ export function buildKnoll(town) {
     k.face([[-w / 2, 0], [w / 2, 0], [w * 0.34, 0.3], [-w * 0.34, 0.3]], 0.083, '#6b5a5e') // prettier-ignore
     k.path(arch(w, h, 12).map((p) => [...p, 0.085]), ink, 0.9, true) // prettier-ignore
     for (const [u, v, s] of [[-1.9, 0.35, 0.34], [1.85, 0.3, 0.3], [2.5, 0.1, 0.22], [-2.6, -0.05, 0.26]]) k.ball(u, s * 0.3, v, s, { c: '#f4eedd', ink, n: 8, m: 5, sy: 0.7, sx: 1.2 }) // prettier-ignore
-    for (const [u, v, s] of [[-1.5, -2.6, 0.5], [1.3, -3.6, 0.42]]) {
+    for (const [u, v, s] of [
+      [-1.5, -2.6, 0.5],
+      [1.3, -3.6, 0.42],
+    ]) {
       // gorse on top
       k.ball(u, 3.34, v, s, { c: '#5f9a4c', ink: C.leafI, n: 8, m: 5, sy: 0.8 })
       for (let i = 0; i < 9; i++) k.ball(u + Math.cos(i * 2.4) * s * 0.66, 3.5 + Math.sin(i * 5) * 0.12 + 0.1, v + Math.sin(i * 2.4) * s * 0.6, 0.08, { c: EW.yellow, ink: '#9a6a10', n: 5, m: 3, w: 0.45 }) // prettier-ignore

@@ -190,7 +190,11 @@ function rack(k, x, z) {
   k.push().move(x, 0, z)
   k.box(0, 0, 0, 1.25, 0.16, 0.56, { c: C.wood, ink: C.woodI })
   for (const s of [-1, 1]) k.box(s * 0.58, 0.16, 0, 0.08, 1, 0.5, { c: C.wood, ink: C.woodI, edge: 0 }) // prettier-ignore
-  for (const [i, [c, h, w]] of [[EW.sea, 1.35, 0.86], [EW.yellow, 1.1, 0.72], [EW.coral, 0.86, 0.92]].entries()) {
+  for (const [i, [c, h, w]] of [
+    [EW.sea, 1.35, 0.86],
+    [EW.yellow, 1.1, 0.72],
+    [EW.coral, 0.86, 0.92],
+  ].entries()) {
     k.push().move(-0.04 + i * 0.05, 0.16, -0.16 + i * 0.16).rx(-0.1) // prettier-ignore
     k.slab(rrect(w, h, 0.03, 1, 0, h / 2), 0, 0.045, { c, ink: LEAD, w: 0.8 })
     k.face([[-w * 0.34, h * 0.5], [-w * 0.34, h * 0.72], [-w * 0.1, h * 0.94], [0.02, h * 0.94]], 0.05, '#ffffff') // prettier-ignore

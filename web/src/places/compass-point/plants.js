@@ -172,7 +172,7 @@ function whale(out, live, scope) {
         k.slab([[s * 0.2, 1.36], [s * 0.86, 1.62], [s * 1.3, 2.08], [s * 0.3, 1.74]], 0.085, 0.1, { c: '#8fb0cc', ink: '#142a42', edge: 0, w: 0.3 }) // prettier-ignore
       }
     }, hold),
-    rings = [0, 1].map((i) =>
+    rings = [0, 1].map(() =>
       live.add((k) => {
         const rim = (r) => Array.from({ length: 20 }, (_, j) => [Math.sin(j * 0.314159) * r, 0, Math.cos(j * 0.314159) * r]) // prettier-ignore
         k.solid([...rim(1.2), ...rim(1.05)], Array.from({ length: 20 }, (_, j) => [j, (j + 1) % 20, 20 + ((j + 1) % 20), 20 + j]), { c: '#e6f8ff', flat: 1 }) // prettier-ignore

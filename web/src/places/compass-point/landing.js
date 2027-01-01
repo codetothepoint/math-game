@@ -146,7 +146,11 @@ function oldBoat({ spotFrame, put, solid, vol }, k) {
     face.push(Array.from({ length: m + 1 }, (_, i) => i).reverse())
     k.solid(p, face, { c: (i) => (i % m === 0 || i % m === m - 1 ? EW.white : EW.teal), ink: EW.tealI, smooth: 1 }) // prettier-ignore
     for (const e of [1, 2, 6, 7]) k.path(rows.slice(1).map((_, j) => p[(j + 1) * (m + 1) + e]).map(([a, b, c]) => [a * 1.01, b + 0.01, c]), EW.tealI, 0.45) // prettier-ignore
-    k.path(rows.map(([v, , h]) => [0, h + 0.05, v]), EW.coral, 2.2)
+    k.path(
+      rows.map(([v, , h]) => [0, h + 0.05, v]),
+      EW.coral,
+      2.2,
+    )
   })
   solid(f, -0.8, 0.8, -2.1, 2.3)
   vol(f, -0.7, 0.7, -2, 2, 0, 0.7)

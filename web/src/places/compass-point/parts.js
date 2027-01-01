@@ -1,7 +1,9 @@
+import { ShapeUtils, Vector2 } from 'three'
+import { ccw } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 // What Eulerwick's things share: its colors, and walls and strips that follow a line (specs/design/world-04/compass-point/eulerwick.md
-// §2). Flat patches of any outline, lines on the ground, the band of tiles and chalk are Fourfair's.
-export { chalk, cut, fill, rule, spot, tileRound } from '../fairgrounds/parts.js'
+// §2). Lines on the ground, the band of tiles and chalk are Fourfair's.
+export { chalk, cut, rule, spot, tileRound } from '../fairgrounds/parts.js'
 
 export const EW = {
   white: '#fffdf6',
@@ -66,6 +68,20 @@ export const WOOD = { c: C.wood, ink: C.woodI },
   WHITE = { c: EW.white, ink: EW.whiteI },
   BRASS = { c: EW.brass, ink: EW.brassI, w: 0.8 },
   IRON = { c: EW.iron, ink: EW.ironI }
+
+/** A flat patch of any outline, lying at a height; holes: what is left out of it. Made for outlines as long as a town's lanes. */
+export function fill(k, outline, y, c, holes = []) {
+  const p = ccw(outline),
+    h = holes.map((q) => [...ccw(q)].reverse()),
+    all = [...p, ...h.flat()],
+    flat = (p) => p.map(([x, z]) => new Vector2(x, z)),
+    up = ([u, v, w]) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]) < 0
+  return k.solid(
+    all.map(([x, z]) => [x, y, z]),
+    ShapeUtils.triangulateShape(flat(p), h.map(flat)).map((f) => (up(f.map((i) => all[i])) ? f : [...f].reverse())), // prettier-ignore
+    { flat: 1, c },
+  )
+}
 
 /** The flat stone before a door, level with the ground on both sides of it. */
 export function sill(k, w, d = 0.56) {

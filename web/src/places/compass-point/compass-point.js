@@ -3,7 +3,18 @@
 import { makeTown } from '../town/play.js'
 import { CAST } from './cast.js'
 import { buildCountry } from './country.js'
-import { LOOKOUTS, SHELLS, SKATING, TABLE, along, fold, gather, gaze, light, skate } from './days.js'
+import {
+  LOOKOUTS,
+  SHELLS,
+  SKATING,
+  TABLE,
+  along,
+  fold,
+  gather,
+  gaze,
+  light,
+  skate,
+} from './days.js'
 import { SHOP, YAW, seen } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
@@ -21,7 +32,8 @@ export const makeCompassPoint = makeTown({
     kites: 'kite-shop',
     glass: 'stained-glass',
   },
-  about: 'a town on a bluff by the sea: a lighthouse, six more shops, and twelve lanes round a compass of stone',
+  about:
+    'a town on a bluff by the sea: a lighthouse, six more shops, and twelve lanes round a compass of stone',
   yaw: YAW,
   sun: SUN,
   light: { at: seen(4, 0), half: [72, 68] },

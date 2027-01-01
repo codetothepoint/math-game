@@ -86,7 +86,17 @@ function cart(k, { board, awning, rear, apart }) {
   }
   awning(k, 0, 3.05, 3.9, 1.7, 0.66, [EW.blue, EW.cream], { ink: EW.blueI })
   k.push().move(0, 0, -0.8)
-  k.slab([[-1.95, 3.1], [1.95, 3.1], [1.75, 3.4], [-1.75, 3.4]], -0.05, 0.05, wood)
+  k.slab(
+    [
+      [-1.95, 3.1],
+      [1.95, 3.1],
+      [1.75, 3.4],
+      [-1.75, 3.4],
+    ],
+    -0.05,
+    0.05,
+    wood,
+  )
   k.pop()
   board(k, 0, 3.55, -0.66, 3.9, 0.84, 'Slide Repair', LOOK)
   apart(() => rear(k, 0.92, (k) => board(k, 0, 3.55, 0, 3.9, 0.84, 'Slide Repair', LOOK)))
@@ -95,7 +105,10 @@ function cart(k, { board, awning, rear, apart }) {
   k.box(-1.25, 1.16, 0.12, 0.34, 0.2, 0.08, { c: EW.iron, ink: EW.ironI, w: 0.8 })
   k.box(-1.25, 1.16, -0.08, 0.34, 0.2, 0.08, { c: EW.iron, ink: EW.ironI, w: 0.8 })
   k.rod([-1.25, 1.2, 0.14], [-1.25, 1.2, 0.4], 0.03, 5, { ...BRASS, w: 0.5 })
-  for (const [u, v, c] of [[1.3, -0.3, EW.blue], [1.62, -0.1, EW.yellow]]) {
+  for (const [u, v, c] of [
+    [1.3, -0.3, EW.blue],
+    [1.62, -0.1, EW.yellow],
+  ]) {
     k.cyl(u, 1, v, 0.14, 0.14, 0.28, 11, { c: '#d8dde0', ink: EW.ironI, w: 0.8 })
     k.floor(disc(0.115, 10, u, v), 1.284, c)
   }
@@ -146,7 +159,10 @@ function slide(k) {
       k.tube(rim, 0.055, 6, { ...post, w: 0.7 })
       k.path(at(s * (W + 0.005), -0.1), EW.blueI, 0.9)
     }
-    for (const [i, o] of [[0, -1], [p.length - 1, 1]]) {
+    for (const [i, o] of [
+      [0, -1],
+      [p.length - 1, 1],
+    ]) {
       const [v, y] = p[i]
       k.path([[-W, y + 0.2, v + o * 0.01], [-W, y, v + o * 0.01], [W, y, v + o * 0.01], [W, y + 0.2, v + o * 0.01]], EW.blueI, 1) // prettier-ignore
     }
@@ -177,7 +193,11 @@ function swings({ live, out }, k, f) {
       hold = live.hold(x, H - 0.06, z, f.a)
     return live.add((k) => {
       for (const e of [-1, 1]) {
-        k.rod([e * 0.33, 0, 0], [e * 0.33, -2.2, 0], 0.022, 4, { c: EW.rope, ink: EW.ropeI, w: 0.6 })
+        k.rod([e * 0.33, 0, 0], [e * 0.33, -2.2, 0], 0.022, 4, {
+          c: EW.rope,
+          ink: EW.ropeI,
+          w: 0.6,
+        })
         k.ball(e * 0.33, 0, 0, 0.06, { ...BRASS, n: 6, m: 4 })
       }
       k.box(0, -2.28, 0, 0.84, 0.08, 0.34, { c: i ? EW.yellow : EW.sea, ink: i ? EW.yellowI : EW.seaI, w: 0.9 }) // prettier-ignore
@@ -223,7 +243,11 @@ function gull({ live, out }, f) {
         k.tube(Array.from({ length: 9 }, (_, i) => { const t = -0.62 + i * 0.155; return [s * 0.34, 2 - Math.cos(t) * 1.96, Math.sin(t) * 1.5] }), 0.055, 6, { c: EW.coral, ink: EW.coralI, w: 0.8 }) // prettier-ignore
         for (const v of [-0.3, 0.34]) k.rod([s * 0.34, 0.1, v], [s * 0.16, 0.56, v * 0.7], 0.045, 6, { c: EW.yellow, ink: EW.yellowI, w: 0.7 }) // prettier-ignore
       }
-      k.rod([-0.34, 0.14, 0.62], [0.34, 0.14, 0.62], 0.045, 6, { c: EW.coral, ink: EW.coralI, w: 0.7 })
+      k.rod([-0.34, 0.14, 0.62], [0.34, 0.14, 0.62], 0.045, 6, {
+        c: EW.coral,
+        ink: EW.coralI,
+        w: 0.7,
+      })
       k.soft(0, 0.84, 0, 0.36, 0.36, 0.66, 0.9, { c: '#fffdf6', ink, n: 14, m: 9 })
       // wings folded back, grey with dark tips
       for (const s of [-1, 1]) {
@@ -244,8 +268,18 @@ function gull({ live, out }, f) {
         k.ball(s * 0.17, 1.57, 0.83, 0.052, { c: '#231512', ink: '#120a08', n: 7, m: 5, w: 0.3 })
         k.ball(s * 0.175, 1.59, 0.875, 0.017, { c: '#ffffff', ink: '#ffffff', n: 5, m: 3, w: 0 })
       }
-      k.soft(0, 1.17, -0.06, 0.24, 0.07, 0.3, 0.7, { c: EW.coral, ink: EW.coralI, n: 12, m: 6, w: 0.8 })
-      k.rod([-0.3, 1.24, 0.46], [0.3, 1.24, 0.46], 0.035, 6, { c: EW.yellow, ink: EW.yellowI, w: 0.7 })
+      k.soft(0, 1.17, -0.06, 0.24, 0.07, 0.3, 0.7, {
+        c: EW.coral,
+        ink: EW.coralI,
+        n: 12,
+        m: 6,
+        w: 0.8,
+      })
+      k.rod([-0.3, 1.24, 0.46], [0.3, 1.24, 0.46], 0.035, 6, {
+        c: EW.yellow,
+        ink: EW.yellowI,
+        w: 0.7,
+      })
     }, hold)
   let t = 99,
     calm = false

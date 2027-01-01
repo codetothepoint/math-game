@@ -182,13 +182,14 @@ export const fall = (d) => {
 export const onDown = (x, z, m = DOWN.w) => {
   let best = m * m,
     at = -1
-  DOWN.line.forEach(({ p }, i) => {
-    const d = (p[0] - x) ** 2 + (p[1] - z) ** 2
+  for (let i = 0; i < DOWN.line.length; i++) {
+    const { p } = DOWN.line[i],
+      d = (p[0] - x) ** 2 + (p[1] - z) ** 2
     if (d <= best) {
       best = d
       at = i
     }
-  })
+  }
   if (at < 0) return null
   const { p, d } = DOWN.line[at]
   return {

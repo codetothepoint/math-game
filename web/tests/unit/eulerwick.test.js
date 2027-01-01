@@ -406,7 +406,23 @@ describe('what is written in it', () => {
   })
 
   it('has each shop’s job chalked by its door, the letters of the compass, and the roads out by name', () => {
-    for (const text of ['1/4 turn', '= 90°', 'N 60°', '140°', '25° + 45°', '= 70°', '4 sides,', '2 parallel', 'N', 'E', 'S', 'W', 'Fourfair', 'Port Myriad']) // prettier-ignore
+    for (const text of [
+      '1/4 turn',
+      '= 90°',
+      'N 60°',
+      '140°',
+      '25° + 45°',
+      '= 70°',
+      '4 sides,',
+      '2 parallel',
+      'N',
+      'E',
+      'S',
+      'W',
+      'Fourfair',
+      'Port Myriad',
+    ])
+      // prettier-ignore
       expect(words, text).toContain(text)
   })
 })

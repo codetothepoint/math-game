@@ -69,7 +69,13 @@ export function buildDown(town) {
       pts.map(([x, y, z]) => [x, y, z]),
       s > 0
         ? [[0, 2, 3, 1].reverse(), [2, 4, 5, 3].reverse(), [4, 6, 7, 5].reverse(), [6, 0, 1, 7].reverse(), [1, 3, 5, 7].reverse()] // prettier-ignore
-        : [[0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7], [1, 3, 5, 7]],
+        : [
+            [0, 2, 3, 1],
+            [2, 4, 5, 3],
+            [4, 6, 7, 5],
+            [6, 0, 1, 7],
+            [1, 3, 5, 7],
+          ],
       { c, ink: '#8a7d63', w: 0.75, edge: 0 },
     )
     town.out.solids.push({

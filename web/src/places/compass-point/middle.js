@@ -106,7 +106,9 @@ function gem({ live, out }) {
     }
     k.solid([...c, top, low], [[1, 0, 4], [2, 1, 4], [3, 2, 4], [0, 3, 4], [0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 0, 5]], { shell: 1, c: EW.brass, ink: EW.brassI, w: 1.15 }) // prettier-ignore
     for (const a of c) for (const b of [top, low]) k.rod(a, b, 0.045, 5, { c: EW.brassL, ink: EW.brassI, w: 0.5 }) // prettier-ignore
-    c.forEach((a, i) => k.rod(a, c[(i + 1) % 4], 0.045, 5, { c: EW.brassL, ink: EW.brassI, w: 0.5 }))
+    c.forEach((a, i) =>
+      k.rod(a, c[(i + 1) % 4], 0.045, 5, { c: EW.brassL, ink: EW.brassI, w: 0.5 }),
+    )
     for (const a of [...c, top, low]) k.ball(...a, 0.085, { ...BRASS, n: 7, m: 5, w: 0.7 })
     k.pop()
     // what comes through them falls on the floor: eight leaning diamonds, pale at the edge
