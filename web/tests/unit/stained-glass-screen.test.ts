@@ -123,7 +123,7 @@ describe('nothing is in the way of a piece of glass (SW-08, FR-03)', () => {
           real: g.key('For real?'),
           line: { x: num('x'), y: num('y'), w: num('width'), h: num('height') },
         }
-        for (const [i, s] of p.slots.entries())
+        for (const i of p.slots.keys())
           for (const k of gaps(j)) {
             const [from, to] = [slotAt(window, j, i), dropOn(window, j, k)]
             for (let n = 1; n <= 12; n++) {
