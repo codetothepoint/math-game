@@ -79,3 +79,10 @@ export function turnTo({ pane }: Plan, a: Point): number {
   const stop = Math.round(on / 45) * 45
   return Math.abs(on - stop) < 11 ? stop : on
 }
+/** SW-10: which way the chameleon looks: after a piece that is held. */
+export function eyeOn({ lizard: l }: Plan, s: Seen | null): readonly [number, number] {
+  if (!l || !s) return [-0.6, 0.1]
+  const [dx, dy] = [s.x - l.x + 40 * l.k, s.y - l.y + 46 * l.k]
+  const far = Math.max(1, Math.hypot(dx, dy))
+  return [dx / far, dy / far]
+}

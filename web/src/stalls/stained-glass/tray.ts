@@ -3,9 +3,11 @@
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { at, fitted, n, text, wide } from '../rope-and-tailor/ink.ts'
-import { edgeOf, glass, hole, LEAD } from './glass.ts'
-import { cornerOf, EMPTY, type Fold, type Pane } from './panes.ts'
-import type { Plan } from './plan.ts'
+import { edgeOf, glass, hole, LEAD, lit, TINT } from './glass.ts'
+import { dropAt, type Held } from './hands.ts'
+import { colorOf, cornerOf, EMPTY, type Fold, type Pane } from './panes.ts'
+import { cellAt, type Plan } from './plan.ts'
+import { open, type Job, type Work } from './rounds.ts'
 import { LABELS, moreOf } from './words.ts'
 
 const BROWN = '#5a3414'
@@ -106,6 +108,24 @@ export function trayArt(p: Plan, away: readonly boolean[]): string {
   )
 }
 
+/** SW-04: where a piece that is held would go, or a ring in every place where the one that is picked can. */
+export function lights(p: Plan, j: Job, w: Work, held: Held | null, picked: number | null): string {
+  if (held?.moved) {
+    const k = dropAt(p, j, held.p)
+    return k === null ? '' : lit(cellAt(p.pane, k))
+  }
+  if (picked === null) return ''
+  const { deep } = TINT[colorOf(j.hand[picked] ?? 'r')]
+  return j.win
+    .map((_, k) => {
+      if (!open(j, k) || w.at.includes(k)) return ''
+      const r = cellAt(p.pane, k)
+      const size = r.w * 0.17
+      return oval(r.x + r.w / 2, r.y + r.h / 2, size, size, { fill: '#fff', ink: deep, w: 3 })
+    })
+    .join('')
+}
+
 // ── after a miss ──
 /** SW §3: the letter of a pair, in a badge. */
 export const badge = (x: number, y: number, r: number, i: number): string =>
@@ -177,7 +197,11 @@ export function whyNot(
   all: readonly (readonly Pane[])[],
   lines: readonly Fold[],
   small: boolean,
+  /** What is as true as before, where the player turns the line. */
+  note = '',
 ): string {
+  const row1 = small ? 17 : 24
+  const low = (count: number): number => (count < all.length ? row1 : 0) + (note ? row1 : 0)
   const head = small ? 24 : 36
   const pad = small ? 8 : 14
   const level = lines.length === 1 && lines[0] === 0
@@ -185,12 +209,12 @@ export function whyNot(
   const [bw, bh] = [2.9, level ? 1.3 : 2.45]
   const fit = (count: number): { q: number; across: number; rows: number } => {
     let best = { q: 0, across: 1, rows: 1 }
-    const room = a.h - head - pad - (count < all.length ? 24 : 0)
+    const room = a.h - head - pad - low(count)
     for (let across = 1; across <= count; across++) {
       const rows = Math.ceil(count / across)
       const q = Math.min(
         (a.w - 2 * pad) / across / (bw + 0.6),
-        room / rows / (bh + 0.1),
+        room / rows / (bh + (rows > 1 ? 0.28 : 0.1)),
         small ? 30 : 46,
       )
       if (q > best.q) best = { q, across, rows }
@@ -201,7 +225,7 @@ export function whyNot(
   while (shown > 1 && fit(shown).q < (small ? 13 : 20)) shown--
   const { q, across, rows } = fit(shown)
   const [cw, ch] = [(a.w - 2 * pad) / across, q * (bh + (rows > 1 ? 0.28 : 0.1))]
-  const need = head + rows * ch + pad * 0.6 + (shown < all.length ? 24 : 0)
+  const need = head + rows * ch + pad * 0.6 + low(shown)
   const h = Math.min(a.h, need)
   const size = fitted(LABELS.miss, small ? 15 : 21, a.w - 2 * pad, 13)
   let s =
@@ -218,7 +242,22 @@ export function whyNot(
       badge(left + q * 0.26, y, Math.max(small ? 7 : 9.5, q * 0.28), i) +
       block(all[i] ?? [], lines, left + q * 0.7, y - q * 1.1, q)
   }
+  const under = (i: number): number => a.y + h - (small ? 12 : 17) - i * row1
   if (shown < all.length)
-    s += text(a.x + a.w / 2, a.y + h - 17, small ? 13 : 16, moreOf(all.length - shown), BROWN)
+    s += text(
+      a.x + a.w / 2,
+      under(note ? 1 : 0),
+      small ? 13 : 16,
+      moreOf(all.length - shown),
+      BROWN,
+    )
+  if (note)
+    s += text(
+      a.x + a.w / 2,
+      under(0),
+      fitted(note, small ? 13 : 16, a.w - 18, small ? 10 : 13),
+      note,
+      BROWN,
+    )
   return s
 }

@@ -42,6 +42,16 @@ export const job = (level: Level, id: string = ROUNDS.fixed[level]): Job => {
   if (!found) throw new Error(`no round ${id}`)
   return found
 }
+/** The longest names, the most glass, and each way that the line lies. */
+export const HARD: readonly (readonly [Level, string])[] = [
+  ...LEVELS.map((l) => [l, ROUNDS.fixed[l]] as const),
+  ...LEVELS.map((l) => [l, ROUNDS.pool(l).at(-1)?.id ?? ''] as const),
+  [2, 'sun:2.4.13.30'],
+  [3, 'castle@0:2.13.17.20.25'],
+  [3, 'kite@0:9.14.17.22'],
+  [3, 'tulip@0:2.10.15.18.33'],
+]
+
 /** The places that are to be filled. */
 export const gaps = (j: Job): number[] =>
   j.full.flatMap((p, k) => (p !== EMPTY && j.win[k] === EMPTY ? [k] : []))
@@ -58,10 +68,13 @@ export function answer(j: Job): Work {
   }
   return { fold: j.start === null ? null : (j.folds[0] as Fold), at, turns }
 }
-/** The same with its first piece somewhere else. */
+/** The same with its first piece somewhere else, or in place of its last where there is no other place. */
 export function miss(j: Job): Work {
   const a = answer(j)
   const k = j.win.findIndex((p, c) => p === EMPTY && !a.at.includes(c))
+  const last = a.at.length - 1
+  if (k < 0)
+    return { ...a, at: a.at.map((was, i) => a.at[i === 0 ? last : i === last ? 0 : i] ?? was) }
   return { ...a, at: a.at.map((was, i) => (i ? was : k)) }
 }
 /** Only the first `n` pieces. */

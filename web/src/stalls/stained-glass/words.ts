@@ -44,16 +44,16 @@ export const RESULT = {
   both: 'Yes. It matches across both lines.',
   pair: 'Not yet. 1 pair doesn’t match across the line.',
   pairs: 'Not yet. 3 pairs don’t match across the line.',
-  four: 'Not yet. 1 set of four doesn’t match.',
   fours: 'Not yet. 2 sets of four don’t match.',
 } as const
 /** What they all look like, with any number in them. */
 export const SAYS =
-  /^(Yes\. (Both halves match|It matches across both lines)|Not yet\. (1 pair doesn’t match across the line|\d+ pairs don’t match across the line|1 set of four doesn’t match|\d+ sets of four don’t match))\.$/
+  /^(Yes\. (Both halves match|It matches across both lines)|Not yet\. (1 pair doesn’t match across the line|\d+ pairs don’t match across the line|\d+ sets of four don’t match))\.$/
 export function lineOf(j: Job, w: Work): string {
   const n = apart(j, w).length
   if (n === 0) return two(j) ? RESULT.both : RESULT.right
-  const of = two(j) ? (n === 1 ? RESULT.four : RESULT.fours) : n === 1 ? RESULT.pair : RESULT.pairs
+  // One set of four alone is never off: the other sets take each color by fours, and so does the whole window.
+  const of = two(j) ? RESULT.fours : n === 1 ? RESULT.pair : RESULT.pairs
   return of.replace(/\d+/, String(n))
 }
 

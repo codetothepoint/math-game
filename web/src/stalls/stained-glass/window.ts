@@ -94,7 +94,7 @@ export function tagAt(
     const w = wide('Fold', s) + 11
     const at = knobAt(g, deg)
     const side = deg < 0 ? -1 : 1
-    const mid = turns ? at.x : x + size + e + w / 2 - 4
+    const mid = turns ? at.x : Math.min(x + size + e + w / 2 - 4, g.edge - w / 2)
     const low = turns ? cy - k - 6 : cy - 12
     return {
       rows: ['Fold', 'line'],

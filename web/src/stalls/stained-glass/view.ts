@@ -4,11 +4,10 @@ import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger } from '../../town-games/stage.ts'
 import { fade } from '../rope-and-tailor/ink.ts'
 import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
-import { oval } from '../../town-games/draw.ts'
-import { lit, TINT } from './glass.ts'
 import {
   cellUnder,
   dropAt,
+  eyeOn,
   from,
   goalOf,
   onKnob,
@@ -50,7 +49,7 @@ import {
   sunshine,
   type Show,
 } from './show.ts'
-import { piece, trayArt } from './tray.ts'
+import { lights, piece, trayArt } from './tray.ts'
 import { bar, easel, knob, tag, windowSvg } from './window.ts'
 import {
   CHANGE,
@@ -135,7 +134,7 @@ function make(shop: Shop): ShopGame<Job> {
         : fade(ended ? 1 - Math.max(show.sun, show.marks) : 1, trayArt(q, away)),
     )
     set(signG, !ended ? '' : good ? sign(q, j, show) : missed(q, j, work, show))
-    const eye = lookAt(q)
+    const eye = eyeOn(q, held ? (seen[held.i] ?? null) : null)
     set(
       lizardG,
       lizard(q, j, show, good, { eye, skin: coat ? { fill: SKINS[coat] ?? SKINS[0] } : GREEN }),
@@ -148,7 +147,7 @@ function make(shop: Shop): ShopGame<Job> {
       set(heldG, '')
       return
     }
-    set(windowG, windowSvg(g, j.win) + lights(q))
+    set(windowG, windowSvg(g, j.win) + lights(q, j, work, held, picked))
     let rest = ''
     let moving = ''
     const sliding = (i: number): boolean => {
@@ -174,36 +173,6 @@ function make(shop: Shop): ShopGame<Job> {
         fade(shy, tag(g, two(j) ? 0 : barOf(j.folds[0] ?? 0), two(j)))
     set(lineG, line)
     set(heldG, moving)
-  }
-  /** Where a piece that is held would go, or where the one that is picked can. */
-  function lights(q: Plan): string {
-    const j = now()
-    if (held?.moved) {
-      const k = dropAt(q, j, held.p)
-      return k === null ? '' : lit(cellAt(q.pane, k))
-    }
-    if (picked === null) return ''
-    const c = TINT[colorOf(j.hand[picked] ?? 'r')]
-    let s = ''
-    for (let k = 0; k < CELLS; k++) {
-      if (!open(j, k) || work.at.includes(k)) continue
-      const r = cellAt(q.pane, k)
-      s += oval(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.17, r.w * 0.17, {
-        fill: '#fff',
-        ink: c.deep,
-        w: 3,
-      })
-    }
-    return s
-  }
-  function lookAt(q: Plan): readonly [number, number] {
-    const at = q.lizard
-    const i = held?.i
-    const s = i === undefined ? null : seen[i]
-    if (!at || !s) return [-0.6, 0.1]
-    const [dx, dy] = [s.x - at.x + 40 * at.k, s.y - at.y + 46 * at.k]
-    const far = Math.max(1, Math.hypot(dx, dy))
-    return [dx / far, dy / far]
   }
 
   // ── keys ──

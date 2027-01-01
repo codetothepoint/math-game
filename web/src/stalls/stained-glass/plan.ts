@@ -64,13 +64,15 @@ export function frameOf(v: View, shape: Shape): Frame {
   const high = submit.h
 
   if (way === 'side') {
-    const left = clamp(w * 0.19, 104, 204)
-    const col = clamp(w * 0.29, 178, 304)
+    const left = clamp(w * 0.19, 96, 204)
+    const col = clamp(w * 0.29, 170, 304)
     const x = w - EDGE - col
-    const room = w - 62 - x
+    // A little in from the edge, so that glass on its way to the top row of the window has room to pass.
+    const from = x + (small ? 0 : 14)
+    const room = w - 62 - from
     const realW = clamp(room * 0.42, 54, 112)
-    const learnHow = rect(x, 5, room - realW - 6, 48)
-    const forReal = rect(x + room - realW, 7, realW, 42)
+    const learnHow = rect(from, 5, room - realW - 6, 48)
+    const forReal = rect(from + room - realW, 7, realW, 42)
     const half = (col - 8) / 2
     const k = Math.min((left - 14) / 78, (h - BAR - (small ? 150 : 128)) / 128, 2.6)
     const keeper = { x: left / 2 - 2, y: h - 9, k, phi: 0.45 }
@@ -160,7 +162,11 @@ export interface Glazing {
   /** SW-05: how big the knob is, where there is one. */
   readonly knob: number | null
   readonly tag: number
+  /** How far to the right there is room for that. */
+  readonly edge: number
 }
+/** The knob lies on the stone's outer part, so far from the panes. */
+const lip = (stone: number): number => Math.max(5, stone * 0.5)
 export interface Plan extends Frame {
   readonly pane: Glazing
   readonly slots: readonly Rect[]
@@ -176,7 +182,7 @@ export function plan({ view, shape }: Pick<Layout, 'view' | 'shape'>, job: Job):
   const stone = clamp(Math.min(stand.w, stand.h) * 0.032, 8, 18)
   const knob = turns ? (small ? 22 : clamp(Math.min(stand.w, stand.h) * 0.055, 24, 36)) : null
   const tag = small ? 13 : clamp(Math.min(stand.w, stand.h) * 0.04, 14, 18)
-  const out = knob === null ? stone + 30 : stone + 2 * knob + 5
+  const out = knob === null ? stone + 30 : lip(stone) + 2 * knob + 3
   const over = knob === null ? stone + tag * 1.6 + 5 : out + 1
   const under = stone + (small ? 8 : 14)
   const k = Math.floor((Math.min(stand.w - 2 * out, stand.h - over - under) / N) * 2) / 2
@@ -185,7 +191,7 @@ export function plan({ view, shape }: Pick<Layout, 'view' | 'shape'>, job: Job):
   const slack = stand.h - over - under - size
   const y = stand.y + over + slack * (f.way === 'side' ? 0.62 : 0.5)
   const pane = {
-    ...{ x, y, k, size, stone, knob, tag },
+    ...{ x, y, k, size, stone, knob, tag, edge: right(stand) - 1 },
     cx: x + size / 2,
     cy: y + size / 2,
   }
@@ -270,10 +276,10 @@ export const polar = ({ cx, cy }: Glazing, far: number, deg: number): Point => {
 /** How far out something goes that keeps off the stone, all round its corners. */
 const round = (to: number, deg: number): number => {
   const a = (deg * Math.PI) / 180
-  return to / (Math.abs(Math.sin(a)) ** 8 + Math.abs(Math.cos(a)) ** 8) ** 0.125
+  return to / (Math.abs(Math.sin(a)) ** 20 + Math.abs(Math.cos(a)) ** 20) ** 0.05
 }
 export const knobAt = (g: Glazing, bar: number): Point =>
-  polar(g, round(g.size / 2 + g.stone + 2 + (g.knob ?? 0), bar), bar)
+  polar(g, round(g.size / 2 + lip(g.stone) + (g.knob ?? 0), bar), bar)
 /** Where the bar ends without a knob. */
 export const endAt = (g: Glazing, bar: number): Point =>
   polar(

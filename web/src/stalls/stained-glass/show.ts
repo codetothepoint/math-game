@@ -12,7 +12,7 @@ import { cellAt, clamp, foot, rect, right, type Glazing, type Plan } from './pla
 import { apart, linesOf, windowOf, type Job, type Work } from './rounds.ts'
 import { badge, whyNot } from './tray.ts'
 import { across, bar, foldBy, hinged, windowSvg } from './window.ts'
-import { symmetry } from './words.ts'
+import { LABELS, symmetry } from './words.ts'
 
 export interface Show {
   /** How far each line is folded: 1 is shut. */
@@ -362,6 +362,7 @@ export function missed(p: Plan, j: Job, w: Work, s: Show): string {
       apart(j, w).map((set) => set.map((k) => made[k] ?? '.')),
       linesOf(j, w),
       p.small,
+      j.start === null ? '' : LABELS.one,
     ),
   )
 }
