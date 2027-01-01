@@ -5,7 +5,7 @@ import { oval, path } from '../../town-games/draw.ts'
 import type { Step } from '../../town-games/stage.ts'
 import { at, flipped } from '../festival-planner/critter.ts'
 import { n } from '../rope-and-tailor/ink.ts'
-import { clamp, middle, right, type Plan, type Ramp } from './plan.ts'
+import { clamp, landsAt, middle, right, type Plan, type Ramp } from './plan.ts'
 import { dizzy, board, hen, HIGH, rider, straw, stuck, type Who } from './rider.ts'
 import { offBy, steepOf, type Job, type Work } from './rounds.ts'
 
@@ -25,6 +25,8 @@ interface Spot {
   /** Which way it leans: above nothing, its front is up. */
   readonly lean: number
 }
+/** Whether there is room in the hay for the hen as well. */
+const roomy = (p: Plan): boolean => p.hay.w > p.rider * 0.8
 /** Where a rider comes down, and how. */
 function endOf(p: Plan, ramp: Ramp, off: number): { x: number; y: number } {
   const { way } = ramp
@@ -32,14 +34,13 @@ function endOf(p: Plan, ramp: Ramp, off: number): { x: number; y: number } {
   const two = p.ramps.length > 1
   if (off === 0) {
     if (two) return { x: middle(p.roof) - way * k * 0.4, y: p.roof.y }
-    return { x: p.roof.x + Math.min((p.roof.w - 20) * 0.5, k * 1.5), y: p.roof.y }
+    return { x: landsAt(p.roof, k), y: p.roof.y }
   }
+  // SK-24: with two of them each has a place of its own: back where it set off, or on its own side of the hay.
+  if (two && off > 0) return { x: ramp.start, y: p.ground }
+  // Head first into the hay, on the side it comes from.
+  if (off < 0) return { x: middle(p.hay) - way * p.hay.w * (roomy(p) ? 0.24 : 0), y: p.hay.y + 4 }
   const front = way > 0 ? p.hay.x : right(p.hay)
-  if (off < 0) {
-    // The lower the ramp, the lower in the hay.
-    const q = clamp(1 + off / 36, 0, 1)
-    return { x: front, y: p.ground - p.hay.h * lerp(0.6, 0.9, q) }
-  }
   // Right before the hay, with its back to it.
   return { x: front - way * k * 0.1, y: p.ground }
 }
@@ -68,7 +69,8 @@ export function spotAt(p: Plan, ramp: Ramp, steep: number, off: number, go: numb
     const q = part(t, 0.62, 1)
     return { x: end.x, y: lerp(top.y - over, end.y, q * q), lean: 0 }
   }
-  const high = off === 0 ? R * (p.ramps.length > 1 ? 0.4 : 0.62) : R * 0.1
+  const two = p.ramps.length > 1
+  const high = off === 0 ? (two ? p.rider * 0.5 : R * 0.62) : R * 0.1
   // All of the rider stays in the picture.
   const mid = Math.max(p.top + p.rider * 1.02 - 50, Math.min(top.y, end.y) - high)
   // A curve through its highest point.
@@ -77,7 +79,7 @@ export function spotAt(p: Plan, ramp: Ramp, steep: number, off: number, go: numb
   return {
     x: lerp(top.x, end.x, q),
     y: (1 - q) * (1 - q) * top.y + 2 * q * (1 - q) * c + q * q * end.y,
-    lean: off === 0 ? steep * (1 - Math.min(1, q * 1.5)) : lerp(steep, -52, q),
+    lean: off === 0 ? steep * (1 - Math.min(1, q * 1.5)) : lerp(steep, -150, q),
   }
 }
 /** The dots behind a rider in the air. */
@@ -159,16 +161,14 @@ export function riding(
   }
   if (off < 0) {
     const lift = part(go, 2.2, 2.7)
-    const inHay = `<clipPath id="inhay${String(k)}"><path d="${
-      way > 0
-        ? `M-400 -400H${n(p.hay.x + 3)}V${n(p.ground + 2)}H-400Z`
-        : `M${n(right(p.hay) - 3)} -400H4000V${n(p.ground + 2)}H${n(right(p.hay) - 3)}Z`
-    }"/></clipPath>`
+    const under = `<clipPath id="inhay${String(k)}"><path d="M-400 -400H4000V${n(p.hay.y + 3)}H-400Z"/></clipPath>`
     return {
-      back: put(lerp(p.hay.x, right(p.hay), way > 0 ? 0.62 : 0.38), p.hay.y + 12 * size, hen(lift)),
+      back: roomy(p)
+        ? put(middle(p.hay) + way * p.hay.w * 0.24, p.hay.y + 12 * size, hen(lift))
+        : '',
       front:
         dots +
-        inHay +
+        under +
         `<g clip-path="url(#inhay${String(k)})">${put(end.x, end.y, stuck(who, after))}</g>` +
         at(end.x, end.y, straw(after * 1.5, size * 1.4)),
     }
@@ -178,6 +178,8 @@ export function riding(
   const bounce = part(after, 0.45, 1)
   const fall = lerp(-p.ground / size, -HIGH + 14, lands * lands)
   const over = HIGH * 0.5 + 8
+  // SK-24: where there are two there is no room beside it, and the board stays on the helmet.
+  const stays = p.ramps.length > 1
   return {
     back: '',
     front:
@@ -193,16 +195,24 @@ export function riding(
         }) +
           (bounce <= 0
             ? at(0, fall, board(who.board), 1, 20)
-            : bounce < 1
+            : stays
               ? at(
-                  over * bounce,
-                  lerp(-HIGH + 14, 0, bounce) - Math.sin(bounce * Math.PI) * 52,
+                  0,
+                  -HIGH + 16 - Math.abs(Math.sin(bounce * Math.PI * 2)) * 16 * (1 - bounce),
                   board(who.board),
-                  1,
-                  20 + bounce * 70,
+                  0.9,
+                  Math.sin(bounce * 9) * 14 * (1 - bounce),
                 )
-              : // It comes to rest on its wheels, leaning on its rider.
-                at(over * 0.92, -34, board(who.board), 0.9, 74)) +
+              : bounce < 1
+                ? at(
+                    over * bounce,
+                    lerp(-HIGH + 14, 0, bounce) - Math.sin(bounce * Math.PI) * 52,
+                    board(who.board),
+                    1,
+                    20 + bounce * 70,
+                  )
+                : // It comes to rest on its wheels, leaning on its rider.
+                  at(over * 0.92, -34, board(who.board), 0.9, 74)) +
           (bounce > 0 && show.why < 1 ? dizzy(after) : ''),
       ),
   }
