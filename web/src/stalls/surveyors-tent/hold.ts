@@ -1,6 +1,6 @@
 // What the player has made and has in hand, and how the strings lie when nobody holds them (specs/stalls/w04-surveyors-tent.md SV-02, SV-13).
 import type { Point } from '../../town-games/stage.ts'
-import { crossings, FLAG, flagAt, reach, slack, toEdge } from './field.ts'
+import { crossings, GRIP, gripAt, reach, slack, toEdge } from './field.ts'
 import { along, OUT, type Spot } from './lay.ts'
 import type { Plan } from './plan.ts'
 import { pulls, STEP, writes, type Find, type Work } from './rounds.ts'
@@ -56,14 +56,14 @@ export type Held =
     }
   | { readonly what: 'mark'; readonly i: number }
 
-/** A string as it is drawn: which way, how far out its flag is, and how far it runs. */
+/** A string as it is drawn: which way, how far out its handle is, and how far it runs. */
 export interface Way {
   deg: number
   out: number
   reach: number
 }
 
-/** Where every string is when nobody holds it. No flag lies over another. */
+/** Where every string is when nobody holds it. No handle lies over another. */
 export function makeRests(): (p: Plan, f: Find, at: readonly (number | null)[]) => readonly Way[] {
   let laidOut: { p: Plan; all: readonly Way[] } | null = null
   let rest: { p: Plan; key: string; all: readonly Way[] } | null = null
@@ -74,7 +74,7 @@ export function makeRests(): (p: Plan, f: Find, at: readonly (number | null)[]) 
     const all = f.marks.map((_, i) => {
       const from = p.marks[i] ?? { x: 0, y: 0 }
       const deg = pulls(f, i) ? slack(p, i, taken) : 0
-      const out = Math.min(p.r + OUT + FLAG + 7, toEdge(from, deg, p.field, FLAG + 5))
+      const out = Math.min(p.r + OUT + GRIP + 7, toEdge(from, deg, p.field, GRIP + 5))
       if (pulls(f, i)) taken.push(along(from, deg, out))
       return { deg, out, reach: out }
     })
@@ -90,7 +90,7 @@ export function makeRests(): (p: Plan, f: Find, at: readonly (number | null)[]) 
       const way: Way =
         d === null
           ? (loose(p, f)[i] ?? { deg: 0, out: 0, reach: 0 })
-          : { deg: d, out: flagAt(p, i, d, taken), reach: reach(p, i, d).far }
+          : { deg: d, out: gripAt(p, i, d, taken), reach: reach(p, i, d).far }
       if (pulls(f, i)) taken.push(along(p.marks[i] ?? { x: 0, y: 0 }, way.deg, way.out))
       return way
     })

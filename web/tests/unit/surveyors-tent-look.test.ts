@@ -5,7 +5,7 @@ import { setUp, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 afterAll(putBack)
 
-import { FLAG, flagAt, slack, toEdge } from '../../src/stalls/surveyors-tent/field.ts'
+import { GRIP, gripAt, slack, toEdge } from '../../src/stalls/surveyors-tent/field.ts'
 import { along, OUT } from '../../src/stalls/surveyors-tent/lay.ts'
 import { pulls, ROUNDS } from '../../src/stalls/surveyors-tent/rounds.ts'
 import { TENT } from '../../src/stalls/surveyors-tent/view.ts'
@@ -32,7 +32,7 @@ afterEach(tidy)
 
 /** A lighter copy of a number lies under it, and the letters on a badge, on a chest or over a worm are parts of a picture. */
 const drawn = (words: string): boolean => /^([NESW12z])$/.test(words)
-/** On the ground a flag, a find or the dog may stand before a number of the compass or a name. Words on the card never touch. */
+/** On the ground a handle, a find or the dog may stand before a number of the compass or a name. Words on the card never touch. */
 const ground = (a: string, b: string | null): boolean => drawn(a) || (b !== null && drawn(b))
 
 describe('FR-03: nothing lies over what is dragged, or comes near it, all along its way', () => {
@@ -56,9 +56,9 @@ describe('FR-03: nothing lies over what is dragged, or comes near it, all along 
             const from = p.marks[i]!
             for (let d = 0; d < 360; d += 5)
               // Let go of, and as far out as a finger can take it.
-              for (const out of [flagAt(p, i, d, []), toEdge(from, d, p.field, FLAG + 5)]) {
+              for (const out of [gripAt(p, i, d, []), toEdge(from, d, p.field, GRIP + 5)]) {
                 const c = along(from, d, out)
-                const box = { x: c.x - FLAG, y: c.y - FLAG, w: FLAG * 2, h: FLAG * 2 }
+                const box = { x: c.x - GRIP, y: c.y - GRIP, w: GRIP * 2, h: GRIP * 2 }
                 for (const [what, s] of Object.entries(still))
                   expect(near(box, s, 7.9), `${name} ${r.id} ${String(d)}: ${what}`).toBe(false)
               }
@@ -68,7 +68,7 @@ describe('FR-03: nothing lies over what is dragged, or comes near it, all along 
 })
 
 describe('at first', () => {
-  it('SV-02: every flag is outside the compass, and clear of the others, the barn and the landmarks', () => {
+  it('SV-02: every handle is outside the compass, and clear of the others, the barn and the landmarks', () => {
     for (const window of Object.values(ALL))
       for (const level of LEVELS) {
         const r = findOf(level)
@@ -78,10 +78,10 @@ describe('at first', () => {
           if (!pulls(r, i)) return
           const from = p.marks[i]!
           const d = slack(p, i, taken)
-          const out = Math.min(p.r + OUT + FLAG + 7, toEdge(from, d, p.field, FLAG + 5))
-          expect(out, `${String(window)} ${r.id}`).toBeGreaterThanOrEqual(p.r + OUT + FLAG)
+          const out = Math.min(p.r + OUT + GRIP + 7, toEdge(from, d, p.field, GRIP + 5))
+          expect(out, `${String(window)} ${r.id}`).toBeGreaterThanOrEqual(p.r + OUT + GRIP)
           const a = along(from, d, out)
-          for (const t of taken) expect(Math.hypot(t.x - a.x, t.y - a.y)).toBeGreaterThan(FLAG * 2)
+          for (const t of taken) expect(Math.hypot(t.x - a.x, t.y - a.y)).toBeGreaterThan(GRIP * 2)
           taken.push(a)
         })
       }
@@ -116,7 +116,7 @@ describe('without it', () => {
     },
     may: ground,
     windows: Object.values(ALL),
-    called: [/^Dig( there)?$/, /^Change it$/],
+    called: [/^Dig( there| both)?$/, /^Change it$/],
     rounds: 1,
   })
 })

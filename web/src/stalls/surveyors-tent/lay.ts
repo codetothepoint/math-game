@@ -21,13 +21,19 @@ export interface Lay {
 /** The badges on the compass's rim stand so far out of it. */
 export const OUT = 11
 /** Round a landmark, and round a chest with its number: they get bigger with the compass. */
-export const markOf = (r: number): number => Math.max(r < 60 ? 22.5 : 27, Math.min(44, r * 0.4))
-export const chestOf = (r: number): number => Math.max(28, Math.min(44, r * 0.4))
+export const markOf = (r: number): number => Math.max(r < 60 ? 22.5 : 27, Math.min(62, r * 0.4))
+export const chestOf = (r: number): number => Math.max(28, Math.min(50, r * 0.4))
 export const barnSize = (w: number, h: number): readonly [number, number] =>
-  Math.min(w, h) < 300 || w < 360 ? [58, 50] : [72, 62]
+  w < 290
+    ? [50, 43]
+    : Math.min(w, h) < 300 || w < 360
+      ? [58, 50]
+      : Math.min(w, h) < 600
+        ? [72, 62]
+        : [100, 86]
 
 /** How big the dog and the finds are: as drawn at 1. */
-export const bigOf = (r: number): number => Math.max(0.72, Math.min(1.2, r / 76))
+export const bigOf = (r: number): number => Math.max(0.72, Math.min(1.5, r / 76))
 
 /** One step that way, in degrees from North as a clock goes. */
 export const way = (deg: number): Spot => {
@@ -298,15 +304,15 @@ export function lay(
         if (gapOf < 0) continue
         const move = (p: Spot): Spot => ({ x: p.x + by.x, y: p.y + by.y })
         const here: Try = { marks: t.marks.map(move), chests: t.chests.map(move) }
-        // Enough between the compass and a chest for the flag, and the landmarks well apart.
-        const flag =
+        // Enough between the compass and a chest for the handle, and the landmarks well apart.
+        const handle =
           Math.min(...here.marks.flatMap((m) => here.chests.map((c) => apart(m, c)))) -
           r -
           OUT -
           chestOf(r) -
           40
         const most1 =
-          r * 1.1 + Math.min(gapOf, EASY) + Math.min(0, flag) * 0.5 - (end - spread(here)) * 0.02
+          r * 1.1 + Math.min(gapOf, EASY) + Math.min(0, handle) * 0.5 - (end - spread(here)) * 0.02
         if (best && most1 <= best.score) continue
         const barn = barnFor(f, here, size, box, r, slack)
         if (f.blocked && !barn) continue

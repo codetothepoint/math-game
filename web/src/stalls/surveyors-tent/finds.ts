@@ -271,7 +271,7 @@ export const JUNK: Readonly<Record<Junk, string>> = {
 /** The barn, `w` by `h`, its upper left corner at 0, 0. `crow` ruffles the rooster. */
 export function barn(w: number, h: number, crow = 0): string {
   const roof = h * 0.3
-  const size = Math.min(15, h * 0.28)
+  const size = Math.min(21, h * 0.28)
   const boards = [0.2, 0.4, 0.6, 0.8].map((k) => `M${n(w * k)} ${n(roof + 3)}V${n(h - 3)}`).join('')
   const wing = Math.sin(crow * Math.PI * 5) * crow * 22
   const cock =
@@ -322,3 +322,12 @@ export function barn(w: number, h: number, crow = 0): string {
     })()
   )
 }
+/** SV-17, SV-18: the barn has a landmark's string stopped: 44 wide and 24 high, its middle at 0, 0. */
+export const shut = (ink: string, dark: string): string =>
+  path('M-22 2H-6', { ink: dark, w: 6 }) +
+  path('M-22 2H-6', { ink, w: 3 }) +
+  path('M1 -2H20V11H1Z', { fill: '#d4523a', ink: '#5c170c', w: 2.2 }) +
+  path('M-1.5 -2L3.5 -11H17.5L22.5 -2Z', { fill: '#8a93a6', ink: '#333a49', w: 2.2 }) +
+  path('M7.5 11V3H13.5V11', { fill: '#fffaf0', ink: '#5c170c', w: 1.8 }) +
+  path('M-7 -8V12', { ink: '#fffaf0', w: 8.4 }) +
+  path('M-7 -8V12', { ink: '#c8201a', w: 5 })

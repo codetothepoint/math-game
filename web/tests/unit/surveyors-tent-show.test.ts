@@ -122,7 +122,7 @@ describe('a miss (SV-10 to SV-12)', () => {
       const p = planOf(f, window)
       const g = dig(1, work, { window })
       run(7)
-      expect(g.line()).toBe('Not yet. The oak string points to 90°. Turn it back.')
+      expect(g.line()).toBe('Not yet. The oak string points to 90°. Turn it back a little.')
       expect(g.said()).toContain('There is no chest here.')
       const any = crossings(p, work.at).length
       found += any
@@ -199,7 +199,7 @@ describe('two chests (SV-17)', () => {
     run(9)
     expect(g.line()).toBe('Yes. Both chests.')
     expect(g.played.filter((s) => s === 'creak')).toHaveLength(2)
-    expect(words(g)).toEqual(expect.arrayContaining([CARD.yours, CARD.barn, '1', '2']))
+    expect(words(g)).toEqual(expect.arrayContaining([CARD.yours, CARD.shut, '1', '2']))
     g.game.stop()
     const h = dig(3, { at: [70, null, 130], wrote: [null, null, null] })
     run(8)
@@ -254,12 +254,59 @@ describe('the mole (SV-18, SV-19)', () => {
     expect(told(p, f, w)).not.toBe(null)
     const g = dig(4, w)
     run(7)
-    expect(g.line()).toBe('Not yet. You wrote 110° from the oak. It is farther round.')
+    expect(g.line()).toBe('Not yet. You wrote 110° from the oak. Turn it a little farther.')
     expect(html(g, 1).split(DASH).length - 1).toBe(4)
     expect(words(g)).toContain('110°')
     expect(words(g)).not.toContain('120°')
     expect(g.played).toContain('write')
     expect(g.played).not.toContain('star')
+  })
+  it('SV-11, SV-18: the compass shows what was written, never what is right, and no dot lies on a number', () => {
+    for (const window of Object.values(ALL))
+      for (const level of [4, 5] as const) {
+        const f = findOf(level)
+        const i = level === 4 ? 1 : 2
+        const w = slip(f, i, (d) => d + 20)
+        const p = planOf(f, window)
+        const m = p.marks[i]!
+        const g = dig(level, w, { window })
+        run(12)
+        // The yellow mark at the rim is where the player's own number is.
+        const lit = [...layers(g)[1]!.querySelectorAll('path[stroke="#ffb51f"]')]
+        expect(lit).toHaveLength(1)
+        const [x = 0, y = 0] = lit[0]!
+          .getAttribute('d')!
+          .match(/-?[\d.]+/g)!
+          .map(Number)
+        const at = (Math.atan2(x - m.x, m.y - y) * 180) / Math.PI
+        expect(Math.abs(((at - w.wrote[i]! + 540) % 360) - 180)).toBeLessThan(1)
+        // Every dotted line stays outside the compass.
+        for (const line of layers(g)[1]!.querySelectorAll(`path[stroke-dasharray="${DASH}"]`)) {
+          const [ax = 0, ay = 0, bx = 0, by = 0] = line
+            .getAttribute('d')!
+            .match(/-?[\d.]+/g)!
+            .map(Number)
+          for (let t = 0; t <= 1; t += 0.05)
+            expect(Math.hypot(ax + (bx - ax) * t - m.x, ay + (by - ay) * t - m.y)).toBeGreaterThan(
+              p.r,
+            )
+        }
+        g.game.stop()
+      }
+  }, 30_000)
+  it('SV-10: where there is no chest a ring lies round the place where the strings cross', () => {
+    const f = findOf(1)
+    for (const window of Object.values(ALL)) {
+      const w = slip(f, 1, (d) => d + 30)
+      const [x] = crossings(planOf(f, window), w.at)
+      const g = dig(1, w, { window })
+      run(7)
+      const rings = [...layers(g)[2]!.querySelectorAll('circle[stroke="#d8412c"][fill="none"]')]
+      expect(rings, String(window)).toHaveLength(1)
+      expect(Number(rings[0]!.getAttribute('cx'))).toBeCloseTo(x!.at.x, 0)
+      expect(Number(rings[0]!.getAttribute('cy'))).toBeCloseTo(x!.at.y, 0)
+      g.game.stop()
+    }
   })
   it('where they cross nowhere it comes up where it was, and shrugs', () => {
     const f = findOf(4)
@@ -284,7 +331,7 @@ describe('the mole (SV-18, SV-19)', () => {
     const h = dig(5, w)
     run(10)
     expect(h.line()).toBe(
-      'Not yet. One chest. You wrote 225° from the mill. It is not so far round.',
+      'Not yet. One chest. You wrote 225° from the mill. Turn it back a little.',
     )
     expect(h.played).toContain('creak')
     expect(html(h, 3).split(TICK).length - 1).toBe((all / 3) * 2)

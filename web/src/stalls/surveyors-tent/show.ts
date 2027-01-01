@@ -1,6 +1,5 @@
 // What comes of a round of Surveyor's Tent (specs/stalls/w04-surveyors-tent.md §3): the dog runs to where the strings cross and digs, the mole goes
 // where it was told, and then the compass lies where the player's work and the list part.
-import { path } from '../../town-games/draw.ts'
 import { ease, lerp, type Step } from '../../town-games/stage.ts'
 import type { Effect } from '../../sound/clips.ts'
 import type { Shop } from '../shop/kind.ts'
@@ -8,13 +7,13 @@ import { result } from './card.ts'
 import { dial, marks as ring, sweep } from './compass.ts'
 import { moleNow, told, type Digger } from './dug.ts'
 import { dig, peek, run, sit, spin } from './dog.ts'
-import { beside, crossings, reach, string } from './field.ts'
+import { beside, crossings, dots, glow, reach, string } from './field.ts'
 import { barn, chest, clods, GOODS, hole, JUNK, shine, type Good, type Junk } from './finds.ts'
 import { landmark } from './landmarks.ts'
-import { along, apart, bigOf, OUT, type Spot } from './lay.ts'
+import { along, apart, bearing, bigOf, OUT, type Spot } from './lay.ts'
 import { at, n, see, STRING, STRING_DARK } from './pen.ts'
 import type { Plan } from './plan.ts'
-import { pulls, seenChest, writes, written, type Find, type Verdict, type Work } from './rounds.ts'
+import { pulls, seenChest, writes, type Find, type Verdict, type Work } from './rounds.ts'
 
 export interface Showing {
   readonly steps: readonly Step[]
@@ -137,7 +136,9 @@ export function makeShow(g: Given): Showing {
         0,
         at.x - p.field.x - by,
         p.field.x + p.field.w - at.x - by,
-        ...p.marks.map((m) => apart(m, at) - p.mark - by),
+        ...p.marks.map(
+          (m, i) => apart(m, at) - (v.right || i !== v.mark ? p.mark : p.r + OUT) - by,
+        ),
         ...pits.map((o) => (apart(spotOf(o), s) < 3 ? 0 : apart(spotOf(o), at) - 26 * k - by)),
         p.barn ? beside(p.barn, at) - by : 0,
       )
@@ -151,7 +152,7 @@ export function makeShow(g: Given): Showing {
   const left = pits.filter(
     (o) =>
       o.chest < 0 &&
-      (v.right || pits.some((c) => c.chest >= 0 && apart(spotOf(c), spotOf(o)) < 62 * size())),
+      (v.right || pits.some((c) => c.chest >= 0 && apart(spotOf(c), spotOf(o)) < 92 * size())),
   )
   for (const o of left) pits.splice(pits.indexOf(o), 1)
 
@@ -189,7 +190,10 @@ export function makeShow(g: Given): Showing {
     }
     const s = spotOf(pit)
     // Near the field's upper edge she keeps her head under it.
-    return { x: s.x - side(s) * 46 * size(), y: Math.max(s.y + 5, g.plan().field.y + 62 * size()) }
+    return {
+      x: s.x - side(s) * 46 * size(),
+      y: Math.max(s.y + 5, g.plan().field.y + 62 * size()),
+    }
   }
   let now = 0.25
   if (pits.length === 0 && f.job !== 'write') {
@@ -329,23 +333,35 @@ export function makeShow(g: Given): Showing {
   }
   const dashes = (p: Plan, i: number, t: number): string => {
     const d = work.wrote[i]
-    const from = p.marks[i]
-    if (typeof d !== 'number' || !from || t <= 0) return ''
+    const m = p.marks[i]
+    if (typeof d !== 'number' || !m || t <= 0) return ''
     const to = there()
-    const far = (to ? apart(from, to) : Math.min(reach(p, i, d).far, 900)) * t
-    const e = along(from, d, far)
-    const line = `M${n(from.x)} ${n(from.y)}L${n(e.x)} ${n(e.y)}`
-    return (
-      path(line, { ink: '#fffdf4', w: 8, more: 'stroke-dasharray="2 13"' }) +
-      path(line, { ink: STRING_DARK[i] ?? '', w: 5, more: 'stroke-dasharray="2 13"' })
-    )
+    const far = (to ? apart(m, to) : reach(p, i, d).far) * t
+    // They begin outside a compass, and go out before one that they come by, so that every number can be read.
+    const face = p.r + OUT + 5
+    const on = i === v.mark ? face : p.mark + 9
+    const c = p.marks[v.mark]
+    let out = ''
+    let from = on
+    if (c && i !== v.mark) {
+      const a = ((d - bearing(m, c)) * Math.PI) / 180
+      const [mid, off] = [Math.cos(a) * apart(m, c), Math.abs(Math.sin(a)) * apart(m, c)]
+      const half = off < face ? Math.sqrt(face * face - off * off) : 0
+      if (half && mid > 0) {
+        if (Math.min(far, mid - half) > on)
+          out += dots(along(m, d, on), along(m, d, Math.min(far, mid - half)), STRING_DARK[i] ?? '')
+        from = mid + half
+      }
+    }
+    return far > from ? out + dots(along(m, d, from), along(m, d, far), STRING_DARK[i] ?? '') : out
   }
   function map(p: Plan): string {
     const after = !v.right && why > 0
     const m = p.marks[v.mark]
-    const mine = work.at[v.mark] ?? (writes(f, v.mark) ? written(f, v.mark) : null) ?? null
+    // The player's own, and never what it should have been.
+    const mine = work.at[v.mark] ?? work.wrote[v.mark] ?? null
     const on = after && m && v.what.is === 'points'
-    const big = p.r < 58 ? 11.5 : Math.max(14, Math.min(19, p.r * 0.2))
+    const big = p.r < 58 ? 11.5 : Math.max(14, Math.min(25, p.r * 0.2))
     return (
       (on ? see(why, dial(m.x, m.y, p.r, mine)) : '') +
       f.marks
@@ -357,9 +373,6 @@ export function makeShow(g: Given): Showing {
             : ''
         })
         .join('') +
-      (on && writes(f, v.mark) && mine !== null
-        ? string(m, mine, Math.min(p.r, apart(m, p.chests[seen] ?? m)), v.mark)
-        : '') +
       (on
         ? see(why, sweep(m.x, m.y, p.r, mine) + ring(m.x, m.y, p.r, f.level === 5 ? 5 : 10, mine))
         : '') +
@@ -389,33 +402,44 @@ export function makeShow(g: Given): Showing {
     const k = size()
     const way = side(s)
     if (it.chest < 0) {
-      // An empty hole makes way for the compass that comes there.
+      // An empty hole makes way for the compass that comes there, and only its ring is left.
       const m = p.marks[v.mark]
       const gone =
         !v.right && v.what.is === 'points' && m && apart(m, s) < p.r + OUT + 30 * k ? why : 0
+      const { field: q } = p
+      // All of it is seen, by the field's edge as well.
+      const edge = Math.min(s.x - q.x, q.x + q.w - s.x, s.y - q.y, q.y + q.h - s.y)
+      const ring = lerp(Math.max(17, Math.min(38 * k, edge + 4)), 15, gone)
+      const small = Math.min(k, Math.max(0.42, (s.y - q.y) / 48))
       const rise =
         it.up <= 0 ? 0 : Math.min(1, it.up * 1.25) + Math.sin(Math.min(1, it.up) * Math.PI) * 0.35
-      return see(
-        1 - gone,
-        at(
-          s.x,
-          s.y,
-          hole(it.hole) + (rise > 0 ? at(0, 6 - 6 * rise, JUNK[it.junk], 0.35 + 0.6 * rise) : ''),
-          k,
-        ),
+      return (
+        see(it.up, glow(s.x, s.y, 0, ring)) +
+        see(
+          1 - gone,
+          at(
+            s.x,
+            s.y,
+            hole(it.hole) + (rise > 0 ? at(0, 6 - 6 * rise, JUNK[it.junk], 0.35 + 0.6 * rise) : ''),
+            Math.min(small, Math.max(0.42, (ring - 2) / 34)),
+          ),
+        )
       )
     }
     // It lands beside the hole, and bobs a little.
     const arc = it.out
     const room = way > 0 ? p.field.x + p.field.w - s.x : s.x - p.field.x
-    const land = Math.min(50 * k, room - 28 * k)
+    // Where there is no room beside it, it stays on the lid.
+    const beside1 = room > 72 * k
+    const land = beside1 ? Math.min(50 * k, room - 28 * k) : 0
+    const rest = beside1 ? 6 : -40 * k
     const item =
       arc <= 0
         ? ''
         : at(
             s.x + way * land * ease(arc),
             s.y +
-              6 * arc -
+              rest * arc -
               Math.sin(arc * Math.PI) * 44 * k -
               (shop.calm ? 0 : Math.abs(Math.sin(t * 2.6)) * 2.4 * arc),
             GOODS[it.good],

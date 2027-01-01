@@ -1,6 +1,6 @@
 // specs/stalls/w04-surveyors-tent.md §3 and §4: the rounds, what is right, and what is said of what isn't.
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { crossings, flagAt, FLAG } from '../../src/stalls/surveyors-tent/field.ts'
+import { crossings, gripAt, GRIP } from '../../src/stalls/surveyors-tent/field.ts'
 import { TITLE } from '../../src/stalls/surveyors-tent/landmarks.ts'
 import { along, apart, bearing, hits, OUT } from '../../src/stalls/surveyors-tent/lay.ts'
 import {
@@ -164,7 +164,7 @@ describe('where everything is (SV-06)', () => {
           })
         }
   })
-  it('SV-13: where it is right, every flag rests outside the compass and off everything else', () => {
+  it('SV-13: where it is right, every handle rests outside the compass and off everything else', () => {
     for (const [name, window] of wholly)
       every((r) => {
         const p = planOf(r, window)
@@ -174,12 +174,12 @@ describe('where everything is (SV-06)', () => {
         at.forEach((d, i) => {
           const from = p.marks[i]
           if (d === null || !from) return
-          const out = flagAt(p, i, d, taken)
+          const out = gripAt(p, i, d, taken)
           const a = along(from, d, out)
-          expect(out, `${name} ${r.id}`).toBeGreaterThanOrEqual(p.r + OUT + FLAG)
-          for (const o of taken) expect(apart(o, a), `${name} ${r.id}`).toBeGreaterThan(FLAG + 14)
+          expect(out, `${name} ${r.id}`).toBeGreaterThanOrEqual(p.r + OUT + GRIP)
+          for (const o of taken) expect(apart(o, a), `${name} ${r.id}`).toBeGreaterThan(GRIP + 14)
           for (const [j, m] of p.marks.entries())
-            if (j !== i) expect(apart(m, a)).toBeGreaterThanOrEqual(p.mark + FLAG)
+            if (j !== i) expect(apart(m, a)).toBeGreaterThanOrEqual(p.mark + GRIP)
           taken.push(a)
         })
       })
@@ -258,8 +258,10 @@ describe('what is right (§3)', () => {
           else if (/Count from North/.test(line))
             expect(wants.some((t) => turned(360 - t) === got)).toBe(true)
           else if (/farther/.test(line)) expect(got).toBeLessThan(wants[0] ?? 0)
-          else if (/back|not so far/.test(line)) expect(got).toBeGreaterThan(wants[0] ?? 0)
+          else if (/back/.test(line)) expect(got).toBeGreaterThan(wants[0] ?? 0)
           else expect(line).toMatch(/That isn’t on its list\.$/)
+          if (/Turn it/.test(line))
+            expect(/a little/.test(line), line).toBe(Math.abs(got - (wants[0] ?? 0)) <= 30)
           expect(line.startsWith('Not yet. One chest. ')).toBe(
             r.job !== 'dig' && v.found.some(Boolean),
           )
@@ -288,13 +290,13 @@ describe('what is right (§3)', () => {
         1,
         slip(one, 0, (d) => d - 30),
       ),
-    ).toBe('Not yet. The oak string points to 30°. Turn it farther.')
+    ).toBe('Not yet. The oak string points to 30°. Turn it a little farther.')
     expect(
       say(
         1,
         slip(one, 0, (d) => d + 30),
       ),
-    ).toBe('Not yet. The oak string points to 90°. Turn it back.')
+    ).toBe('Not yet. The oak string points to 90°. Turn it back a little.')
     expect(say(3, { at: [70, null, 130], wrote: [null, null, null] })).toBe(
       'Not yet. One chest. Pull the well string too.',
     )
@@ -313,19 +315,19 @@ describe('what is right (§3)', () => {
         4,
         slip(four, 0, (d) => d - 10),
       ),
-    ).toBe('Not yet. You wrote 110° from the oak. It is farther round.')
+    ).toBe('Not yet. You wrote 110° from the oak. Turn it a little farther.')
     expect(
       say(
         4,
         slip(four, 1, (d) => d + 20),
       ),
-    ).toBe('Not yet. You wrote 230° from the well. It is not so far round.')
+    ).toBe('Not yet. You wrote 230° from the well. Turn it back a little.')
     expect(
       say(
         5,
         slip(findOf(5), 2, (d) => d + 5),
       ),
-    ).toBe('Not yet. One chest. You wrote 220° from the mill. It is not so far round.')
+    ).toBe('Not yet. One chest. You wrote 220° from the mill. Turn it back a little.')
   })
   it('a string stays at the nearest of its places', () => {
     expect([
