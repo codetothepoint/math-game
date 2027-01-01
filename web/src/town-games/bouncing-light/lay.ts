@@ -59,8 +59,9 @@ export function layOf({ shape, w, h }: Sheet, b: Board): Lay {
     box = [0, 64, 152, 44 + rows * (size + 8)]
     label = [76, 94, 22]
     places = Array.from({ length: many }, (_, i) => [i === many - 1 && many % 2 ? 76 : 40 + (i % 2) * 72, 64 + 38 + size / 2 + Math.floor(i / 2) * (size + 8)]) // prettier-ignore
-    count = { x: w - 150, y: 64, w: 150, h: 156 }
-    sign = room(w - 150, h - 78, 150, 70)
+    // a little over the drawing's edge: the corner's button is over it, and nothing is beside it
+    count = { x: w - 150, y: 64, w: 162, h: 156 }
+    sign = room(w - 150, h - 78, 162, 70)
     hasan = [w - 74, h - 95, 1.08, -0.5]
     foot = h - 40
   } else if (shape === 'roomy') {
@@ -85,9 +86,10 @@ export function layOf({ shape, w, h }: Sheet, b: Board): Lay {
     box = [10, y, Math.max(wide, 226), 128]
     label = [10 + Math.max(wide, 226) / 2, y + 30, 25]
     places = Array.from({ length: many }, (_, i) => [10 + Math.max(0, (226 - wide) / 2) + 17 + size / 2 + i * (size + 8), y + 80]) // prettier-ignore
-    count = { x: 10, y: y + 146, w: 490, h: 100 }
+    count = { x: 10, y: y + 143, w: 490, h: 104 }
     sign = room(312, y + 148, 200, 92)
-    hasan = [576, h - 8, 1.56, -0.4]
+    // clear of the longest tray, turban and all
+    hasan = [590, h - 8, 1.4, -0.4]
     foot = h - 300
   }
   return { at, box, label, places, size, count, sign, hasan, foot }

@@ -3,7 +3,7 @@
 import { CAST } from '../../places/compass-point/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, INK } from '../draw.ts'
-import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, legible, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
@@ -214,14 +214,18 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const gems = b.crystals.length
     const lit = rules.beam(shown).lit.length
     const name = who().name
+    const least = legible(dp())
     // a long name goes in two lines
     const cut =
-      name.length * 11.6 > w - 18 ? name.lastIndexOf(' ', Math.ceil(name.length * 0.62)) : -1
+      name.length * 11.6 > w - 18 || (name.length + 1) * least * 0.52 > w - 20
+        ? name.lastIndexOf(' ', Math.ceil(name.length * 0.62))
+        : -1
     type Row = [words: string, size: number, ink: string]
     // in one line where there is room for it
     const two = (a: string, b: string, size: number, ink: string): Row[] => ((a.length + b.length + 1) * size * 0.5 < w - 22 ? [[`${a} ${b}`, size, ink]] : [[a, size, ink], [b, size, ink]]) // prettier-ignore
-    const [big, small] =
+    const [big, fits] =
       w < 195 ? [22.5, 17.5] : w < 230 ? [21, 18] : w < 270 ? [24, 20] : [27, 21.5]
+    const small = Math.max(fits, least)
     // what there is to do, how, and how far it has come
     const rows: Row[] = done
       ? (cut > 1 ? [name.slice(0, cut), `${name.slice(cut + 1)}!`] : [`${name}!`]).map((t): Row => [t, big + 2, '#2f7a43']) // prettier-ignore
@@ -230,7 +234,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           ...(now.mirrors.some((m) => m) ? two('Tap a mirror', 'to turn it', small, '#a8431f') : two('Drag mirrors', 'onto the squares', small, '#a8431f')), // prettier-ignore
           ...(gems ? two(`${gems > 1 ? 'Crystals' : 'Crystal'} lit:`, `${String(lit)} of ${String(gems)}`, small, INK) : []), // prettier-ignore
         ]
-    const s = rows.map(([t, size]) => Math.min(size, (w - 22) / (t.length * 0.54)))
+    const s = rows.map(([t, size]) => Math.min(size, (w - 20) / (t.length * 0.52)))
     const all = s.reduce((a, c) => a + c * 1.24, 0)
     let foot = y + (h - all) / 2 + 3
     put(

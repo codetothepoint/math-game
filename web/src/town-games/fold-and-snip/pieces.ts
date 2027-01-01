@@ -226,8 +226,9 @@ export const flat = (cut: ReadonlySet<string>, k: number, colour: string, crease
   piece([], cut, k, { colour, ink: Math.max(3, k * 0.085) }) +
   creases
 
-/** A small picture of a fold: paper with its creases, and an arrow for the way it goes over. */
-export function foldIcon(f: Fold, colour: string): string {
+/** A small picture of a fold: paper with its creases, and an arrow for the way it goes over. least: how big a number on it has to be. */
+export function foldIcon(f: Fold, colour: string, least = 0): string {
+  const size = Math.max(19, least)
   const [side, low, across] = (['side', 'low', 'across'] as const).map((c) =>
     CREASES[f].includes(c),
   )
@@ -259,8 +260,8 @@ export function foldIcon(f: Fold, colour: string): string {
           ? arrow('M-12 14Q-12 -10 12 -12', 'M4 -18L12 -12L6 -4')
           : '') +
     (both
-      ? oval(12, 12, 13, 13, { fill: '#fffdf6', w: 3.5 }) +
-        `<text x="12" y="18.500" font-size="19" text-anchor="middle" fill="${INK}">${f === 'twice' ? '2' : '3'}</text>`
+      ? oval(12, 12, size * 0.69, size * 0.69, { fill: '#fffdf6', w: 3.5 }) +
+        `<text x="12" y="${n(12 + size * 0.34)}" font-size="${n(size)}" text-anchor="middle" fill="${INK}">${f === 'twice' ? '2' : '3'}</text>`
       : '')
   )
 }

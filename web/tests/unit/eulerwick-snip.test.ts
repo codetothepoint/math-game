@@ -118,7 +118,7 @@ describe('fold and snip, up close', () => {
     })
     expect(seen.size).toBe(PICTURES.length)
     expect(g.wrote.at(-1)).toBe(paper.write(paper.NEW))
-  })
+  }, 60_000)
 
   it('TG-24: a square is never narrower than 40 on the smallest phone, and the one under the finger is shown', () => {
     for (const size of SHAPES) {

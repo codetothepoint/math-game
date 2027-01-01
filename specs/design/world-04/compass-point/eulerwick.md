@@ -94,7 +94,7 @@ Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
 
 | | Game | Where (x, z) | What it belongs to, and what of it is seen from the town |
 |---|------|--------------|--------------------|
-| 1 | Lamplighter | (-24.3, 7.3) | Lewis's cart: two big wheels, a striped awning in sea green and cream, and in it a can of oil and a coil of rope. Seven lanterns hang from a rail along its front. As many burn as he has lit of his map, and now and then a breath of wind goes along them |
+| 1 | Lamplighter | (-24.3, 7.3) | Lewis's cart: two big wheels, a striped awning in sea blue and cream, and in it a can of oil and a coil of rope. Seven lanterns hang from a rail along its front. As many burn as he has lit of his map, the last only once it is done, and now and then a breath of wind goes along them |
 | 2 | Bouncing light | (36.1, -10) | The cave in the knoll, and two eyes in the dark of it that blink, and sometimes come nearer. A red lamp on a post stands at one side of its mouth, and two mirrors on brass feet before it. Once the light has been brought in, the cave is yellow inside |
 | 3 | Fold and snip | (-12.2, 3.4) | Margherita's round table, with a pink and cream parasol on a pole through its middle and a pink stool. On it are a pile of colored paper, a cat and a star snipped out, scissors, and a jar of brushes. A paper butterfly sits at its edge, and now and then flies once round the parasol |
 | 4 | Cat and the light | (10.3, -10.6) | The lawn before the lighthouse, an open round of grass, 3 across from the middle. The cat sits half a step west of the middle of it |

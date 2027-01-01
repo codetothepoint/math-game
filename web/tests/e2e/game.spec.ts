@@ -1515,14 +1515,12 @@ test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept'
 })
 
 /** A town game as it was left: only the first time, as for the saved game. */
-const withKept = (page: Page, town: string, game: string, text: string): Promise<unknown> =>
+const withKept = (page: Page, town: string, kept: Record<string, string>): Promise<unknown> =>
   page.addInitScript(
-    ([where, id, was]) => {
-      if (localStorage.getItem('mg-towns')) return
-      const games = { [where as string]: { [id as string]: was } }
-      localStorage.setItem('mg-towns', JSON.stringify({ v: 1, games, aside: {} }))
+    (text) => {
+      if (!localStorage.getItem('mg-towns')) localStorage.setItem('mg-towns', text)
     },
-    [town, game, text],
+    JSON.stringify({ v: 1, games: { [town]: kept }, aside: {} }),
   )
 
 eachFold(
@@ -1530,7 +1528,7 @@ eachFold(
   async ({ page }) => {
     await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
     // the pigs' first ring is picked by lot, so this one is as it was left
-    await withKept(page, 'fairgrounds', 'pig-pens', '0:42,94;152,219;198,21')
+    await withKept(page, 'fairgrounds', { 'pig-pens': '0:42,94;152,219;198,21' })
     await page.goto('./')
     await button(page, 'Resume').tap()
     const toMap = chevron(page, 'Back to the map')
@@ -1563,7 +1561,7 @@ test('FF-303, FF-305: “More pigs” by touch brings in other pigs, and they ar
   test.setTimeout(180_000)
   await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
   // four pigs, and one step of the red rope's first post from all alone
-  await withKept(page, 'fairgrounds', 'pig-pens', '0:33,120;105,219;162,0')
+  await withKept(page, 'fairgrounds', { 'pig-pens': '0:33,120;105,219;162,0' })
   await page.goto('./')
   await button(page, 'Resume').tap()
   const toMap = chevron(page, 'Back to the map')
@@ -1642,39 +1640,44 @@ eachFold(
   },
 )
 
-for (const [name, id, was, play, done, onward, next, shows] of [
-  ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Circle 1, a lane from here/], '6 of 6', 'More lanes', '1:0:', '0 of 12'], // prettier-ignore
-  ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave'], // prettier-ignore
-  ['Fold and snip', 'fold-and-snip', '0:book:22.25', [/^Row 7, place 4$/, 'Open the paper'], 'Face!', 'Next picture', '1::', 'Make this: arrow'], // prettier-ignore
-] as const)
-  test(`CO-105, CO-203, CO-303: ${name} is done by touch, “${onward}” brings another, and it is there after leaning out and in`, async ({
-    page,
-  }) => {
-    test.setTimeout(180_000)
-    await withSave(page, { place: 'town', town: 'compass-point', stall: null })
-    await withKept(page, 'compass-point', id, was)
-    await page.goto('./')
-    await button(page, 'Resume').tap()
-    const toMap = chevron(page, 'Back to the map')
-    const toTown = chevron(page, 'Back to town')
-    await expect(toMap).toBeVisible({ timeout: 60_000 })
+test('CO-105, CO-203, CO-303: each of Eulerwick’s puzzles is done by touch, brings another, and it is there after leaning out and in', async ({
+  page,
+}) => {
+  test.setTimeout(300_000)
+  const PUZZLES = [
+    ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Circle 1, a lane from here/], '6 of 6', 'More lanes', '1:3:', '0 of 12'], // prettier-ignore
+    ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave'], // prettier-ignore
+    ['Fold and snip', 'fold-and-snip', '0:book:22.25', [/^Row 7, place 4$/, 'Open the paper'], 'Face!', 'Next picture', '1::', 'Make this: arrow'], // prettier-ignore
+  ] as const
+  await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+  await withKept(page, 'compass-point', Object.fromEntries(PUZZLES.map(([, id, was]) => [id, was])))
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  const toMap = chevron(page, 'Back to the map')
+  const toTown = chevron(page, 'Back to town')
+  const art = page.locator('#art')
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  for (const [name, id, , play, done, onward, next, shows] of PUZZLES) {
     await still(page)
     await press(button(page, name))
     await expect(toTown).toBeVisible({ timeout: 60_000 })
     for (const key of play) await finger(page, key)
     await expect(button(page, onward)).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('#art')).toContainText(done)
+    await expect(art).toContainText(done)
     await finger(page, onward)
-    await expect(page.locator('#art')).toContainText(shows)
+    await expect(art).toContainText(shows)
     await expect.poll(() => kept(page, id, 'compass-point')).toBe(next)
     await toTown.tap()
     await expect(toMap).toBeVisible({ timeout: 60_000 })
     await still(page)
     await press(button(page, name))
     await expect(toTown).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('#art')).toContainText(shows)
-    noErrors(page)
-  })
+    await expect(art).toContainText(shows)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+  }
+  noErrors(page)
+})
 
 test('TG-14, TG-15, TG-30: Eulerwick’s surprises go off by name, and are kept', async ({
   page,
@@ -2511,17 +2514,23 @@ const SHOPS: readonly {
     town: 'compass-point',
     submit: 'Open the roads',
     made: async (page) => {
+      // Where the field lies on its side (RC-01) its rows run down the screen, and the keys go by the screen.
+      const [one, two] = await Promise.all([1, 2].map((i) => middle(button(page, `Pick up Blue’s grip ${String(i)}`)))) as [[number, number], [number, number]] // prettier-ignore
+      const turned = Math.abs(two[1] - one[1]) > Math.abs(two[0] - one[0])
+      const way = turned ? { up: 'right', right: 'down', left: 'up' } : { up: 'up', right: 'right', left: 'left' } // prettier-ignore
+      const move = (to: keyof typeof way): Promise<void> =>
+        press(button(page, `Move it ${way[to]}`))
       // Blue beside Red, along the row with two houses: from (2, 3), (5, 2) to (2, 1), (5, 1).
       await press(button(page, 'Pick up Blue’s grip 2'))
-      await press(button(page, 'Move it up'))
+      await move('up')
       await press(button(page, 'Pick up Blue’s grip 1'))
-      await press(button(page, 'Move it up'))
-      await press(button(page, 'Move it up'))
+      await move('up')
+      await move('up')
       // Yellow across Red, down the column with the other two: from (7, 4), (11, 2) to (9, 4), (9, 2).
       await press(button(page, 'Pick up Yellow’s grip 1'))
-      for (let i = 0; i < 2; i++) await press(button(page, 'Move it right'))
+      for (let i = 0; i < 2; i++) await move('right')
       await press(button(page, 'Pick up Yellow’s grip 2'))
-      for (let i = 0; i < 2; i++) await press(button(page, 'Move it left'))
+      for (let i = 0; i < 2; i++) await move('left')
     },
   },
   {

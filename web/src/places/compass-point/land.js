@@ -265,10 +265,11 @@ export const SPOTS = {
   /** On the sand: the crab's square, and the rock pool. */
   crab: spotAt(43.6, 16.6, { r: 2, from: seen(45.4, 14) }),
   pool: spotAt(50, 15.6, { r: 1.7, from: seen(48.6, 12.8) }),
-  /** The top of the pole of the Surveyor's Tent, where its weathervane turns. */
+  /** The top of the pole of the Surveyor's Tent, where its weathervane turns. From the tent's door it is over the top of the window. */
   vane: (() => {
     const [x, z] = before(SHOP.tent, 0, -3.6)
-    return { x, z, y: 7.5, from: before(SHOP.tent, 1.2, 3) }
+    const [u, v] = seen(4.4, 6)
+    return { x, z, y: 7.5, from: [x + u, z + v] }
   })(),
 }
 

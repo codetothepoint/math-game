@@ -129,6 +129,11 @@ export const makeTown = (place) => (host, env) => {
         soot(secs) {
           sootUntil = now + secs
         },
+        // wholly on the screen, and under neither of the corner buttons
+        inView(x, y, z) {
+          const p = onScreen(x, y, z)
+          return p.x > 24 && p.x < V.W - 24 && p.y > 64 && p.y < V.H - 24
+        },
       }) ?? NO_GAMES,
     placeOf = (id) => (id === ride.id ? ride : (town.stalls[id] ?? games.get(id)))
   const country = place.country(R, town)

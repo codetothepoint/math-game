@@ -70,6 +70,45 @@ describe('its surprises, at play', () => {
     }
   }, 40_000)
 
+  it.each([
+    [[927, 400]],
+    [[830, 830]],
+    [[400, 860]],
+    [[360, 780]],
+    [[1180, 820]],
+    [[1000, 900]],
+    [[900, 1000]],
+  ])(
+    // prettier-ignore
+
+    'TG-11, CO-704: in a window of %s the gulls are in sight from beside the tent, and never stir unseen at its door',
+    async ([w, h]) => {
+      vi.stubGlobal('innerWidth', w)
+      vi.stubGlobal('innerHeight', h)
+      const { x, y, z, from } = SPOTS.vane
+      const sounds = []
+      const seen = () => {
+        const all = [-0.9, 0.9].map((d) => probe().onScreen(x + d, y + 0.3, z + d))
+        return all.every((p) => p.x > 0 && p.x < w && p.y > 58 && p.y < h)
+      }
+      const stand = async ([a, b], seconds) => {
+        document.body.innerHTML = '<div id="host"></div>'
+        await open((host, env) => makeCompassPoint(host, { ...env, games: { list: list.filter((g) => g.id === 'weathervane-gulls'), state: () => null, keep() {}, setAside() {}, play: (s) => sounds.push([s, seen()]) } }), { at: [a, b, 0] }) // prettier-ignore
+        const { me } = probe()
+        expect(Math.hypot(me.x - a, me.z - b)).toBeLessThan(0.3)
+        await run(seconds)
+      }
+      await stand(from, 24)
+      expect(seen()).toBe(true)
+      expect(sounds).toContainEqual(['gull', true])
+      const { stand: door } = probe().town.stalls.tent
+      opened().stop()
+      await stand(door, 24)
+      expect(sounds.filter(([, seen]) => !seen)).toEqual([])
+    },
+    30_000,
+  )
+
   it('TG-14: a tap on each of them in the town sets it off', async () => {
     for (const [id, [x, z], y, what] of [
       ['lamp-cat', SPOTS.cat.from, 0.35, /light goes round/],

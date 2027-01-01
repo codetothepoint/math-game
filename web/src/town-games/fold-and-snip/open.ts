@@ -7,7 +7,7 @@ import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
-import { NAMES, panel, type Room } from './panel.ts'
+import { NAMES, onChip, panel, type Room } from './panel.ts'
 import * as rules from './paper.ts'
 import { creaseOf, creasesOn, DRAWN, flat, paper, scissors, shade, table } from './pieces.ts'
 
@@ -115,9 +115,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       margherita.at(right + 128, y - 6, Math.min(1.9, (y - at.y - 380) / 112), -0.3)
       top = view.top + 44
     } else {
-      const k = Math.min(76, (h - 538) / S)
+      // the folds' cards are higher where their letters have to be bigger (13 dp)
+      const high = Math.round(122 + (onChip(view.dp) - 19) * 2.9)
+      const k = Math.min(76, (h - 416 - high) / S)
       // what is left over goes between its four rows
-      const gap = Math.max(0, h - 538 - S * k) / 4
+      const gap = Math.max(0, h - 416 - high - S * k) / 4
       want = { x: 30, y: 50 + gap * 0.4, k: 27 }
       count = { x: 292, y: 196 + gap * 0.4, w: w - 302, h: 82 }
       margherita.at(w - 130, 184 + gap * 0.4, 1.5, -0.3)
@@ -127,9 +129,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         x: w / 2 - (many * 127 - 14) / 2 + i * 127,
         y,
         w: 113,
-        h: 122,
+        h: high,
       }))
-      const low = many ? y + 132 + gap * 0.7 : y + 50
+      const low = many ? y + high + 10 + gap * 0.7 : y + 50
       for (const s of signs) s.at(w / 2 - 170, low, 340, Math.min(92, h - low - 8))
       top = Math.max(view.top + 40, -30)
     }
@@ -253,7 +255,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     put(air, flying + blades)
   }
   const beside = (): void =>
-    put(side, panel(now, { want, count, chips, shape: sheet.shape }, turned, !now.fold && !host.calm ? (Math.sin(clock * 4) + 1) / 2 : 0)) // prettier-ignore
+    put(side, panel(now, { want, count, chips, shape: sheet.shape, dp: dp() }, turned, !now.fold && !host.calm ? (Math.sin(clock * 4) + 1) / 2 : 0)) // prettier-ignore
 
   // ── names ──
   const rowsOf = (cut: ReadonlySet<string>): string => {

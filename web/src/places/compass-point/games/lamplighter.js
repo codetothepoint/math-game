@@ -13,7 +13,7 @@ const S = SPOTS.cart,
   D = 0.46,
   BED = 0.62,
   TOP = 2.02,
-  MANY = 5
+  MANY = 7
 export const at = { x: S.x, z: S.z },
   stand = S.from
 export const solids = [{ x: S.x, z: S.z, a: A, w: W + 0.12, d: D + 0.1 }]
@@ -90,7 +90,8 @@ export function make({ many, calm, play }) {
   return {
     show(text) {
       const w = (text && read(text)) || NEW
-      lit = Math.round((MANY * w.way.length) / mapOf(w).lanes.length)
+      // the last of them only once the map is done
+      lit = Math.floor((MANY * w.way.length) / mapOf(w).lanes.length)
     },
     // a breath of wind goes along the lanterns
     stir() {
@@ -100,11 +101,11 @@ export function make({ many, calm, play }) {
     step(t, dt) {
       stir += dt
       for (let i = 0; i < MANY; i++) {
-        const u = -0.7 + (1.4 * i) / (MANY - 1),
+        const u = -0.75 + (1.5 * i) / (MANY - 1),
           [x, z] = F.w(u, D + 0.1),
           late = stir - i * 0.12,
           swing = calm ? 0 : Math.sin(t * 1.3 + i) * 0.05 + (late > 0 && late < 2 ? Math.sin(late * 9) * 0.34 * (1 - late / 2) : 0), // prettier-ignore
-          m = put(x, at.y + TOP - 0.08, z, A, 1.25, swing)
+          m = put(x, at.y + TOP - 0.08, z, A, 1.02, swing)
         all.put(i, i < lit ? null : m)
         all.put(i + MANY, i < lit ? m : null)
       }

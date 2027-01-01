@@ -7,7 +7,8 @@ import { makeClock } from './moment.js'
 // look into the wind and one who looks the wrong way. The wind swings them all round together; the next time it blows that one off.
 export { read }
 const S = SPOTS.vane
-export const at = { x: S.x, z: S.z }
+export const at = { x: S.x, z: S.z },
+  high = S.y
 const SIZE = 0.66,
   GAP = 0.47,
   PERCH = 0.24, // from the arrow to the middle of a bird
