@@ -67,7 +67,7 @@ function low(v: View, submit: Rect): Frame {
   const x = w - EDGE - col
   const half = (col - 8) / 2
   const foot = submit.y + submit.h
-  const top = BAR + clamp((high - 320) * 0.5, 26, 62)
+  const top = BAR + clamp((high - 320) * 0.4, 26, 62)
   const k = (top - 4) / 72
   const learnW = small ? 112 : 150
   const realW = small ? 82 : 104
@@ -95,7 +95,7 @@ function low(v: View, submit: Rect): Frame {
     },
     forReal,
     field: rect(EDGE, BAR + 2, x - 10 - EDGE, fieldH),
-    card: rect(x, top, col, submit.y - (small ? 6 : 10) - top),
+    card: rect(x, top, col, submit.y - (small ? 6 : 9) - top),
     pal: small ? null : { x: x + col * 0.76, y: top, k: 0.86, over: true },
   }
 }

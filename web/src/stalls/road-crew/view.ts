@@ -4,6 +4,7 @@ import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
 import { sheet, type Sheet } from './card.ts'
+import { makeCrowd } from './crowd.ts'
 import type { Peg, Road } from './geo.ts'
 import { gripOf, rests, signsOf, type Sign, type Two } from './grips.ts'
 import { pulled, shifted, slid, stepped } from './hold.ts'
@@ -31,7 +32,6 @@ import {
   grips,
   ground,
   houses,
-  inOrder,
   pal,
   place as stays,
   roadsOf,
@@ -64,6 +64,7 @@ function make(shop: Shop): ShopGame<Job> {
   const { stage } = shop
   const playG = stage.group()
   const layers = Array.from({ length: 9 }, () => stage.group(playG))
+  const crowd = makeCrowd(stage, layers[4] ?? playG)
   const showG = stage.group()
 
   let job: Job | null = null
@@ -82,6 +83,7 @@ function make(shop: Shop): ShopGame<Job> {
   /** How long the sign on Red has still to hop, and the beaver to be glad, in seconds. */
   let hop = 0
   let glad = 0
+  let beaten = -1
 
   const now = (): Job => {
     if (!job) throw new Error('no round')
@@ -98,13 +100,15 @@ function make(shop: Shop): ShopGame<Job> {
       .roads.slice(0, road)
       .filter((r) => !r.built).length
   const standing = (): Standing => judge(now(), work)
-  const rested = (): readonly Two[] =>
-    rests(
-      now(),
-      roads(),
-      p(),
-      signsAt().map((s) => s.box),
-    )
+  /** Worked out again only when a road or the window is different. */
+  let at: { readonly work: Work; readonly plan: Plan; readonly two: readonly Two[] } | null = null
+  function rested(): readonly Two[] {
+    if (at?.work !== work || at.plan !== p()) {
+      const boxes = signsAt().map((s) => s.box)
+      at = { work, plan: p(), two: rests(now(), roads(), p(), boxes) }
+    }
+    return at.two
+  }
   const settle = (): void => {
     seen = rested().map((two) => two)
   }
@@ -135,6 +139,7 @@ function make(shop: Shop): ShopGame<Job> {
       layers.forEach((_, i) => {
         put(i, '')
       })
+      crowd([])
       show.draw()
       return
     }
@@ -145,21 +150,22 @@ function make(shop: Shop): ShopGame<Job> {
       put(0, ground(s))
     }
     const lit = held ?? pick
-    put(
-      1,
-      slices(s) +
-        roadsOf(s, (i) => (s.roads[i]?.built ? 1 : 0), lit?.end === 'all' ? lit.road : null),
-    )
-    put(2, squares(s))
-    put(3, signs(s, hop > 0 ? Math.abs(Math.sin(hop * 12)) * 9 * hop : 0))
-    put(4, inOrder(houses(s, shop.calm ? 0.4 : Math.round(clock * 10) / 10)))
     const two = lit && lit.end !== 'all' ? work.at[mine(lit.road)] : null
     const reach =
       lit && lit.end !== 'all' && two && s.roads[lit.road]?.sort === 'bridge'
         ? within(two[lit.end === 0 ? 1 : 0], s.plan, job.most)
         : ''
+    put(
+      1,
+      reach +
+        slices(s) +
+        roadsOf(s, (i) => (s.roads[i]?.built ? 1 : 0), lit?.end === 'all' ? lit.road : null),
+    )
+    put(2, squares(s))
+    put(3, signs(s, hop > 0 ? Math.abs(Math.sin(hop * 12)) * 9 * hop : 0))
+    crowd(houses(s, shop.calm ? 0.4 : clock))
     const ring = held?.moved && held.end !== 'all' && two ? stays(two[held.end], s.plan) : ''
-    put(5, reach + ring + grips(s, lit))
+    put(5, ring + grips(s, lit))
     put(6, frameOf(s))
     put(7, rules(s))
     const blink = !shop.calm && clock % 4.3 < 0.13
@@ -330,7 +336,7 @@ function make(shop: Shop): ShopGame<Job> {
       const r = now().roads[h.road]
       const two = seen[h.road]
       if (!r || !two) return
-      const { at, back } = p()
+      const { at: spot, back } = p()
       if (h.end === 'all') {
         const [u, v] = [back(h.start), back(a)]
         const to = slid(now(), r, [v[0] - u[0], v[1] - u[1]], h.was, h.by)
@@ -338,7 +344,7 @@ function make(shop: Shop): ShopGame<Job> {
         const next = withAt(h.road, to.to)
         if (!same(next, work)) changed(next)
         const over = (q: Peg): Spot =>
-          at([q[0] + to.shown[0] - to.by[0], q[1] + to.shown[1] - to.by[1]])
+          spot([q[0] + to.shown[0] - to.by[0], q[1] + to.shown[1] - to.by[1]])
         seen[h.road] = [over(to.to[0]), over(to.to[1])]
       } else {
         // A little over the finger, so that it isn't hidden by it.
@@ -352,7 +358,7 @@ function make(shop: Shop): ShopGame<Job> {
         )
         const next = withAt(h.road, h.end === 0 ? [to.to, h.was[1]] : [h.was[0], to.to])
         if (!same(next, work)) changed(next)
-        const [here, other] = [at(to.shown), at(h.was[h.end === 0 ? 1 : 0])]
+        const [here, other] = [spot(to.shown), spot(h.was[h.end === 0 ? 1 : 0])]
         seen[h.road] = h.end === 0 ? [here, other] : [other, here]
       }
       stale = true
@@ -475,8 +481,8 @@ function make(shop: Shop): ShopGame<Job> {
       clock = t
       if (show) {
         const more = show.moving(t)
-        if (stale || more) draw()
-        return more
+        if (stale || more === 'now') draw()
+        return more !== 'no'
       }
       let going = false
       const to = rested()
@@ -499,7 +505,10 @@ function make(shop: Shop): ShopGame<Job> {
         going = true
       }
       const idle = !shop.calm && shop.live()
-      if (going || stale || idle) draw()
+      // By itself only smoke rises and eyes blink, and that is drawn ten times a second.
+      const beat = Math.floor(t * 10)
+      if (going || stale || (idle && beat !== beaten)) draw()
+      beaten = beat
       return going || idle
     },
     hint() {

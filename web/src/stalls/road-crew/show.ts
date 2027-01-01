@@ -4,29 +4,18 @@ import type { Effect } from '../../sound/clips.ts'
 import { ease, type Step } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
 import { roller } from './crew.ts'
+import { makeCrowd, type Standee } from './crowd.ts'
 import { FOLKS, snail } from './folk.ts'
-import { course, inside, unit } from './land.ts'
-import { apart, at, mix, see, type Spot } from './pen.ts'
-import {
-  frameOf,
-  ground,
-  houses,
-  inOrder,
-  pal,
-  roadsOf,
-  rules,
-  signs,
-  slices,
-  type Scene,
-  type Standee,
-} from './scene.ts'
+import { course, FIELD, unit } from './land.ts'
+import { apart, mix, see, type Spot } from './pen.ts'
+import { frameOf, ground, houses, pal, roadsOf, rules, signs, slices, type Scene } from './scene.ts'
 import { why, type Why } from './why.ts'
 
 export interface Showing {
   readonly steps: readonly Step[]
   draw(): void
-  /** Whether anything goes on moving by itself. */
-  moving(t: number): boolean
+  /** Whether anything goes on moving by itself, and whether it has to be drawn now. */
+  moving(t: number): 'now' | 'later' | 'no'
 }
 export interface Given {
   readonly shop: Shop
@@ -34,6 +23,8 @@ export interface Given {
   readonly scene: () => Scene
   changed(): void
 }
+/** What only turns or steps is drawn in so many steps. */
+const inSteps = (v: number, by: number): number => Math.round(v / by) * by
 /** How long one road takes the roller, and the traffic all of them, in seconds. */
 const ROLL = 0.62
 const DRIVE = 2.7
@@ -62,12 +53,25 @@ const longOf = (way: readonly Spot[]): number =>
 export function makeShow({ shop, layer, scene, changed }: Given): Showing {
   const { stage } = shop
   layer.replaceChildren()
-  const [groundG, liveG, cardG] = [stage.group(layer), stage.group(layer), stage.group(layer)]
+  /** From the ground up. Each is only drawn again when it is different. */
+  const layers = ['ground', 'roads', 'signs', 'folk', 'why', 'card', 'pal'] as const
+  const drawn = new Map(layers.map((name) => [name, { g: stage.group(layer), svg: '' }]))
+  const put = (name: (typeof layers)[number], svg: string): void => {
+    const it = drawn.get(name)
+    if (!it || it.svg === svg) return
+    it.svg = svg
+    it.g.innerHTML = svg
+  }
+  const folkG = drawn.get('folk')?.g ?? layer
+  // They come and go at the field's edge.
+  folkG.setAttribute('clip-path', FIELD)
+  const crowd = makeCrowd(stage, folkG)
   const first = scene()
   const planned = first.roads.map((_, i) => i).filter((i) => !first.roads[i]?.built)
   const state = { rolled: 0, drive: 0, why: 0, hop: 0 }
   let began: number | null = null
   let clock = 0
+  let beaten = -1
   const shift = first.seed
   const folk = first.roads.map((_, i) => FOLKS[(i * 5 + shift) % FOLKS.length] ?? FOLKS[0])
 
@@ -156,17 +160,21 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
     const key = [s.job.id, ...Object.values(field)].join()
     if (under !== key) {
       under = key
-      groundG.innerHTML = ground(s)
+      put('ground', ground(s))
     }
     const done = (i: number): number => {
       const n = planned.indexOf(i)
-      return n < 0 ? 1 : Math.max(0, Math.min(1, state.rolled - n))
+      return n < 0 ? 1 : inSteps(Math.max(0, Math.min(1, state.rolled - n)), 1 / 20)
     }
     const all: Standee[] = []
     const near: Spot[] = []
-    const upright = (c: Spot, u: Spot, art: string, size: number): Standee => ({
+    const upright = (id: string, c: Spot, u: Spot, svg: string, size: number): Standee => ({
+      id,
+      x: c.x,
       y: c.y + 7 * k,
-      svg: at(c.x, c.y + 7 * k, art, size * k, 0, u.x < -0.02),
+      k: size * k,
+      flip: u.x < -0.02,
+      svg,
     })
     // The roller is on the road that is being built.
     const nth = Math.min(planned.length - 1, Math.floor(state.rolled))
@@ -176,7 +184,15 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
       const [r, two] = [s.roads[here], s.seen[here]]
       if (r && two) {
         const [a, b] = course(r, two[0], two[1], field)
-        all.push(upright(mix(a, b, t), unit(a, b), roller(t * 900, clock * 2), 1.05))
+        all.push(
+          upright(
+            'roller',
+            mix(a, b, t),
+            unit(a, b),
+            roller(inSteps(t * 900, 40), inSteps(clock * 2, 0.25)),
+            1.05,
+          ),
+        )
       }
     }
     if (state.drive > 0 && state.drive < 1)
@@ -193,7 +209,15 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
         near.push(c)
         // Those who start at the pond come up out of it.
         const size = ray ? Math.min(1, 0.3 + far / (60 * k)) : 1
-        all.push(upright(c, u, who.draw((far / k / 46) % 1), 1.12 * size))
+        all.push(
+          upright(
+            `road ${String(i)}`,
+            c,
+            u,
+            who.draw(inSteps((far / k / 64) % 1, 1 / 8)),
+            1.12 * size,
+          ),
+        )
       })
     const last = why1(s)
     if (last.snail && state.drive > 0) {
@@ -205,9 +229,10 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
       const creep = (c.left ? -1 : 1) * on * 9 * k
       all.push(
         upright(
+          'snail',
           { x: p.x + creep, y: p.y },
           { x: c.left ? -1 : 1, y: 0 },
-          snail(shop.calm || sleeps ? 0 : (clock * 0.7) % 1, sleeps),
+          snail(shop.calm || sleeps ? 0 : inSteps((clock * 0.7) % 1, 1 / 12), sleeps),
           1.02,
         ),
       )
@@ -223,25 +248,26 @@ export function makeShow({ shop, layer, scene, changed }: Given): Showing {
       ...s,
       signs: s.signs.filter((q) => q.what === 'river' || q.text === 'Pond'),
     }
-    liveG.innerHTML =
-      slices(s) +
-      roadsOf(s, done) +
-      signs(kept) +
-      inside(inOrder([...houses(s, shop.calm ? 0.4 : clock, joy), ...all])) +
-      see(state.why, last.svg) +
-      frameOf(s)
-    cardG.innerHTML =
-      rules(s) +
-      pal(s, 'glad', false, shop.calm ? 0 : Math.abs(Math.sin(clock * 5)) * (state.why < 1 ? 6 : 0))
+    put('roads', slices(s) + roadsOf(s, done))
+    put('signs', signs(kept))
+    crowd([...houses(s, shop.calm ? 0.4 : clock, joy), ...all])
+    put('why', see(state.why, last.svg) + frameOf(s))
+    const up = shop.calm || state.why >= 1 ? 0 : Math.abs(Math.sin(clock * 5)) * 6
+    put('card', rules(s))
+    put('pal', pal(s, 'glad', false, up))
   }
   return {
     steps,
     draw,
     moving(t) {
+      const beat = Math.floor(t * 12)
+      const next = beat !== beaten
+      beaten = beat
       clock = t
-      if (state.why < 1) return true
+      if (state.why < 1) return 'now'
       began ??= t
-      return !shop.calm
+      // In the end the snail and the smoke are slow.
+      return shop.calm ? 'no' : next ? 'now' : 'later'
     },
   }
 }

@@ -16,7 +16,7 @@ interface Cell {
   readonly rows: readonly string[]
   readonly term: string
   /** How long the bridge may be, in words. */
-  readonly extra: string | null
+  readonly extra: readonly string[]
   readonly after: boolean
   readonly high: number
 }
@@ -58,20 +58,24 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
         const shared = cols > 1 && headed
         const gap = 12
         const wide = (inner - gap * (cols - 1)) / cols
+        // The count is smaller where it has no room for letters of this size.
+        const counted = shared ? size : Math.min(size, (size * inner) / countWide(job, size))
+        if (counted < size * 0.84) continue
         const text = wide - size * (ICON + 0.5) - size * (TICK + 0.3)
         const cells = job.rules.map((r) => {
           const { text: t, term } = ruleOf(job, r)
-          const extra = r.is === 'joins' ? CARD.most(job.most) : null
+          const most = r.is === 'joins' ? CARD.most(job.most) : ''
+          const extra = most ? wrap(most, text, size) : []
           const rows = wrap(t, text, size)
           // The spaces are drawn after the words, or under them where there is no room for that.
           const after =
-            extra !== null && widthOf(extra, size, 700) + rulerWide(job.most, size) < text
-          const lines = rows.length + 1 + (extra ? (after ? 1 : 1.8) : 0)
+            extra.length === 1 && widthOf(most, size, 700) + rulerWide(job.most, size) < text
+          const lines = rows.length + 1 + extra.length + (extra.length && !after ? 0.8 : 0)
           return { rows, term, extra, after, high: lines * size * LINE }
         })
         if (
           cells.some((q) =>
-            [...q.rows, q.term, q.extra ?? ''].some((t) => widthOf(t, size, 700) > text + 1),
+            [...q.rows, q.term, ...q.extra].some((t) => widthOf(t, size, 700) > text + 1),
           )
         )
           continue
@@ -110,7 +114,7 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
                 ),
                 size,
               }
-            : { ...rect(c.x + PAD, c.y + c.h - foot - 3, inner, foot), size },
+            : { ...rect(c.x + PAD, c.y + c.h - foot - 3, inner, foot), size: counted },
         }
       }
     }
@@ -118,7 +122,7 @@ export function sheet(c: Rect, job: Job, small: boolean): Sheet {
   return best
 }
 const countWide = (job: Job, size: number): number =>
-  widthOf(CARD.count(job.homes.length, job.homes.length), size, 700) + size * 4.9
+  widthOf(CARD.count(job.homes.length, job.homes.length), size, 700) + size * 4.6
 
 // ── the drawings beside the rules ──
 const lay = (a: Spot, b: Spot, hue: Hue, arrows = 0): string => {
@@ -230,15 +234,15 @@ export function card(c: Rect, s: Sheet, job: Job, now: Standing, pop = 1): strin
       out += words(x, y, size, row)
       y += size * LINE
     }
-    if (q.extra) {
-      out += words(x, y, size, q.extra, DARK.Bridge)
+    for (const row of q.extra) {
+      out += words(x, y, size, row, DARK.Bridge)
       if (q.after)
-        out += ruler(x + widthOf(q.extra, size, 700) + size * 0.5, y - size * 0.35, job.most, size)
-      else {
-        y += size * LINE * 0.8
-        out += ruler(x, y - size * 0.3, job.most, size * 1.2)
-      }
+        out += ruler(x + widthOf(row, size, 700) + size * 0.5, y - size * 0.35, job.most, size)
       y += size * LINE
+    }
+    if (q.extra.length && !q.after) {
+      out += ruler(x, y - size * 0.5, job.most, size * 1.2)
+      y += size * LINE * 0.8
     }
     out += words(x, y, size, q.term, TERM)
     const far = b.x + b.w - size * 0.95
@@ -246,15 +250,16 @@ export function card(c: Rect, s: Sheet, job: Job, now: Standing, pop = 1): strin
     out += kept ? tick(far, mid, size * 0.85, pop) : ring(far, mid, size * 0.8)
   })
   const f = s.count
+  const big = f.size
   const mid = f.y + f.h / 2
   const under = s.cells.every((q) => q.box.y + q.box.h <= f.y + 4)
   if (under) out += path(`M${n(f.x)} ${n(f.y - 1)}h${n(f.w)}`, { ink: '#ead9b8', w: 2.4 })
   return (
     out +
-    at(f.x + size * 0.95, mid + size * 0.62, awake(0, ''), size / 27) +
-    words(f.x + size * 2.3, mid + size * 0.36, size, CARD.count(all, now.homes.length)) +
+    at(f.x + big * 0.95, mid + big * 0.62, awake(0, ''), big / 27) +
+    words(f.x + big * 2.3, mid + big * 0.36, big, CARD.count(all, now.homes.length)) +
     (full
-      ? tick(f.x + f.w - size * 0.95, mid, size * 0.85)
-      : ring(f.x + f.w - size * 0.95, mid, size * 0.8))
+      ? tick(f.x + f.w - big * 0.95, mid, big * 0.85)
+      : ring(f.x + f.w - big * 0.95, mid, big * 0.8))
   )
 }

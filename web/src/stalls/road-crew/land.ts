@@ -7,8 +7,9 @@ import type { Plan } from './plan.ts'
 import type { Job } from './rounds.ts'
 
 const CLIP = 'rcf'
+export const FIELD = `url(#${CLIP})`
 /** Everything inside is cut off at the field's edge. */
-export const inside = (inner: string): string => `<g clip-path="url(#${CLIP})">${inner}</g>`
+export const inside = (inner: string): string => `<g clip-path="${FIELD}">${inner}</g>`
 
 export function grass({ x, y, w, h }: Rect): string {
   let bands = ''

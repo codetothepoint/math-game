@@ -3,26 +3,26 @@
 Status: **draft v1** — Jan 1, 2027. Teaches `w04.g.lines-and-angles` (4.G.A.1). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**), `w04-fair-shops.md` (**FR-nn**) and `w04-point-shops.md` (**EU-nn**). The owner played three rounds of it: "Road Crew is great! This is a keeper as is." **(owner, Dec 30)** So how it plays, by straight roads that are pulled over pegs until every house is on one and every rule on the card has its tick, is his decision. The rest is a proposal.
 
 ## 1. The job
-Elijah's crew builds straight roads. Every house wants to be on one, and the roads have rules about each other: "Blue runs beside Red and never meets it", "Yellow crosses Red at a square corner". Move the roads until all of it is so, and open them.
+Elijah's crew builds straight roads. Every house wants to be on one, and the roads have rules about each other: "Blue runs beside Red and never meets it" and "Yellow crosses Red at a square corner". Move the roads until all of it is so, and open them.
 
 **The decision** (TS-10) is where a road has to go so that it is parallel to another, or perpendicular to it, or makes a narrow corner or a wide one, and still runs by its houses.
 
 ## 2. One round
-- RC-01: **The field** is grass seen from above, with pegs in rows: 12 spaces one way and 6 the other. On a phone held upright it is turned on its side, and everything on it turns with it.
-- RC-02: **The roads** are straight, each in a color of its own, with a dashed white line down the middle. A road that is a line runs across the whole field and off both its edges, with a white arrow painted on it there. A road that isn't built yet is a plan: its edges are dashed, and it has two round grips. Red is there already at most rounds: its edges are solid, it has no grip, and a small sign on it says "Red is built". A tap on it makes the sign hop.
-- RC-03: **To move a road**, pull either of its grips to another peg, and the road turns about its other grip. Pull the road itself, anywhere else, and the whole of it slides over without turning. A grip is taken from 16 dp beside it, a road from 10 dp. The road follows the finger at once, and is drawn to each peg that it comes near, with a click; the peg where it would stay has a white ring. When a house stands on that peg, or another grip is there, the grip goes along its road to the nearest clear place, so that no grip hides a house or another grip. By taps: a tap on a grip lights it, and a tap on a peg takes it there.
+- RC-01: **The field** is grass seen from above, with pegs in rows: 12 spaces one way and 6 the other. It lies the way that gives the pegs the most room, so on most phones held upright it is on its side, and everything on it is turned with it.
+- RC-02: **The roads** are straight, each in a color of its own, with a dashed white line down the middle. A road that is a line runs across the whole field and off both its edges, with a white arrow painted on it there. A road that isn't built yet is a plan: its edges are dashed, and it has two round grips with a small arrow each way. Red is there already at most rounds: its edges are solid, it has no grip, and a small sign on it says "Red is built". A tap on it makes the sign hop.
+- RC-03: **To move a road**, pull either of its grips to another peg, and the road turns about its other grip. Pull the road itself, anywhere else, and the whole of it slides over without turning. A grip is taken from 16 dp beside it, a road from 10 dp. The road follows the finger at once, and is drawn to each peg that it comes near, with a click; the peg where it would stay has a white ring. Who is awake and what has its tick is always what would be so if the finger let go now. When a house stands on that peg, or another grip is there, the grip goes along its road to the nearest clear place, so that no grip hides a house or another grip. By taps: a tap on a grip lights it, and a tap on a peg takes it there. A tap on the road itself lights all of it, and the next tap says how far over it goes.
 - RC-04: **The houses** stand on pegs, asleep: gray, with dark windows and the door shut. A house with a road running right over its peg is awake: its roof has its color, its windows are lit, smoke comes from its chimney, and whoever lives there looks out. At first one house is on Red, to show how that looks.
 - RC-05: **The card** is headed "Road rules". For each rule it has a small drawing of the two roads in their colors, the rule in plain words, and under it the proper word in blue (EU-07). At its right is an empty ring, or a green tick while the rule holds. At the foot of the card a small house, and "1 of 5 houses on a road", with its own ring or tick. So here, unlike elsewhere (EW-02), the ticks and the number show while the player works: it is how the owner played it.
-- RC-06: Where two roads keep the rule of the square corner, a small white square is painted in that corner on the field, for as long as it is so.
-- RC-07: The roads can be in any place where their grips are on pegs in the field. Two roads may cross each other or lie over each other.
+- RC-06: Where two roads keep the rule of the square corner, a small white square is painted in one of its corners on the field, for as long as it is so.
+- RC-07: A road can be in any place where it runs over two pegs of the field. Roads may cross each other, or lie over each other.
 - RC-08: Submit is called **Open the roads**. It is live as soon as every house is on a road and every rule has its tick; a bell rings then, and the card gets a green edge. So there is no miss in this shop. For climbing (SH-12) a round that is opened counts as right, and one that is left undone counts for nothing.
 - RC-09: **Elijah** looks over the top of the card, or stands at its left. Beside him waits the rest of his crew, a beaver in a yellow hard hat.
 
 ## 3. What happens
-The beaver rolls its road roller down each planned road in turn, and behind it the edges turn solid and the grips are gone. Then the traffic comes: on every road somebody goes from its one end to its other, past the houses, whose people wave. Who it is differs from round to round: a duck with her three ducklings, penguins in a row, a bear on a tricycle, a mouse in a car made of cheese, a hippo in a bathtub on wheels, a cat who brings a pizza on a scooter. Last comes a snail in a racing helmet. It is still on its way when everything else is over.
+The beaver rolls its road roller down each planned road in turn, and behind it the edges turn solid and the grips are gone. Then the traffic comes: on every road somebody goes from its one end to its other, past the houses, whose people wave. Over the bridge they come from the one road and go on along the other. Who it is differs from round to round: a duck with her three ducklings, penguins in a row, a bear on a tricycle, a mouse in a car made of cheese, a hippo in a bathtub on wheels, a cat who brings a pizza on a scooter. Last comes a snail in a racing helmet. It is still on its way when everything else is over, and a little later it is asleep.
 
 - RC-10: Elijah says "Yes. Every house is on a road." At level 4: "Yes. The bridge reaches both sides." At level 5: "Yes. Every corner is as it should be."
-- RC-11: **Why.** What keeps each rule is drawn on the field and has its proper word beside it: between two parallel roads two white arrows of the same length, "parallel"; a square in the corner, "perpendicular"; an arc in a corner, "acute", "obtuse" or "right"; "ray" at the pond and "line segment" by the bridge. The card keeps its rules, all with their ticks.
+- RC-11: **Why.** What keeps each rule is drawn on the field and has its proper word beside it: between two parallel roads a white arrow straight across, and where there is room a second one of the same length, "parallel"; a square in the corner, "perpendicular"; the slice between two roads, "acute", "obtuse" or "right"; "ray" by a green road from the pond, and "line segment" by the bridge, whose points A and B stay. The signs on Red and on the green road go. The card keeps its rules, all with their ticks.
 
 ## 4. Levels
 | Level | The job | What is new | First round |
@@ -39,20 +39,20 @@ The beaver rolls its road roller down each planned road in turn, and behind it t
 - RC-18: **Level 4.** The river runs straight through the field, with "River" on it, and Red runs along one of its banks. In the river stands a house on a rock. Only the bridge can cross: any other road that goes into the river is under water there, pale blue, and the round can't be opened as long as it is. The house on the rock can only be reached by the bridge.
 - RC-19: **The bridge** is made of planks and stops at both ends, which are its two points: round signs with A and B on them, which are its grips too. A goes on one of the two roads and B on the other, and it doesn't matter which. It can't end in the water. The card says how long it may be: "At most 4 spaces long", with so many spaces drawn between pegs. Pulled further, its end stops at the last peg that the planks reach. While an end is held, a pale ring round the other shows how far that is. In half of the rounds a green road starts at a pond too, between the river and Blue, and crosses Blue.
 - RC-20: **Level 5.** Red is a ray here, built, and the others start at the same pond. The turn between Red and each road whose corner is asked for is a pale slice with an arc (EU-05); where the corner is as the card has it, the arc turns green. In some rounds one of them is asked for at a square corner, and in most there is a yellow line besides that belongs to one of the three. The houses leave only one way.
-- RC-21: Every level has twelve rounds or more. They differ in where Red lies and how it slants, in which color does what, in how many houses there are (four to seven) and in where the houses, the pond and the river are. Every round can be solved, never starts solved, and starts with no rule kept but those that can't be broken. At levels 1, 4 and 5, and with three roads at level 2, there is exactly one way.
+- RC-21: Every level has twelve rounds or more. They differ in where Red lies and how it slants, in which color does what, in how many houses there are (four to seven) and in where the houses, the pond and the river are. Every round can be solved, never starts solved, and starts with no rule kept. At levels 1, 4 and 5, and with three roads at level 2, there is exactly one way.
 - RC-22: No corner that is asked for as narrow or as wide is, in its right place, within 20° of a square one, or of none at all (EU-08). Two roads that belong beside each other are at least a whole space apart.
 
 ## 5. Words
 - RC-25: The job, which stays (FR-02). At levels 1, 2 and 3: **"Move the roads until every house is on one"**. At level 4: **"Build the bridge, and put every house on a road"**. At level 5: **"Make the corners, and put every house on a road"**.
-- RC-26: **The rules**, with the names of their roads:
+- RC-26: **The rules**, with the names of their roads. From level 4 on the first is only its first half:
 
 | Rule | On the card | The proper word |
 |------|-------------|-----------------|
-| Beside | "Blue runs beside Red and never meets it" | parallel |
+| Beside | "Blue runs beside Red and never meets it", at levels 4 and 5 "Blue runs beside Red" | parallel |
 | Square corner | "Yellow crosses Red at a square corner" | perpendicular |
 | From the pond, across | "Green starts at the pond and crosses Red at a square corner" | ray, perpendicular |
 | From the pond, beside | "Green starts at the pond and runs beside Red" | ray, parallel |
-| The bridge | "Only the bridge crosses the river, from Red to Blue" and "At most 4 spaces long" | line segment AB |
+| The bridge | "Bridge AB goes from Red to Blue" and "At most 4 spaces long" | line segment |
 | Narrow corner | "Green and Red make a narrow corner" | acute angle |
 | Wide corner | "Blue and Red make a wide corner" | obtuse angle |
 | Square corner at the pond | "Blue and Red make a square corner" | right angle |
@@ -88,7 +88,7 @@ The beaver rolls its road roller down each planned road in turn, and behind it t
 - RC-31: No lesson shows a place that a round has: the lessons have no pegs and no houses.
 
 ## 6. Small phones
-- RC-35: The field lies the way that gives its pegs the most room. On the smallest phones (FR-07) the houses, grips and roads are smaller with it, the card leaves out its heading, and the beaver is only seen in the result.
+- RC-35: The field lies the way that gives its pegs the most room. On the smallest phones (FR-07) the houses, grips and roads are smaller with it, the card leaves out its heading, and in the low ones and the narrowest the beaver is only seen in the result. Everywhere else the heading goes too where the rules would have letters too small for it.
 
 ## 7. Hidden in it (AD-12)
 The shortest bridge over a river is the one that is perpendicular to it, and the card's limit makes the player find that. All the places that an end of the bridge can reach make a circle. Two lines that are perpendicular to the same line are parallel to each other. Elijah is named after Elijah McCoy, engineer, whose oil cup let trains run on without stopping to be oiled.

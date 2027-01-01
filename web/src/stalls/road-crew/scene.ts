@@ -3,9 +3,10 @@
 import { INK, path, word } from '../../town-games/draw.ts'
 import { card, point, type Sheet } from './card.ts'
 import { peek, stand, type Face } from './crew.ts'
+import type { Standee } from './crowd.ts'
 import { floods, wet, type Peg, type Road, type Rule } from './geo.ts'
 import { gripOf, houseAt, type Sign, type Two } from './grips.ts'
-import { asleep, awake, FOLK, rock } from './house.ts'
+import { asleep, awake, FOLK, PUFF, puffAt, rock } from './house.ts'
 import { edge, flood, grass, inside, pegs, pond, road, square, unit, water } from './land.ts'
 import { at, COLOR, DARK, KEPT, n, name, type Spot } from './pen.ts'
 import type { Plan } from './plan.ts'
@@ -127,37 +128,36 @@ export const signs = ({ job, plan: p, signs: all }: Scene, hop = 0): string =>
     })
     .join('')
 
-/** Something that stands on the field: what is lower on the screen is in front. */
-export interface Standee {
-  readonly y: number
-  readonly svg: string
-}
-export const inOrder = (all: readonly Standee[]): string =>
-  all
-    .toSorted((a, b) => a.y - b.y)
-    .map((s) => s.svg)
-    .join('')
 /** The houses. `joy`: how far each jumps; `t`: the time, for the smoke. */
 export function houses(
   { job, plan: p, now, seed }: Scene,
   t: number,
   joy: (i: number) => number = () => 0,
 ): readonly Standee[] {
-  return job.homes.map((h, i) => {
+  return job.homes.flatMap((h, i): Standee[] => {
     const c = p.at(h)
-    const up = now.homes[i] ?? false
     const who = FOLK[(i + seed) % FOLK.length] ?? 'cat'
     const k = p.s * (wet(job.river, h) ? 0.86 : 1)
-    const y = c.y + 11 * p.s
-    return {
-      y,
-      svg: at(
-        c.x,
-        y - joy(i) * 7 * p.s,
-        up ? awake(i + seed, who, joy(i), t * 0.45 + i * 0.21) : asleep,
-        k,
-      ),
-    }
+    const [x, y, up] = [c.x, c.y + 11 * p.s, joy(i) * 7 * p.s]
+    const id = `house ${String(i)}`
+    if (!now.homes[i]) return [{ id, x, y, k, svg: asleep }]
+    // Heads go in small steps, and the smoke of each house at a time of its own.
+    const jump = Math.round(joy(i) * 6) / 6
+    return [
+      { id, x, y, k, up, svg: awake(i + seed, who, jump) },
+      ...[0, 0.5].map((o) => {
+        const q = puffAt((t * 0.45 + i * 0.21 + o) % 1)
+        return {
+          id: `${id} smoke ${String(o)}`,
+          x: x + q.x * k,
+          y: y + 0.01,
+          up: up - q.y * k,
+          k: q.r * k,
+          seen: q.seen,
+          svg: PUFF,
+        }
+      }),
+    ]
   })
 }
 

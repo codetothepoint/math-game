@@ -4,7 +4,7 @@ import * as part from '../src/stalls/road-crew/open.ts'
 import type { Peg, Road } from '../src/stalls/road-crew/geo.ts'
 import { place, plan, type Plan } from '../src/stalls/road-crew/plan.ts'
 import { ROUNDS, weight, type Job, type Work } from '../src/stalls/road-crew/rounds.ts'
-import { NAME } from '../src/stalls/road-crew/words.ts'
+import { NAME, type Turn } from '../src/stalls/road-crew/words.ts'
 import type { Level } from '../src/stalls/shop/climb.ts'
 import { shapeOf } from '../src/stalls/shop/shop.ts'
 import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
@@ -23,6 +23,10 @@ export const LOW: readonly Size[] = [
   [360, 640],
   [640, 360],
 ]
+const need = <T>(x: T | null | undefined): T => {
+  if (x === null || x === undefined) throw new Error('nothing there')
+  return x
+}
 const PEGS: Peg[] = []
 for (let x = 0; x <= 12; x++) for (let y = 0; y <= 6; y++) PEGS.push([x, y])
 
@@ -74,14 +78,14 @@ export function crossAt(r: Road, s: Road): readonly [number, number] | null {
   return ahead(r) && ahead(s) ? [x, y] : null
 }
 export function holds(job: Job, roads: readonly Road[], i: number): boolean {
-  const rule = job.rules[i]!
-  const [r, s] = [roads[rule.who]!, roads[rule.to]!]
+  const rule = need(job.rules[i])
+  const [r, s] = [need(roads[rule.who]), need(roads[rule.to])]
   const d = between(r, s)
   if (rule.is === 'beside') return Math.min(d, 180 - d) < 1e-6 && !onLine(r.a, r.b, s.a)
   if (rule.is === 'square') return Math.abs(d - 90) < 1e-6 && crossAt(r, s) !== null
   if (rule.is === 'narrow') return d > 1e-6 && d < 90 - 1e-6
   if (rule.is === 'wide') return d > 90 + 1e-6 && d < 180 - 1e-6
-  const t = roads[rule.and!]!
+  const t = need(roads[need(rule.and)])
   return (over(s, r.a) && over(t, r.b)) || (over(t, r.a) && over(s, r.b))
 }
 /** Whether any of it is in the water: a spot every tenth of a space. */
@@ -131,7 +135,7 @@ export function ways(job: Job, stop = 9): Road[][] {
       if (isDone(job, so)) out.push(so)
       return
     }
-    for (const r of options[i]!) {
+    for (const r of need(options[i])) {
       const next = [...so, r]
       const last = job.rules.every(
         (q, k) => Math.max(q.who, q.to, q.and ?? 0) !== i || holds(job, next, k),
@@ -187,37 +191,43 @@ export function placeOf([W, H]: Size): ReturnType<typeof place> {
     shapeOf(W, H),
   )
 }
-/** Picks each end up by its key, and moves it until it is where it should be: first across, then down. */
+/** Picks the ends up by their keys and moves them, by turns, until each is where it should be. */
 export function bring(g: Stand, job: Job, to: Work, window: Size): void {
   const { turned } = planOf(job, window)
-  const roads = job.roads.filter((r) => !r.built)
-  roads.forEach((r, i) => {
-    for (const end of [0, 1] as const) {
-      if (r.sort === 'ray' && end === 0) continue
-      const want = to.at[i]![end]
-      const now = (): Peg => made(g).at[i]![end]
-      if (String(now()) === String(want)) continue
-      g.press(NAME.grip(r, end))
-      for (let n = 0; n < 40 && String(now()) !== String(want); n++) {
-        const [dx, dy] = [want[0] - now()[0], want[1] - now()[1]]
-        const before = String(now())
+  job.roads
+    .filter((r) => !r.built)
+    .forEach((r, i) => {
+      const want = need(to.at[i])
+      const now = (end: 0 | 1): Peg => need(made(g).at[i])[end]
+      /** One step nearer, across or else down. */
+      const nearer = (end: 0 | 1): boolean => {
+        const was = now(end)
+        const [dx, dy] = [want[end][0] - was[0], want[end][1] - was[1]]
         // On a field on its side, across is down.
-        const [x, y] = [
-          turned ? (dx > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left',
-          turned ? (dy > 0 ? 'left' : 'right') : dy > 0 ? 'down' : 'up',
-        ] as const
-        g.press(NAME.move(dx ? x : y))
-        if (String(now()) === before && dy) g.press(NAME.move(y))
-        if (String(now()) === before) break
+        const ways = [
+          ...(dx ? [turned ? (dx > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'] : []),
+          ...(dy ? [turned ? (dy > 0 ? 'left' : 'right') : dy > 0 ? 'down' : 'up'] : []),
+        ] as Turn[]
+        for (const turn of ways) {
+          g.press(NAME.move(turn))
+          if (String(now(end)) !== String(was)) return true
+        }
+        return false
       }
-      g.press(NAME.grip(r, end))
-    }
-  })
+      for (let n = 0; n < 60 && String(made(g).at[i]) !== String(want); n++)
+        for (const end of [0, 1] as const) {
+          if ((r.sort === 'ray' && end === 0) || String(now(end)) === String(want[end])) continue
+          g.press(NAME.grip(r, end))
+          // A bridge is short, so its ends go together.
+          while (nearer(end) && r.sort !== 'bridge');
+          g.press(NAME.grip(r, end))
+        }
+    })
 }
 export function play(g: Stand): void {
   const { level, id } = (g.state() as { unfinished: { level: Level; id: string } }).unfinished
   const job = jobOf(level, id)
-  const box = g.root.getElementById('art')!.getBoundingClientRect()
+  const box = need(g.root.getElementById('art')).getBoundingClientRect()
   bring(g, job, answer(job), [box.width, box.height])
 }
 export const stand = (

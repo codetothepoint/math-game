@@ -86,14 +86,11 @@ export const asleep =
   shell('#d9d5d0', '#a19ba6', '#4b4652', '#6d6674') +
   path('M0 -19V0', { ink: '#4b4652', w: 1.8 }) +
   path('M-5 -8q2 2 4 0M1 -8q2 2 4 0', { ink: '#cfc9d6', w: 1.5 })
-/** `hop`: how far whoever lives there jumps for joy, from 0 to 1. `smoke`: how far the puffs are, from 0 to 1. */
-export function awake(i: number, who: Who, hop = 0, smoke = 0.4): string {
+/** `hop`: how far whoever lives there jumps for joy, from 0 to 1. */
+export function awake(i: number, who: Who, hop = 0): string {
   const [roof, edge] = ROOF[i % ROOF.length] ?? ROOF[0]
-  const puff = (t: number): string =>
-    `<circle cx="${n(11.5 + t * 5)}" cy="${n(-46 - t * 13)}" r="${n(2.4 + t * 2.6)}" fill="#fff" fill-opacity="${n(0.95 - t * 0.7)}"/>`
   const head = who ? at(0, -8 - hop * 3, HEAD[who], 0.94) : ''
   return (
-    (who ? puff(smoke % 1) + puff((smoke + 0.5) % 1) : '') +
     shell('#fff6df', roof, edge, '#ffdf6b') +
     (who
       ? `<clipPath id="rcd"><path d="M-7.6 0V-11Q-7.6 -19 0 -19Q7.6 -19 7.6 -11V0Z"/></clipPath><g clip-path="url(#rcd)">${head}</g>` +
@@ -108,3 +105,12 @@ export const rock =
     ink: '#5a5566',
     w: 2.6,
   }) + path('M-20 7q5 4 12 3M10 8q6 0 10 -3', { ink: '#8a8596', w: 2.2 })
+
+/** A puff of smoke over the chimney, `t` from 0 to 1: where it is, how big, and how much of it can still be seen. */
+export const puffAt = (t: number): { x: number; y: number; r: number; seen: number } => ({
+  x: 11.5 + t * 5,
+  y: -46 - t * 13,
+  r: 2.4 + t * 2.6,
+  seen: 0.95 - t * 0.7,
+})
+export const PUFF = '<circle r="1" fill="#fff"/>'
