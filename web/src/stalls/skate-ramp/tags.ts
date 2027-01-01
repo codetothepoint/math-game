@@ -141,6 +141,8 @@ function places(
   size: number,
   area: Rect,
   walls: readonly Rect[],
+  /** What only a tag keeps clear of: a line may go under it. */
+  over: readonly Rect[],
 ): { mark: Mark; cost: number }[] {
   const [cos, sin] = [Math.cos(turn(angle)), Math.sin(turn(angle))]
   const found: { mark: Mark; cost: number }[] = []
@@ -158,19 +160,24 @@ function places(
     cost: number,
   ): void => {
     const tag: Rect = { x: x - w / 2, y: y - h / 2, w, h }
-    if (!inside(tag, area) || walls.some((r) => !apart(tag, r, AIR))) return
+    if (
+      !inside(tag, area) ||
+      walls.some((r) => !apart(tag, r, AIR)) ||
+      over.some((r) => !apart(tag, r, AIR - 2))
+    )
+      return
     // Off the wedges themselves: past their edge, or over the topmost.
     const [nx, ny] = [
       Math.max(tag.x - f.x, 0, f.x - tag.x - w),
       Math.max(tag.y - f.y, 0, f.y - tag.y - h),
     ]
-    const over = [0, w].every((dx) =>
+    const above = [0, w].every((dx) =>
       [0, h].every((dy) => {
         const [px, py] = [(tag.x + dx - f.x) * f.way, f.y - tag.y - dy]
         return py * Math.cos(turn(steep)) - px * Math.sin(turn(steep)) > AIR
       }),
     )
-    if (!over && Math.hypot(nx, ny) < f.R + AIR) return
+    if (!above && Math.hypot(nx, ny) < f.R + AIR) return
     const mark: Mark = { angle, rows, long, tag }
     if (walls.some((r) => crosses([f.x, f.y], tipOf(f, mark), r, 2))) return
     // The nearer the tag is to the end of its line, the better.
@@ -189,7 +196,7 @@ function places(
     for (let past = 8; past < 130; past += 4) {
       const long = f.R + past
       const cost = past + (rows.length > 1 ? 12 : 0)
-      const on = Math.min(w / 2 / Math.max(cos, 1e-3), h / 2 / Math.max(sin, 1e-3)) + 2
+      const on = Math.min(w / 2 / Math.max(cos, 1e-3), h / 2 / Math.max(sin, 1e-3)) + 4
       add(rows, [w, h], long, f.x + f.way * (long + on) * cos, f.y - (long + on) * sin, cost)
       for (const side of [-1, 1])
         for (const back of [0, 10, 22, 36, 52]) {
@@ -203,7 +210,7 @@ function places(
 }
 /**
  * SK-15: the lines up the ramp's face and to where its top had to be, and where their tags go: clear of each other, of both lines, and
- * of what is in `walls`. Nothing where there is no such place.
+ * of what is in `walls` and `over`. Nothing where there is no such place.
  */
 export function marks(
   f: Foot,
@@ -211,9 +218,10 @@ export function marks(
   size: number,
   area: Rect,
   walls: readonly Rect[],
+  over: readonly Rect[] = [],
 ): readonly Mark[] | null {
   const [one, two] = asks.map(([angle, words]) =>
-    places(f, asks[0]?.[0] ?? 0, angle, words, size, area, walls),
+    places(f, asks[0]?.[0] ?? 0, angle, words, size, area, walls, over),
   )
   if (!one?.[0]) return null
   if (!two) return [one[0].mark]

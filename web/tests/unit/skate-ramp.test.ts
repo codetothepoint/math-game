@@ -203,17 +203,17 @@ describe('what comes of it (SK §3)', () => {
   it('SK-06, SK-15, SK-16: the sum has no total of its own, and a miss doesn’t tell what the "?" is', () => {
     const j = job(3)
     expect(sumOf(j, W([0, 1]), 0)).toBe('45° + ?')
-    expect(totalOf(j, W([0, 1]), 0)).toBe('> 65°')
-    expect(totalOf(j, W([1, 2]), 0)).toBe('< 65°')
+    expect(totalOf(j, W([0, 1]), 0)).toBe('is too steep')
+    expect(totalOf(j, W([1, 2]), 0)).toBe('is too low')
     expect(sumOf(j, W([3, 1]), 0, true)).toBe('37° + 28°')
     expect(totalOf(j, W([3, 1]), 0)).toBe('= 65°')
     // A stack without it has nothing to hide.
     expect(totalOf(j, W([0, 2]), 0)).toBe('= 62°')
-    expect(clueSum(j.mystery!, 28, false)).toBe('62 + ? = 90')
-    expect(clueSum(j.mystery!, 28, true)).toBe('90 − 62 = 28')
+    expect(clueSum(j.mystery!, 28, false)).toBe('62° + ? = 90°')
+    expect(clueSum(j.mystery!, 28, true)).toBe('90° − 62° = 28°')
     const three = jobOf('76r24:22.38.32.19.14?2=83+59').mystery!
-    expect(clueSum(three, 38, true)).toBe('180 − 83 − 59 = 38')
-    expect(clueSum(three, 38, false)).toBe('83 + 59 + ? = 180')
+    expect(clueSum(three, 38, true)).toBe('180° − 83° − 59° = 38°')
+    expect(clueSum(three, 38, false)).toBe('83° + 59° + ? = 180°')
     expect(sumOf(job(2), W([0]), 0)).toBe('25° + 33°')
     expect(sumOf(job(1), nothing(job(1)), 0)).toBe('')
     for (const level of LEVELS)

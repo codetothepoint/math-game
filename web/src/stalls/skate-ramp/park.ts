@@ -65,7 +65,11 @@ export function room(l: Layout): string {
       box(-10, sea, W + 20, ground - sea + 10, 0, { fill: '#63b6da', w: 0 }) +
       path(`M-10 ${n(sea)}H${n(W + 10)}`, { ink: '#3c8fb5', w: 3 }) +
       path(waves, { ink: '#a9dcf0', w: 3 }) +
-      sail(W * (shape === 'wide' ? 0.655 : 0.72), 0.5 * u, '#f0785a') +
+      sail(
+        W * { tall: 0.72, square: 0.575, wide: H > 600 ? 0.46 : 0.655 }[shape],
+        0.5 * u,
+        '#f0785a',
+      ) +
       path(
         `M-10 ${n(ground + 4)}V${n(ground - 20 * u)}Q${n(W * 0.2)} ${n(ground - 34 * u)} ${n(W * 0.42)} ${n(ground - 18 * u)}T${n(W * 0.78)} ${n(ground - 20 * u)}T${n(W + 10)} ${n(ground - 26 * u)}V${n(ground + 4)}Z`,
         { fill: '#8fcf74', w: 0 },
@@ -114,25 +118,28 @@ export function hay(r: Rect, shake = 0): string {
   return path(tufts, { ink: '#d9aa3c', w: 3 }) + s
 }
 
-/** The board that says where to land, with an arrow up. */
+/** The board that says where to land, with an arrow up: in one row, in two with the arrow beside them, or in three. */
 function sign(x: number, y: number, w: number, h: number): string {
   const [one, two] = LABELS.land.split(' ') as [string, string]
   const row = h < 28 || w > h * 2.5
-  const s = row ? Math.min(h * 0.3, w * 0.1) : Math.min(h * 0.25, w * 0.13)
+  const slim = !row && w < 62 && h > 42
+  const s = row ? Math.min(h * 0.3, w * 0.1) : slim ? h * 0.11 : Math.min(h * 0.25, w * 0.13)
   const size = row
     ? fitted(LABELS.land, h * 0.62, w - 13 - 1.6 * s, 9)
-    : Math.min(22, h * 0.34, (w - 14 - 1.7 * s) / 2.25)
+    : slim
+      ? Math.min(18, h * 0.26, (w - 12.5) / 2.25)
+      : Math.min(22, h * 0.34, (w - 14 - 1.7 * s) / 2.25)
   const words = wide(row ? LABELS.land : one, size)
   // The words and the arrow together are in the middle.
-  const from = x + (w - words - 6 - 1.6 * s) / 2
-  const ax = from + words + 6 + s * 0.8
-  const ay = y + h / 2
+  const from = x + (w - words - (slim ? 0 : 6 + 1.6 * s)) / 2
+  const mid = from + words / 2
+  const [ax, ay] = slim ? [mid, y + h * 0.2] : [from + words + 6 + s * 0.8, y + h / 2]
+  const rows = slim ? [0.49, 0.77] : [0.31, 0.69]
   return (
     box(x, y, w, h, 8, { fill: '#2f9e44', ink: '#14501f', w: 3.4 }) +
     (row
-      ? text(from + words / 2, ay, size, LABELS.land, '#fff')
-      : text(from + words / 2, y + h * 0.31, size, one, '#fff') +
-        text(from + words / 2, y + h * 0.69, size, two, '#fff')) +
+      ? text(mid, ay, size, LABELS.land, '#fff')
+      : [one, two].map((t, i) => text(mid, y + h * (rows[i] ?? 0), size, t, '#fff')).join('')) +
     path(
       `M${n(ax)} ${n(ay - s)}L${n(ax + s * 0.8)} ${n(ay)}H${n(ax + s * 0.32)}V${n(ay + s)}H${n(ax - s * 0.32)}V${n(ay)}H${n(ax - s * 0.8)}Z`,
       { fill: '#fff', w: 0 },
@@ -176,15 +183,12 @@ export function building(which: Spot, r: Rect, deck = 12): string {
   const edge = x + w
   const inner = { x: x + seen * 0.14, w: seen * 0.8 }
   const signH = clamp(h * 0.3, 26, 62)
-  const signW = Math.min(
-    seen < 110 ? seen - 10 : inner.w,
-    signH < 42 ? 190 : 150,
-    seen > 120 ? 190 : 120,
-  )
   const tall = seen < 110
-  const sx = seen < 110 ? x + 7 : inner.x + (inner.w - signW) / 2
-  const top = y + deck + h * 0.08
-  const high = Math.min(tall ? clamp(h * 0.42, 44, 64) : signH, foot(r) - top - 6)
+  const signW = tall ? seen - 9 : Math.min(inner.w, signH < 42 ? 190 : 150, seen > 120 ? 190 : 120)
+  const sx = tall ? x + 7 : inner.x + (inner.w - signW) / 2
+  const top = y + deck + h * 0.06
+  const most = !tall ? signH : signW < 62 ? clamp(h * 0.62, 44, 70) : clamp(h * 0.42, 44, 64)
+  const high = Math.min(most, foot(r) - top - 6)
   const plate = sign(sx, top, signW, high)
   // Where the sign takes all of the wall there is nothing under it.
   const under = top + high + h * 0.08

@@ -278,11 +278,16 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
         ? halfW
         : Math.min(edge - from, 520)
     // The one of the wedge with no number holds more, and a tall window has the room.
-    const share = clue && shape === 'tall' ? 0.195 : 0.15
+    const share = clue && shape === 'tall' ? (small ? 0.16 : 0.195) : 0.15
     const cards = wide ? 0 : clamp((view.bottom - view.top) * share, 74, 190)
     const R = wide
       ? Math.min((edge - from - gw) / 2.3, air * (r0 < 700 ? 0.57 : 0.66))
-      : Math.min((x1 - x0) / (shape === 'tall' ? 2.7 : 3.2), air - cards - 6 - reach)
+      : Math.min(
+          (x1 - x0) / (shape === 'tall' ? 2.7 : 3.2),
+          air - cards - 6 - reach,
+          // Whoever lands on the roof is all under the card over it.
+          (clue || shape === 'tall') && !small ? (air - cards - 8) / 1.4 : Infinity,
+        )
     const rider = 0.58 * R
     let x: number
     let start: number
@@ -305,18 +310,19 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
       rock = rockTag([LABELS.rock, deg(job.rock)], job.rock, R, size, R + gap - 7)
       gap = Math.max(gap, rock.x + rock.w / 2 + 7 - R)
     }
-    const bales = Math.min(rest * 0.31, rest * (shape === 'tall' ? 0.66 : 0.72) - gap)
-    const wall = x + R + gap + bales - rest * (shape === 'tall' ? 0.06 : 0.03)
+    const bales = Math.min(rest * 0.31, rest * (shape === 'tall' ? 0.64 : 0.72) - gap)
+    const wall = x + R + gap + bales - rest * 0.03
     roof = rect(wall, ground - 0.74 * R, x1 - (wide ? 12 : 7) - wall, 0.74 * R)
     hay = rect(x + R + gap, ground - 0.5 * R, bales, 0.5 * R)
     if (clue) {
-      const cx = x + R * 1.04
+      // Where there is room over the ramp it begins over it.
+      const cx = x + R * (air > 400 ? 0.5 : r0 < 700 ? 0.7 : 1.16)
       const ch = Math.min(118 * u * c, air - (R + reach) * 0.57 - 16)
       // It keeps clear of whoever lands on the roof.
       const clear = top + ch < ground - 0.74 * R - rider * 1.15
-      const cw = Math.min(236 * u * c, (clear ? edge : landsAt(roof, rider) - rider * 0.36) - cx)
+      const cw = Math.min(236 * u * c, (clear ? edge : landsAt(roof, rider) - rider * 0.41) - cx)
       clueAt = wide
-        ? rect(cx, top, cw, Math.min(ch, Math.max(70, cw * 0.66)))
+        ? rect(cx, top, cw, Math.min(ch, Math.max(76, cw * 0.66)))
         : rect(from + halfW + GAP, top, halfW, cards)
     }
   }

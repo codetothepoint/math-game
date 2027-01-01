@@ -56,7 +56,14 @@ function row(x: number, y: number, size: number, bits: readonly Bit[], ticked = 
 }
 const PALE = '#7d7078'
 /** What is on the ramp and what it comes to, in one row, or in two where that would be too small. */
-function sums(g: Goal, size: number, w: number, least: number): { rows: Bit[][]; size: number } {
+function sums(
+  g: Goal,
+  size: number,
+  w: number,
+  least: number,
+  /** From what size on it is in one row. */
+  whole = 13.5,
+): { rows: Bit[][]; size: number } {
   const sum: Bit = g.sum ? { t: g.sum, ink: MADE } : { t: LABELS.nothing, ink: PALE }
   // One wedge by itself is its own total.
   const alone = !g.sum.includes('+') && g.total.startsWith('=')
@@ -65,12 +72,13 @@ function sums(g: Goal, size: number, w: number, least: number): { rows: Bit[][];
   const total: Bit = { t: g.total, ink: g.total.startsWith('=') ? MADE : RED }
   const room = w - (g.right ? size * 1.5 : 0)
   const one = fitted(`${g.sum} ${g.total}`, size, room, 1)
-  if (one >= Math.min(size, Math.max(least, 13.5))) return { rows: [[sum, total]], size: one }
+  if (one >= Math.min(size, whole)) return { rows: [[sum, total]], size: one }
   const both = Math.min(fitted(g.sum, size, w, least), fitted(g.total, size, room, least))
   return { rows: [[sum], [total]], size: both }
 }
 /** A slice as wide as it says, and its number beside it, in the middle of a place. */
 function needs(g: Goal, x: number, y: number, w: number, h: number, most: number): string {
+  if (h < 10) return ''
   const sin = Math.sin((g.need * Math.PI) / 180)
   const number = Math.min(h * 0.86, most, w * 0.27)
   const nw = wide(deg(g.need), number)
@@ -119,8 +127,8 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
   }
   const w = r.w - 2 * pad
   const x = r.x + r.w / 2
-  const title = fitted(g.title, low ? clamp(r.h * 0.18, 13, 16) : clamp(r.h * 0.125, 15, 20), w, 11)
-  const size = low ? 17 : clamp(r.h * 0.155, 16, 24)
+  const title = fitted(g.title, low ? clamp(r.h * 0.15, 13, 20) : clamp(r.h * 0.125, 15, 20), w, 11)
+  const size = low ? clamp(r.h * 0.155, 16, 20) : clamp(r.h * 0.155, 16, 24)
   const least = low ? 10 : 11
   const done = g.k > 0
   let rows: Bit[][]
@@ -132,7 +140,7 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
     rows = [[first, ...(sum.rows[0] ?? [])]]
     s = fitted(rows[0]?.map((b) => b.t).join(' ') ?? '', size, w, least)
   } else {
-    const sum = sums(g, size, w, low ? least : 12)
+    const sum = sums(g, size, w, low ? least : 12, r.h < 90 ? 9 : 13.5)
     // Beside a result a low card has the sum alone, with what more there is to say of it.
     rows = low && !g.word ? sum.rows : [[label], ...sum.rows]
     s = sum.size
@@ -171,18 +179,17 @@ interface Clued {
   readonly head: number
 }
 const EVERY = Object.values(CLUE)
-/** Its words, in the rows they have or in as many as a narrow place needs, whichever has the bigger letters. */
+/** Its words, in the rows they have or in as many as a narrow place needs, whichever has the bigger letters. None fit at size 0. */
 function set(words: readonly string[], w: number, h: number, most: number): [number, string[]] {
   const fit = (all: readonly string[]): [number, string[]] => {
-    // A number never stands in a row alone.
-    let size = most
-    let rows = all.flatMap((t) => wrap(t, w, size / 1.03))
-    while ((rows.length * size * 1.16 > h || rows.some((t) => wide(t, size) > w)) && size > 10) {
-      size -= 0.5
-      rows = all.flatMap((t) => wrap(t, w, size / 1.03))
+    for (let size = most; size >= 9; size -= 0.5) {
+      const rows = all.flatMap((t) => wrap(t, w, size / 1.03))
+      if (rows.length * size * 1.16 <= h && rows.every((t) => wide(t, size) <= w))
+        return [size, rows]
     }
-    return [size, rows]
+    return [0, [...all]]
   }
+  // A number never stands in a row alone.
   const glued = words.map((t) => t.replace(/ (?=\d)/, '\u00a0'))
   const [even, tight] = [fit(glued), fit([glued.join(' ')])]
   return even[0] > tight[0] || (even[0] === tight[0] && even[1].length <= tight[1].length)
@@ -197,7 +204,7 @@ function clued(r: Rect, pad: number): Clued {
   if (was) return was
   const head = clamp(r.h * 0.15, 13, 20)
   const [w, h] = [r.w - 2 * pad, r.h - 2 * pad - head * 1.3 - 2]
-  const most = clamp(r.h * 0.15, 13.5, 20)
+  const most = clamp(r.h * 0.16, 13.5, 21)
   const size = (sw: number, sh: number): number =>
     Math.min(...EVERY.map((t) => set(t, sw, sh, most)[0]))
   let best: Clued = { stacked: false, q: 0, size: 0, head }
@@ -207,7 +214,10 @@ function clued(r: Rect, pad: number): Clued {
       // The bigger of the two is as wide as two of its own lengths.
       const q = stacked ? Math.min(h * k, w / 2 - 8) : Math.min((w * k) / 2 - 7, h - 5)
       const s = stacked ? size(w, h - q - 9) : size(w - 2 * q - 24, h)
-      const score = 2 * Math.min(q / 44, 1.2) + 3.4 * Math.min(s / most, 1)
+      if (!s || q < 10) continue
+      // Its numbers have to fit in it as well.
+      const score =
+        2 * Math.min(q / (r.h * 0.42), 1) + 3.4 * Math.min(s / most, 1) - 0.2 * Math.max(0, 30 - q)
       if (score > least) [best, least] = [{ stacked, q, size: s, head }, score]
     }
   worked.set(key, best)

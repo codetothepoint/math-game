@@ -4,7 +4,7 @@ import type { Rect } from '../shop/kind.ts'
 import type { Scene } from './hands.ts'
 import { boardHigh, type Plan } from './plan.ts'
 import { offBy, steepOf, type Job, type Work } from './rounds.ts'
-import { marks, markSize, tagHigh, tagSize, type Mark } from './tags.ts'
+import { boxOf, marks, markSize, tagSize, type Mark } from './tags.ts'
 import { deg, LABELS, yoursOf } from './words.ts'
 
 const all = new WeakMap<Plan, Map<string, Why>>()
@@ -13,8 +13,6 @@ export interface Why {
   readonly lines: readonly Mark[]
   /** SK-04: whether the tags of the wedges have room there as well. */
   readonly tags: boolean
-  /** How much had to be given up for it: nothing, mostly. */
-  readonly less: number
 }
 /** What the tags keep clear of: what has to be seen, and whoever came down there. */
 function around(q: Plan, job: Job, work: Work, k: number): { must: Rect[]; may: Rect[] } {
@@ -54,7 +52,7 @@ export function whyOf(scene: Scene, k: number): Why {
   const was = kept.get(key)
   if (was) return was
   const ramp = q.ramps[k]
-  if (!ramp) return { lines: [], tags: true, less: 0 }
+  if (!ramp) return { lines: [], tags: true }
   const [steep, need] = [steepOf(job, work)[k] ?? 0, job.needs[k] ?? 0]
   const size = tagSize(q, true)
   const yours = yoursOf(job, work, k)
@@ -69,15 +67,11 @@ export function whyOf(scene: Scene, k: number): Why {
     const c = (ramp.x + other.x) / 2
     must.push({ x: ramp.way > 0 ? c : 0, y: 0, w: ramp.way > 0 ? 2 * c : c, h: q.ground })
   }
-  // Those on the wedges are in nobody's way.
-  const [w, h] = [size * 2.5, tagHigh(size)]
-  const theirs: Rect[] =
-    q.tags < ramp.R
-      ? []
-      : (work.piles[k] ?? []).flatMap((i) => {
-          const s = seen[i]
-          return s ? [{ x: s.tx - w / 2, y: s.ty - h / 2, w, h }] : []
-        })
+  const [w, h] = boxOf(['45°'], size)
+  const theirs: Rect[] = (work.piles[k] ?? []).flatMap((i) => {
+    const t = seen[i]
+    return t ? [{ x: t.tx - w / 2, y: t.ty - h / 2, w, h }] : []
+  })
   if (q.rock)
     theirs.push({
       ...{ x: ramp.x + q.rock.x - q.rock.w / 2, y: ramp.y - q.rock.y - q.rock.h / 2 },
@@ -86,9 +80,9 @@ export function whyOf(scene: Scene, k: number): Why {
   // On the smallest phones something has to go: the tags of the wedges, the number on the player's own line, which is on the
   // card as well, or both.
   const tries: readonly (readonly [walls: readonly Rect[], tags: boolean, words: string])[] = [
-    [[...must, ...may, ...theirs], true, yours],
+    [[...must, ...may], true, yours],
     [[...must, ...may], false, yours],
-    [[...must, ...may, ...theirs], true, LABELS.made],
+    [[...must, ...may], true, LABELS.made],
     [[...must, ...may], false, LABELS.made],
     [[...must, ...may], false, ''],
     [must, false, ''],
@@ -96,11 +90,18 @@ export function whyOf(scene: Scene, k: number): Why {
   // At the very least there are the two lines, and the card says what each is.
   const bare = [steep, ...rest.map(([a]) => a)].map((a) => [a, ''] as const)
   const lines0 = marks(ramp, bare, 1, q.sky, []) ?? []
-  let made: Why = { lines: lines0, tags: false, less: tries.length }
-  for (const [less, [walls, tags, words]] of tries.entries()) {
-    const lines = marks(ramp, [[steep, words], ...rest], markSize(q), q.sky, walls)
+  let made: Why = { lines: lines0, tags: false }
+  for (const [walls, tags, words] of tries) {
+    const lines = marks(
+      ramp,
+      [[steep, words], ...rest],
+      markSize(q),
+      q.sky,
+      walls,
+      tags ? theirs : [],
+    )
     if (!lines) continue
-    made = { lines, tags, less }
+    made = { lines, tags }
     break
   }
   kept.set(key, made)

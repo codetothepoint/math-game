@@ -62,6 +62,9 @@ const on = (window: Size, level: Level, deg: number, out = 0.7, k = 0): At => {
 }
 const words = (g: Stand): string[] => inkOf(g.root.getElementById('art')!).map((t) => t.words)
 
+/** The signs in the rack that a wedge can come back there. */
+const arrows = (g: Stand): number => g.root.querySelectorAll('#art rect[fill="#d3c2f7"]').length
+
 describe('stacking (SK-04, FR-04)', () => {
   for (const window of [...WINDOWS, ...LOWS])
     it(`by drags, with a finger and a mouse, in ${window.join(' by ')}`, () => {
@@ -117,14 +120,14 @@ describe('stacking (SK-04, FR-04)', () => {
     run(0.1)
     expect(markup(g)).toContain(LIT)
     // SK-02, SK-08: the words in the ramp's place have gone.
-    expect(art(g)).not.toContain('The ramp')
+    expect(art(g)).not.toContain('Drag')
     g.send('move', [880, 100])
     run(0.1)
     expect(markup(g)).not.toContain(LIT)
     g.send('up', [880, 100])
     run(0.5)
     expect(work(g)).toEqual(W([]))
-    expect(art(g)).toContain('The ramp')
+    expect(art(g)).toContain('Drag')
   })
   it('a tap puts it on and takes it off, also by its tag and by its empty place', () => {
     const g = stand(1, wide)
@@ -136,19 +139,22 @@ describe('stacking (SK-04, FR-04)', () => {
     g.tap(on(wide, 1, 40))
     run(0.8)
     expect(work(g)).toEqual(W([0]))
-    g.tap(on(wide, 1, 15, 1.15))
+    g.tap(on(wide, 1, 15, 0.88))
     run(0.8)
     expect(work(g)).toEqual(W([]))
     g.tap(inRack(wide, 1, 3))
     run(0.8)
+    // Its empty place says so, with an arrow in its own color.
+    expect(arrows(g)).toBe(1)
     g.tap(inRack(wide, 1, 3))
     run(0.8)
     expect(work(g)).toEqual(W([]))
+    expect(arrows(g)).toBe(0)
     // The rock stays where it is.
     const rocky = stand(2, wide)
     rocky.tap(on(wide, 2, 12))
     drag(rocky, on(wide, 2, 12), inRack(wide, 2, 0))
-    expect(art(rocky)).toContain('Rock 25°')
+    expect(words(rocky).join(' ')).toContain('Rock 25°')
     expect(work(rocky)).toEqual(W([]))
   })
   it('SK-24: at level 5 a tap picks it, and a tap on a ramp or its card puts it there', () => {
@@ -243,7 +249,7 @@ describe('the sum and the signs (SK-02, SK-06, EW-02)', () => {
     g.tap(inRack(wide, 1, 3))
     g.tap(inRack(wide, 1, 2))
     run(0.5)
-    expect(words(g)).toContain('35° + 15°')
+    expect(words(g)).toContain('Your ramp: 35° + 15°')
     for (const level of LEVELS) {
       const j = job(level)
       const h = stand(level, wide, answers(j)[0])
@@ -259,9 +265,11 @@ describe('the sum and the signs (SK-02, SK-06, EW-02)', () => {
       expect(all.includes(LABELS.needs)).toBe(level < 5)
       expect(all.includes(LABELS.left) && all.includes(LABELS.right)).toBe(level === 5)
       expect(all.includes('Rock')).toBe(level === 2 || level === 4)
+      expect(all.includes(LABELS.mystery)).toBe(level === 3 || level === 4)
       expect(all.includes('?')).toBe(level === 3 || level === 4)
-      expect(/square\s+corner: 90°/.test(all)).toBe(level === 3)
-      expect(/straight\s+edge: 180°/.test(all)).toBe(level === 4)
+      expect(all).toContain(LABELS.drag)
+      expect(/square\s.*corner:\s90°/.test(all)).toBe(level === 3)
+      expect(/straight\s.*edge:\s180°/.test(all)).toBe(level === 4)
       for (const [i, v] of job(level).rack.entries())
         if (job(level).mystery?.i !== i) expect(all).toContain(`${String(v)}°`)
         else expect(all).not.toContain(`${String(v)}°`)
@@ -292,7 +300,11 @@ describe('the result (SK §3)', () => {
       const g = end(1, w)
       expect(g.line()).toBe(line)
       expect(words(g)).toContain(sum)
-      expect(words(g)).toContain('Needs 50°')
+      for (const t of [
+        'Needs 50°',
+        `Yours ${String(w.piles[0]!.reduce((a, i) => a + job(1).rack[i]!, 0))}°`,
+      ])
+        expect(words(g).join(' ')).toContain(t)
       expect(markup(g)).not.toContain('#155f27')
       expect(g.played).toContain(sound)
       g.press('Change it')
@@ -304,14 +316,16 @@ describe('the result (SK §3)', () => {
   })
   it('SK-16: the "?" is told when the jump worked, and not before', () => {
     const miss = end(3, W([0, 1]))
-    expect(words(miss)).toContain('45° + ? > 65°')
-    expect(words(miss).join(' ')).toMatch(/62 \+ \? = 90/)
+    expect(words(miss)).toContain('45° + ? is too steep')
+    expect(words(miss).join(' ')).toMatch(/62° \+ \? = 90°/)
+    // Its line has its name, and no number.
+    expect(words(miss)).toContain('Yours')
     expect(words(miss).join(' ')).not.toMatch(/28|73/)
     const yes = end(3, W([3, 1]))
     expect(words(yes)).toContain('37° + 28° = 65°')
-    expect(words(yes).join(' ')).toMatch(/90 − 62 = 28/)
+    expect(words(yes).join(' ')).toMatch(/90° − 62° = 28°/)
     const edge = end(4, W([0, 1]))
-    expect(words(edge).join(' ')).toMatch(/180 − 146 = 34/)
+    expect(words(edge).join(' ')).toMatch(/180° − 146° = 34°/)
   })
   it('SK-17: says that the rock counts where it was left out', () => {
     // 32 + 11 + 16 is 59 by itself, and there is a rock of 21 under it.
@@ -332,7 +346,8 @@ describe('the result (SK §3)', () => {
     low.game.stop()
     const steep = end(5, W([0, 2], [1, 3, 4]))
     expect(steep.line()).toBe(RESULT.leftSteep)
-    expect(words(steep)).toEqual(expect.arrayContaining(['Needs 50°', 'Needs 66°']))
+    for (const t of ['Needs 50°', 'Needs 66°', 'Yours 51°', 'Yours 65°'])
+      expect(words(steep).join(' ')).toContain(t)
   })
   it('SH-34: with reduce motion on it shows how it ends, and every stack is there', () => {
     for (const w of [W([0, 4]), W([2]), W([1, 4])]) {

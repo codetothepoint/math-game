@@ -70,17 +70,22 @@ function invites(ramp: Ramp, stone: number, u: number): string {
   const { x, y, R, way } = ramp
   const words = LABELS.drag.split(' ')
   const ways = [[words.slice(0, 2).join(' '), words[2] ?? ''], words]
-  const floor = (px: number): number => Math.max(6, Math.tan((stone * Math.PI) / 180) * px + 4)
-  let best = { size: 0, px: 0, py: 0, rows: words }
+  const floor = (px: number): number =>
+    Math.max(R < 90 ? 3 : 6, Math.tan((stone * Math.PI) / 180) * px + (R < 90 ? 1 : 4))
+  let best = { size: 0, off: 0, px: 0, py: 0, rows: words }
   for (const rows of ways)
     for (let py = 0.25; py < 0.62; py += 0.03)
       for (let px = 0.24; px < 0.6; px += 0.03) {
         const [cx, cy] = [px * R, py * R]
-        for (let size = clamp(20 * u, 15, 26); size > best.size; size -= 0.5) {
-          const w = Math.max(...rows.map((t) => wide(t, size))) / 2 + 8
-          const h = (rows.length * size * 1.2) / 2 + 2
+        // As big as can be, and then as near to the middle.
+        const off = Math.hypot(px - 0.45, py - (stone ? 0.5 : 0.36))
+        for (let size = clamp(20 * u, 15, 26); size >= best.size; size -= 0.5) {
+          if (size === best.size && off >= best.off) break
+          const w = Math.max(...rows.map((t) => wide(t, size))) / 2 + (R < 90 ? 4 : 8)
+          const h = (rows.length * size * 1.2) / 2 + (R < 90 ? 0 : 2)
           if (cx - w < 0 || cy - h < floor(cx + w) || Math.hypot(cx + w, cy + h) > R - 3) continue
-          best = { size, px: cx, py: cy, rows }
+          best = { size, off, px: cx, py: cy, rows }
+          break
         }
       }
   const { size, rows } = best

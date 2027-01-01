@@ -13,6 +13,7 @@ import {
   type Job,
   type Work,
 } from '../src/stalls/skate-ramp/rounds.ts'
+import type { View } from '../src/town-games/stage.ts'
 import { kept, open, run, WINDOWS as FIVE, type Stand } from './shop-stand.ts'
 
 export type Size = readonly [w: number, h: number]
@@ -59,14 +60,14 @@ export const stand = (
   more: object = {},
   id?: string,
 ): Stand => open(part, { window, world: 4, kept: at(level, work, id), ...more })
+export const viewOf = ([w, h]: Size): View => ({
+  ...{ left: 0, top: 0, right: w, bottom: h, dp: 1, tall: h > w },
+  safe: { top: 0, right: 0, bottom: 0, left: 0 },
+})
 /** Where everything is, as the stall itself works it out. */
-export function planOf([w, h]: Size, j: Job): Plan {
-  const view = {
-    ...{ left: 0, top: 0, right: w, bottom: h, dp: 1, tall: h > w },
-    safe: { top: 0, right: 0, bottom: 0, left: 0 },
-  }
-  const shape: Shape = shapeOf(w, h)
-  return plan({ shape, view }, j)
+export function planOf(window: Size, j: Job): Plan {
+  const shape: Shape = shapeOf(...window)
+  return plan({ shape, view: viewOf(window) }, j)
 }
 export const art = (g: Stand): string => g.root.getElementById('art')?.textContent ?? ''
 export const markup = (g: Stand): string => g.root.getElementById('art')?.innerHTML ?? ''
