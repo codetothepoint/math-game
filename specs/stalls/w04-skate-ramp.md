@@ -1,0 +1,84 @@
+# Stall build spec: Skate Ramp (World 4, Eulerwick)
+
+Status: **draft v1** — Jan 1, 2027. Teaches `w04.md.additive-angles` (4.MD.C.7). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**), `w04-fair-shops.md` (**FR-nn**) and `w04-point-shops.md` (**EU-nn**). The owner played three rounds of it on Dec 30: "Skate Ramp seems good. I like this one as is." So how it plays at levels 1 to 3 is his decision **(owner, Dec 30)**. The rest is a proposal.
+
+## 1. The job
+Somebody on a skateboard wants to land on a roof. Beatrice has a rack of wooden wedges, each with its angle on it. Stacked with their points together they make a ramp, and the jump works at one steepness only.
+
+**The decision** (TS-10) is which wedges add up. For a ramp of 50° the biggest wedge, 45°, leaves 5°, and there is no wedge of 5°. 30° and 20° do it, and so do 35° and 15°.
+
+## 2. One round
+- SK-01: **The park** is seen from the side, by the sea. From left to right: the rider on a skateboard, the place for the ramp, a wall of hay, and a building right behind the hay with a green landing mat on its roof. A sign on the building says "Land here", with an arrow up to the mat. The rider is an animal with a helmet. Who it is, and which building it is (a snack bar, a town bus or a boat shed), is another from round to round.
+- SK-02: **The ramp's place** is a quarter of a circle in dashes, its point on the ground and its upright side straight up. While nothing is in it, it says "The ramp goes here".
+- SK-03: **The rack** is a shelf along the foot of the scene with five or six wedges, each lying flat with its point at the left and its angle on a tag right under it. All are cut from one circle, so that a wedge that is twice as wide is twice the angle. At its left end, or under the wedges where the rack is narrow, it says "Wedges", and at levels 1 to 4 "Not all get used".
+- SK-04: **Stacking.** Drag a wedge onto the ramp, and it lies down on what is there already, its point on theirs. Its place is lit while it is held. The first lies on the ground, or on the rock. A wedge on the ramp has its tag at its outer edge. Its place in the rack stays, in dashes. Dragged off the ramp, or dropped anywhere else, it goes back there, and those over it come down. A tap on a wedge in the rack puts it on the ramp, and a tap on one that is on the ramp takes it off.
+- SK-05: A ramp goes no further than straight up. A wedge that would go past that lies on top for a moment, slides off and goes back to the rack, and Beatrice says **"That goes past straight up. Take one off first."** until the next move.
+- SK-06: **The card of the ramp** says "The jump needs" and "50°", with a slice of 50° drawn beside it. Under that is "Your ramp" and what is on it, as it stands: `30° + 20°`, with the rock first where there is one. It has no total (SH-03). While nothing is on the ramp there is a dash.
+- SK-07: The button says **"Try the jump"** (SH-36). It is live once a wedge is on the ramp, and at level 5 once every wedge is.
+- SK-08: A wedge that is held is a little over the finger and keeps the finger's distance. As it comes off the rack it grows to the size that it has on the ramp. Nothing that is read or pressed is in its way or within 8 dp of it, all along the way from its place in the rack to the ramp, but for the words "The ramp goes here", which go as it is lifted, and the tags of the wedges themselves.
+- SK-09: **The smallest phones** (FR-07). The cards are lower there and the slice on them smaller, the wedges are in two rows where the window is upright, and what is said of the rack is left out.
+- SK-10: A tap on the rider makes them hop, with a sound of their own. So does a wedge that lies down on the ramp, without the sound.
+
+## 3. What happens
+The rider pushes off, rolls up the ramp and flies, with a trail of dots behind.
+
+| Result | What the player sees | Beatrice says |
+|--------|----------------------|---------------|
+| **Exact** | A high curve onto the mat. The rider rolls to a stop with both arms up, and the gull that was asleep on the roof takes off | "Yes. Right onto the roof." |
+| **Too low** | The rider flies into the hay head first, the lower the less steep the ramp was. Two feet and a board stick out, and a hen looks out at the top | "Not yet. The ramp is too low to reach the roof." |
+| **Too steep** | Straight up and out of the picture. A moment later the rider comes down in front of the hay, sitting, and then the board comes down too, on the helmet | "Not yet. The ramp is too steep. It only goes up." |
+
+- SK-15: **Why.** A pale blue slice with an arrow at its end opens over the ramp from the ground to its top (EU-05), and the card gets its total: `30° + 20° = 50°`, with a green tick. After a miss there is no tick, and a red line in dashes stands over the ramp where its top had to be, with "Needs 50°" at its end: under the top, or over it.
+- SK-16: After a miss with the wedge that has no number on the ramp, its number isn't told. The card says `45° + ? < 65°` or `45° + ? > 65°`, and the card of the mystery wedge says what to do: `62 + ? = 90`. After a right result both are worked out: `37° + 28° = 65°` and `90 − 62 = 28`.
+- SK-17: At level 2 and 4, where the wedges alone come to what is needed and the rock was left out of the count, it says under the sum "The rock counts too".
+- SK-18: After a miss **Again** is called **"Change it"**, and gives the ramp back as it was. It counts for nothing (as TE-13).
+
+## 4. Levels
+| Level | The job | What is new | First round |
+|-------|---------|-------------|-------------|
+| 1 | Make the ramp | Angles that lie side by side add up | 50°. 30, 45, 15, 35, 20 |
+| 2 | There is a rock where the ramp goes, and it stays | A part is there already | 70° on a rock of 25°. 33, 12, 40, 18, 27 |
+| 3 | One wedge has no number. Together with another it fits a square corner | What is missing from 90° | 65°. 45, ?, 17, 37, 23. With 62° the ? makes a square corner |
+| 4 | There is a rock, and the wedge with no number makes a straight edge with one or two others | What is missing from 180° | 80° on a rock of 22°. 24, ?, 13, 41, 29. With 146° the ? makes a straight edge |
+| 5 | Two ramps share one rack, and every wedge is used | One sum that is right isn't enough | 50° and 66°. 27, 18, 24, 32, 15 |
+
+- SK-20: **Level 1.** Five wedges, all in fives, from 10° to 45°. The ramp is from 35° to 60°. Two or three wedges make it, and never one alone.
+- SK-21: **Level 2.** The rock is from 16° to 29°. It is as long as a wedge, flat on top, and its tag says "Rock 25°". The ramp is from 59° to 81°. Two or three wedges go on the rock. No wedge is a multiple of 5 but those of the first round. In every round some wedges come to the whole number without the rock, which is the slip that it is about.
+- SK-22: **Level 3.** The wedge with no number has a "?" on its tag, and is drawn as wide as it is. **Its card** shows it in a square corner, with the one that fits it there, and the corner's two edges in blue: "These two make a square corner: 90°". Nothing but that wedge makes the ramp: every way that is right uses it. The ramp is from 47° to 80°.
+- SK-23: **Level 4.** The card shows a straight edge in blue with the wedge and one or two others on it: "These two make a straight edge: 180°", or "These three". Two of every three rounds have three. The rock is from 14° to 29° and the ramp from 63° to 82°. Every way that is right uses the wedge with no number.
+- SK-24: **Level 5.** Two riders start at the two sides and jump toward each other, onto one deck on posts in the middle, with hay under it. The right ramp is the left one the other way round, and a wedge turns over as it goes there. Each ramp has its own card: "Left ramp needs" and "Right ramp needs". A tap on a wedge in the rack picks it, both places are lit, and a tap on a ramp or its card puts it there. Five or six wedges, and only one way to share them out. The ramps are from 45° to 82° and at least 9° apart. Since every wedge is used, one ramp is too low by just as much as the other is too steep, and Beatrice says so: "Not yet. The left ramp is too low and the right one is too steep.", or "Not yet. The left ramp is too steep and the right one is too low." When both are right the two riders clap hands in the middle of the deck: "Yes. Both land on the roof."
+- SK-25: No level's rounds have the numbers of the lessons: no ramp is made from 40° and 30°, and no mystery wedge goes with 50° or with 130°.
+- SK-26: The rounds of a level go from fewer wedges to more. With none right in a row at a level, rounds come from the first two thirds of them, and after that from the last two thirds.
+
+## 5. Words
+- SK-30: The job, which stays (FR-02), with the round's own numbers. Level 1: **"Stack wedges to make the ramp exactly 50° steep."** Level 2: **"Build on the rock. Make the ramp exactly 70° steep."** Level 3: **"One wedge has no number. Make the ramp exactly 65° steep."** Level 4: **"Build on the rock. One wedge has no number. Make exactly 80°."** Level 5: **"Use every wedge. Make each ramp as steep as its card says."**
+- SK-31: On the screen (FR-01): "Wedges", "Not all get used", the angle on each wedge, "Rock 25°", "The ramp goes here", "Land here", "The jump needs", "50°", "Your ramp" and its sum, and at their levels "These two make a square corner: 90°", "These two make a straight edge: 180°", "These three make a straight edge: 180°", "Left ramp needs" and "Right ramp needs". Beside a result: "Needs 50°", the math of §3, and "The rock counts too".
+- SK-32: **Learn how** uses slices of pizza:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | Side by side | Two slices with their points together, and the turn across both | "Two slices, points together. 40° and 30° make 70°." |
+| 2 | The missing slice | The same two, one of them only in dashes | "You need 70° and have 40°. What’s missing is 70 − 40 = 30." |
+| 3 | A square corner | Two slices in the corner of a pizza box | "A square corner is 90°. One slice is 50°, so the other is 90 − 50 = 40." |
+| 4 | A straight edge | Two slices along the edge of a table | "A straight edge is 180°. One slice is 130°, so the other is 180 − 130 = 50." |
+
+- SK-33: **Learn more:**
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | A whole turn | A whole pizza in four quarters, one of them lifted out | "All the way round is 360 *degrees*. A quarter of it is 90°, a *right angle*." |
+| 2 | Two long names | A right angle and a straight angle, each in two parts | "Two angles that make 90° are *complementary*. Two that make 180° are *supplementary*." |
+| 3 | A letter for it | A right angle of 50° and *n* | "Sometimes the missing angle is a letter: 50 + n = 90. So n is 40." |
+
+- SK-34: **For real?** (TS-57) "Do real ramps have to be that exact?"
+
+| Card | Drawn | Words |
+|------|-------|-------|
+| Wheels go gently | A long low ramp to a door, and a wheelchair going up it | "In the U.S., a new wheelchair ramp may rise 1 foot for every 12 feet along. That’s under 5°." |
+| Farthest isn’t highest | Three balls from one cannon, at 30°, 45° and 60° | "Shoot a ball at 30°, 45° and 60°. 45° goes the farthest, and 60° the highest." |
+| A dog who rides | A bulldog on a skateboard, rolling under a row of legs | "In 2015 Otto, a bulldog in Peru, rode his skateboard between the legs of 30 people." |
+
+  Under them, with the round's own number on a chip: "Your jump needs 50°. How much steeper is that than a 5° ramp?" Sources: the U.S. Access Board, *Guide to the ADA Accessibility Standards*, chapter 4: the running slope of a ramp is 1:12 at most, which is an angle of 4.8°. The Physics Classroom, "Maximum Range": of three cannonballs launched at the same speed at 30°, 45° and 60°, "The cannonball launched at a 45-degree angle had the greatest range", and the one at 60° rose the highest. Guinness World Records, "Longest human tunnel travelled through by a skateboarding dog": Otto, 30 people, Lima, 2015. **Simplified:** the rule for ramps lets a short one in an old building be a little steeper, and the one about the ball leaves out the air, and is for a ball that lands as high as it started.
+
+## 6. Hidden in it (AD-12)
+Angles at one point add up as lengths along a line do. At level 5 the two misses are always equal and opposite, because what is shared out never changes. Beatrice is named after Beatrice Tinsley, astronomer, who showed that galaxies change as they grow old.
