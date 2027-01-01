@@ -1,6 +1,7 @@
 // Colored glass and the lead round it, as SVG text (specs/stalls/w04-stained-glass.md SW-01). Each color has a pattern of its own in
 // the glass, so that it can be told without its color.
 import { box, path } from '../../town-games/draw.ts'
+import type { Rect } from '../shop/kind.ts'
 import { n } from '../rope-and-tailor/ink.ts'
 import { colorOf, cornerOf, EMPTY, type Color, type Pane } from './panes.ts'
 
@@ -33,66 +34,91 @@ const GRAIN: Readonly<Record<Color, string>> = {
   v: 'M50 20L80 50L50 80L20 50Z',
   p: 'M50 50m-26 0a26 26 0 1 0 52 0a26 26 0 1 0 -52 0',
 }
-/** Three corners of a pane, by the one that is filled, with the way round its rounded edge. */
-const corners = (x: number, y: number, s: number, c: number): (readonly [number, number])[] => {
+/** The corners of a pane `w` wide, by the one that a half fills: that one is in the middle. */
+const corners = (x: number, y: number, w: number, c: number): (readonly [number, number])[] => {
   const all = [
     [x, y],
-    [x + s, y],
-    [x + s, y + s],
-    [x, y + s],
+    [x + w, y],
+    [x + w, y + w],
+    [x, y + w],
   ] as const
   return [3, 0, 1].map((d) => all[(c + d) % 4] ?? all[0])
 }
-/** The shape of a pane in a place `s` wide, so far inside the lead. */
-function shape(p: Pane, x: number, y: number, s: number, inset: number): string {
+/** The edge of a pane in a place `s` wide, so far inside the lead. */
+export function edgeOf(p: Pane, x: number, y: number, s: number, inset: number): string {
   const c = cornerOf(p)
-  const [a, b] = [x + inset, y + inset]
-  const w = s - 2 * inset
+  const [a, b, w] = [x + inset, y + inset, s - 2 * inset]
+  if (c !== null)
+    return `M${corners(a, b, w, c)
+      .map(([u, v]) => `${n(u)} ${n(v)}`)
+      .join('L')}Z`
   const r = Math.min(6, w * 0.12)
-  if (c === null)
-    return `M${n(a + r)} ${n(b)}h${n(w - 2 * r)}q${n(r)} 0 ${n(r)} ${n(r)}v${n(w - 2 * r)}q0 ${n(r)} ${n(-r)} ${n(r)}h${n(-(w - 2 * r))}q${n(-r)} 0 ${n(-r)} ${n(-r)}v${n(-(w - 2 * r))}q0 ${n(-r)} ${n(r)} ${n(-r)}Z`
-  return `M${corners(a, b, w, c)
-    .map(([u, v]) => `${n(u)} ${n(v)}`)
-    .join('L')}Z`
+  return `M${n(a + r)} ${n(b)}h${n(w - 2 * r)}q${n(r)} 0 ${n(r)} ${n(r)}v${n(w - 2 * r)}q0 ${n(r)} ${n(-r)} ${n(r)}h${n(2 * r - w)}q${n(-r)} 0 ${n(-r)} ${n(-r)}v${n(2 * r - w)}q0 ${n(-r)} ${n(r)} ${n(-r)}Z`
 }
-let made = 0
-/** One piece of glass in a place `s` wide with its corner at x, y. `lit`: with the sun behind it. */
-export function glass(p: Pane, x: number, y: number, s: number, lit = 0, inset = s * 0.055): string {
+/** A glint where the sun comes through. */
+const spark = (x: number, y: number, r: number, k: number): string =>
+  path(
+    `M${n(x)} ${n(y - r)}Q${n(x)} ${n(y)} ${n(x + r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + r)}Q${n(x)} ${n(y)} ${n(x - r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y - r)}Z`,
+    { fill: '#fff', w: 0, more: `opacity="${k.toFixed(2)}"` },
+  )
+/** One piece of glass in a place `s` wide with its corner at x, y. `lit`: how much sun is behind it. */
+export function glass(p: Pane, x: number, y: number, s: number, lit = 0): string {
   if (p === EMPTY) return ''
   const color = colorOf(p)
+  const c = cornerOf(p)
   const t = TINT[color]
-  const d = shape(p, x, y, s, inset)
-  const id = `pane${String(made++ % 4000)}`
-  const u = s / 100
+  const i = s * 0.055
+  const d = edgeOf(p, x, y, s, i)
+  const w = s - 2 * i
+  // The shine lies in the corner of a whole pane, and in the one that a half fills.
+  const [sx, sy] = c === null ? [x + i, y + i] : (corners(x + i, y + i, w, c)[1] ?? [x, y])
+  const long = w * (c === null ? 0.64 : 0.46)
+  const [ux, uy] = [c === 1 || c === 2 ? -long : long, c === 2 || c === 3 ? -long : long]
+  const o = w * 0.06
+  const [ox, oy] = [Math.sign(ux) * o, Math.sign(uy) * o]
+  // And the pattern in the middle of what there is.
+  const k = (s / 100) * (c === null ? 1 : 0.5)
+  const [gx, gy] =
+    c === null
+      ? [x, y]
+      : [x + s * (c === 1 || c === 2 ? 0.43 : 0.07), y + s * (c === 2 || c === 3 ? 0.43 : 0.07)]
   return (
-    `<clipPath id="${id}"><path d="${d}"/></clipPath>` +
-    path(d, { fill: t.fill, ink: t.fill, w: cornerOf(p) === null ? 0 : 1.6 }) +
-    `<g clip-path="url(#${id})">` +
-    path(
-      `M${n(x)} ${n(y)}h${n(s * 0.62)}L${n(x)} ${n(y + s * 0.62)}Z`,
-      { fill: t.pale, w: 0, more: 'opacity=".62"' },
-    ) +
-    `<path d="${GRAIN[color]}" transform="translate(${n(x)} ${n(y)}) scale(${u.toFixed(3)})" fill="none" stroke="${t.deep}" stroke-width="${color === 'y' ? '9' : '5'}" stroke-linecap="round" stroke-linejoin="round" opacity=".34"/>` +
-    (lit > 0
-      ? box(x, y, s, s, 0, { fill: '#fff6c8', w: 0, more: `opacity="${(lit * 0.24).toFixed(2)}"` })
-      : '') +
-    '</g>'
+    path(d, { fill: t.fill, ink: t.fill, w: c === null ? 0 : 1.6 }) +
+    path(`M${n(sx + ox)} ${n(sy + oy)}H${n(sx + ux)}L${n(sx + ox)} ${n(sy + uy)}Z`, {
+      fill: t.pale,
+      ink: t.pale,
+      w: o,
+      more: `opacity="${(0.6 + lit * 0.24).toFixed(2)}"`,
+    }) +
+    `<path d="${GRAIN[color]}" transform="translate(${n(gx)} ${n(gy)}) scale(${k.toFixed(3)})" fill="none" stroke="${t.deep}" stroke-width="${color === 'y' ? '9' : '5'}" stroke-linecap="round" stroke-linejoin="round" opacity=".36"/>` +
+    (lit > 0 && s > 24 ? spark(sx + ux * 0.34, sy + uy * 0.34, s * 0.13, lit) : '')
   )
 }
 /** A place with no glass: what is outside shows through it, and the lead throws its shadow in. */
 export function hole(x: number, y: number, s: number): string {
   const i = s * 0.055
   const w = s - 2 * i
+  const e = Math.max(1.4, s * 0.036)
   return (
     box(x + i, y + i, w, w, Math.min(6, w * 0.12), { fill: HOLE, w: 0 }) +
-    path(`M${n(x + i + 2)} ${n(y + s - i - 4)}V${n(y + i + 5)}q0 -3 3 -3H${n(x + s - i - 4)}`, {
-      ink: '#c9d6e2',
-      w: Math.max(2, s * 0.05),
-    })
+    (s > 15
+      ? box(x + i + e * 1.6, y + i + e * 1.6, w - e * 3.2, w - e * 3.2, Math.min(5, w * 0.1), {
+          ink: '#aebccb',
+          w: e,
+          more: `stroke-dasharray="${n(s * 0.1)} ${n(s * 0.11)}"`,
+        })
+      : '')
   )
 }
 /** All the panes of a window or a picture of one, `s` wide each. */
-export const panesOf = (w: readonly Pane[], x: number, y: number, s: number, across: number, lit = 0): string =>
+export const panesOf = (
+  w: readonly Pane[],
+  x: number,
+  y: number,
+  s: number,
+  across: number,
+  lit = 0,
+): string =>
   w
     .map((p, k) => {
       const [a, b] = [x + (k % across) * s, y + Math.floor(k / across) * s]
@@ -100,7 +126,14 @@ export const panesOf = (w: readonly Pane[], x: number, y: number, s: number, acr
     })
     .join('')
 /** A small window by itself, as the lessons and the cards have it. */
-export const small = (w: readonly Pane[], x: number, y: number, s: number, across: number, lit = 0): string => {
+export const small = (
+  w: readonly Pane[],
+  x: number,
+  y: number,
+  s: number,
+  across: number,
+  lit = 0,
+): string => {
   const [wide, high] = [s * across, (s * w.length) / across]
   const e = Math.max(3, s * 0.12)
   return (
@@ -108,3 +141,10 @@ export const small = (w: readonly Pane[], x: number, y: number, s: number, acros
     panesOf(w, x, y, s, across, lit)
   )
 }
+/** FR-04: the place that a piece would go to. */
+export const lit = (r: Rect): string =>
+  box(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 7, {
+    fill: 'rgba(120,220,130,.55)',
+    ink: '#1f8f43',
+    w: 4.4,
+  })

@@ -55,7 +55,7 @@ export function jobOf(id: string): Job {
   })
 }
 
-/** Each from less glass to more. */
+/** The first of each shows what is new, and the others go from less glass to more (SW-25). */
 const POOLS: Readonly<Record<Level, readonly Job[]>> = {
   1: [
     'butterfly:6.9.27.31',
@@ -91,33 +91,33 @@ const POOLS: Readonly<Record<Level, readonly Job[]>> = {
   ].map(jobOf),
   3: [
     'dragonfly@0:8.12.23.27',
+    'arrow@0:3.11.23',
     'turtle@90:15.20.24.27',
     'kite@0:9.14.17.22',
     'ladybug@45:9.19.21.31',
     'key@0:2.17.31.33',
-    'arrow@0:3.11.23',
     'tulip@0:2.10.15.18.33',
     'lamp@90:4.13.21.26.33',
     'castle@0:2.13.17.20.25',
     'squid@0:6.9.20.23.27',
-    'lion@90:1.9.12.13.21.28',
     'brush@0:4.9.14.17.22',
+    'lion@90:1.9.12.13.21.28',
     'submarine@0:13.15.17.18.20.27',
     'swallow@0:13.17.20.22.29.31',
   ].map(jobOf),
   4: [
     'house:2.7.17',
+    'tent:2.17',
+    'pen:17.28',
     'fox:0.29.31',
     'spaceship:3.7.32',
+    'ship:1.12.35',
     'gem:4.18.25.33',
     'fish:6.17.28.33',
-    'tent:2.17',
     'bigheart:3.5.25.32',
     'bat:3.7.28.32',
-    'ship:1.12.35',
     'jet:8.17.25.30',
     'bigpencil:6.8.15.27',
-    'pen:17.28',
     'bow:7.10.30.35',
     'bigarrow:9.21.24.26',
   ].map(jobOf),
@@ -143,7 +143,13 @@ const part = (level: Level, from: number, to: number): readonly Job[] => {
   return all.slice(Math.floor(all.length * from), Math.ceil(all.length * to))
 }
 export const ROUNDS: Rounds<Job> = {
-  fixed: { 1: 'butterfly:6.9.27.31', 2: 'airplane:1.16.18.23', 3: 'dragonfly@0:8.12.23.27', 4: 'house:2.7.17', 5: 'clover:0.15.19.34' },
+  fixed: {
+    1: 'butterfly:6.9.27.31',
+    2: 'airplane:1.16.18.23',
+    3: 'dragonfly@0:8.12.23.27',
+    4: 'house:2.7.17',
+    5: 'clover:0.15.19.34',
+  },
   pool: (level) => POOLS[level],
   // SW-25: the easier ones first, and the harder ones once some have gone well.
   among: (level, climb) => (climb === 0 ? part(level, 0, 2 / 3) : part(level, 1 / 3, 1)),
@@ -258,7 +264,8 @@ export function read(was: unknown, j: Job): Work | null {
   const places = at.filter((k): k is number => k !== null)
   if (!places.every((k) => Number.isInteger(k) && k >= 0 && k < CELLS && open(j, k))) return null
   if (new Set(places).size !== places.length) return null
-  if (!turns.every((t) => Number.isInteger(t) && (t as number) >= 0 && (t as number) < 4)) return null
+  if (!turns.every((t) => Number.isInteger(t) && (t as number) >= 0 && (t as number) < 4))
+    return null
   if (j.start === null ? fold !== null : !FOLDS.includes(fold as Fold)) return null
   return { fold: fold as Fold | null, at: at as (number | null)[], turns: turns as number[] }
 }

@@ -30,13 +30,25 @@ const grid = (rows: readonly string[], at: (row: number) => number): (Pane | nul
 }
 /** The left half of six rows. */
 const upright = (name: string, ...rows: readonly string[]): Picture =>
-  whole(name, [0], grid(rows, () => 0))
+  whole(
+    name,
+    [0],
+    grid(rows, () => 0),
+  )
 /** The top three rows. */
 const level = (name: string, ...rows: readonly string[]): Picture =>
-  whole(name, [90], grid(rows, () => 0))
+  whole(
+    name,
+    [90],
+    grid(rows, () => 0),
+  )
 /** Each row from the line on to the right: the line leans left, from the top left to the bottom right. */
 const left = (name: string, ...rows: readonly string[]): Picture =>
-  whole(name, [135], grid(rows, (r) => r))
+  whole(
+    name,
+    [135],
+    grid(rows, (r) => r),
+  )
 /** The same picture the other way round: the line leans right. */
 const right = (name: string, ...rows: readonly string[]): Picture => {
   const { panes } = left(name, ...rows)
@@ -48,7 +60,11 @@ const right = (name: string, ...rows: readonly string[]): Picture => {
 }
 /** The top left quarter. */
 const quarter = (name: string, ...rows: readonly string[]): Picture =>
-  whole(name, [0, 90], grid(rows, () => 0))
+  whole(
+    name,
+    [0, 90],
+    grid(rows, () => 0),
+  )
 
 export const PICTURES = {
   // ── level 1 ──
@@ -71,13 +87,13 @@ export const PICTURES = {
   lake: level('Hills and a lake', '...y..', '.g..g.', 'gggggg'),
   airplane: level('An airplane', '.r....', '.rr...', 'rbbbby'),
   bee: level('A bee', '..bb..', '..bb..', 'yvyvyv'),
-  car: level('A car from above', '.v..v.', 'rrrrrr', 'yrbrro'),
+  car: level('A car', '.v..v.', 'rrrrrr', 'yrbrro'),
   candy: level('A candy', 'p....p', 'pprrpp', '.prrp.'),
   pencil: level('A pencil', '......', 'poooy.', 'poooyv'),
-  koi: level('A fish from above', 'o..bb.', 'oobbbb', '.obbvb'),
+  koi: level('A goldfish', 'o..bb.', 'oobbbb', '.obbvb'),
   leaf: left('A leaf', '.ggg..', 'gggg.', 'ygg.', 'yg.', 'y.', 'o'),
   strawberry: left('A strawberry', 'ggg...', 'grrr.', 'ryr.', 'rr.', 'r.', '.'),
-  sun: left('The sun in a corner', 'yyy.oo', 'yy..o', 'y...', 'o..', 'o.', '.'),
+  sun: left('The sun', 'yyy.oo', 'yy..o', 'y...', 'o..', 'o.', '.'),
   carrot: right('A carrot', '.gg...', 'goo..', 'ooo.', 'oo.', 'o.', 'o'),
   icecream: right('An ice cream', 'ppp...', 'ppp..', 'vpo.', 'oo.', 'o.', 'o'),
   climber: right('A jet going up', 'y.....', 'bb...', 'brrr', 'bb.', 'br', 'b'),
@@ -86,7 +102,7 @@ export const PICTURES = {
   lion: upright('A lion', 'ooo', 'ooy', 'oby', 'oyr', 'oyy', '.oo'),
   turtle: upright('A turtle', '..y', 'y.g', '.gg', '.gb', 'ygg', '..y'),
   lamp: upright('A lamp', '.yy', '.yy', 'yyy', '..b', '..b', '.bb'),
-  submarine: level('A submarine from above', '...o..', 'o.yyy.', 'oyybyy'),
+  submarine: level('A submarine', '...o..', 'o.yyy.', 'oyybyy'),
   key: level('A key', '.yyy..', '.y.y..', '.yyyyo'),
   castle: level('A castle by a lake', 'v.v.v.', 'vvvvv.', 'vyvyvg'),
   dragonfly: level('A dragonfly', '..b.b.', '..bbb.', 'vvvvvy'),
@@ -117,7 +133,7 @@ export const PICTURES = {
   clover: quarter('A clover', 'gg.', 'ggg', '.gy'),
   eye: quarter('An eye', '...', '.bb', 'bgv'),
   bowtie: quarter('A bow tie', 'r..', 'rr.', 'ryv'),
-  drone: quarter('A drone from above', 'oo.', 'o.r', '.rr'),
+  drone: quarter('A drone', 'oo.', 'o.r', '.rr'),
   ball: quarter('A basketball', '..o', '.oo', 'ooy'),
   button: quarter('A button', '.pp', 'ppp', 'pp.'),
   web: quarter('A spider’s web', 'v.v', '.vb', 'vby'),

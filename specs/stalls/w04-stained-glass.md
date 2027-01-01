@@ -27,25 +27,25 @@ The one half of the window folds shut over the other along the line, like a door
 | **Every pair matches** | The sun comes in. It throws the whole picture on the floor, in colors. The chameleon walks into the light and takes on the colors that fall on it | "Yes. Both halves match." With two lines: "Yes. It matches across both lines." |
 | **Some don't** | The pairs that don't match get a white and red edge and a letter, the same letter for the two that belong together. The chameleon has one half in one color and the other in another, and looks two ways at once | "Not yet. 1 pair doesn’t match across the line." or "Not yet. 3 pairs don’t match across the line." With two lines: "Not yet. 1 set of four doesn’t match." or "Not yet. 2 sets of four don’t match." |
 
-- SW-15: **Why, when it is right.** Over the picture on the floor a sign says what it is, "A butterfly", and under it how often it can be folded: "1 line of symmetry", or "4 lines of symmetry", with a small window that has those lines drawn in it. They come one after another. It is the number there really is in the finished window, whether the round had them or not. It is shown and never asked.
-- SW-16: **Why, when it isn't.** In the tray's place is a card, "These don’t match", with a row for each letter: the panes that belong together, side by side as they are in the window, an empty place among them drawn empty. Where there are more than fit, the last row says how many: "and 3 more". It doesn't say where a piece has to go.
+- SW-15: **Why, when it is right.** Over the picture on the floor a sign says what it is, "A butterfly", and under it how often it can be folded: "1 line of symmetry", or "4 lines of symmetry", with a small window that has those lines drawn in it. They come one after another. It is the number there really is in the finished window, whether the round had them or not. They are drawn over the big window as well. It is shown and never asked.
+- SW-16: **Why, when it isn't.** In the tray's place is a card, "These don’t match", with a row for each letter: the panes that belong together, side by side as they are in the window, the line between them, an empty place among them drawn empty. Where there are more than fit, the last row says how many: "and 3 more". It doesn't say where a piece has to go.
 - SW-17: After a miss **Again** is called **"Change it"**, and gives the window back as it was, the line as well. It counts for nothing (as TE-13).
 
 ## 4. Levels
 | Level | The job | What is new | First round |
 |-------|---------|-------------|-------------|
 | 1 | The line stands upright and stays | Left and right match, as far from the line on both sides | A butterfly, 4 pieces |
-| 2 | The line lies level or on a slant, and stays | A mirror can lie any way | A jet plane, level, 4 pieces |
+| 2 | The line lies level or on a slant, and stays | A mirror can lie any way | An airplane, the line level, 4 pieces |
 | 3 | The player turns the line | Which way of folding works with this glass | A dragonfly. Upright at first, and only level works. 4 pieces |
 | 4 | The glass is half panes | The match of a half pane is turned the other way | A house, 3 half panes |
-| 5 | Two lines at once, upright and level | Four places match each other | A four-leaf clover, 4 pieces |
+| 5 | Two lines at once, upright and level | Four places match each other | A clover, 4 pieces |
 
 - SW-20: **Level 1.** From 3 to 6 pieces. In every round of levels 1 to 4 each empty place that gets glass has its match in the window already, so there is one way to finish it, and pieces are missing on both sides of the line.
 - SW-21: **Level 2.** From 4 to 6 pieces. About half of its rounds are level, and the others slant one way or the other.
 - SW-22: **Level 3.** From 3 to 6 pieces. Along one of the four ways the glass is just right, and along the other three it can't be made to match, whatever goes where: a color is short, or two panes that were there don't match. The tray says so: "Only one way to fold works". The line never starts at the way that works. Each of the four ways is right in some rounds.
 - SW-23: **Level 4.** A half pane is a square place filled from one corner, with its edge from corner to corner. Each piece has a small arrow going round in its empty half. A tap on a half pane, on the tray or in the window, turns it a quarter of the way round, the way a clock goes, and picks it: so a tap on an empty place then puts it there, and a tap on its own place on the tray takes it back. All start with the top left corner filled. The line is upright, level or on a slant, and stays. From 2 to 4 pieces. A half pane that is in the right place but turned another way doesn't match.
-- SW-24: **Level 5.** Two fold lines cross in the middle. Of each four places that belong together at least one has its glass already. From 4 to 8 pieces. About half the finished windows have four lines of symmetry and the others two, and the result shows which.
-- SW-25: Each level has 14 rounds, each a picture of its own. They go from less glass to more. With none right in a row at a level, rounds come from the first two thirds of them, and after that from the last two thirds.
+- SW-24: **Level 5.** Two fold lines cross in the middle. Of each four places that belong together at least one has its glass already. From 4 to 8 pieces. Some of the finished windows have four lines of symmetry and the others two, and the result shows which.
+- SW-25: Each level has 14 rounds, each a picture of its own. After the first they go from less glass to more. With none right in a row at a level, rounds come from the first two thirds of them, and after that from the last two thirds.
 
 ## 5. Words
 - SW-30: The job, which stays (FR-02). Level 1: **"Add your glass so both halves match, like in a mirror."** Level 2: **"Add your glass so both halves match across the fold line."** Level 3: **"Turn the fold line, then make both halves match with your glass."** Level 4: **"Tap a piece to turn it. Make both halves match."** Level 5: **"Two fold lines. Make the window match across both of them."**
@@ -54,7 +54,7 @@ The one half of the window folds shut over the other along the line, like a door
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | Fold it shut | A paper heart that folds along a dashed line | "Fold it along the line. When both halves land on each other, they match." |
+| 1 | Fold it shut | A paper shirt that folds along a dashed line | "Fold it along the line. When both halves land on each other, they match." |
 | 2 | Just as far | A window, a pane two steps from the line, and its match | "A pane’s match is across the line, and just as far from it." |
 | 3 | On a slant | The same with a slanted line | "A slanted line works too. A pane that is on the line matches itself." |
 | 4 | Half panes flip | Two half panes by an upright line | "The match of a half pane points the other way, like your hand in a mirror." |
@@ -63,7 +63,7 @@ The one half of the window folds shut over the other along the line, like a door
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | Its real name | A leaf with its line | "A fold line that makes both halves match is a *line* of *symmetry*." |
+| 1 | Its real name | The letter A with its line | "A fold line that makes both halves match is a *line* of *symmetry*." |
 | 2 | How many lines | A square with four lines, a long rectangle with two | "A square has 4 lines of symmetry. A long rectangle has only 2." |
 | 3 | None at all | The letter S, folded, sticking out | "Some shapes have none. However you fold an S, the halves don’t match." |
 
