@@ -288,8 +288,8 @@ The owner, Dec 30, after playing a rough build of its seven shops, three puzzles
 **Specs, in order:** `stalls/w04-point-shops.md` → the seven stalls (`stalls/w04-lighthouse.md`, `w04-surveyors-tent.md`, `w04-slide-repair.md`, `w04-skate-ramp.md`, `w04-road-crew.md`, `w04-kite-shop.md`, `w04-stained-glass.md`) → `design/world-04/compass-point/eulerwick.md` → `games/w04-compass-point.md` → `design/world-04/places.md` §1.
 
 **Scope:**
-- [ ] The seven stalls, each with its five levels, lessons and "For real?"
-- [ ] The town, its people, and the way there on World 4's map, with its puzzles and surprises
+- [x] The seven stalls, each with its five levels, lessons and "For real?"
+- [x] The town, its people, and the way there on World 4's map, with its puzzles and surprises
 
 **Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8, and the room of `eulerwick.md` §3, measured. World 4's other towns play as before.
 
