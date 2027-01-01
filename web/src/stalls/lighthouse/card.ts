@@ -179,7 +179,7 @@ export function callCard(q: Plan, job: Job, found: number, pop = 1): string {
   }
   // The call in one row along the top, its tail down to the boat, and what there is to know beside the boats.
   const wide = r.w > 560
-  const b = { x: r.x + 10, y: r.y + 10, w: r.w - 20, h: small ? 34 : 48 }
+  const b = { x: r.x + 10, y: r.y + 10, w: r.w - 20, h: small ? 34 : wide ? 48 : 42 }
   const low = r.y + r.h - 8 - b.y - b.h
   const gap = Math.min(r.w * (wide ? 0.19 : 0.15), 96)
   const k = Math.min(1, low / 86, gap / 86)
@@ -246,7 +246,7 @@ export function whyCard(q: Plan, job: Job, on: readonly number[]): string {
       const rr = Math.min(high * 0.42, r.w * (small ? 0.105 : 0.13))
       const x = r.x + 12 + rr
       const bk = Math.min(0.56, high / 110, r.w / 460)
-      const room = r.w - 24 - rr * 2 - 10 - 84 * bk - 4
+      const room = r.w - 24 - rr * 2 - 10 - 88 * bk - 8
       const big = Math.min(20, high * 0.3)
       s += fade(
         small1({ x, y }, rr) +
