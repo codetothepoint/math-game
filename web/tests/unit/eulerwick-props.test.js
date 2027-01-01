@@ -283,19 +283,31 @@ describe('Eulerwick’s surprises', () => {
   )
 
   it.each(TOUCHES)(
-    'TG-50: under reduce motion %s has done all it does at once, and is still',
+    'TG-50: under reduce motion a tap on %s shows a still moment of it, and then how it ends',
     (id) => {
-      const { live, run, nodes } = some([id], { calm: true })
+      const { live, run, nodes, did } = some([id], { calm: true })
       run(0.1)
+      const all = () => nodes.map((n) => [n.position.clone(), n.quaternion.clone()])
+      const off = (was) => Math.max(...nodes.map((n, i) => Math.max(n.position.distanceTo(was[i][0]), n.quaternion.angleTo(was[i][1])))) // prettier-ignore
+      // the gulls have two things to show
+      for (let i = 0; i < 2; i++) {
+        const rest = all()
+        expect(live(id).touch(far)).not.toBe('')
+        run(0.04)
+        const shown = all()
+        expect(off(rest), id).toBeGreaterThan(0.5)
+        run(2.4, () => expect(off(shown), id).toBeLessThan(0.01))
+        run(0.3)
+        run(3, () => expect(off(rest), id).toBeLessThan(0.01))
+      }
+      // and another tap meanwhile ends it
+      const rest = all()
       live(id).touch(far)
+      run(0.5)
+      expect(live(id).touch(far)).toBe('')
       run(0.04)
-      const was = nodes.map((n) => [n.position.clone(), n.quaternion.clone()])
-      run(3, () => {
-        nodes.forEach((n, i) => {
-          expect(n.position.distanceTo(was[i][0]), id).toBeLessThan(0.01)
-          expect(n.quaternion.angleTo(was[i][1]), id).toBeLessThan(0.01)
-        })
-      })
+      expect(off(rest), id).toBeLessThan(0.01)
+      expect(did.length).toBeLessThan(25)
     },
   )
 

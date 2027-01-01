@@ -1,6 +1,7 @@
 import { ARMS, isRead, R, roll, STEP, STEPS } from '../../../town-games/starfish/star.ts'
 import { clamp, ease, put, ripple } from '../../town/copies.js'
 import { SPOTS, YAW } from '../land.js'
+import { makeClock } from './moment.js'
 // The cartwheeling starfish (specs/games/w04-compass-point.md CO-601 to CO-603): out of its pool with a splash, along the sand a fifth of a
 // turn at a time till its freckled arm is up again, a bow, and back.
 export const read = (text) => (isRead(text) ? text : null)
@@ -77,12 +78,12 @@ export function make({ add, many, calm, play, keep, player, town }) {
       k.ball(0, 0, 0, 0.05, { c: '#bfe9f8', ink: '#3b87ab', n: 6, m: 5, w: 0.4 })
     }, 9),
     rings = many(ripple, 2)
-  let t = 99,
-    stir = 9,
+  const clock = makeClock(calm)
+  let stir = 9,
     wet = 99, // since the last splash
     heard = -1
   const lasts = 2 * (JUMP + STEPS * BEAT) + BOW
-  const busy = () => t < lasts
+  const busy = () => clock.t < lasts
   /** So far along its strip, so high, so far turned; tip: how it leans toward whoever looks. */
   function show(far, high, turn, tip = 0) {
     const [x, z] = [S.x + on[0] * far, S.z + on[1] * far],
@@ -104,13 +105,13 @@ export function make({ add, many, calm, play, keep, player, town }) {
     show() {},
     touch() {
       if (busy()) {
-        t = 99
+        clock.end()
         return ''
       }
       keep('1')
-      t = calm ? 99 : 0
+      // or still: at the end of its strip, in the middle of its bow
+      clock.start(JUMP + STEPS * BEAT + BOW / 2)
       heard = -1
-      if (calm) wet = 0
       play('splash')
       player('curious', 3)
       return 'A starfish jumps out of the rock pool and cartwheels along the sand, a fifth of a turn at a time. When its freckled arm is up again it bows, and cartwheels back.'
@@ -122,7 +123,8 @@ export function make({ add, many, calm, play, keep, player, town }) {
       play('drip')
     },
     step(now, dt) {
-      t += dt
+      clock.step(dt)
+      const { t } = clock
       stir += dt
       wet += dt
       const there = JUMP + STEPS * BEAT,

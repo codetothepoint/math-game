@@ -12,20 +12,21 @@ describe('world data', () => {
     expect(WORLDS.worlds.reduce((n, w) => n + w.skills.length, 0)).toBe(344)
   })
 
-  it('world 4: 5 towns, 28 stalls, 9 open on arrival, 4 roads', () => {
+  it('world 4: 5 towns, 29 stalls, 9 open on arrival, 4 roads', () => {
     const w4 = findWorld(WORLDS, 4)
     expect(w4?.map?.towns).toHaveLength(5)
-    expect(w4 && allStalls(w4)).toHaveLength(28)
+    expect(w4 && allStalls(w4)).toHaveLength(29)
     expect(w4 && allStalls(w4).filter((s) => s.open_on_arrival)).toHaveLength(9)
     expect(w4?.map?.roads).toHaveLength(4)
   })
 
-  it('world 4 has one stall per skill', () => {
+  it('TS-01: world 4 has one stall per skill, and a second that shares the Surveyor’s Tent’s', () => {
     const w4 = findWorld(WORLDS, 4)
     const skills = new Set(w4?.skills.map((s) => s.id))
     const stallSkills = w4 ? allStalls(w4).map((s) => s.skill) : []
     expect(new Set(stallSkills)).toEqual(skills)
-    expect(stallSkills).toHaveLength(skills.size)
+    expect(stallSkills).toHaveLength(skills.size + 1)
+    expect(w4 && findStall(w4, 'slide-repair')?.skill).toBe(w4 && findStall(w4, 'surveyors-tent')?.skill) // prettier-ignore
   })
 
   it('every stall link names a stall in the same world', () => {
@@ -42,9 +43,9 @@ describe('world data', () => {
 
   it('TG-27: every toy and puzzle has an opening line of its own: something to do, in at most eight words. A tiny touch has none', () => {
     const games = WORLDS.worlds.flatMap((w) => w.map?.towns ?? []).flatMap((t) => t.games ?? [])
-    expect(games).toHaveLength(47)
+    expect(games).toHaveLength(54)
     const said = games.filter((g) => g.kind !== 'touch')
-    expect(new Set(said.map((g) => g.opening)).size).toBe(22)
+    expect(new Set(said.map((g) => g.opening)).size).toBe(25)
     for (const g of games) if (g.kind === 'touch') expect(g.opening).toBeNull()
     for (const g of said)
       expect(g.opening).toMatch(/^[A-Z][a-z]+(,? [a-z]+(’t)?|\. [A-Z][a-z]+){2,7}$/)

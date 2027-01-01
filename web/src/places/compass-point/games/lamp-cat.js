@@ -1,6 +1,7 @@
 import { isRead, places, POUNCES } from '../../../town-games/lamp-cat/cat.ts'
 import { clamp, ease } from '../../town/copies.js'
 import { SPOTS, YAW } from '../land.js'
+import { makeClock } from './moment.js'
 // Cat and the light (specs/games/w04-compass-point.md CO-401 to CO-403): the spot of light that the lighthouse throws on its lawn goes
 // from place to place, and a cat is always one pounce late. In the end it sits down on it.
 export const read = (text) => (isRead(text) ? text : null)
@@ -67,14 +68,14 @@ export function make({ add, calm, play, keep, player }) {
   tail[0].add(tail[1])
   tail[1].add(tail[2])
   for (const o of [cat, face, fore, hind, ...tail]) o.rotation.order = 'YXZ'
-  let t = 99,
-    way = null,
+  const clock = makeClock(calm)
+  let way = null,
     begins = 0,
     stir = 9,
     heard = -1,
     turn = YAW + 0.3
   const lasts = () => POUNCES * EACH + SIT
-  const busy = () => way !== null && t < lasts()
+  const busy = () => way !== null && clock.t < lasts()
   /** Every joint for how it holds itself: sitting, low before a leap, or stretched out in the air. */
   function hold({
     x,
@@ -118,13 +119,14 @@ export function make({ add, calm, play, keep, player }) {
     show() {},
     touch(me) {
       if (busy()) {
-        t = 99
+        clock.end()
         return ''
       }
       keep('1')
       way = [HOME, ...places(HOME, [me.x - S.x, me.z - S.z], begins)]
       begins = (begins + 0.29) % 1
-      t = calm ? 99 : 0
+      // or still: low before a leap, and the light somewhere else
+      clock.start(2 * EACH + AWAY + GATHER * 0.7)
       heard = -1
       play('meow')
       player('curious', 3)
@@ -137,7 +139,8 @@ export function make({ add, calm, play, keep, player }) {
       play('purr')
     },
     step(now, dt) {
-      t += dt
+      clock.step(dt)
+      const { t } = clock
       stir += dt
       const slow = calm ? 0 : Math.sin(now * 1.4) * 0.5
       if (!busy()) {
@@ -172,7 +175,7 @@ export function make({ add, calm, play, keep, player }) {
         gather = clamp((u - AWAY) / 0.16) * (1 - clamp((leap - 0.02) * 9)),
         want = Math.atan2(bx - ax, bz - az)
       bright([a[0] + (b[0] - a[0]) * go, a[1] + (b[1] - a[1]) * go], 1 + Math.sin(go * Math.PI) * 0.25) // prettier-ignore
-      turn += near(want - turn) * Math.min(1, dt * 16)
+      turn += near(want - turn) * (calm ? 1 : Math.min(1, dt * 16))
       if (leap > 0 && heard < n) {
         heard = n
         play(last ? 'purr' : 'hop')

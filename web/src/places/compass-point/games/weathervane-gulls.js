@@ -2,6 +2,7 @@ import { GULLS, next, read, write, WRONG } from '../../../town-games/weathervane
 import { clamp, ease, put } from '../../town/copies.js'
 import { body, wing } from '../gulls.js'
 import { SPOTS } from '../land.js'
+import { makeClock } from './moment.js'
 // The gulls on the weathervane of the Surveyor's Tent (specs/games/w04-compass-point.md CO-701 to CO-703): four sit on its arrow, three who
 // look into the wind and one who looks the wrong way. The wind swings them all round together; the next time it blows that one off.
 export { read }
@@ -33,29 +34,30 @@ export function make({ add, many, calm, play, keep, player, town }) {
     }, STREAKS)
   const { vane } = town
   if (vane) vane.free = false
-  let t = 99,
-    what = 0, // what the wind does next
+  const clock = makeClock(calm)
+  let what = 0, // what the wind does next
     doing = -1,
     stir = 9,
     heard = 0
   const lasts = () => (doing === 1 ? OFF : ROUND)
-  const busy = () => doing >= 0 && t < lasts()
+  const busy = () => doing >= 0 && clock.t < lasts()
   return {
     boxes: () => [{ x: S.x, z: S.z, a: 0, w: 1, d: 1, y: S.y - 0.4, h: 1 }],
     show(text) {
       what = (text && read(text)) || 0
       doing = -1
-      t = 99
+      clock.end()
     },
     touch() {
       if (busy()) {
-        t = 99
+        clock.end()
         return ''
       }
       doing = what
       what = next(what)
       keep(write(what))
-      t = calm ? 99 : 0
+      // or still: half round, or with one of them in the air
+      clock.start(doing === 1 ? 0.55 + (OFF - 1.15) / 2 : 0.9)
       heard = 0
       play('flap')
       player('curious', 3)
@@ -70,7 +72,8 @@ export function make({ add, many, calm, play, keep, player, town }) {
       play('gull')
     },
     step(now, dt) {
-      t += dt
+      clock.step(dt)
+      const { t } = clock
       stir += dt
       const on = busy(),
         off = on && doing === 1,
@@ -109,7 +112,7 @@ export function make({ add, many, calm, play, keep, player, town }) {
             roll = gust < 0.3 ? (1 - gust / 0.3) * 9 : 0
           b.position.set(px, S.y + PERCH + Math.sin(gust * Math.PI) * 0.7 - Math.sin(gust * 2 * Math.PI) * 0.5, pz) // prettier-ignore
           b.rotation.set(roll * 0.6, mix > 0.95 ? p + Math.PI / 2 : into + (gust > 0.5 ? 0 : roll), roll * 0.5) // prettier-ignore
-          flap = Math.sin(now * 22) * 0.9
+          flap = Math.sin(t * 22) * 0.9
           open = 1
         } else {
           const look = i === WRONG && stir < 1.6 && !calm ? Math.sin((stir / 1.6) * Math.PI) * 0.9 : off && i !== WRONG && t > 0.7 ? Math.sin(t * 2.4 + i) * 0.5 : 0 // prettier-ignore

@@ -2,6 +2,7 @@ import { along, CORNERS, HALF, isRead, SIDES } from '../../../town-games/square-
 import { clamp, ease, put } from '../../town/copies.js'
 import { SPOTS, YAW } from '../land.js'
 import { EW } from '../parts.js'
+import { makeClock } from './moment.js'
 // The square crab (specs/games/w04-compass-point.md CO-501 to CO-503): it goes sideways, as crabs do, along the four sides of a perfect
 // square, turns a square corner at each pebble, and its feet leave the square in the sand.
 export const read = (text) => (isRead(text) ? text : null)
@@ -66,12 +67,12 @@ export function make({ add, many, calm, play, keep, player, town }) {
       k.box(0, 0, 0, 0.13, 0.012, 0.06, { c: EW.wet, ink: '#a8834a', w: 0.35, edge: 0 })
     }, PRINTS * SIDES)
   crab.add(...legs, ...claws)
-  let t = 99,
-    drawn = 0, // how many sides of its square are in the sand
+  const clock = makeClock(calm)
+  let drawn = 0, // how many sides of its square are in the sand
     stir = 9,
     heard = -1
   const lasts = SIDES * EACH + PROUD
-  const busy = () => t < lasts
+  const busy = () => clock.t < lasts
   const ground = (x, z) => town.height(x, z)
   return {
     boxes: () => [{ x: crab.position.x, z: crab.position.z, a: A, w: 0.5, d: 0.42, y: crab.position.y, h: 0.55 }], // prettier-ignore
@@ -80,13 +81,14 @@ export function make({ add, many, calm, play, keep, player, town }) {
     },
     touch() {
       if (busy()) {
-        t = 99
+        clock.end()
         drawn = SIDES
         return ''
       }
       keep('1')
-      t = calm ? 99 : 0
-      drawn = calm ? SIDES : 0
+      // or still: across from where it began, with half of its square behind it
+      clock.start(2 * EACH + TURN)
+      drawn = 0
       heard = -1
       play('patter')
       player('curious', 3)
@@ -99,7 +101,8 @@ export function make({ add, many, calm, play, keep, player, town }) {
       play('clack')
     },
     step(now, dt) {
-      t += dt
+      clock.step(dt)
+      const { t } = clock
       stir += dt
       const on = busy(),
         side = on ? Math.min(SIDES, Math.floor(t / EACH)) : SIDES,
@@ -112,6 +115,7 @@ export function make({ add, many, calm, play, keep, player, town }) {
         [x, z] = to(p),
         walks = go > 0 && go < 1
       if (on) drawn = side + (side < SIDES ? go : 0)
+      else if (drawn) drawn = SIDES
       if (on && side > heard && side <= SIDES) {
         heard = side
         play(side === SIDES ? 'clap' : side ? 'tick' : 'patter')
