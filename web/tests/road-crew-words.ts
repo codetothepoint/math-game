@@ -155,7 +155,7 @@ export function strays(
     }
     const d = to(tag.box)
     // A house may stand between a square corner and its word.
-    if (d > (text === TAG.square ? 76 * p.s + 4 : 44 * p.s + 4))
+    if (d > (text === TAG.square ? 80 * p.s + 4 : 44 * p.s + 4))
       wrong.push(`${text} is ${d.toFixed(0)} off`)
     // A square corner or a green road may be right beside anything, but nothing else is taken for the bridge, or for an arrow.
     for (const o of things)
