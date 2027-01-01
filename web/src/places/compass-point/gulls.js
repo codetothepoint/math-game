@@ -5,20 +5,27 @@ import { EW } from './parts.js'
 const INK = '#4c5666',
   WHITE = { c: '#fffdf6', ink: INK, w: 0.8 }
 /** One of them, looking along +z. */
-function body(k) {
+export function body(k) {
   k.ball(0, 0, 0, 0.17, { ...WHITE, n: 9, m: 6, sz: 1.75, sy: 0.92 })
   k.ball(0, 0.15, 0.27, 0.115, { ...WHITE, n: 8, m: 6 })
   k.solid([[-0.035, 0.15, 0.37], [0.035, 0.15, 0.37], [0, 0.19, 0.36], [0, 0.11, 0.53]], [[0, 1, 3], [1, 2, 3], [2, 0, 3]], { c: EW.orange, ink: EW.orangeI, w: 0.5 }) // prettier-ignore
   for (const s of [-1, 1]) k.ball(s * 0.075, 0.18, 0.345, 0.023, { c: '#231512', ink: '#120a08', n: 5, m: 4, w: 0.2 }) // prettier-ignore
-  k.solid([[-0.08, 0.02, -0.24], [0.08, 0.02, -0.24], [0.14, 0.01, -0.5], [-0.14, 0.01, -0.5]], [[0, 1, 2, 3], [3, 2, 1, 0]], { ...WHITE, w: 0.6 }) // prettier-ignore
+  const tail = [[-0.08, 0.02, -0.24], [0.08, 0.02, -0.24], [0.14, 0.01, -0.5], [-0.14, 0.01, -0.5]] // prettier-ignore
+  k.solid(tail, [[0, 1, 2, 3], [3, 2, 1, 0]], { c: WHITE.c, flat: 1 }) // prettier-ignore
+  k.path(tail, INK, 0.6, true)
 }
 /** A wing to one side: grey, with a dark tip. s: 1 to its left, -1 to its right. */
-const wing = (s) => (k) => {
-  const p = (list) => list.map(([x, z]) => [x * s, 0, z]),
-    both = [[0, 1, 2, 3], [3, 2, 1, 0]] // prettier-ignore
-  k.solid(p([[0, 0.16], [0.46, 0.2], [0.44, -0.1], [0, -0.14]]), both, { c: '#c3cedb', ink: INK, w: 0.7 }) // prettier-ignore
-  k.solid(p([[0.46, 0.2], [0.78, 0.08], [0.72, -0.12], [0.44, -0.1]]), both, { c: '#c3cedb', ink: INK, w: 0.7 }) // prettier-ignore
-  k.solid(p([[0.78, 0.08], [1, -0.12], [0.72, -0.12]]), [[0, 1, 2], [2, 1, 0]], { c: '#4c5666', ink: INK, w: 0.6 }) // prettier-ignore
+export const wing = (s) => (k) => {
+  // a sheet as thin as this has its line drawn round it by itself
+  const both = (list, c) => {
+    const p = list.map(([x, z]) => [x * s, 0, z]),
+      i = p.map((_, i) => i)
+    k.solid(p, [i, [...i].reverse()], { c, flat: 1 })
+    k.path(p, INK, 0.7, true)
+  }
+  both([[0, 0.16], [0.46, 0.2], [0.44, -0.1], [0, -0.14]], '#c3cedb') // prettier-ignore
+  both([[0.46, 0.2], [0.78, 0.08], [0.72, -0.12], [0.44, -0.1]], '#c3cedb') // prettier-ignore
+  both([[0.78, 0.08], [1, -0.12], [0.72, -0.12]], '#4c5666') // prettier-ignore
 }
 /** Round what each goes: its middle as the usual view shows it, how far to each side, how high, and how fast. */
 const ROUNDS = [

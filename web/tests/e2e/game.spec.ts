@@ -1613,6 +1613,93 @@ test('TG-14, TG-15, TG-30: Fourfair’s surprises go off by name, and are kept',
 })
 
 eachFold(
+  'TG-20 to TG-31, CO-101 to CO-306: Eulerwick’s lanes, mirrors and paper open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Lamplighter', 'lamplighter', [/^Corner 2, a lane from here/], '0:0:0'],
+      // a mirror, and then a place for it
+      ['Bouncing light', 'bouncing-light', [/^Mirror 1, in the tray/, /^Put it in row 1, place 1$/], '0:00b.-'], // prettier-ignore
+      ['Fold and snip', 'fold-and-snip', [/^Row 1, place 1$/], '0:book:00'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
+      for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(0)
+      await expect.poll(() => kept(page, id, 'compass-point')).toBe(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
+for (const [name, id, was, play, done, onward, next, shows] of [
+  ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Corner 1, a lane from here/], '6 of 6', 'More lanes', '1:0:', '0 of 12'], // prettier-ignore
+  ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave?'], // prettier-ignore
+  ['Fold and snip', 'fold-and-snip', '0:book:22.25', [/^Row 7, place 4$/, 'Open the paper'], 'Face!', 'Next picture', '1::', 'Make this: arrow'], // prettier-ignore
+] as const)
+  test(`CO-105, CO-203, CO-303: ${name} is done by touch, “${onward}” brings another, and it is there after leaning out and in`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000)
+    await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+    await withKept(page, 'compass-point', id, was)
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await still(page)
+    await press(button(page, name))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    for (const key of play) await finger(page, key)
+    await expect(button(page, onward)).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('#art')).toContainText(done)
+    await finger(page, onward)
+    await expect(page.locator('#art')).toContainText(shows)
+    await expect.poll(() => kept(page, id, 'compass-point')).toBe(next)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await still(page)
+    await press(button(page, name))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('#art')).toContainText(shows)
+    noErrors(page)
+  })
+
+test('TG-14, TG-15, TG-30: Eulerwick’s surprises go off by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const heard = page.locator('#heard')
+  for (const [name, says, id] of [
+    ['Cat and the light', 'sits down on it', 'lamp-cat'],
+    ['Square crab', 'a perfect square in the sand', 'square-crab'],
+    ['Cartwheeling starfish', 'cartwheels along the sand', 'starfish'],
+    ['Weathervane gulls', 'one looks the wrong way', 'weathervane-gulls'],
+  ] as const) {
+    await press(button(page, name))
+    await expect(heard).toContainText(says)
+    await expect.poll(() => kept(page, id, 'compass-point')).toBe('1')
+  }
+  noErrors(page)
+})
+
+eachFold(
   'TG-20 to TG-31, GG-101 to GG-207: Halflife Hollow’s dish and bell open, keep what was done, and lean back out',
   async ({ page }) => {
     await withSave(page, { place: 'town', town: 'growth', stall: null })

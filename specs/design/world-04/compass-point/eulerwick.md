@@ -81,7 +81,7 @@ Named as TS-42 says, cast as AD-08 says.
 | Skate Ramp | Beatrice | Beatrice Tinsley, astronomer | A big cheerful white woman with a red braid, knee pads and a green helmet, older than anyone else on the ramp |
 | Road Crew | Elijah | Elijah McCoy, engineer and inventor | A Black man with a white beard, an orange vest and a leather cap. Never in a hurry |
 | Kite Shop | Gertrude | Gertrude Blanch, mathematician | A dark-haired white woman who uses a wheelchair, with a teal shawl and a reel of string in her lap |
-| Stained Glass | Vivienne | Vivienne Malone-Mayes, mathematician | A Black woman with a high bun, tinted goggles pushed up on it, and a leather apron over a violet dress |
+| Stained Glass | Vivienne | Vivienne Malone-Mayes, mathematician | A Black woman with a high bun, tinted goggles pushed up on her forehead, and a leather apron over a violet dress |
 | Out and about | Lewis | Lewis Latimer, who made better lamps | A Black man with a long lighter's pole: the lamplighter |
 | | Margherita | Margherita Beloch, who found what folding paper can do | An old Italian woman with white curls, at the paper table with her scissors |
 | | Chandra | Subrahmanyan Chandrasekhar, physicist | An Indian boy with a yellow helmet and a skateboard under his arm |
@@ -92,12 +92,14 @@ Named as TS-42 says, cast as AD-08 says.
 ## 6. Small games
 Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
 
-| | Game | Where (x, z) | What it belongs to |
+| | Game | Where (x, z) | What it belongs to, and what of it is seen from the town |
 |---|------|--------------|--------------------|
-| 1 | Lamplighter | (-24.3, 7.3) | Lewis's cart, with lanterns hanging on it |
-| 2 | Bouncing light | (36.1, -10) | The cave in the knoll, with a lamp on a post before it |
-| 3 | Fold and snip | (-12.2, 3.4) | Margherita's paper table |
-| 4 | Cat and the light | (10.3, -10.6) | The lawn before the lighthouse |
-| 5 | Square crab | on the beach, (42.6, 19.1) | The sand |
-| 6 | Cartwheeling starfish | on the beach, (46.4, 24.3) | The rock pool |
-| 7 | Weathervane gulls | on the Surveyor's Tent | Its weathervane |
+| 1 | Lamplighter | (-24.3, 7.3) | Lewis's cart: two big wheels, a striped awning in sea green and cream, and in it a can of oil and a coil of rope. Seven lanterns hang from a rail along its front. As many burn as he has lit of his map, and now and then a breath of wind goes along them |
+| 2 | Bouncing light | (36.1, -10) | The cave in the knoll, and two eyes in the dark of it that blink, and sometimes come nearer. A red lamp on a post stands at one side of its mouth, and two mirrors on brass feet before it. Once the light has been brought in, the cave is yellow inside |
+| 3 | Fold and snip | (-12.2, 3.4) | Margherita's round table, with a pink and cream parasol on a pole through its middle and a pink stool. On it are a pile of colored paper, a cat and a star snipped out, scissors, and a jar of brushes. A paper butterfly sits at its edge, and now and then flies once round the parasol |
+| 4 | Cat and the light | (10.3, -10.6) | The lawn before the lighthouse, an open round of grass, 3 across from the middle. The cat sits half a step west of the middle of it |
+| 5 | Square crab | on the beach, (42.6, 19.1) | A square of smooth sand, 2.1 to a side and straight to the usual view, with a pebble outside each corner. The sand inside is its own: nobody rolls there |
+| 6 | Cartwheeling starfish | on the beach, (46.4, 24.3) | The rock pool, whose water is level and covers the sand all over its floor. From it a strip between two rows of six shells goes along the beach, in the usual view to the right and a little down, 2.6 long. That is the starfish's own as well |
+| 7 | Weathervane gulls | on the Surveyor's Tent, (-30.4, -13.5) | Its weathervane, a red arrow on a brass pole, with N, E, S and W under it. The four sit in a row along the arrow |
+
+All seven together add 4 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).

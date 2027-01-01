@@ -15,6 +15,7 @@ import {
   light,
   skate,
 } from './days.js'
+import { setOut } from './games/index.js'
 import { SHOP, YAW, seen } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
@@ -43,6 +44,7 @@ export const makeCompassPoint = makeTown({
   dir: YAW + 0.2,
   roll: 2,
   build: buildTown,
+  games: setOut,
   country: buildCountry,
   cast: {
     light: CAST.hasan,
