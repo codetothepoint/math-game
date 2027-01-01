@@ -68,7 +68,7 @@ export function spotAt(p: Plan, ramp: Ramp, steep: number, off: number, go: numb
     const q = part(t, 0.62, 1)
     return { x: end.x, y: lerp(top.y - over, end.y, q * q), lean: 0 }
   }
-  const high = off === 0 ? R * 0.62 : R * 0.1
+  const high = off === 0 ? R * (p.ramps.length > 1 ? 0.4 : 0.62) : R * 0.1
   // All of the rider stays in the picture.
   const mid = Math.max(p.top + p.rider * 1.02 - 50, Math.min(top.y, end.y) - high)
   // A curve through its highest point.

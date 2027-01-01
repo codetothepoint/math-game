@@ -81,7 +81,9 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
       const words = `${LABELS.rock} ${deg(job.rock)}`
       mine += tag(x + (words.length * size * 0.5) / 2 - size * 0.7, y, words, size, STONE[2])
     } else if (!pile.length && !held && !over && picked === null) {
-      const small = Math.min(clamp(18 * q.u, 11, 24), ramp.R * 0.185)
+      const small = Math.min(
+        ...[clamp(18 * q.u, 11, 24), ramp.R * 0.185, Math.max(13.4, ramp.R * 0.16)],
+      )
       const mid = ramp.x + ramp.way * ramp.R * 0.46
       LABELS.here.forEach((t, i) => {
         art += text(mid, ramp.y - ramp.R * 0.34 + i * small * 1.2, small, t, '#41586a')

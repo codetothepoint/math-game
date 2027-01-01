@@ -58,16 +58,17 @@ export function goalCard(r: Rect, g: Goal, two = false): string {
   let bottom: string
   let used: number
   if (low) {
-    // Beside a result the sum has the row to itself, unless there is more to say of it.
-    const before = total && !g.word ? '' : `${label}:`
+    // Beside a result the sum has the row to itself, and what more there is to say of it stands over it.
+    const before = total ? '' : `${label}:`
     const s = fitted(`${before} ${line}`.trim(), size, room, 10)
     const at = r.y + r.h - pad - s * 0.5
-    const sums = text(x + (before ? wide(`${before} `, s) : 0), at, s, line, made, 'start')
+    const more = total && g.word ? fitted(g.word, Math.min(size, 16), w, 10) : 0
     bottom =
-      text(x, at, s, before, ink, 'start') +
-      sums +
+      (before ? text(x, at, s, before, INK, 'start') : '') +
+      (more ? text(x, at - s * 0.6 - more * 0.62, more, g.word ?? '', RED, 'start') : '') +
+      text(x + (before ? wide(`${before} `, s) : 0), at, s, line, made, 'start') +
       (g.right && g.k > 0 ? fade(g.k, tick(r.x + r.w - pad - s * 0.6, at, s * 0.6)) : '')
-    used = s + pad + 5
+    used = s + pad + 5 + more * 1.2
   } else {
     const ls = fitted(label, Math.max(14, size * 0.7), w)
     // A long one has its total in a row of its own.
@@ -170,11 +171,11 @@ export function clueCard(
     ? Math.min(h - 6, w * 0.46)
     : beside
       ? Math.min(h * 0.72, w * 0.25)
-      : Math.min(h * (r.h < 92 ? 0.47 : 0.56), w * 0.42)
+      : Math.min(h * (r.h < 92 ? (w < 112 ? 0.36 : 0.47) : 0.56), w * 0.42)
   const px = corner ? r.x + pad + 5 : beside ? r.x + pad + q + 9 : r.x + r.w / 2
   const py = beside ? r.y + (r.h + q) / 2 + 1 : r.y + pad + q + 2
   const p: Pose = { x: px, y: py, r: q, from: 0, way: 1 }
-  const size = Math.max(11, Math.min(20, q * 0.27))
+  const size = clamp(q * 0.27, r.h > 98 ? 13 : 11, 20)
   let at = 0
   let art = ''
   let names = ''

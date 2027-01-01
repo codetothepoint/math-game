@@ -75,7 +75,7 @@ export function base(v: View, shape: Shape): Base {
     const cut = rack.y
     const col = clamp((r - l) * 0.215, 112, 280)
     const words = small ? 72 : 88 * u
-    const k = clamp(Math.min((cut - top - words - 14) / 90, col / 74), 0.5, 3.2)
+    const k = clamp(Math.min((cut - top - words - 14) / 95, col / 74), 0.5, 3.2)
     const x = l + 12 + col / 2
     return {
       ...common,
@@ -88,9 +88,9 @@ export function base(v: View, shape: Shape): Base {
         corner,
         keeper: { x, y: cut + 30 * k, k, phi: 0.5, cut },
         say: {
-          ...rect(l + 10, top, col + 2, cut - top - 90 * k - 12),
+          ...rect(l + 10, top, col + 2, cut - top - 95 * k - 12),
           ...{ rows: 5, size: (small ? 15 : 17) * u, least: 13, tail: 'down' },
-          to: { x, y: cut - 88 * k },
+          to: { x, y: cut - 92 * k },
         },
         buttons,
         forReal,
@@ -232,8 +232,8 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     const h = wide ? clamp(84 * u, 68, 112) : clamp((view.bottom - view.top) * 0.14, 72, 132)
     goals = [rect(from, top, w, h), rect(edge - w, top, w, h)]
     const half = (edge - from) / 2
-    const R = Math.min(half * 0.43, air - h - reach - 6)
-    const x = from + 0.5 * R + 0.22 * Math.max(0, half - 1.95 * R)
+    const R = Math.min(half * 0.42, air - h - reach - 6)
+    const x = from + 0.45 * R + 0.22 * Math.max(0, half - 1.95 * R)
     const start = from + (x - from) * 0.42
     const c = (from + edge) / 2
     ramps = [
@@ -249,20 +249,20 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     // A tablet has more room over the ramp, and its cards are bigger.
     const c = wide && air > 400 ? 1.25 : 1
     const gw = wide
-      ? clamp(178 * u * c, 128, 300) * (r0 < 600 ? 0.94 : 1)
+      ? clamp(178 * u * c, 128, 300) * (r0 < 700 ? 0.94 : 1)
       : clue
         ? halfW
         : Math.min(edge - from, 520)
     const cards = wide ? 0 : clamp((view.bottom - view.top) * 0.15, 74, 150)
     const R = wide
-      ? Math.min((edge - from - gw) / 2.3, air * (r0 < 600 ? 0.57 : 0.66))
+      ? Math.min((edge - from - gw) / 2.3, air * (r0 < 700 ? 0.57 : 0.66))
       : Math.min((x1 - x0) / (shape === 'tall' ? 2.7 : 3.2), air - cards - 6 - reach)
     const rider = 0.58 * R
     let x: number
     let start: number
     if (wide) {
-      // A wedge comes past under the card.
-      x = from + gw + 0.3 * R
+      // A wedge comes past under the card, where a phone is not the smallest (FR-07).
+      x = from + gw + (r0 < 700 ? 0.14 : 0.3) * R
       start = from + gw * 0.42
       goals = [rect(from, top, gw, Math.min(132 * u * c, air - rider - 30))]
     } else {
@@ -278,13 +278,12 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     hay = rect(x + R + rest * 0.27, ground - 0.5 * R, rest * 0.31, 0.5 * R)
     if (clue) {
       const cx = x + R * 1.16
+      const ch = Math.min(118 * u * c, air - (R + reach) * 0.57 - 16)
+      // It keeps clear of whoever lands on the roof.
+      const clear = top + ch < ground - 0.74 * R - rider * 1.15
+      const cw = Math.min(222 * u * c, (clear ? edge : wall + (edge - wall) * 0.28) - cx)
       clueAt = wide
-        ? rect(
-            cx,
-            top,
-            Math.min(222 * u * c, wall + (edge - wall) * 0.28 - cx),
-            Math.min(118 * u * c, air - (R + reach) * 0.57 - 16),
-          )
+        ? rect(cx, top, cw, Math.min(ch, Math.max(70, cw * 0.66)))
         : rect(from + halfW + GAP, top, halfW, cards)
     }
   }

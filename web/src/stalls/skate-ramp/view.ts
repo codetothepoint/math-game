@@ -42,7 +42,7 @@ function make(shop: Shop): ShopGame<Job> {
   const { stage } = shop
   const layer = (): SVGGElement => stage.group()
   const [backG, shelfG, rackG, birdG, hayG] = [layer(), layer(), layer(), layer(), layer()]
-  const [rampG, cardG, riderG, tagG, heldG] = [layer(), layer(), layer(), layer(), layer()]
+  const [rampG, riderG, cardG, tagG, heldG] = [layer(), layer(), layer(), layer(), layer()]
   const drawn = new WeakMap<Element, string>()
   function set(g: Element, svg: string): void {
     if (drawn.get(g) === svg) return
