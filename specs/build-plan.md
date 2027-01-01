@@ -108,7 +108,7 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and trav
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
-- [x] `specs/worlds/world-04.yaml` (5 towns, 28 stalls) and `tools/worlds.py` (validates against the curriculum, derives roads and open-on-arrival, writes `generated/worlds.json`)
+- [x] `specs/worlds/world-04.yaml` (5 towns, 29 stalls) and `tools/worlds.py` (validates against the curriculum, derives roads and open-on-arrival, writes `generated/worlds.json`)
 - [x] `web/`: Vite + TypeScript app, hash router, screens H-01 to H-08, Menu control and path on every screen, empty stall registry
 - [x] PWA: manifest, icons, network-first page, precached assets, `mg-` names, "did not start" message
 - [x] CI (`.github/workflows/web.yml`): worlds check, lint, format, types, unit tests, build check, browser tests; publish to GitHub Pages from `main`
@@ -281,6 +281,17 @@ The owner, Dec 30, after playing a rough build of its four shops, three puzzles 
 - [x] The town, its people, and the way there on World 4's map, with its puzzles and surprises
 
 **Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8. World 4's other towns play as before.
+
+## W13 — Eulerwick, all of it
+The owner, Dec 30, after playing a rough build of its seven shops, three puzzles and four surprises, on building it in full: "Start after the reset". Dec 31: "Seven shops! This will be a big town. Let's make sure it doesn't feel cramped. The map may be larger than others, but it should still have plenty of breathing room."
+
+**Specs, in order:** `stalls/w04-point-shops.md` → the seven stalls (`stalls/w04-lighthouse.md`, `w04-surveyors-tent.md`, `w04-slide-repair.md`, `w04-skate-ramp.md`, `w04-road-crew.md`, `w04-kite-shop.md`, `w04-stained-glass.md`) → `design/world-04/compass-point/eulerwick.md` → `games/w04-compass-point.md` → `design/world-04/places.md` §1.
+
+**Scope:**
+- [x] The seven stalls, each with its five levels, lessons and "For real?"
+- [x] The town, its people, and the way there on World 4's map, with its puzzles and surprises
+
+**Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8, and the room of `eulerwick.md` §3, measured. World 4's other towns play as before.
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:

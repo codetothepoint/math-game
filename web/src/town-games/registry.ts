@@ -16,6 +16,7 @@ const here = { world: 4, town: 'hearthbake' } as const
 const port = { world: 4, town: 'port-ledger' } as const
 const wheel = { world: 4, town: 'cogsworth' } as const
 const fair = { world: 4, town: 'fairgrounds' } as const
+const point = { world: 4, town: 'compass-point' } as const
 const hollow = { world: 9, town: 'growth' } as const
 export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'ringing-stones' },
@@ -58,6 +59,13 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...fair, game: 'funhouse-mirrors' },
   { ...fair, game: 'high-striker' },
   { ...fair, game: 'ribbon-goose' },
+  { ...point, game: 'lamplighter', load: () => import('./lamplighter/open.ts') },
+  { ...point, game: 'bouncing-light', load: () => import('./bouncing-light/open.ts') },
+  { ...point, game: 'fold-and-snip', load: () => import('./fold-and-snip/open.ts') },
+  { ...point, game: 'lamp-cat' },
+  { ...point, game: 'square-crab' },
+  { ...point, game: 'starfish' },
+  { ...point, game: 'weathervane-gulls' },
   { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
   { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
   { ...hollow, game: 'doubling-pond' },

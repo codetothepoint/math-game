@@ -1,5 +1,7 @@
 // The people of the sample town, drawn in code. One puppet draws anyone, from any side, at any point of a step.
 // Units: about 106 high for a grown-up, feet at (0,0), y up is negative. Light comes from the upper left, as in the Bakery.
+import { makeThings } from './carry.js'
+import { makeWear } from './wear.js'
 export const People = (() => {
   const TAU = Math.PI * 2,
     SIN = 0.53 // SIN: how much "nearer" shows as "lower" from the town's camera
@@ -31,6 +33,9 @@ export const People = (() => {
     c.lineJoin = c.lineCap = 'round'
     c.stroke(typeof d === 'string' ? P(d) : d)
   }
+  const pen = { line, ink, fill, P, fine: () => fine },
+    wear = makeWear(pen),
+    things = makeThings(pen)
   const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
   function scallop(cx, cy, r, n, rot = 0) {
     let d = ''
@@ -101,7 +106,8 @@ export const People = (() => {
       brow = s.brow || s.hair || '#260d08',
       m = '#4a1b10',
       glad = o.mood === 'glad',
-      sigh = o.mood === 'sigh'
+      sigh = o.mood === 'sigh',
+      hm = o.mood === 'hm'
     const at = [
         [[-11.8, 1], [11.8, 1], 0, 0],
         [[-3, 1], [16.4, 0.74], 1, 7.6],
@@ -202,7 +208,9 @@ export const People = (() => {
       c.ellipse(mx, my + 1.4, 2.9 * w, 2.3, 0, 0, TAU)
       fill(c, 0, '#5a1a14')
       ink(c, m, 1.6)
-    } else line(c, `M${mx - 6 * w} ${my - 0.6}Q${mx} ${my + 4.4} ${mx + 6 * w} ${my - 0.8}`, m, 1.9)
+    } else if (hm)
+      line(c, `M${mx - 5 * w} ${my + 1.9}Q${mx} ${my + 0.2} ${mx + 5 * w} ${my + 1.7}`, m, 1.9)
+    else line(c, `M${mx - 6 * w} ${my - 0.6}Q${mx} ${my + 4.4} ${mx + 6 * w} ${my - 0.8}`, m, 1.9)
     if (s.moustache) {
       const q = P(
         `M${mx} 6.6q${-4 * w} -2.6 ${-8 * w} 1.2q${-2.4 * w} 2.4 ${-4 * w} 1.4q${2 * w} 4.4 ${7 * w} 2.6q${3.4 * w} -1.2 ${5 * w} -2.6q${1.6 * w} 1.4 ${5 * w} 2.6q${5 * w} 1.8 ${7 * w} -2.6q${-1.6 * w} 1 ${-4 * w} -1.4q${-4 * w} -3.8 ${-8 * w} -1.2z`,
@@ -308,9 +316,9 @@ export const People = (() => {
           line(c, `M${x - 6} ${y - 1}q5 -6 11 -3`, HI, 1.7)
         },
       })
-    if (s.style === 'braid')
+    for (const az of s.style !== 'braid' ? [] : s.two ? [-1.9, 1.9] : [Math.PI + 0.5])
       extras.push({
-        ...at(Math.PI + 0.5, 17, 0),
+        ...at(az, s.two ? 21 : 17, 0),
         draw(x, y) {
           for (let i = 0; i < (s.braid || 4); i++) {
             c.beginPath()
@@ -365,6 +373,8 @@ export const People = (() => {
         line(c, p, HL, 2.4)
       }
     }
+    for (const e of wear.hangs(s, at, o.sway))
+      extras.push({ ...e, draw: (x, y) => e.draw(c, x, y) })
     extras.filter((e) => e.d < 0).forEach((e) => e.draw(e.x, e.y))
     // the head itself
     const hp = P(HEAD[view > 2 ? 0 : view])
@@ -418,10 +428,15 @@ export const People = (() => {
       if (view < 3) {
         const mx = [0, 8, 17.5][view],
           w = [1, 0.85, 0.6][view]
+        // No smile for somebody who isn't smiling: a breath out, or a mouth that turns down.
+        if (o.mood === 'hm')
+          line(c, `M${mx - 5.4 * w} 13.4Q${mx} 11.2 ${mx + 5.4 * w} 13.3`, '#5a1a14', 2.6)
         const g = P(
-          `M${mx - 6 * w} 9.6Q${mx} 12 ${mx + 6 * w} 9.6Q${mx + 4 * w} 15 ${mx} 15T${mx - 6 * w} 9.6z`,
+          o.mood === 'sigh'
+            ? `M${mx - 3 * w} 12a${3 * w} 2.4 0 1 0 ${6 * w} 0a${3 * w} 2.4 0 1 0 ${-6 * w} 0z`
+            : `M${mx - 6 * w} 9.6Q${mx} 12 ${mx + 6 * w} 9.6Q${mx + 4 * w} 15 ${mx} 15T${mx - 6 * w} 9.6z`,
         )
-        fill(c, g, '#5a1a14')
+        if (o.mood !== 'hm') fill(c, g, '#5a1a14')
       }
       c.restore()
     }
@@ -908,6 +923,7 @@ export const People = (() => {
         c.restore()
       }
     }
+    wear.head(c, s, view, phi)
     extras.filter((e) => e.d >= 0).forEach((e) => e.draw(e.x, e.y))
     c.restore()
   }
@@ -1121,6 +1137,8 @@ export const People = (() => {
               s.bare ? sk[2] : trou[2],
               s.bare ? sk[1] : trou[1],
             )
+            if (s.pads)
+              things.knee(c, s, hx * 0.44 + fx * 0.56 + Math.sin(ph) * 2, hy * 0.44 + fy * 0.56, ph)
             if (s.boots) {
               const bx = fx + (hx - fx) * 0.42,
                 y = fy + (hy - fy) * 0.42
@@ -1155,6 +1173,8 @@ export const People = (() => {
         hi = Math.min(Math.PI / 2, ph + b)
       return hi - lo > 0.12 ? [Math.sin(lo) * r, Math.sin(hi) * r] : null
     }
+    const body = { c, X, D, ph, W, neck, hem, w0, w1, bob, walk, st }
+    parts.push(...things.over(s, body))
     parts.push({
       d: 0,
       f() {
@@ -1288,6 +1308,7 @@ export const People = (() => {
         }
         c.restore()
         line(c, bp, shirt[2], 2.5)
+        things.on(c, s, body)
         if (s.collar && Math.cos(ph) > -0.3) {
           const x = X(0, w0 * 0.62)
           line(
@@ -1498,6 +1519,11 @@ export const People = (() => {
             }
           },
         })
+      }
+      const held = carry || a.shrug ? null : things.held(s, { ...body, sw })
+      if (held?.u === u && !(a.wave && u > 0)) {
+        ;[hx, hy, ex, ey] = held.at
+        parts.push({ d: held.d, f: () => held.draw(c) })
       }
       if (carry) {
         hx = X(u * (carry === 'push' ? 11 : 8.5), W * 1.12)

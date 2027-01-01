@@ -61,7 +61,7 @@ The owner, Dec 25: another town "would have a different look and feel, but would
 | Eulerwick | The degrees of a turn | Sweeps through them |
 
 A player sees it because the towns have these, each in its own way:
-- **A floor at its heart**, laid in the town's own count: Octus Valley's round one in 16 equal parts, Port Myriad's square one in 100 slabs, Evenwheel's four that are cogs, 30, 24, 20 and 18 teeth, Fourfair's round one with 36 stones, a yard of inches.
+- **A floor at its heart**, laid in the town's own count: Octus Valley's round one in 16 equal parts, Port Myriad's square one in 100 slabs, Evenwheel's four that are cogs, 30, 24, 20 and 18 teeth, Fourfair's round one with 36 stones, a yard of inches, and Eulerwick's, which is a compass, 36 stones of ten degrees.
 - **A tiled monument** in three of them, to someone who gave the world the town's math. Evenwheel's is a wall of a hundred tiles sieved for its primes, to Eratosthenes. Fourfair's is a map in four colors, to Francis Guthrie. Octus Valley's is the wall with the sliding picture in it (`places.md` §2.1), to al-Kashi, who wrote on decimals.
 - **A roof or two that shows the work** done under it: the pizza in slices, the quilt, the roof of 23 tiles by 14.
 - **A chalk sign by each stall's door** with its job in its own notation (§3).
@@ -117,14 +117,14 @@ Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's
 | | Omar | Omar Khayyam, mathematician and astronomer | Walks with a cane |
 
 ## 4. The other World 4 towns (a first pass, so the world stays consistent)
-Each takes the world's 12 colours and adds 4 of its own, chosen when that town is designed: Port Myriad's, Evenwheel's and Fourfair's are in their own files.
+Each takes the world's 12 colours and adds 4 of its own, chosen when that town is designed: each of the other four's are in its own file.
 
 | Town | Signature material | Shapes and signs | Sound |
 |------|--------------------|------------------|-------|
 | Port Myriad (`port-ledger/port-myriad.md`) | Tiles, crates, ledger paper | Cranes, stacks in tens, squares and straight lines | Crane chains, ship bells |
 | Evenwheel (`cogsworth/evenwheel.md`) | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
 | Fourfair (`fairgrounds/fourfair.md`) | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
-| Eulerwick | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
+| Eulerwick (`compass-point/eulerwick.md`) | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
 
 ## 5. The universe thread (proposal)
 Spaceships, the spaceport and the star chart appear in every world, so they keep one design and three colours of their own, outside every world's palette: hull white `#F3F5F7`, signal teal `#1E9C98`, night `#13212C`. Clean curves, no rivets. They read as visitors in every setting, which is the point. How they look is an open question in `specs/art-direction.md` §4; this is one proposal.

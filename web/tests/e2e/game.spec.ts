@@ -1515,14 +1515,12 @@ test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept'
 })
 
 /** A town game as it was left: only the first time, as for the saved game. */
-const withKept = (page: Page, town: string, game: string, text: string): Promise<unknown> =>
+const withKept = (page: Page, town: string, kept: Record<string, string>): Promise<unknown> =>
   page.addInitScript(
-    ([where, id, was]) => {
-      if (localStorage.getItem('mg-towns')) return
-      const games = { [where as string]: { [id as string]: was } }
-      localStorage.setItem('mg-towns', JSON.stringify({ v: 1, games, aside: {} }))
+    (text) => {
+      if (!localStorage.getItem('mg-towns')) localStorage.setItem('mg-towns', text)
     },
-    [town, game, text],
+    JSON.stringify({ v: 1, games: { [town]: kept }, aside: {} }),
   )
 
 eachFold(
@@ -1530,7 +1528,7 @@ eachFold(
   async ({ page }) => {
     await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
     // the pigs' first ring is picked by lot, so this one is as it was left
-    await withKept(page, 'fairgrounds', 'pig-pens', '0:42,94;152,219;198,21')
+    await withKept(page, 'fairgrounds', { 'pig-pens': '0:42,94;152,219;198,21' })
     await page.goto('./')
     await button(page, 'Resume').tap()
     const toMap = chevron(page, 'Back to the map')
@@ -1563,7 +1561,7 @@ test('FF-303, FF-305: “More pigs” by touch brings in other pigs, and they ar
   test.setTimeout(180_000)
   await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
   // four pigs, and one step of the red rope's first post from all alone
-  await withKept(page, 'fairgrounds', 'pig-pens', '0:33,120;105,219;162,0')
+  await withKept(page, 'fairgrounds', { 'pig-pens': '0:33,120;105,219;162,0' })
   await page.goto('./')
   await button(page, 'Resume').tap()
   const toMap = chevron(page, 'Back to the map')
@@ -1608,6 +1606,98 @@ test('TG-14, TG-15, TG-30: Fourfair’s surprises go off by name, and are kept',
     await press(button(page, name))
     await expect(heard).toContainText(says, { timeout: 60_000 })
     await expect.poll(() => kept(page, id, 'fairgrounds')).toBe('1')
+  }
+  noErrors(page)
+})
+
+eachFold(
+  'TG-20 to TG-31, CO-101 to CO-306: Eulerwick’s lanes, mirrors and paper open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Lamplighter', 'lamplighter', [/^Circle 2, a lane from here/], '0:0:0'],
+      // a mirror, and then a place for it
+      ['Bouncing light', 'bouncing-light', [/^Mirror 1, in the tray/, /^Put it in row 1, place 1$/], '0:00b.-'], // prettier-ignore
+      ['Fold and snip', 'fold-and-snip', [/^Row 1, place 1$/], '0:book:00'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
+      for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(0)
+      await expect.poll(() => kept(page, id, 'compass-point')).toBe(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
+test('CO-105, CO-203, CO-303: each of Eulerwick’s puzzles is done by touch, brings another, and it is there after leaning out and in', async ({
+  page,
+}) => {
+  test.setTimeout(300_000)
+  const PUZZLES = [
+    ['Lamplighter', 'lamplighter', '0:0:0.1.3.4.5', [/^Circle 1, a lane from here/], '6 of 6', 'More lanes', '1:3:', '0 of 12'], // prettier-ignore
+    ['Bouncing light', 'bouncing-light', '0:51b.-', [/^Mirror 2, in the tray/, /^Put it in row 5, place 6$/], 'A mouse!', 'More caves', '1:-.-.-', 'the cave'], // prettier-ignore
+    ['Fold and snip', 'fold-and-snip', '0:book:22.25', [/^Row 7, place 4$/, 'Open the paper'], 'Face!', 'Next picture', '1::', 'Make this: arrow'], // prettier-ignore
+  ] as const
+  await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+  await withKept(page, 'compass-point', Object.fromEntries(PUZZLES.map(([, id, was]) => [id, was])))
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  const toMap = chevron(page, 'Back to the map')
+  const toTown = chevron(page, 'Back to town')
+  const art = page.locator('#art')
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  for (const [name, id, , play, done, onward, next, shows] of PUZZLES) {
+    await still(page)
+    await press(button(page, name))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    for (const key of play) await finger(page, key)
+    await expect(button(page, onward)).toBeVisible({ timeout: 60_000 })
+    await expect(art).toContainText(done)
+    await finger(page, onward)
+    await expect(art).toContainText(shows)
+    await expect.poll(() => kept(page, id, 'compass-point')).toBe(next)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await still(page)
+    await press(button(page, name))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await expect(art).toContainText(shows)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+  }
+  noErrors(page)
+})
+
+test('TG-14, TG-15, TG-30: Eulerwick’s surprises go off by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, { place: 'town', town: 'compass-point', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const heard = page.locator('#heard')
+  for (const [name, says, id] of [
+    ['Cat and the light', 'sits down on it', 'lamp-cat'],
+    ['Square crab', 'a perfect square in the sand', 'square-crab'],
+    ['Cartwheeling starfish', 'cartwheels along the sand', 'starfish'],
+    ['Weathervane gulls', 'one looks the wrong way', 'weathervane-gulls'],
+  ] as const) {
+    await press(button(page, name))
+    await expect(heard).toContainText(says)
+    await expect.poll(() => kept(page, id, 'compass-point')).toBe('1')
   }
   noErrors(page)
 })
@@ -2211,7 +2301,13 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
 // Every shop but the Bakery stands on one frame (specs/stalls/w04-octus-shops.md §9). Its own play is in the unit tests; here
 // a round goes through on a real screen, with room for a finger in each shape.
 /** `town` is Octus Valley where it isn't said. */
-const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise<void> }[] = [
+/** `submit`: what the big button says, where a shop has better words for it (SH-36). */
+const SHOPS: readonly {
+  id: string
+  town?: string
+  submit?: string
+  made: (page: Page) => Promise<void>
+}[] = [
   {
     id: 'pizza-counter',
     made: async (page) => {
@@ -2370,11 +2466,112 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
       await press(button(page, /^Put on: Brass band/))
     },
   },
+  {
+    id: 'lighthouse',
+    town: 'compass-point',
+    submit: 'Flash the lamp',
+    made: async (page) => {
+      // 1/4, 1/2 and 3/4 of the way round: the first two are flashed here, and the third by the big button
+      for (const thirties of [3, 6, 9]) {
+        for (let i = 0; i < thirties; i++) await press(button(page, 'Turn the lamp on 30 degrees'))
+        if (thirties < 9) await press(button(page, 'Flash the lamp'))
+      }
+    },
+  },
+  {
+    id: 'surveyors-tent',
+    town: 'compass-point',
+    submit: 'Dig',
+    made: async (page) => {
+      // the oak's string to 60°, and the well's the short way round to 300°
+      for (let i = 0; i < 2; i++) await press(button(page, 'Turn the oak string on 30°'))
+      for (let i = 0; i < 2; i++) await press(button(page, 'Turn the well string back 30°'))
+    },
+  },
+  {
+    id: 'slide-repair',
+    town: 'compass-point',
+    submit: 'Put it in',
+    made: async (page) => {
+      // the corner is 140 degrees wide: the red dot on it, START on the flat part, and the piece with that number
+      await press(button(page, 'Protractor to the broken corner'))
+      await press(button(page, 'Turn START to the next side'))
+      await press(button(page, 'The 140° piece'))
+    },
+  },
+  {
+    id: 'skate-ramp',
+    town: 'compass-point',
+    submit: 'Try the jump',
+    made: async (page) => {
+      // 30 and 20 make the 50 degrees that the jump needs
+      for (const angle of [30, 20])
+        await press(button(page, `Put the ${String(angle)} degree wedge on the ramp`))
+    },
+  },
+  {
+    id: 'road-crew',
+    town: 'compass-point',
+    submit: 'Open the roads',
+    made: async (page) => {
+      // Where the field lies on its side (RC-01) its rows run down the screen, and the keys go by the screen.
+      const [one, two] = await Promise.all([1, 2].map((i) => middle(button(page, `Pick up Blue’s grip ${String(i)}`)))) as [[number, number], [number, number]] // prettier-ignore
+      const turned = Math.abs(two[1] - one[1]) > Math.abs(two[0] - one[0])
+      const way = turned ? { up: 'right', right: 'down', left: 'up' } : { up: 'up', right: 'right', left: 'left' } // prettier-ignore
+      const move = (to: keyof typeof way): Promise<void> =>
+        press(button(page, `Move it ${way[to]}`))
+      // Blue beside Red, along the row with two houses: from (2, 3), (5, 2) to (2, 1), (5, 1).
+      await press(button(page, 'Pick up Blue’s grip 2'))
+      await move('up')
+      await press(button(page, 'Pick up Blue’s grip 1'))
+      await move('up')
+      await move('up')
+      // Yellow across Red, down the column with the other two: from (7, 4), (11, 2) to (9, 4), (9, 2).
+      await press(button(page, 'Pick up Yellow’s grip 1'))
+      for (let i = 0; i < 2; i++) await move('right')
+      await press(button(page, 'Pick up Yellow’s grip 2'))
+      for (let i = 0; i < 2; i++) await move('left')
+    },
+  },
+  {
+    id: 'kite-shop',
+    town: 'compass-point',
+    submit: 'Hand it over',
+    made: async (page) => {
+      // the house is the lost one: it has parallel sides, a square corner and a wide one
+      for (const asks of ['Any parallel sides?', 'Any square corners?', 'Any wide corners?'])
+        await press(button(page, `Ask: ${asks}`))
+      for (const kite of [
+        '1: four sides, four square corners, two pairs of parallel sides, all sides equal',
+        '2: three sides, three narrow corners, no pairs of parallel sides, two sides equal',
+        '3: four sides, two narrow corners and two wide corners, two pairs of parallel sides, two sides equal and two sides equal',
+        '4: three sides, one square corner and two narrow corners, no pairs of parallel sides, no sides equal',
+      ])
+        await press(button(page, `Turn over kite ${kite}`))
+    },
+  },
+  {
+    id: 'stained-glass',
+    town: 'compass-point',
+    submit: 'Let the sun in',
+    made: async (page) => {
+      // the butterfly: each pane as far from the line as its match, on the same row
+      for (const [piece, place] of [
+        ['Pick an orange piece', 'row 6, column 2'],
+        ['Pick a blue piece', 'row 5, column 4'],
+        ['Pick a pink piece', 'row 2, column 1'],
+        ['Pick a pink piece', 'row 2, column 4'],
+      ] as const) {
+        await press(button(page, piece).first())
+        await press(button(page, `Put it in ${place}`))
+      }
+    },
+  },
 ]
-for (const { id, town = 'hearthbake', made } of SHOPS)
+for (const { id, town = 'hearthbake', submit: big = 'Submit', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
     await page.goto(`./#/worlds/4/towns/${town}/stalls/${id}/play`)
-    const submit = button(page, 'Submit')
+    const submit = button(page, big)
     // By its whole name: a place in a tag can be the next to stamp.
     const next = page.getByRole('button', { name: 'Next', exact: true })
     await expect(submit).toBeDisabled({ timeout: 30_000 })

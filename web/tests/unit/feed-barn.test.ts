@@ -540,7 +540,7 @@ describe('serving (FE §2)', () => {
         // George, as the frame draws him (see FE-09 below): his hat is 36 of his units to either side, and 112 up.
         const keeper = g.root.getElementById('keeper')!.style
         const u = parseFloat(keeper.width) / 112
-        const [mid, feet] = [parseFloat(keeper.left) + 52 * u, parseFloat(keeper.top) + 128 * u]
+        const [mid, feet] = [parseFloat(keeper.left) + 52 * u, parseFloat(keeper.top) + 136 * u]
         for (const b of all)
           expect(b.x >= mid + 36 * u || b.y + b.h <= feet - 112 * u, `${what} George`).toBe(true)
         // The number is easy to read.
@@ -729,9 +729,9 @@ describe('serving (FE §2)', () => {
       const keeper = g.root.getElementById('keeper')!
       const left = parseFloat(keeper.style.left)
       const [w, top] = [parseFloat(keeper.style.width), parseFloat(keeper.style.top)]
-      // The frame's drawing of him is 112 of his units wide, his feet at 52 and 128 of them down (shop.ts).
+      // The frame's drawing of him is 112 of his units wide, his feet at 52 and 136 of them down (shop.ts).
       const u = w / 112
-      const [x, feet] = [left + 52 * u, top + 128 * u]
+      const [x, feet] = [left + 52 * u, top + 136 * u]
       expect(x + 18 * u).toBeLessThanOrEqual(again.x) // as far as his face goes to the right
       expect(feet - 33 * u).toBeLessThanOrEqual(again.y + 1.5) // his arm, when he waves
       expect(feet).toBeLessThanOrEqual(window[1])

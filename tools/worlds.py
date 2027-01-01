@@ -18,7 +18,8 @@ Checks, for every world that has a town map:
     `towns` and `stalls` are non-empty lists of mappings with exactly the documented keys
   * town ids and stall ids are lowercase slugs, unique (stall ids across the whole world)
   * every stall names a skill that exists in the curriculum and lives in that world
-  * every skill of that world is exactly one stall (no skill missing, none twice)
+  * every skill of that world is one stall (no skill missing), and a second stall of the same skill says whose it shares
+    (`shares`: the first one's id, in the same town)
   * a town's `games` (optional, specs/town-games.md TG-60) have exactly the documented keys, ids
     unique in the town, a known kind, and echo a stall of the same town or `none`
 Derives (never hand-written, so the map cannot drift from the skill graph):
@@ -49,6 +50,7 @@ NAME_KEYS = {"world", "name", "about"}
 WORLD_KEYS = {"world", "towns"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
+STALL_EXTRA = {"shares"}  # may be left out
 GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
 GAME_KINDS = ("touch", "toy", "puzzle")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
@@ -139,12 +141,12 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
             if not isinstance(s, dict):
                 errors.append(f"{sw}: must be a mapping")
                 continue
-            check_keys(sw, s, STALL_KEYS, errors)
+            check_keys(sw, s, STALL_KEYS | (STALL_EXTRA & s.keys()), errors)
             if not is_slug(s.get("id")):
                 errors.append(f"{sw}: id {s.get('id')!r} is not a lowercase slug")
             elif s["id"] == NO_ECHO:
                 errors.append(f"{sw}: a stall can't be called {NO_ECHO} (it is how a game says it echoes nothing)")
-            for key in ("name", "skill", "job", "decision"):
+            for key in ("name", "skill", "job", "decision", *(STALL_EXTRA & s.keys())):
                 if not is_text(s.get(key)):
                     errors.append(f"{sw}: `{key}` must be a non-empty one-line string")
     return len(errors) == before
@@ -312,6 +314,9 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                 errors.append(f"{where}: stall {sid}: unknown skill {skill}")
             elif skill not in world_skills:
                 errors.append(f"{where}: stall {sid}: skill {skill} is not in world {n}")
+            elif "shares" in s:
+                if s["shares"] not in {o["id"] for o in t["stalls"] if o is not s and o["skill"] == skill and "shares" not in o}:
+                    errors.append(f"{where}: stall {sid}: shares names no stall of its town with the same skill")
             elif skill in stall_of_skill:
                 errors.append(f"{where}: skill {skill} is two stalls ({stall_of_skill[skill]}, {sid})")
             else:
@@ -328,7 +333,8 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
             prereqs = node.get("prerequisites", [])
             needs = [stall_of_skill[p] for p in prereqs if p in stall_of_skill]
             earlier = [p for p in prereqs if p not in world_skills]
-            leads = [stall_of_skill[d] for d in node.get("dependents", []) if d in stall_of_skill]
+            # Whoever needs the skill needs the first of its two stalls, so a second one leads nowhere.
+            leads = [] if "shares" in s else [stall_of_skill[d] for d in node.get("dependents", []) if d in stall_of_skill]
             for need in needs:
                 if town_of[need] != t["id"]:
                     roads.setdefault((town_of[need], t["id"]), []).append(
@@ -342,6 +348,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                     "skill_title": node.get("title", ""),
                     "job": s["job"],
                     "decision": s["decision"],
+                    **({"shares": s["shares"]} if "shares" in s else {}),
                     "needs": needs,
                     "leads_to": leads,
                     "earlier_needs": earlier,

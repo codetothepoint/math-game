@@ -81,7 +81,7 @@ describe('screens', () => {
 
   it('H-03: World 4 shows towns and roads; World 3 shows its skills', () => {
     const w4 = show('#/worlds/4')
-    expect(text(w4)).toContain('5 towns · 28 stalls · 9 open on arrival')
+    expect(text(w4)).toContain('5 towns · 29 stalls · 9 open on arrival')
     expect(w4.querySelectorAll('.cards li')).toHaveLength(5)
     expect(w4.querySelectorAll('.roads li')).toHaveLength(4)
     expect(text(w4)).toContain('Juice Stand opens Science Fair; Juice Stand opens Festival Planner')
@@ -95,7 +95,7 @@ describe('screens', () => {
     const page = show('#/worlds/4/towns/hearthbake')
     expect(page.querySelectorAll('.cards li')).toHaveLength(8)
     expect(text(page)).toContain('BakeryWhy equivalent fractions workOpen on arrival · Built')
-    expect(text(show('#/worlds/4/towns/compass-point'))).toContain('Not built yet')
+    expect(text(show('#/worlds/9/towns/functions'))).toContain('Not built yet')
     expect(text(show('#/worlds/4/towns/hearthbake', ctx([])))).toContain(
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )
@@ -110,20 +110,20 @@ describe('screens', () => {
     expect(items).toContain('Quilt animals · puzzle · echoes Fabric Shop · Built')
     const fair = show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')
     expect(fair?.children).toHaveLength(7)
-    expect(show('#/worlds/4/towns/compass-point').querySelector('[data-testid="games"]')).toBeNull()
+    expect(show('#/worlds/9/towns/functions').querySelector('[data-testid="games"]')).toBeNull()
   })
 
   it('H-05, H-11: a stall shows job, decision, links and its path', () => {
-    const page = show('#/worlds/4/towns/compass-point/stalls/skate-ramp')
-    expect(text(page)).toContain('Build a ramp from wedge pieces to hit a set angle.')
+    const page = show('#/worlds/9/towns/functions/stalls/drum-machine')
+    expect(text(page)).toContain('Program a beat where each bar is built from the one before.')
     expect(text(page)).toContain('Not built yet')
-    expect(text(page)).toContain('w04.md.additive-angles')
-    expect(links(page)).toContain('#/worlds/4/towns/port-ledger/stalls/ledger-office')
+    expect(text(page)).toContain('w09.f.sequences-as-functions')
+    expect(links(page)).toContain('#/worlds/9/towns/functions/stalls/signal-box')
     expect([...page.querySelectorAll('.crumbs a')].map((a) => a.textContent)).toEqual([
       'Home',
       'Worlds',
-      'World 4',
-      town('compass-point'),
+      'World 9',
+      town('functions', 9),
     ])
     expect(page.querySelector('a.big-button')).toBeNull()
   })
@@ -136,7 +136,7 @@ describe('screens', () => {
       '#/worlds/4/towns/hearthbake/stalls/nope',
       '#/worlds/4/towns/cogsworth/stalls/bakery',
       '#/worlds/4/towns/hearthbake/stalls/stained-glass/play',
-      '#/worlds/4/towns/compass-point/stalls/stained-glass/play',
+      '#/worlds/9/towns/functions/stalls/drum-machine/play',
     ]) {
       expect(show(hash).querySelector('h1')?.textContent, hash).toBe('Not found')
     }

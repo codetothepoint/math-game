@@ -44,6 +44,7 @@ const NO_GAMES = {
  *   ground, room   the color past the edge of the land, and how much of the world a screen may show at most: [down, across]
  *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
+ *   roll      how many times its usual speed AST-3R gets up to on a way of more than 12 units, where a town is that big
  *   build(render, { calm })  the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js).
  *             answers: what in it answers a tap though it is no game: [{ id, at, boxes(), touch({ calm, me, play }) }], where touch
  *             answers what a screen reader says.
@@ -127,6 +128,11 @@ export const makeTown = (place) => (host, env) => {
         },
         soot(secs) {
           sootUntil = now + secs
+        },
+        // wholly on the screen, and under neither of the corner buttons
+        inView(x, y, z) {
+          const p = onScreen(x, y, z)
+          return p.x > 24 && p.x < V.W - 24 && p.y > 64 && p.y < V.H - 24
         },
       }) ?? NO_GAMES,
     placeOf = (id) => (id === ride.id ? ride : (town.stalls[id] ?? games.get(id)))
@@ -1736,7 +1742,17 @@ export const makeTown = (place) => (host, env) => {
       const ox = me.x,
         oz = me.z,
         od = me.dir
-      me.hurry = lerp(me.hurry || 1, left() > 4.5 ? 1.36 : 1, 1 - Math.exp(-dt * 3))
+      const far = left()
+      me.long = far > 0 && (me.long || far > 12)
+      me.hurry = lerp(
+        me.hurry || 1,
+        place.roll && me.long
+          ? 1 + (place.roll - 1) * clamp((far - 1.5) / 4, 0, 1) // it slows down before it is there
+          : far > 4.5
+            ? 1.36
+            : 1,
+        1 - Math.exp(-dt * 3),
+      )
       me.walk(dt)
       const dx = me.x - ox,
         dz = me.z - oz,

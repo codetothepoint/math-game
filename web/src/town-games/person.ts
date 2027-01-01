@@ -10,6 +10,8 @@ export interface Onlooker {
    *  them, for one who stands behind a table. */
   at(x: number, y: number, k: number, phi?: number, cut?: number): void
   show(yes: boolean): void
+  /** One who walks: how far into a step they are, 0 to 1, or null where they stand still. Seen from the next `at` on. */
+  step(t: number | null): void
   mood(m: 'calm' | 'glad' | 'sigh', wave?: boolean): void
 }
 /** How much is drawn each way from their feet, in their own units. */
@@ -25,6 +27,7 @@ export function makeOnlooker(stage: Stage, host: GameHost, look: Look | undefine
   const pen = canvas.getContext('2d')
   let [x, y, k, phi, cut] = [0, 0, 1, 0, Infinity]
   let seen = true
+  let step: number | null = null
   let [mood, wave, blink]: ['calm' | 'glad' | 'sigh', boolean, boolean] = ['calm', false, false]
   function draw(): void {
     if (!pen || !look) return
@@ -41,7 +44,7 @@ export function makeOnlooker(stage: Stage, host: GameHost, look: Look | undefine
     canvas.style.top = `${((y - AROUND.up * k - v.top) / v.dp).toFixed(1)}px`
     if (!seen) return
     pen.setTransform(s, 0, 0, s, AROUND.left * s, AROUND.up * s)
-    People.draw(pen, look, { t: 0, fine: 0.75, phi, mood, wave, blink })
+    People.draw(pen, look, { t: 0, fine: 0.75, phi, step, mood, wave, blink })
   }
   const blinks = (): void => {
     if (host.calm) return
@@ -63,6 +66,9 @@ export function makeOnlooker(stage: Stage, host: GameHost, look: Look | undefine
     at(...to) {
       ;[x, y, k, phi = 0, cut = Infinity] = to
       draw()
+    },
+    step(t) {
+      step = t
     },
     show(yes) {
       if (yes === seen) return

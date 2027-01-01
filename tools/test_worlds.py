@@ -53,7 +53,7 @@ def main() -> None:
     w4 = out["worlds"][3]["map"]
     stalls = [s for t in w4["towns"] for s in t["stalls"]]
     results.append(("real map is valid", errors == [], str(errors)))
-    results.append(("real map: 5 towns, 28 stalls", (len(w4["towns"]), len(stalls)) == (5, 28), ""))
+    results.append(("real map: 5 towns, 29 stalls", (len(w4["towns"]), len(stalls)) == (5, 29), ""))
     results.append(("real map: 9 open on arrival", sum(s["open_on_arrival"] for s in stalls) == 9, ""))
     results.append(("real map: 4 roads", len(w4["roads"]) == 4, ""))
     games = {t["id"]: t["games"] for t in w4["towns"]}
@@ -66,7 +66,9 @@ def main() -> None:
     results.append(("real map: 6 touches and 4 puzzles in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [6, 0, 4], ""))
     fair = [g["kind"] for g in games["fairgrounds"]]
     results.append(("real map: 4 touches and 3 puzzles in Fourfair", [fair.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
-    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 40, ""))
+    point = [g["kind"] for g in games["compass-point"]]
+    results.append(("real map: 4 touches and 3 puzzles in Eulerwick", [point.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
+    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 47, ""))
     results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
     w9 = out["worlds"][8]["map"]
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
@@ -146,6 +148,9 @@ def main() -> None:
     expect_error("unknown skill", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.nope"), "unknown skill w04.nbt.nope")
     expect_error("skill from another world", real("skill: w04.nbt.round-multidigit", "skill: w03.oa.mult-div-word-problems"), "is not in world 4")
     expect_error("skill twice", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "is two stalls")
+    expect_error("skill shared with nobody", real("        shares: surveyors-tent\n", "        shares: bakery\n"), "shares names no stall of its town")
+    expect_error("skill shared with a stall of another skill", real("        shares: surveyors-tent\n", "        shares: lighthouse\n"), "shares names no stall of its town")
+    expect_error("second stall of a skill that doesn't say so", real("        shares: surveyors-tent\n", ""), "is two stalls")
     expect_error("skill without a stall", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "w04.nbt.round-multidigit has no stall")
 
     failed = [r for r in results if not r[1]]

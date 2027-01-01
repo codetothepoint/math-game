@@ -49,6 +49,6 @@ None of these is chosen. **(proposal)**
 - Where the twelve grades end and these begin. World 10 already has proofs, and World 12 has matrices and the start of calculus.
 - What constitution §5 ("Grades are worlds") becomes. It is amended before any of this is built.
 - How a player gets there, and where a saved game starts for someone long past 12th grade, when a parent or teacher sets the starting world (constitution §6). Explore already opens any built world (GF-06).
-- Where the skills come from. The skill graph covers grades 1 to 12, and each stall is one of its skills (TS-01).
+- Where the skills come from. The skill graph covers grades 1 to 12, and each stall teaches one of its skills (TS-01).
 - How a game can follow a player's argument about a proof without becoming a test.
 - How these worlds look. How the style matures from world to world is the style ladder, which the owner doesn't want started yet (`specs/art-direction.md` AD-09).

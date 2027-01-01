@@ -1261,15 +1261,15 @@
       "id": "compass-point",
       "name": "Eulerwick",
       "subject": "Geometry and angles",
-      "blurb": "Surveyors, sign makers and a lighthouse on the bluff.",
+      "blurb": "A white lighthouse on the bluff, and a town that loves a good turn.",
       "stalls": [
        {
         "id": "lighthouse",
         "name": "Lighthouse",
         "skill": "w04.md.angles-concept",
         "skill_title": "Angles are turns",
-        "job": "Sweep the beam to light up ships in the fog.",
-        "decision": "How far to turn, in parts of a full turn.",
+        "job": "Boats are lost in the fog, and each calls how far round it is. Turn the lamp that far and flash it.",
+        "decision": "How far to turn, in parts of a full turn or in degrees.",
         "needs": [],
         "leads_to": [
          "road-crew",
@@ -1285,8 +1285,8 @@
         "name": "Surveyor's Tent",
         "skill": "w04.md.measure-angles",
         "skill_title": "Measure angles",
-        "job": "Set the slope of ramps and roofs for the builders.",
-        "decision": "Read the protractor. Set it off and the cart rolls.",
+        "job": "Find the buried chests. Point a string from each landmark by the compass, and dig where the strings cross.",
+        "decision": "Which way each direction points, in degrees from North.",
         "needs": [
          "lighthouse"
         ],
@@ -1297,12 +1297,27 @@
         "open_on_arrival": false
        },
        {
+        "id": "slide-repair",
+        "name": "Slide Repair",
+        "skill": "w04.md.measure-angles",
+        "skill_title": "Measure angles",
+        "job": "The playground slide is broken. Measure the corner that is missing and put in the piece that fits.",
+        "decision": "How wide the corner is, read off a protractor.",
+        "shares": "surveyors-tent",
+        "needs": [
+         "lighthouse"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
         "id": "skate-ramp",
         "name": "Skate Ramp",
         "skill": "w04.md.additive-angles",
         "skill_title": "Angles add up",
-        "job": "Build a ramp from wedge pieces to hit a set angle.",
-        "decision": "Which wedges add up to it.",
+        "job": "Stack wedges to make a ramp exactly as steep as the jump needs.",
+        "decision": "Which wedges add up to it, with what is there already.",
         "needs": [
          "surveyors-tent",
          "ledger-office"
@@ -1316,8 +1331,8 @@
         "name": "Road Crew",
         "skill": "w04.g.lines-and-angles",
         "skill_title": "Points, lines, rays",
-        "job": "Lay out new streets that cross or run beside each other.",
-        "decision": "Parallel or perpendicular, line or ray.",
+        "job": "Lay straight roads past every house, and keep the rules about how they meet.",
+        "decision": "Where a parallel or a perpendicular road has to go, and which way a ray runs.",
         "needs": [
          "lighthouse"
         ],
@@ -1332,8 +1347,8 @@
         "name": "Kite Shop",
         "skill": "w04.g.classify-by-lines-angles",
         "skill_title": "Sort shapes by lines and angles",
-        "job": "Sort frame pieces into kites, diamonds and boxes.",
-        "decision": "Which shape a set of sides and angles makes.",
+        "job": "A kite blew away. Ask about its sides and corners until only one on the wall can be it.",
+        "decision": "Which question rules out the most, and which shapes its answer rules out.",
         "needs": [
          "road-crew"
         ],
@@ -1348,8 +1363,8 @@
         "name": "Stained Glass",
         "skill": "w04.g.line-symmetry",
         "skill_title": "Mirror lines",
-        "job": "Finish a stained-glass window so both halves match.",
-        "decision": "Where the mirror line goes and what goes opposite.",
+        "job": "Finish the window with the glass there is, so that both halves match.",
+        "decision": "Where the fold line goes, and what goes opposite what.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [
@@ -1358,7 +1373,57 @@
         "open_on_arrival": true
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "lamplighter",
+        "name": "Lamplighter",
+        "kind": "puzzle",
+        "opening": "Light every lamp. Walk each lane only once",
+        "echoes": null
+       },
+       {
+        "id": "bouncing-light",
+        "name": "Bouncing light",
+        "kind": "puzzle",
+        "opening": "Drag in mirrors to light up the cave",
+        "echoes": "lighthouse"
+       },
+       {
+        "id": "fold-and-snip",
+        "name": "Fold and snip",
+        "kind": "puzzle",
+        "opening": "Snip the folded paper to make the picture",
+        "echoes": "stained-glass"
+       },
+       {
+        "id": "lamp-cat",
+        "name": "Cat and the light",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "lighthouse"
+       },
+       {
+        "id": "square-crab",
+        "name": "Square crab",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "starfish",
+        "name": "Cartwheeling starfish",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "weathervane-gulls",
+        "name": "Weathervane gulls",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "surveyors-tent"
+       }
+      ]
      }
     ],
     "roads": [

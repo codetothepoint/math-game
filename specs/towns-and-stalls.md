@@ -36,7 +36,7 @@ These come from the owner. Dec 19, 2026: the central goal is "to be fun"; math s
 
 A **road** joins two towns. It carries one or more prerequisite links, each from a stall in one town to a stall in the other (Octus Valley → Fourfair carries Juice Stand → Science Fair and Juice Stand → Festival Planner). A **round** is one job at a stall. `specs/glossary.md` has one canonical term per layer and the synonyms the game may use for each.
 
-- TS-01: Each skill node in `specs/curriculum/` is exactly one stall. Towns group stalls; they add no skills.
+- TS-01: Each skill node in `specs/curriculum/` is one stall. Towns group stalls; they add no skills. Where one game can't carry the whole of a skill, a second stall of the same town shares it, and the map's data says so (`shares`). Eulerwick has the only pair: measuring angles is a compass at the Surveyor's Tent and a protractor at Slide Repair. (Owner, Dec 30: "If we're trying to learn how to use a protractor, then we need a different game"; "Let's add a level for the protractor.")
 - TS-02: A town's subject is chosen for play, not copied from the Common Core domain. Example: world 4's three angle skills are Common Core *Measurement & Data* but live in the geometry town, Eulerwick, because they play like geometry.
 - TS-03: Prerequisites inside a town are paths between its stalls; prerequisites between towns are roads; prerequisites into earlier worlds are the way into the world.
 
@@ -189,7 +189,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 ## 8. Data
 - `specs/worlds/worlds.yaml` holds the name of each of the twelve worlds and the line the star chart shows for it (TS-48).
 - `specs/worlds/world-NN.yaml` holds one world's map: its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, a toy's or a puzzle's opening line, echoes). See `specs/worlds/README.md`.
-- `tools/worlds.py` validates every map against the curriculum (every skill of the world is exactly one stall) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
+- `tools/worlds.py` validates every map against the curriculum (every skill of the world is one stall, TS-01) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
 - Worlds 4 and 9 have a map so far. Both are built, World 9 with one town so far, and all eight of its stalls (`specs/build-plan.md` W7, W10); `specs/worlds/world-09.yaml` belongs to its design (`specs/design/world-09/`). `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, six stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
 - Spaceports, spaceships, transport, keepers, thresholds, stars and each world's and town's look have no data yet. They get fields when they are designed. Which stalls and town games are built is not map data: it is the stall registry (`specs/harness.md` H-20) and the town game registry (`specs/town-games.md` TG-61).
 
@@ -211,7 +211,7 @@ Travel (§3), left open on purpose:
 - The mode of transportation in each world. World 4's is a paddle steamer (`specs/design/world-04/places.md`) and World 9's is cable cars (`specs/design/world-09/places.md` §2), both as proposals.
 - Whether every stall has a keeper.
 - Whether AST-3R is seen inside a stall, and doing what (TS-41).
-- Whether the planned shapes of Port Myriad, Fourfair and Eulerwick (`specs/design/world-04/places.md` §3) are the ones to build. The owner is still reading their design (Dec 25), so no lane or bridge is built from them yet.
+- Whether the planned shape of Port Myriad (`specs/design/world-04/places.md` §3) is the one to build, with its seven bridges. None of them is built yet.
 
 Stalls and progress:
 - Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).
