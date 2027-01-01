@@ -131,11 +131,9 @@ export function callCard(q: Plan, job: Job, found: number, pop = 1): string {
   let s = plaque(r.x, r.y, r.w, r.h)
   if (shape === 'wide') {
     // From the top: the call, the boats, how many are found, and what a full turn is.
-    const low = r.h < 230
     const k = Math.min(1.3, r.w / 246)
-    const bare = low && r.h < 200
-    const foot = bare ? 0 : 40 * k
-    const head = low ? 0 : 22 * k
+    const foot = r.h < 230 ? 0 : 40 * k
+    const head = r.h < 200 ? 0 : 22 * k
     const b = {
       x: r.x + 11,
       y: r.y + 11,
@@ -179,7 +177,7 @@ export function callCard(q: Plan, job: Job, found: number, pop = 1): string {
   const size = fits(heading, wide ? 19 : 16, room)
   s += words(x1, mid - 13, size, heading) + rule(x1, mid - 2, Math.min(room, 260))
   const two = wide ? [ROUND] : ['All the way', 'round is 360°']
-  const letters = Math.min(wide ? 17 : 14.5, fits(two.at(-1) ?? '', 20, room - 44))
+  const letters = Math.min(wide ? 17 : 14.5, fits(two.at(-1) ?? '', 20, room - 52))
   s += roundLine(x1, mid + (wide ? 18 : 21), letters, two)
   return s
 }

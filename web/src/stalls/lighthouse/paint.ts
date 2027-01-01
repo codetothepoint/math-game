@@ -2,7 +2,7 @@
 // different, and everybody at sea in a group of their own that moves.
 import type { Stage } from '../../town-games/stage.ts'
 import { callCard, whyCard } from './card.ts'
-import { arm, face, knob, lamp, numbers, slice } from './dial.ts'
+import { arm, face, knob, lamp, lampName, numbers, slice } from './dial.ts'
 import type { Plan } from './plan.ts'
 import { onDial, type Job, type Work } from './rounds.ts'
 import { beamOf, cleared, clearSea, gallery, shore, signs } from './sea.ts'
@@ -58,8 +58,13 @@ export function painter(stage: Stage): (scene: Scene) => void {
     SVGGElement,
   ]
   const landG = layer()
-  /** The dial: its face, the turn so far, the arm, the numbers and the knob. Those who wait are between them. */
-  const [faceG, sliceG, waitG, armG, numberG, knobG, lampG] = Array.from({ length: 7 }, layer) as [
+  /** The dial: its face, the turn so far, the arm, the numbers and the knob. Whoever is at sea is under the arm and the knob. */
+  const [faceG, sliceG, waitG, overG, armG, numberG, nameG, knobG, lampG] = Array.from(
+    { length: 9 },
+    layer,
+  ) as [
+    SVGGElement,
+    SVGGElement,
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -68,7 +73,6 @@ export function painter(stage: Stage): (scene: Scene) => void {
     SVGGElement,
     SVGGElement,
   ]
-  const overG = layer()
   const [partyG, cardG] = [layer(), layer()]
   const made = new WeakMap<Element, string>()
   /** A layer is only drawn again when what it is made from is different. */
@@ -146,6 +150,9 @@ export function painter(stage: Stage): (scene: Scene) => void {
     once(sliceG, [...key, seen, call?.back], () => slice(g, job.from, seen, call?.back ?? false))
     once(armG, [...key, seen], () => arm(g, points))
     once(numberG, key, () => numbers(g, job.from))
+    // It makes way for the turn.
+    once(nameG, key, () => lampName(g, job.from))
+    shown(nameG, left < 1 ? 0 : 1 - part(Math.abs(seen), 110, 130))
     const wave =
       called > 9 || work.turned !== 0 || flash ? 0 : Math.max(0, Math.sin(called * 3.6)) ** 2
     once(knobG, [...key, seen, held, wave.toFixed(2)], () => knob(g, points, held, wave))

@@ -8,6 +8,7 @@ import {
   comesTo,
   FLASH,
   foundLine,
+  LAMP,
   NAME,
   OPENING,
   RESULT,
@@ -131,6 +132,18 @@ describe('turning the lamp (LH-02 to LH-04)', () => {
     expect(dashes()).toBe(0)
     expect(g.root.querySelector('#art')?.innerHTML).toContain('fill="#bfe0f5"')
     expect(art(g)).not.toContain('60°')
+  })
+  it('LH-02: the lamp has its name, until the turn needs that place', () => {
+    const g = stand(1)
+    const name = [...g.root.querySelectorAll('#art text')].find((t) => t.textContent === LAMP)
+    const shows = (): string => (name?.parentElement as HTMLElement | null)?.style.display ?? 'none'
+    expect(shows()).toBe('')
+    turnBy(g, 90)
+    run(0.5)
+    expect(shows()).toBe('')
+    turnBy(g, 180)
+    run(0.5)
+    expect(shows()).toBe('none')
   })
   it('LH-19: at level 5 it starts at the buoy, and goes either way from there', () => {
     const j = jobOf(5)

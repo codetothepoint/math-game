@@ -12,6 +12,7 @@ export const RESULT = { right: 'Yes. Everybody is home.' } as const
 
 // ── on the screen (LH-27) ──
 export const FLASH = 'Flash the lamp'
+export const LAMP = 'Lamp'
 /** What the signs say: the one at the place that turns start from says that too. */
 export const PIER = { start: 'Start: pier', other: 'Pier' } as const
 export const BUOY = ['Start:', 'red buoy'] as const

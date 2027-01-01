@@ -4,7 +4,7 @@ import { widthOf } from '../bakery/view/writing.js'
 import type { Point } from '../../town-games/stage.ts'
 import { CORAL } from './boats.ts'
 import { DIAL, KNOB, out, type Plan } from './plan.ts'
-import { deg } from './words.ts'
+import { deg, LAMP } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 export const BLUE = '#1463a8'
@@ -157,6 +157,18 @@ export function lamp(q: Plan, place: number, lit: boolean): string {
     }) +
     oval(x, y, r * 0.56, r * 0.56, { fill: lit ? '#fff3b0' : '#dfe5ea', w: 3 }) +
     oval(x - r * 0.14, y - r * 0.16, r * 0.16, r * 0.12, { fill: '#fff', w: 0 })
+  )
+}
+/** LH-02: what it is, in the empty half of the dial, across from where turns start. */
+export function lampName(q: Plan, from: number): string {
+  const size = Math.max(11.5, Math.min(20, 13.4 * q.u))
+  const [w, h] = [widthOf(LAMP, size, 700) + size * 0.5, size * 1.2]
+  const a = ((from + 180) * Math.PI) / 180
+  const r = DIAL.lamp * q.u + 5 + (Math.abs(Math.sin(a)) * w) / 2 + (Math.abs(Math.cos(a)) * h) / 2
+  const p = out(q, r, from + 180)
+  return (
+    box(p.x - w / 2, p.y - h / 2, w, h, size * 0.3, { fill: PAPER, w: 0 }) +
+    word(p.x, p.y + size * 0.36, size, LAMP)
   )
 }
 /** LH-02: the brass arm, and the knob at its end. */
