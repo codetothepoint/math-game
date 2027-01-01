@@ -19,6 +19,7 @@ import {
   RIVERS,
   ROAD,
   ROADS,
+  SAILS,
   SEA,
   SHORE,
   TOWNS,
@@ -61,7 +62,7 @@ const BELOW = {
 const at = (id) => TOWNS.find((t) => t.id === id)
 /** From 0 to 1 at one speed, but for a soft start and a soft end. */
 const even = (k) => {
-  const a = 0.16,
+  const a = 0.12,
     soft = (t) => (t * t) / (2 * a * (1 - a))
   return k < a ? soft(k) : k > 1 - a ? 1 - soft(1 - k) : (k - a / 2) / (1 - a)
 }
@@ -766,11 +767,8 @@ function build({ scene, R, S, calm, moving }) {
           .pop()
     }
   })
-  for (const [x, z, turn, sail, ink] of [
-    [9.5, 19.6, 0.5, C.red, C.redI],
-    [24.4, 2.4, -0.4, C.yellow, C.yellowI],
-    [-24, 20, 0.9, C.teal, C.tealI],
-  ]) {
+  for (const [x, z, turn, color] of SAILS) {
+    const [sail, ink] = [C[color], C[color + 'I']]
     const g = add(
       (k) => {
         k.plate(
@@ -1112,7 +1110,7 @@ function build({ scene, R, S, calm, moving }) {
           on: [aboard(b0, 0, BOAT.seat)],
           // about the same pace for each, and never so short that it is over before it is seen. By sea it is twice as far: it
           // goes faster there, and evenly all the way
-          ms: bySea ? lerp(6000, 8600, (far - 30) / 30) : clamp(far * 220, 3000, 6600),
+          ms: bySea ? lerp(6000, 8800, (far - 30) / 30) : clamp(far * 220, 3000, 6600),
           at(k) {
             S.astern = way < 0
             S.dock = k > 0.55

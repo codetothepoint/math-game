@@ -95,7 +95,7 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bake
   page,
 }) => {
   await page.goto('./#/worlds/4')
-  await expect(page.getByText('5 towns · 28 stalls · 9 open on arrival')).toBeVisible()
+  await expect(page.getByText('5 towns · 29 stalls · 9 open on arrival')).toBeVisible()
   await expect(page.locator('.roads li')).toHaveCount(4)
   await tapTargetsAreBigEnough(page)
   await page.goto('./#/worlds/3')

@@ -3,12 +3,13 @@
 import type { Effect } from '../sound/clips.ts'
 import type { StallGame } from '../stalls/types.ts'
 
-/** The towns that are built, by id (specs/worlds/): Octus Valley, Port Myriad, Evenwheel, Fourfair and Halflife Hollow. */
+/** The towns that are built, by id (specs/worlds/): Octus Valley, Port Myriad, Evenwheel, Fourfair, Eulerwick and Halflife Hollow. */
 export const BUILT_TOWNS = [
   'hearthbake',
   'port-ledger',
   'cogsworth',
   'fairgrounds',
+  'compass-point',
   'growth',
 ] as const
 export type TownId = (typeof BUILT_TOWNS)[number]
@@ -20,6 +21,7 @@ export const WORLD_OF: Readonly<Record<TownId, number>> = {
   'port-ledger': 4,
   cogsworth: 4,
   fairgrounds: 4,
+  'compass-point': 4,
   growth: 9,
 }
 /** The first world there was: a saved game that names none is in it, and the ship waits beside it as a new one starts (GF-04). */

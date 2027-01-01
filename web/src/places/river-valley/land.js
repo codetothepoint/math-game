@@ -276,7 +276,7 @@ const fromFair = (deg) => {
 }
 const [WEST, SOUTH_EAST] = [fromFair(186), fromFair(50)]
 /** The same on Eulerwick's: to Fourfair, to Port Myriad, and down to its stage. */
-const [NORTH_WEST, SOUTH_WEST, SOUTH] = [217, 131, 97].map((a) => fromRound(a, SHELL - 0.01))
+const [NORTH_WEST, SOUTH_WEST, SOUTH] = [226, 131, 97].map((a) => fromRound(a, SHELL - 0.01))
 /** The foot of the ship's ramp. */
 const fromPad = (d) => [PORT.x + Math.sin(PORT.turn) * d, PORT.z + Math.cos(PORT.turn) * d],
   FOOT = fromPad(2.58)
@@ -569,7 +569,8 @@ const quay = ({ at, side }, id) => {
   const n = 8,
     near = new Map()
   for (const [way, stops] of Object.entries(BERTHS)) {
-    if (!(id in stops)) continue
+    // the ways out to sea go past every other stage as the older ones do, and into the bay both as one
+    if (!(id in stops) || (way === 'sea' && id !== 'compass-point') || way === 'out') continue
     const [from, to] = [
       Math.max(REACH[way][0], stops[id] - 4),
       Math.min(REACH[way][1], stops[id] + 4),
@@ -661,6 +662,12 @@ const PONDS = [
     18.6 + i * 0.12,
     r,
   ]),
+  /** Boats under sail: where each is about, its turn, and which sail it has. */
+  SAILS = [
+    [9.5, 20.2, 0.5, 'red'],
+    [24.4, 2.4, -0.4, 'yellow'],
+    [-24, 20, 0.9, 'teal'],
+  ],
   HILLS = [
     [12.2, 0.5, 1.15, 0.75],
     [7.9, -6, 1.25, 0.8],
@@ -797,6 +804,7 @@ export {
   ROADS,
   offRoad,
   ISLES,
+  SAILS,
   PONDS,
   MEADOWS,
   HILLS,

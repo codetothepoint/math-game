@@ -74,6 +74,8 @@ describe('the ride between any two landing stages', () => {
     let last = [S.hx, S.hz, S.hy]
     let sailed = 0
     void map.ride(to).then(() => (done = true))
+    // the way by sea is twice as long, and goes evenly, so it is a little faster in the rivers' bends
+    const turns = [from, to].includes('compass-point') ? 0.14 : 0.12
     await run(12, () => {
       const [x, z, y] = [S.hx, S.hz, S.hy]
       // never lifted, dropped or thrown from one place to another
@@ -83,7 +85,7 @@ describe('the ride between any two landing stages', () => {
       // and nor is the steamer, which bends round without a jerk. Both its ends are alike, so half a turn is none
       const [u, v, a] = boat()
       expect(Math.hypot(u - bx, v - bz)).toBeLessThan(0.32)
-      expect(Math.abs(Math.sin(a - turn))).toBeLessThan(0.12)
+      expect(Math.abs(Math.sin(a - turn))).toBeLessThan(turns)
       ;[bx, bz, turn] = [u, v, a]
       if (S.on === 'boat') {
         expect(S.way).toBe(way)
@@ -119,37 +121,42 @@ describe('the ride between any two landing stages', () => {
     expect(await turned('hearthbake', 'port-ledger')).toBe(-1)
     expect(await turned('port-ledger', 'cogsworth')).toBe(1)
     expect(await turned('port-ledger', 'fairgrounds')).toBe(1)
+    expect(await turned('port-ledger', 'compass-point')).toBe(-1)
+    expect(await turned('compass-point', 'port-ledger')).toBe(1)
     // between Evenwheel and Fourfair its bow points upriver, so it backs down
     expect(await turned('cogsworth', 'fairgrounds')).toBe(1)
     expect(await turned('fairgrounds', 'cogsworth')).toBe(-1)
   })
 
-  it('takes four to eight seconds, or a little more for the longest, from stage to stage', async () => {
-    for (const [from, to, least, most] of [
-      ['spaceport', 'hearthbake', 3.9, 8],
-      ['port-ledger', 'cogsworth', 4, 8],
-      ['spaceport', 'cogsworth', 4, 8],
-      ['hearthbake', 'cogsworth', 4, 8.5],
-      ['fairgrounds', 'cogsworth', 3.9, 8],
-      ['port-ledger', 'fairgrounds', 3.9, 8],
-      ['spaceport', 'fairgrounds', 4, 8],
-      ['hearthbake', 'fairgrounds', 4, 8.5],
-    ]) {
-      await open(from)
-      const began = clock
-      let took = null
-      void map.ride(to).then(() => (took = (clock - began) / 1000))
-      await run(12)
-      expect(took, `${from} to ${to}`).toBeGreaterThan(least)
-      expect(took, `${from} to ${to}`).toBeLessThan(most)
-      map.dispose()
-    }
+  it.each([
+    ['spaceport', 'hearthbake', 3.9, 8],
+    ['port-ledger', 'cogsworth', 4, 8],
+    ['spaceport', 'cogsworth', 4, 8],
+    ['hearthbake', 'cogsworth', 4, 8.5],
+    ['fairgrounds', 'cogsworth', 3.9, 8],
+    ['port-ledger', 'fairgrounds', 3.9, 8],
+    ['spaceport', 'fairgrounds', 4, 8],
+    ['hearthbake', 'fairgrounds', 4, 8.5],
+    // round by sea
+    ['port-ledger', 'compass-point', 5, 10],
+    ['compass-point', 'fairgrounds', 5, 10],
+    ['cogsworth', 'compass-point', 5, 10],
+    ['compass-point', 'spaceport', 5, 10],
+    ['hearthbake', 'compass-point', 5, 10],
+  ])('from %s to %s takes between %d and %d seconds', async (from, to, least, most) => {
+    await open(from)
+    const began = clock
+    let took = null
+    void map.ride(to).then(() => (took = (clock - began) / 1000))
+    await run(12)
+    expect(took).toBeGreaterThan(least)
+    expect(took).toBeLessThan(most)
   })
 
-  it('goes nowhere to where AST-3R is, or to a town with no stage, and there and back again', async () => {
+  it('goes nowhere to where AST-3R is, or to a place with no stage, and there and back again', async () => {
     await open('port-ledger')
     await map.ride('port-ledger')
-    await map.ride('compass-point')
+    await map.ride('functions')
     expect([map.where, map.busy]).toEqual(['port-ledger', false])
     for (const to of [
       'hearthbake',
@@ -165,6 +172,16 @@ describe('the ride between any two landing stages', () => {
       'fairgrounds',
       'hearthbake',
       'fairgrounds',
+      'spaceport',
+      'compass-point',
+      'cogsworth',
+      'compass-point',
+      'port-ledger',
+      'compass-point',
+      'fairgrounds',
+      'compass-point',
+      'hearthbake',
+      'compass-point',
       'spaceport',
     ]) {
       void map.ride(to)
@@ -226,8 +243,9 @@ describe('the names on the map', () => {
       'Port Myriad',
       'Evenwheel',
       'Fourfair',
+      'Eulerwick',
     ])
-    expect(pins).toHaveLength(4)
+    expect(pins).toHaveLength(5)
     await run(1.5, () => {
       const all = [
         ...tags.map((t) => [t.textContent, box(t)]),

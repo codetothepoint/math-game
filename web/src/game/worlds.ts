@@ -37,6 +37,12 @@ export const TOWNS: Readonly<Record<TownId, BuiltTown>> = {
     square: { x: 1.9, z: 2.6, dir: -2.51 },
     ground: '#a5d48c',
   },
+  'compass-point': {
+    load: async () => (await import('../places/compass-point/compass-point.js')).makeCompassPoint,
+    quay: { x: 51.35, z: 33.6, dir: -Math.PI / 2 },
+    square: { x: -2.5, z: 2.5, dir: 2.36 },
+    ground: '#a5d48c',
+  },
   growth: {
     load: async () => (await import('../places/growth/growth.js')).makeGrowth,
     quay: { x: -20.4, z: -34.3, dir: -0.72 },

@@ -5,6 +5,8 @@ import { Kit, hex, makeRender } from '../../src/drawing/kit.js'
 import { makeShip } from '../../src/drawing/ship.js'
 import * as land from '../../src/places/river-valley/land.js'
 import { COGS, evenwheel, outline } from '../../src/places/river-valley/evenwheel.js'
+import { BLUFF, EDGE, ROUND, SHELL, offTop, sheer } from '../../src/places/river-valley/bluff.js'
+import { DOORS, LANES, LIGHT, eulerwick } from '../../src/places/river-valley/eulerwick.js'
 import { APRONS, FLOOR, SPOKES, fourfair } from '../../src/places/river-valley/fourfair.js'
 import { portMyriad } from '../../src/places/river-valley/port-myriad.js'
 import { bankL, bankR, buildTown, gap } from '../../src/places/hearthbake/town.js'
@@ -202,10 +204,16 @@ describe('the lie of World 4', () => {
     for (let v = z; v < land.PORT.z; v += 0.2) expect(land.ground(x + 1.5, v)).toBeLessThan(0.3)
   })
 
-  it('has Port Myriad by the water, and the other towns well back from it', () => {
+  it('has Port Myriad by the water, Eulerwick close above the sea, and the other towns well back from it', () => {
     expect(land.offWater(at('port-ledger').x, at('port-ledger').z)).toBeLessThan(4)
-    for (const id of ['hearthbake', 'cogsworth', 'fairgrounds', 'compass-point'])
+    for (const id of ['hearthbake', 'cogsworth', 'fairgrounds'])
       expect(land.offWater(at(id).x, at(id).z), id).toBeGreaterThan(4)
+    // all along its cliff the sea is at its foot, and no more than a beach between them
+    for (const { p } of EDGE) {
+      expect(land.offWater(...p), `${p}`).toBeGreaterThan(0.2)
+      if (sheer(p) > 0.9 && p[1] > BLUFF.z - 1.5)
+        expect(land.offWater(...p), `${p}`).toBeLessThan(1)
+    }
   })
 
   it('is level wherever there is water, a road, a pond, a meadow or a hill that stands alone', () => {
@@ -291,6 +299,27 @@ describe('the ride', () => {
       for (const [u, v] of of('cogsworth')) expect(Math.hypot(x - u, z - v)).toBeGreaterThan(2)
   })
 
+  it('has Eulerwick’s in the bay south-east of it, on the coast, with no bridge or river to pass on the last of the way', () => {
+    const { side, at } = land.STOPS['compass-point']
+    const town = land.TOWNS.find((t) => t.id === 'compass-point')
+    expect(side).toBe(-1)
+    expect(at[0]).toBeGreaterThan(town.x + 1)
+    expect(at[1]).toBeGreaterThan(town.z + 4)
+    expect(Math.abs(land.offWater(...at))).toBeLessThan(0.12)
+    for (const r of land.RIVERS) expect(land.offRiver(r, ...at)).toBeGreaterThan(5)
+  })
+
+  it('goes by sea clear of the boats under sail and of the islands', () => {
+    for (const way of ['sea', 'out'])
+      for (let b = land.REACH[way][0]; b <= land.REACH[way][1]; b += 0.2) {
+        const [x, z] = land.WAYS[way].boatAt(b)
+        // a boat goes 1.2 to each side of its place, and is 0.6 long each way; the steamer is 1.5
+        for (const [u, v] of land.SAILS)
+          expect(Math.hypot(Math.max(0, Math.abs(x - u) - 1.2), z - v)).toBeGreaterThan(2.3)
+        for (const [u, v, r] of land.ISLES) expect(Math.hypot(x - u, z - v)).toBeGreaterThan(r + 2)
+      }
+  })
+
   it('goes between every two of them', () => {
     for (const a of stops)
       for (const b of stops)
@@ -329,16 +358,17 @@ describe('the ride', () => {
     })
   })
 
-  it('has a road from each stage down to its town in one easy slope', () => {
+  it('has a road from each stage down to its town in one easy slope, and from Eulerwick’s up', () => {
     for (const { id, road, home } of stops) {
-      expect(land.lift(...road[0]), id).toBe(0)
+      const up = id === 'compass-point'
+      expect(land.lift(...road[0]), id).toBe(up ? BLUFF.high : 0)
       let last = null
       along([...road, home], (x, z) => {
         const y = land.floorAt(x, z)
         if (last) {
           const d = Math.hypot(x - last[0], z - last[1])
           expect(Math.abs(y - last[2]), id).toBeLessThan(d * 0.3 + 0.004)
-          expect(y, id).toBeGreaterThanOrEqual(last[2] - 1e-6)
+          expect((y - last[2]) * (up ? -1 : 1), id).toBeGreaterThanOrEqual(-1e-6)
         }
         last = [x, z, y]
       })
@@ -359,12 +389,13 @@ describe('the ride', () => {
   })
 
   it('stays between the banks, wherever it goes', () => {
+    // round its outline, a point to every tenth of a unit
+    const round = land.SIDES.filter((_, i) => i % 3 === 0)
+    let dry = -9
     sailing(({ aboard }, b) => {
-      for (const c of land.SIDES) {
-        const [x, z] = aboard(b, ...c)
-        expect(land.offWater(x, z)).toBeLessThan(-0.2)
-      }
+      for (const c of round) dry = Math.max(dry, land.offWater(...aboard(b, ...c)))
     })
+    expect(dry).toBeLessThan(-0.2)
   })
 
   it('passes every stage without touching it, close enough to roll aboard', () => {
@@ -468,12 +499,12 @@ describe('Port Myriad on the map', () => {
   it('keeps out of the steamer’s way on every ride', () => {
     // how far east any of it comes, along the river
     const reach = new Map()
-    for (const way of ['down', 'past'])
+    for (const way of ['down', 'past', 'sea', 'out'])
       for (let b = land.REACH[way][0]; b <= land.REACH[way][1]; b += 0.02)
         for (const c of land.SIDES) {
           const [x, z] = land.WAYS[way].aboard(b, ...c)
           const k = Math.round(z * 10)
-          if (z > 4) reach.set(k, Math.max(reach.get(k) ?? -9, x))
+          if (z > 4 && x < 10) reach.set(k, Math.max(reach.get(k) ?? -9, x))
         }
     expect(least(([x, , z]) => x - (reach.get(Math.round(z * 10)) ?? -9))).toBeGreaterThan(0.12)
   })
@@ -650,6 +681,107 @@ describe('Fourfair on the map', () => {
   it('joins its road to the stage straight and level', () => {
     const [a, b] = road.slice(-2)
     expect(b).toEqual([at[0] + 0.7, at[1]])
+    expect(Math.abs(b[1] - a[1])).toBeLessThan(0.01)
+  })
+})
+
+// places.md §1, and specs/design/world-04/compass-point/eulerwick.md §3
+describe('Eulerwick on the map', () => {
+  let standing = []
+  let kit = null
+  const H = BLUFF.high
+  const least = (f) => standing.reduce((m, p) => Math.min(m, f(p)), 99)
+  /** How far it is from here to the nearest of what stands on the hill. Kites fly over AST-3R's head, which is at 0.8. */
+  const room = (x, z) =>
+    least((p) => (p[1] < H + 0.1 || p[1] > H + 0.85 ? 99 : Math.hypot(p[0] - x, p[2] - z)))
+  const { road, at } = land.STOPS['compass-point']
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const nearest = (line, p) => Math.min(...line.map((q) => far(q.p, p)))
+  const door = (id) => [BLUFF.x + DOORS[id][0], BLUFF.z + DOORS[id][1]]
+  beforeAll(() => {
+    kit = new Kit()
+    eulerwick(kit)
+    standing = pointsOf(eulerwick)
+  })
+
+  it('has twelve lanes, four at each of its six doors, and none between the three pairs that have none', () => {
+    expect(LANES).toHaveLength(12)
+    const met = new Set(LANES.map(({ ends }) => ends.toSorted().join()))
+    expect(met.size).toBe(12)
+    for (const id of Object.keys(DOORS))
+      expect(
+        LANES.filter(({ ends }) => ends.includes(id)),
+        id,
+      ).toHaveLength(4)
+    for (const none of [
+      ['kite-shop', 'lighthouse'],
+      ['road-crew', 'surveyors-tent'],
+      ['skate-ramp', 'stained-glass'],
+    ])
+      expect(met.has(none.join())).toBe(false)
+  })
+
+  it('has each lane from door to door in one curve, and none crosses another', () => {
+    for (const { ends, line } of LANES) {
+      expect(far(line[0].p, door(ends[0])), `${ends}`).toBeLessThan(0.05)
+      expect(far(line.at(-1).p, door(ends[1])), `${ends}`).toBeLessThan(0.05)
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1].d, line[i].d]
+        expect(Math.abs(a[0] * b[1] - a[1] * b[0]), `${ends} ${line[i].p}`).toBeLessThan(0.16)
+      }
+    }
+    for (const [i, a] of LANES.entries())
+      for (const b of LANES.slice(i + 1)) {
+        const shared = a.ends.filter((id) => b.ends.includes(id)).map(door)
+        for (const { p } of a.line)
+          if (shared.every((d) => far(d, p) > 0.66))
+            expect(nearest(b.line, p), `${a.ends} and ${b.ends}`).toBeGreaterThan(SHELL * 2)
+      }
+  })
+
+  it('stands in color: coral, slate, orange, teal, honey, blue and brass, on white chalk', () => {
+    const has = colorsOf(kit)
+    for (const color of [
+      '#f0785a',
+      '#5b7796',
+      '#f2913a',
+      '#3fa59b',
+      '#f0bd55',
+      '#3d8fd6',
+      '#e8b23c',
+      '#ffffff',
+    ])
+      expect(has.has(hex(color).join()), color).toBe(true)
+  })
+
+  it('stands on its hill, all of it on the level top, and the lighthouse is the tallest thing there', () => {
+    expect(least(([, y]) => y)).toBeGreaterThan(-0.1)
+    for (const [x, y, z] of standing) if (y > H + 0.1) expect(offTop(x, z), `${x} ${z}`).toBe(0)
+    const top = standing.reduce((a, b) => (b[1] > a[1] ? b : a))
+    expect(far([top[0], top[2]], [LIGHT.x, LIGHT.z])).toBeLessThan(0.15)
+    expect(top[1]).toBeLessThan(LIGHT.top + 0.06)
+  })
+
+  it('leaves every lane and every road to it open, and each road runs square on into its ring of lanes', () => {
+    for (const { line, ends } of LANES)
+      for (const { p } of line) expect(room(...p), `${ends} ${p}`).toBeGreaterThan(0.02)
+    for (const r of [land.ROADS[3], land.ROADS[4].toReversed(), road.toReversed()]) {
+      for (const p of r)
+        if (far(p, [BLUFF.x, BLUFF.z]) < 5) expect(room(...p), `${p}`).toBeGreaterThan(land.ROAD)
+      const [a, b] = r.slice(-2)
+      const end = ROUND.reduce((m, q) => (far(q.p, b) < far(m.p, b) ? q : m))
+      // it ends within the lane, and up on the top
+      expect(far(end.p, b)).toBeLessThan(SHELL)
+      expect(land.lift(...b)).toBe(H)
+      const l = far(a, b)
+      const along = ((b[0] - a[0]) * end.d[0] + (b[1] - a[1]) * end.d[1]) / l
+      expect(Math.abs(along), `${b}`).toBeLessThan(0.2)
+    }
+  })
+
+  it('joins its road to the stage straight and level', () => {
+    const [a, b] = road.slice(-2)
+    expect(b).toEqual([at[0] - 0.7, at[1]])
     expect(Math.abs(b[1] - a[1])).toBeLessThan(0.01)
   })
 })

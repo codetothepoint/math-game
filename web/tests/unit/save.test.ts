@@ -92,10 +92,10 @@ describe('the saved game', () => {
   it('GF-09: a town of a later build is Octus Valley’s square, and every stall’s state is kept', () => {
     const later = {
       v: 1,
-      where: { place: 'town', town: 'compass-point', stall: 'glass-studio' },
+      where: { place: 'town', town: 'functions', stall: 'drum-machine' },
       stand: null,
-      stands: { 'compass-point': { x: 1, z: 2, dir: 3 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
-      stalls: { bakery: 'x', 'glass-studio': 'z' },
+      stands: { functions: { x: 1, z: 2, dir: 3 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
+      stalls: { bakery: 'x', 'drum-machine': 'z' },
       aside: {},
     }
     expect(readSave(JSON.stringify(later))).toEqual({
@@ -128,7 +128,7 @@ describe('the saved game', () => {
       where: first,
       stalls: SAVE.stalls,
     })
-    expect(on({ place: 'valley', spot: 'compass-point' })?.where).toEqual(first)
+    expect(on({ place: 'valley', spot: 'functions' })?.where).toEqual(first)
     for (const world of [null, '9', {}]) expect(on({ ...first, world })?.where).toEqual(first)
     // a town: its world's spaceport, where it says a world this build has
     const town = { place: 'town', town: 'functions', stall: 'drum-machine' }
@@ -296,7 +296,7 @@ describe('sessions', () => {
     expect(store.load()?.where).toEqual({ place: 'town', town: 'port-ledger', stall: null })
     // a stall whose town can't be gone into yet
     localStorage.clear()
-    harnessSession(store, 'compass-point').stall('glass-studio').write('third')
+    harnessSession(store, 'functions').stall('drum-machine').write('third')
     expect(store.load()?.where).toEqual({ place: 'town', town: 'hearthbake', stall: null })
   })
 })
