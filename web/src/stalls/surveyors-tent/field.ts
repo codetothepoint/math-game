@@ -94,6 +94,13 @@ export function flagAt(p: Plan, i: number, deg: number, others: readonly Spot[])
 }
 export const beside = (b: Rect, a: Point): number =>
   Math.hypot(Math.max(b.x - a.x, 0, a.x - b.x - b.w), Math.max(b.y - a.y, 0, a.y - b.y - b.h))
+/** How far a place is from the line between two others. */
+function offLine(a: Spot, b: Spot, p: Spot): number {
+  const [x, y] = [b.x - a.x, b.y - a.y]
+  const t = ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1)
+  const k = Math.max(0, Math.min(1, t))
+  return Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k)
+}
 /** SV-02: the way a string lies before it is pulled: where its flag has most room. `taken`: where the other flags are. */
 export function slack(p: Plan, i: number, taken: readonly Spot[] = []): number {
   const from = p.marks[i] ?? { x: 0, y: 0 }
@@ -105,6 +112,7 @@ export function slack(p: Plan, i: number, taken: readonly Spot[] = []): number {
       ...p.marks.map((m, j) => (j === i ? 99 : apart(m, at) - p.r - OUT - FLAG - 3)),
       ...taken.map((o) => apart(o, at) - FLAG * 2 - 8),
       ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - FLAG - p.chest * 0.8),
+      ...p.laid.map(([a, b]) => offLine(a, b, at) - FLAG - 6),
       p.barn ? beside(p.barn, at) - FLAG - 8 : 99,
       p.mole.shown ? apart({ x: p.mole.x, y: p.mole.y - 30 }, at) - FLAG - 40 : 99,
     )

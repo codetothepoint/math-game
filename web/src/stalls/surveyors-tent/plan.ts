@@ -5,7 +5,7 @@ import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
 import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
 import { apart, barnSize, chestOf, hits, lay, markOf, OUT, type Lay, type Spot } from './lay.ts'
-import { ROUNDS, type Find } from './rounds.ts'
+import { pulls, ROUNDS, seenChest, type Find } from './rounds.ts'
 
 export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -178,6 +178,8 @@ export interface Plan extends Frame {
   readonly marks: readonly Spot[]
   readonly chests: readonly Spot[]
   readonly barn: Rect | null
+  /** The strings that are laid already, from a landmark to the chest in sight. */
+  readonly laid: readonly (readonly [Spot, Spot])[]
   /** Round a landmark, and round a chest. */
   readonly mark: number
   readonly chest: number
@@ -258,6 +260,7 @@ export function plan(at: Pick<Layout, 'view' | 'shape'>, f: Find): Plan {
   const here = (p: Spot): Spot => ({ x: p.x + field.x, y: p.y + field.y })
   const [bw, bh] = barnSize(field.w, field.h)
   const hill = f.job === 'write' || f.job === 'mixed' ? burrow(f, l, l.r < 60 ? 0.8 : 1) : null
+  const sight = l.chests[seenChest(f)]
   const it: Plan = {
     ...q,
     view,
@@ -265,6 +268,10 @@ export function plan(at: Pick<Layout, 'view' | 'shape'>, f: Find): Plan {
     marks: l.marks.map(here),
     chests: l.chests.map(here),
     barn: l.barn ? rect(field.x + l.barn.x - bw / 2, field.y + l.barn.y - bh / 2, bw, bh) : null,
+    laid: f.marks.flatMap((_, i) => {
+      const from = l.marks[i]
+      return sight && from && !pulls(f, i) ? [[here(from), here(sight)] as const] : []
+    }),
     mark: markOf(l.r),
     chest: chestOf(l.r),
     roomy: l.slack === 0,

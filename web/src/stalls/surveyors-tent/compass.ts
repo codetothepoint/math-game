@@ -73,8 +73,18 @@ export function marks(x: number, y: number, r: number, step: 5 | 10, lit: number
       path(at1(lit, mark + 1.5), { ink: '#ffb51f', w: 7 }) + path(at1(lit, mark + 1.5), { w: 3.2 })
   for (let d = 0; d < 360; d += 30) {
     const u = way(d)
-    // N's badge comes further in than the marks do.
-    const in1 = d === 270 ? size * 0.28 : d === 90 ? size * 0.16 : d % 90 === 0 ? 1.5 : 0
+    // A badge comes further in than the marks do. In a small one 270 and 90 stand halfway from it to the landmark's plate.
+    const side = d === 270 || d === 90
+    const in1 =
+      side && r < 76
+        ? at - (r * 1.38 + 4 - Math.min(OUT - 1, r * 0.17)) / 2
+        : d === 270
+          ? size * 0.28
+          : d === 90
+            ? size * 0.16
+            : d % 90 === 0
+              ? 1.5
+              : 0
     const text = (more: string): string =>
       `<text x="${n(x + u.x * (at - in1))}" y="${n(y + u.y * (at - in1) + size * 0.35)}" font-size="${n(size)}" text-anchor="middle" ${more}>${String(d)}</text>`
     // An edge of the face's own color, so that it can be read where a string runs under it.
