@@ -38,7 +38,7 @@ function endOf(p: Plan, ramp: Ramp, off: number): { x: number; y: number } {
   if (off < 0) {
     // The lower the ramp, the lower in the hay.
     const q = clamp(1 + off / 36, 0, 1)
-    return { x: front, y: p.ground - p.hay.h * lerp(0.2, 0.72, q) }
+    return { x: front, y: p.ground - p.hay.h * lerp(0.6, 0.9, q) }
   }
   // Right before the hay, with its back to it.
   return { x: front - way * k * 0.1, y: p.ground }
