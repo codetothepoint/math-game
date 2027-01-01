@@ -35,7 +35,10 @@ function ends(s: Scene, i: number): { readonly from: Spot; readonly to: Spot } {
   return {
     from: { ...m, w: c.kite.w, h: c.kite.h, turn: 0 },
     to: {
-      x: wide ? s.plan.child.x + 24 * s.plan.child.k : says.x + size * 0.62,
+      // Beside the wall, so that the card that comes down over that covers nothing of it.
+      x: wide
+        ? Math.min(s.plan.child.x + 24 * s.plan.child.k, s.plan.wall.x - size / 2 - 5)
+        : says.x + size * 0.62,
       y: wide ? says.y + says.h * 0.46 : q.y - size * 0.08,
       w: size,
       h: size * 0.86,
