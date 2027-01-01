@@ -82,7 +82,7 @@ export function swing(
 ): void {
   const more = touch ? { pointerType: 'touch' } : {}
   g.send('down', spot(q, from, r), 'art', more)
-  const n = Math.max(6, Math.ceil(Math.abs(to - from) / 4))
+  const n = Math.max(4, Math.ceil(Math.abs(to - from) / 9))
   for (let i = 1; i <= n; i++) {
     g.send('move', spot(q, from + ((to - from) * i) / n, r), 'art', more)
     run(0.02)
@@ -108,4 +108,11 @@ export function stand(
   })
   run(0.3)
   return g
+}
+/** The last boat is found: everybody goes home, and a tap hurries them (SH-04). */
+export function home(g: Stand): void {
+  g.press(FLASH)
+  run(0.7)
+  g.tap([globalThis.innerWidth / 2, globalThis.innerHeight / 2])
+  run(0.1)
 }

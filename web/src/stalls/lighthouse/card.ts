@@ -161,8 +161,8 @@ export function callCard(q: Plan, job: Job, found: number, pop = 1): string {
   const wide = r.w > 560
   const b = { x: r.x + 10, y: r.y + 10, w: r.w - 20, h: small ? 34 : 48 }
   const low = r.y + r.h - 8 - b.y - b.h
-  const k = Math.min(1.1, low / 82, (r.w * 0.56) / 3 / 84)
-  const gap = Math.min(r.w * 0.19, 96 * k)
+  const k = Math.min(1.1, low / 82, (r.w * (wide ? 0.56 : 0.5)) / 3 / 84)
+  const gap = Math.min(r.w * (wide ? 0.19 : 0.165), 96 * k)
   const x = r.x + 14 + gap / 2 + (wide ? r.w * 0.05 : 0)
   const y = r.y + r.h - 8 - 16 * k
   const cx = x + caller * gap
@@ -209,7 +209,7 @@ export function whyCard(q: Plan, job: Job, on: readonly number[]): string {
     if (wide) {
       const high = (r.h - head - 6) / 3
       const y = r.y + head + high * (i + 0.5)
-      const rr = Math.min(high * 0.42, r.w * 0.13)
+      const rr = Math.min(high * 0.42, r.w * (small ? 0.105 : 0.13))
       const x = r.x + 12 + rr
       const bk = Math.min(0.56, high / 110, r.w / 460)
       const room = r.w - 24 - rr * 2 - 10 - 84 * bk - 4

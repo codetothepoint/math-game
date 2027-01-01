@@ -88,7 +88,8 @@ export function missLine(job: Job, call: Call, turned: number): string {
       : `That’s ${lot ? 'much' : 'a little'} too far.`
   }`
 }
-const pastPier = (to: number, on: number): string => `${deg(to)} to the pier, then ${deg(on)}`
+/** Round past the pier: the sum of the two numbers isn’t where it is. */
+const pastPier = (by: number): string => `goes ${deg(by)} past 0°`
 /** LH-13: what a call comes to. */
 export function comesTo(job: Job, call: Call): string {
   const { turn, part, back, at } = call
@@ -104,9 +105,8 @@ export function comesTo(job: Job, call: Call): string {
   if (job.level === 3) return `${String(turn / 30)} × 30° = ${deg(turn)}`
   if (job.from) {
     const end = back ? job.from - turn : job.from + turn
-    // Past the pier: up to it, and on from there.
-    if (end < 0) return pastPier(job.from, -end)
-    if (end > FULL) return pastPier(FULL - job.from, end - FULL)
+    if (end < 0) return pastPier(-end)
+    if (end > FULL) return pastPier(end - FULL)
     return `${deg(job.from)} ${back ? '−' : '+'} ${deg(turn)} = ${deg(at)}`
   }
   const quarter = Math.floor(turn / 90) * 90

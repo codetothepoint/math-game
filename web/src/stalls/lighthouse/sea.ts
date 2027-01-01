@@ -2,6 +2,7 @@
 // the red buoy, and the gallery of the lighthouse that Hasan stands on.
 import { box, oval, path, word } from '../../town-games/draw.ts'
 import type { View } from '../../town-games/stage.ts'
+import { widthOf } from '../bakery/view/writing.js'
 import { CORAL, CREAM } from './boats.ts'
 import { DIAL, out, SHORE, type Buoy, type Plan } from './plan.ts'
 import { BUOY, PIER } from './words.ts'
@@ -137,10 +138,11 @@ export function shore(q: Plan): string {
 function board(
   r: { x: number; y: number; w: number; h: number },
   rows: readonly string[],
-  size: number,
+  most: number,
   to: 'left' | 'right',
   ink: string,
 ): string {
+  const size = Math.min(most, ...rows.map((t) => (most * (r.w - 17)) / widthOf(t, most, 700)))
   const tip = Math.min(11, r.h * 0.42)
   const d =
     to === 'right'

@@ -201,7 +201,7 @@ interface Sign {
   /** The buoy’s has two rows. */
   readonly deep: number
 }
-export const SIGN: Sign = { pier: 104, other: 58, buoy: 82, h: 26, deep: 42 }
+export const SIGN: Sign = { pier: 96, other: 56, buoy: 82, h: 26, deep: 42 }
 export const SMALL_SIGN: Sign = { pier: 76, other: 44, buoy: 62, h: 19, deep: 31 }
 /** LH-19: the buoy with its sign, out of the knob's way, and as near as it can be to where it would be seen over its own mark. */
 function buoyAt(
@@ -214,11 +214,11 @@ function buoyAt(
   clear: number,
 ): Buoy | null {
   const right = from < 180
-  const h = Math.max(36, sign.deep)
   const want = out(q, ring + KNOB + clear + 15, from)
   // In the smallest windows there may be room for its sign alone.
   for (const beside of [30, 0]) {
     const w = sign.buoy + beside
+    const h = beside ? Math.max(36, sign.deep) : sign.deep
     let best = { far: Infinity, x: sea.x, y: sea.y }
     for (let x = sea.x + 2; x <= sea.x + sea.w - w - 2; x += 3)
       for (let y = sea.y + 2; y <= sea.y + sea.h - h - 2; y += 3) {
@@ -250,7 +250,7 @@ export function plan(at: Layout, from: number): Plan {
   const beside = Math.min(size(sea.h / 2), size(sea.w / 2 - 74), most)
   const under = Math.min(size(sea.w / 2), size((sea.h - 72) / 2), most)
   const sides = beside >= under
-  const u = f.small ? size(Math.min(sea.w, sea.h) / 2) : Math.max(beside, under)
+  const u = f.small ? size(Math.min(sea.w, sea.h) / 2 - 5) : Math.max(beside, under)
   const ring = extra * u + KNOB
   const far = reach(ring)
   const x = sea.x + sea.w / 2
@@ -270,7 +270,7 @@ export function plan(at: Layout, from: number): Plan {
   const dy = Math.max(0, y - high - sign.h)
   const gap = f.small ? far - CLEAR : far
   const aside = Math.max(27, Math.sqrt(Math.max(0, gap * gap - dy * dy)) + 1)
-  const wide = from ? sign.other : sign.pier
+  const wide = Math.min(from ? sign.other : sign.pier, x - aside - sea.x - 1)
   // At level 5 of the smallest ones the pier needs no sign: nothing starts there.
   const pier =
     from && f.small ? null : rect(Math.max(sea.x + 1, x - aside - wide), high, wide, sign.h)
@@ -289,7 +289,8 @@ export function plan(at: Layout, from: number): Plan {
   } else {
     const low = sea.y + sea.h - (BERTH.down + 2) * rest
     const across = sea.w / 2 - (BERTH.x + 1) * rest
-    for (const s of [-1, 0, 1, -0.5, 0.5]) spots.push({ x: x + s * across, y: low })
+    const more = across / 2 > BERTH.x * 2 * rest ? [-0.5, 0.5] : []
+    for (const s of [-1, 0, 1, ...more]) spots.push({ x: x + s * across, y: low })
   }
   const berths = spots.filter((p) => {
     const b = berthBox(p, rest)

@@ -33,7 +33,7 @@ When the last is found the fog lifts from the whole sea and the dial goes. All t
 | 2 | For a part, `360° ÷ 8 = 45°`, and for more than one, `3 × 45° = 135°`. For degrees, `= 1/4 turn` |
 | 3 | The marks: `4 × 30° = 120°` |
 | 4 | From the quarter before it: `90° + 40° = 130°`. Under 90°, `4 × 10° = 40°` |
-| 5 | From the buoy's number: `30° + 90° = 120°`, or back, `120° − 60° = 60°`. Past the pier, up to it and on from there: "30° to the pier, then 20°" |
+| 5 | From the buoy's number: `30° + 90° = 120°`, or back, `120° − 60° = 60°`. Round past the pier, how far past it: "goes 20° past 0°" |
 
 ## 4. Levels
 | Level | The boats say | What is new | Marks | Beam | First round |

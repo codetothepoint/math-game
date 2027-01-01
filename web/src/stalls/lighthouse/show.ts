@@ -214,7 +214,7 @@ export function parade(
       const p = along(a, b, go)
       // Round the lighthouse, not over it.
       const [dx, dy] = [p.x - q.x, p.y - q.y]
-      const near = (DIAL.lamp + 26) * q.u
+      const near = DIAL.lamp * q.u + 46 * q.k
       if (Math.hypot(dx, dy) < near && go < 1)
         p.x = q.x + (dx >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, near * near - dy * dy))
       const j = again?.[0] === i ? again[1] : part(t, joyAt(i), joyAt(i) + TURN)

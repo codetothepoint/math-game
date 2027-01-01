@@ -257,10 +257,10 @@ describe('words (§3, §6)', () => {
           else if (s.startsWith('= ')) {
             const [, n = 0, d = 1] = /^= (\d)\/(\d) turn$/.exec(s) ?? []
             expect((Number(n) * FULL) / Number(d)).toBe(c.turn)
-          } else if (s.includes('pier')) {
-            const [, a, b] = /^(\d+)° to the pier, then (\d+)°$/.exec(s) ?? []
-            expect(Number(a) + Number(b)).toBe(c.turn)
-            expect(onDial(c.back ? -Number(b) : Number(b))).toBe(c.at)
+          } else if (s.includes('past')) {
+            const [, by] = /^goes (\d+)° past 0°$/.exec(s) ?? []
+            expect(onDial(c.back ? -Number(by) : Number(by))).toBe(c.at)
+            expect(Number(by)).toBeLessThan(c.turn)
           } else {
             const [left = '', right = ''] = s.split(' = ')
             expect(value(left), s).toBe(parseInt(right))
@@ -269,7 +269,7 @@ describe('words (§3, §6)', () => {
         }
     const [a, , b] = jobOf(5).calls
     expect(comesTo(jobOf(5), a)).toBe('30° + 90° = 120°')
-    expect(comesTo(jobOf(5), b)).toBe('30° to the pier, then 20°')
+    expect(comesTo(jobOf(5), b)).toBe('goes 20° past 0°')
     const three = all(2).flatMap((j) =>
       j.calls.filter((c) => c.part?.[0] === 3).map((c) => comesTo(j, c)),
     )
