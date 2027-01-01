@@ -301,11 +301,14 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     if (wide) {
       // A wedge comes past under the card, where a phone is not the smallest (FR-07), and a ramp may lean toward it (SK-05).
       // On the smallest phones the card of the wedge with no number has that room instead.
+      const high = Math.min(132 * u * c, air - rider - 30)
       const least = (r0 < 700 ? 0.14 : 0.3) * R
       const spare = r0 < 700 && clue ? 0 : Math.max(0, edge - from - gw - 2.3 * R)
       x = from + gw + Math.min(0.48 * R, least + spare * (r0 < 700 ? 0.15 : 0.5))
+      // On a tablet the card is over it all, and what the ramp leaves free is for the hay and the building.
+      if (air > high + R + reach + 50) x = Math.min(x, from + gw + 0.08 * R)
       start = from + gw * 0.42
-      goals = [rect(from, top, gw, Math.min(132 * u * c, air - rider - 30))]
+      goals = [rect(from, top, gw, high)]
     } else {
       const slack = x1 - x0 - R
       x = x0 + 0.27 * slack
