@@ -16,7 +16,7 @@ Somebody on a skateboard wants to land on a roof. Beatrice has a rack of wooden 
 - SK-06: **The card of the ramp** says "The jump needs" and "50°", with a slice of 50° drawn beside it. Under that is "Your ramp" and what is on it, as it stands: `30° + 20°`, with the rock first where there is one. It has no total (SH-03). While nothing is on the ramp it says "nothing yet". In a wide, low card the two parts are side by side.
 - SK-07: The button says **"Try the jump"** (SH-36). It is live once a wedge is on the ramp, and at level 5 once every wedge is. In a wide window it is as wide as the two buttons that stand there beside a result.
 - SK-08: A wedge that is held is a little over the finger, and all of it stays in the window. It is as long as it was in the rack, and as it leaves the rack it grows to the length that it has on the ramp. Between two ramps it turns the way of the nearer one. Nothing that is read or pressed is in its way or within 8 dp of it, all along the way from its place in the rack to the ramp, but for the words "The ramp goes here", which go as it is lifted, and the tags of the wedges themselves.
-- SK-09: **The smallest phones** (FR-07). The cards are lower there and the slices on them smaller, a card's "Your ramp" and the sum are in one row, and what is said of the rack is left out. In any upright window the wedges are in two rows.
+- SK-09: **The smallest phones** (FR-07). The cards are lower there and the slices on them smaller, a card's "Your ramp" and the sum are in one row, and what is said of the rack is left out. On any phone held upright the wedges are in two rows.
 - SK-10: A tap on the rider makes them hop, with a sound of their own. So does a wedge that lies down on the ramp, without the sound.
 
 ## 3. What happens
