@@ -81,7 +81,7 @@ Named as TS-42 says, cast as AD-08 says.
 | Skate Ramp | Beatrice | Beatrice Tinsley, astronomer | A big cheerful white woman with a red braid, knee pads and a green helmet, older than anyone else on the ramp |
 | Road Crew | Elijah | Elijah McCoy, engineer and inventor | A Black man with a white beard, an orange vest and a leather cap. Never in a hurry |
 | Kite Shop | Gertrude | Gertrude Blanch, mathematician | A dark-haired white woman who uses a wheelchair, with a teal shawl and a reel of string in her lap |
-| Stained Glass | Vivienne | Vivienne Malone-Mayes, mathematician | A Black woman with a high bun, tinted goggles pushed up on it, and a leather apron over a violet dress |
+| Stained Glass | Vivienne | Vivienne Malone-Mayes, mathematician | A Black woman with a high bun, tinted goggles pushed up on her forehead, and a leather apron over a violet dress |
 | Out and about | Lewis | Lewis Latimer, who made better lamps | A Black man with a long lighter's pole: the lamplighter |
 | | Margherita | Margherita Beloch, who found what folding paper can do | An old Italian woman with white curls, at the paper table with her scissors |
 | | Chandra | Subrahmanyan Chandrasekhar, physicist | An Indian boy with a yellow helmet and a skateboard under his arm |
