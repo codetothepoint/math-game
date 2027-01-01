@@ -16,8 +16,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The unit tests are the same for every phone, and there are many: three parts, side by side.
+  units:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Unit tests
+        working-directory: web
+        run: npm test -- --shard=${{ matrix.part }}/3
+
   # Once for a phone held upright and once for one held sideways, side by side: the browser tests
-  # draw everything without a graphics chip, so one run for both would take half an hour.
+  # draw everything without a graphics chip, so each run takes more than half an hour.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 70
@@ -72,10 +100,6 @@ jobs:
         working-directory: web
         run: npm run typecheck
 
-      - name: Unit tests
-        working-directory: web
-        run: npm test
-
       - name: Build
         working-directory: web
         run: npm run build
@@ -115,7 +139,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: checks
+    needs: [units, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
