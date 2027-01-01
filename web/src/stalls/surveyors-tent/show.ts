@@ -147,6 +147,14 @@ export function makeShow(g: Given): Showing {
     return score(-1) > score(1) + 1 ? -1 : 1
   }
 
+  // Once every chest is found she leaves the other places be, and always those right beside a chest, where what came out would lie over it.
+  const left = pits.filter(
+    (o) =>
+      o.chest < 0 &&
+      (v.right || pits.some((c) => c.chest >= 0 && apart(spotOf(c), spotOf(o)) < 62 * size())),
+  )
+  for (const o of left) pits.splice(pits.indexOf(o), 1)
+
   // ── the dog ──
   const dog = { doing: 'none' as Doing, from: -1, to: 0, go: 0, beat: 0, wag: 0, glad: false }
   /** Where no strings cross she goes along the one the keeper names, and finds nothing. */
