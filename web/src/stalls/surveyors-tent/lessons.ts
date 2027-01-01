@@ -46,12 +46,12 @@ const tag = (x: number, y: number, size: number, text: string, ink = TERM): stri
     sign(x, y, text, size, ink)
   )
 }
-/** Where the arrow round the rim ends: before the letter, not under it. */
+/** Where the arrow round the rim ends: before the letter that it comes to, not under it. */
 const short = (deg: number | null, r: number): number | null => {
   if (deg === null) return null
   const near = Math.round(deg / 90) * 90
   const half = ((badge(r) + 1) / r) * 57.3
-  return Math.abs(deg - near) < half ? near - half : deg
+  return deg <= near && near - deg < half ? near - half : deg
 }
 /** The middle of a tag right outside a compass's rim, where `deg` is on it, and past the letter there if there is one. */
 const outside = (c: Spot, r: number, deg: number, size: number, text: string): Spot => {
@@ -75,7 +75,10 @@ export const art: LessonArt = (book, page, a, t, calm) => {
   if (book === 0 && page < 2) {
     // As big as it can be with a tag over N or under S, and one on each side.
     const high = size * 1.44 + 7
-    const q = Math.min(a.w / 2 - tagWide(size, '270°') - 24, (a.h - high) / 2 - 17, 190)
+    const q = Math.max(
+      38,
+      Math.min(a.w / 2 - tagWide(size, '270°') - 24, (a.h - high) / 2 - 17, 190),
+    )
     const o = { x: c.x, y: c.y + (page ? -high / 2 : high / 2) }
     const put = (d: number, text: string, k: number, ink?: string): string => {
       const p = outside(o, q, d, size, text)
@@ -123,10 +126,13 @@ export const art: LessonArt = (book, page, a, t, calm) => {
   }
   if (page === 2) {
     // What it is called goes ahead of the plane, out along its own direction.
-    const q = Math.min(
-      (a.w / 2 - tagWide(size, '045') + 6) / 1.06,
-      (a.h / 2 - size * 1.44 + 2) / 1.06,
-      190,
+    const q = Math.max(
+      38,
+      Math.min(
+        (a.w / 2 - tagWide(size, '045') + 6) / 1.06,
+        (a.h / 2 - size * 1.44 + 2) / 1.06,
+        190,
+      ),
     )
     const big = Math.max(0.8, q / 120)
     const far = q * 0.2 + (q * 0.84 + big * 24) * run(900, 1300)

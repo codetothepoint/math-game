@@ -92,3 +92,20 @@ for (const [what, windows, words, finger] of [
         }
       })
   })
+
+describe('the protractor in a round', () => {
+  it.each(Object.entries({ ...ALL, ...SMALLEST }))(
+    'SR-02: has all of its numbers and START 0, however small it is, in %s',
+    (_, size) => {
+      for (const level of LEVELS)
+        for (const state of states(level)) {
+          const g = stand(level, size, state)
+          run(0.3)
+          const said = inkOf(g.root.getElementById('art')!).map((t) => t.words)
+          for (const word of ['20', '40', '60', '80', '100', '120', '140', '160', 'START 0'])
+            expect(said, `level ${String(level)}`).toContain(word)
+          g.game.stop()
+        }
+    },
+  )
+})

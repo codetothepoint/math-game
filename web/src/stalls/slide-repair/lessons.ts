@@ -98,7 +98,13 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       const [f0, f1] = tall ? [go(u, 30, r1 + 2), go(u, 20, r1 + 2)] : [f, f]
       return (
         croc(u, 24, r1 * 1.06) +
-        protractor({ ...u, turn: 0 }, r1, { marks: 1, deg: 24, still: true, looked: [20, 30] }) +
+        protractor({ ...u, turn: 0 }, r1, {
+          marks: 1,
+          deg: 24,
+          still: true,
+          looked: [20, 30],
+          brief: r1 < 70,
+        }) +
         line(u, 24, r1 + 8) +
         fade(
           step(1),

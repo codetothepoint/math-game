@@ -23,7 +23,7 @@ import { setUp, tidy, wideOf } from '../shop-stand.ts'
 beforeEach(setUp)
 afterEach(tidy)
 
-/** The seven windows, the phone that the owner saw a tag go astray on, and two small ones. */
+/** The seven windows, the phone that the owner saw a tag go astray on, and small ones. */
 const SIZES = [
   [927, 400],
   [830, 830],
@@ -35,6 +35,8 @@ const SIZES = [
   [440, 860],
   [360, 640],
   [640, 360],
+  [320, 568],
+  [568, 320],
 ] as const
 const SHOPS = {
   lighthouse: { art: light.art, lessons: lightWords.LESSONS },
@@ -169,6 +171,34 @@ describe('the pictures of Eulerwick’s lessons', () => {
     })
 })
 
+describe('the arrow round Surveyor’s Tent’s compass', () => {
+  it('SV-25: goes on with the slice and waits only before a letter', () => {
+    const a = { x: 26, y: 70, w: 388, h: 600 }
+    /** How far round its end is, from its own curve: where the last of the rim's arcs ends. */
+    const end = (t: number): number | null => {
+      const art = tent.art(0, 1, a, t, false)
+      const face = /<circle cx="([\d.]+)" cy="([\d.]+)"/.exec(art)!
+      const arc =
+        /<path d="M[\d.]+ [\d.]+A[\d.]+ [\d.]+ 0 [01] 1 ([\d.]+) ([\d.]+)"[^>]*stroke-width="4.4"/.exec(
+          art,
+        )
+      if (!arc) return null
+      const [x, y] = [Number(arc[1]) - Number(face[1]), Number(face[2]) - Number(arc[2])]
+      return ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360
+    }
+    let last = 12
+    for (let t = 300; t < 3200; t += 8) {
+      const now = end(t)
+      if (now === null) continue
+      expect(now, `at ${String(t)}`).toBeGreaterThan(last - 1)
+      expect(now - last, `at ${String(t)}`).toBeLessThan(14)
+      last = now
+    }
+    expect(last).toBeGreaterThan(258)
+    expect(last).toBeLessThan(268)
+  })
+})
+
 describe('the tags round Surveyor’s Tent’s compass', () => {
   const middle = (s: Seen): readonly [number, number] => [(s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2]
   /** Degrees from North of a tag, from the middle of the compass, and how far off it is against the letters. */
@@ -195,9 +225,9 @@ describe('the tags round Surveyor’s Tent’s compass', () => {
       ] as const
       for (const [book, nth, words, deg, slack] of tags) {
         const [at, far] = aim(page('surveyors-tent', book, nth, size).seen, words)
-        expect(off(at, deg), `${words} at ${String(Math.round(at))}°`).toBeLessThan(slack)
-        expect(far, words).toBeGreaterThan(1.1)
-        expect(far, words).toBeLessThan(1.85)
+        expect.soft(off(at, deg), `${words} at ${String(Math.round(at))}°`).toBeLessThan(slack)
+        expect.soft(far, words).toBeGreaterThan(1.1)
+        expect.soft(far, words).toBeLessThan(1.85)
       }
     })
 })
