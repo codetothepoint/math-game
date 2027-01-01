@@ -51,38 +51,75 @@ function sides(line: readonly Spot[], by: number): Spot[][] {
     }),
   )
 }
-/** Lanes of crushed shell, all in one shape, with white stones along them. */
+/** Places along a line, each so far from the next. */
+function paced(line: readonly Spot[], step: number): Spot[] {
+  const all: Spot[] = []
+  let left = step / 2
+  line.slice(1).forEach(([x, y], i) => {
+    const [a, b] = line[i] as Spot
+    const long = Math.hypot(x - a, y - b)
+    for (; left <= long; left += step) all.push([a + ((x - a) * left) / long, b + ((y - b) * left) / long])
+    left -= long
+  })
+  return all
+}
+const ring = (x: number, y: number, r: number): Spot[] =>
+  Array.from({ length: Math.round((r * 2 * Math.PI) / 11) }, (_, i, all = Math.round((r * 2 * Math.PI) / 11)) => [x + Math.cos((i / all) * 2 * Math.PI) * r, y + Math.sin((i / all) * 2 * Math.PI) * r]) // prettier-ignore
+/** How near a place is to a line. */
+const near = (line: readonly Spot[], x: number, y: number): number =>
+  line.slice(1).reduce((least, [c, e], i) => {
+    const [a, b] = line[i] as Spot
+    const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1))) // prettier-ignore
+    return Math.min(least, Math.hypot(a + (c - a) * t - x, b + (e - b) * t - y))
+  }, Infinity)
+/** How far out of its lane's edge a lamp stands, and how wide the bay is that it stands on. */
+export const BAY = 3
+const ROUND = 11
+/**
+ * Lanes of crushed shell, all in one shape: round its outside, and nowhere in it, goes one row of white stones. Each lamp has a bay of
+ * its lane to stand on.
+ */
 export function lanes(
   lines: readonly (readonly Spot[])[],
   rounds: readonly Spot[],
   r: number,
+  lamps: readonly Spot[],
 ): string {
   // prettier-ignore
   const all = lines.map(d).join('')
-  const discs = (by: number, colour: string): string => rounds.map(([x, y]) => oval(x, y, r + by, r + by, { fill: colour, w: 0 })).join('') // prettier-ignore
+  const discs = (by: number, colour: string): string => rounds.map(([x, y]) => oval(x, y, r + by, r + by, { fill: colour, w: 0 })).join('') + lamps.map(([x, y]) => oval(x, y, ROUND + by, ROUND + by, { fill: colour, w: 0 })).join('') // prettier-ignore
+  const stones: Spot[] = []
+  const inside = (x: number, y: number): boolean =>
+    rounds.some(([a, b]) => Math.hypot(a - x, b - y) < r) ||
+    lamps.some(([a, b]) => Math.hypot(a - x, b - y) < ROUND) ||
+    lines.some((l) => near(l, x, y) < WIDE)
+  for (const p of [
+    ...lines.flatMap((l) => sides(l, WIDE + 1)).flatMap((l) => paced(l, 11)),
+    ...rounds.flatMap(([x, y]) => ring(x, y, r + 1)),
+    ...lamps.flatMap(([x, y]) => ring(x, y, ROUND + 1)),
+  ])
+    if (!inside(...p) && !stones.some(([a, b]) => Math.hypot(a - p[0], b - p[1]) < 8.5)) stones.push(p) // prettier-ignore
   return (
     path(all, { ink: DUSK.edge, w: 2 * WIDE + 15 }) +
     discs(7.5, DUSK.edge) +
-    lines
-      .flatMap((line) => sides(line, WIDE + 1))
-      .map(
-        (side) =>
-          `<path d="${d(side)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`,
-      ) // prettier-ignore
-      .join('') +
-    rounds
-      .map(
-        ([x, y]) =>
-          `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r + 1)}" fill="none" stroke="${DUSK.stone}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.1 11"/>`,
-      ) // prettier-ignore
-      .join('') +
+    path(stones.map(([x, y]) => `M${n(x)} ${n(y)}h.1`).join(''), { ink: DUSK.stone, w: 7 }) +
     path(all, { ink: DUSK.lane, w: 2 * WIDE - 4 }) +
     discs(-3, DUSK.lane)
   )
 }
+/** Flat stones from a circle to the door of the shop beside it, where no lane is. */
+export function steps(from: Spot, to: Spot, lines: readonly (readonly Spot[])[]): string {
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1])
+  const many = Math.floor(long / 15)
+  return Array.from({ length: many }, (_, i): Spot => [to[0] + ((from[0] - to[0]) * (i + 0.5)) / many, to[1] + 5 + ((from[1] - to[1] - 5) * (i + 0.5)) / many]) // prettier-ignore
+    .filter(([x, y]) => lines.every((l) => near(l, x, y) > WIDE + 10))
+    .map(([x, y]) => oval(x, y, 6, 4.2, { fill: '#d8cfbd', ink: DUSK.edge, w: 3 }))
+    .join('')
+}
 /** A lane whose lamp is lit, or as much of it as he has walked. */
-export const litLane = (line: readonly Spot[]): string =>
-  line.length > 1 ? path(d(line), { ink: DUSK.lit, w: 2 * WIDE - 4 }) + path(d(line), { ink: DUSK.glow, w: 9 }) : '' // prettier-ignore
+export const litLane = (line: readonly Spot[], lamp: Spot | null = null): string =>
+  (lamp ? oval(...lamp, ROUND - 3, ROUND - 3, { fill: DUSK.lit, w: 0 }) : '') +
+  (line.length > 1 ? path(d(line), { ink: DUSK.lit, w: 2 * WIDE - 4 }) + path(d(line), { ink: DUSK.glow, w: 9 }) : '') // prettier-ignore
 
 /** An arm of the river, and the planks of every lane that goes over it. */
 export function river(line: readonly Spot[], wide: number): string {
@@ -200,9 +237,9 @@ export function shop(id: string, x: number, y: number, lit: boolean, k = 1): str
       rect(-38, -28, 13, 12, 1, { fill: glass, w: 3 }) +
       door('#fff0cf', -9),
     kites:
-      path('M20 -84L52 -112', { ink: '#dfe3e6', w: 2.5 }) +
-      path('M52 -130L64 -113L52 -96L42 -113Z', { fill: '#fbc231', w: 3.5 }) +
-      path('M52 -130V-96M42 -113H64', { w: 2.5 }) +
+      path('M18 -80L38 -104', { ink: '#dfe3e6', w: 2.5 }) +
+      path('M38 -122L50 -105L38 -88L28 -105Z', { fill: '#fbc231', w: 3.5 }) +
+      path('M38 -122V-88M28 -105H50', { w: 2.5 }) +
       rect(-22, -72, 44, 72, 2, { fill: '#379a92', w: 4.5 }) +
       path('M-29 -70L0 -94L29 -70Z', { fill: '#4d6787', w: 4.5 }) +
       rect(-15, -60, 11, 12, 1, { fill: glass, w: 3 }) +

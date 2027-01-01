@@ -7,8 +7,8 @@ import { flat, foldIcon } from './pieces.ts'
 
 export const NAMES: Readonly<Record<rules.Fold, string>> = {
   book: 'Like a book',
-  down: 'Top down',
-  corner: 'Corner',
+  up: 'Bottom up',
+  corner: 'Corner up',
   twice: 'Twice',
   thrice: 'Three times',
 }
@@ -37,10 +37,13 @@ export function panel(
   const done = flatNow && rules.isDone(now)
   const bad = flatNow && !done
   const left = rules.left(now)
-  const said = done ? [`${p.name}!`] : bad ? ['Not yet. Look at', 'the red squares'] : waits ? ['First choose', 'a fold'] : left || now.open ? [`Snips left: ${String(left)}`] : ['No snips left.', 'Open it!'] // prettier-ignore
-  const size = said.length > 1 ? Math.min(25, count.w / 9.5) : Math.min(34, count.w / 7.6)
-  const gap = size * 1.14
-  const first = count.y + count.h / 2 + size * 0.36 - ((said.length - 1) * gap) / 2 + 2
+  // what there is to do, and under a count, how
+  const said = done ? [`${p.name}!`] : bad ? ['Not yet. Look at', 'the red squares'] : waits ? ['First choose', 'a fold'] : left ? [`Snips left: ${String(left)}`, now.cut.length ? 'Tap again to put back' : 'Tap squares to snip'] : ['No snips left.', 'Open it!'] // prettier-ignore
+  const counts = said[0]?.startsWith('Snips left') ?? false
+  const even = said.length > 1 ? Math.min(25, count.w / 9.5) : Math.min(34, count.w / 7.6)
+  const sizes = counts ? [Math.min(29, count.w / 7.6), Math.min(21.5, (count.w - 26) / (21 * 0.53))] : said.map(() => even) // prettier-ignore
+  const all = sizes.reduce((h, z) => h + z * 1.16, 0)
+  let foot = count.y + (count.h - all) / 2 + 1
   return (
     card(px, y - 40, pw, S * k + 58) +
     text(
@@ -56,40 +59,32 @@ export function panel(
     rect(count.x, count.y + 5, count.w, count.h, 14, { fill: '#c79a62', w: 4.5 }) +
     rect(count.x, count.y, count.w, count.h, 14, { fill: '#fffaf0', w: 4.5 }) +
     said
-      .map((t, i) =>
-        text(
-          count.x + count.w / 2,
-          first + i * gap,
-          size,
-          t,
-          done ? '#2f7a43' : bad ? '#c0321f' : waits ? '#a8431f' : INK,
-        ),
-      ) // prettier-ignore
+      .map((t, i) => {
+        const z = sizes[i] ?? even
+        foot += z * 1.16
+        return text(count.x + count.w / 2, foot - z * 0.24, z, t, done ? '#2f7a43' : bad ? '#c0321f' : waits || (counts && i) ? '#a8431f' : INK) // prettier-ignore
+      })
       .join('') +
     (chips.length && shape === 'wide' ? text(83, 84, 22, 'Fold it:', '#5a3214') : '') + // prettier-ignore
     chips
       .map((c, i) => {
         const f = p.folds[i] ?? 'book'
         const on = now.fold === f
-        const words = c.w < 100 ? NAMES[f].split(/ (?=\w+$)/) : [NAMES[f]]
-        const big = c.w < 100 ? 17 : Math.min(19, c.w / 6.1)
-        const foot = c.y + c.h - 14 - (words.length - 1) * 17
-        const iconAt = c.y + (words.length > 1 || c.w < 100 ? 40 : 46)
+        const words = NAMES[f].split(c.w < 150 ? / (?=\w+$)/ : /$^/)
+        const long = Math.max(...words.map((t) => t.length))
+        const big = Math.min(19, (c.w - 12) / (long * 0.56))
+        // its edge glows while one of them is to be chosen
+        const glow = waits ? `rgb(${[43, 34, 48].map((v, j) => String(Math.round(v + ([47, 111, 181][j] ?? 0) * beat - v * beat))).join(',')})` : INK // prettier-ignore
+        const foot = c.y + c.h - (words.length > 1 ? 13 : 20) - (words.length - 1) * 18
+        const slim = c.w < 90
+        const iconAt = c.y + (slim ? 36 : 42)
         return (
+          `<g opacity="${done ? '0.45' : '1'}">` +
           rect(c.x, c.y + 6, c.w, c.h, 14, { fill: '#a87440', w: 4.5 }) +
-          rect(c.x, c.y, c.w, c.h, 14, {
-            fill: on ? '#fff0b0' : '#fffaf0',
-            ink: on ? '#2f6fb5' : INK,
-            w: on ? 7 : 4.5,
-          }) + // prettier-ignore
-          (waits
-            ? rect(c.x - 4, c.y - 4, c.w + 8, c.h + 8, 17, {
-                ink: `rgba(47,111,181,${(0.25 + beat * 0.7).toFixed(2)})`,
-                w: 5,
-              })
-            : '') + // prettier-ignore
-          `<g transform="translate(${n(c.x + c.w / 2)} ${n(iconAt)}) scale(${c.w < 100 ? '1.0' : '1.14'})">${foldIcon(f, p.paper)}</g>` + // prettier-ignore
-          words.map((t, j) => text(c.x + c.w / 2, foot + j * 17, big, t)).join('')
+          rect(c.x, c.y, c.w, c.h, 14, { fill: on ? '#fff0b0' : '#fffaf0', ink: on ? '#2f6fb5' : glow, w: on ? 7 : 4.5 + (waits ? beat * 2.5 : 0) }) + // prettier-ignore
+          `<g transform="translate(${n(c.x + c.w / 2)} ${n(iconAt)}) scale(${slim ? '0.92' : '1.06'})">${foldIcon(f, p.paper)}</g>` + // prettier-ignore
+          words.map((t, j) => text(c.x + c.w / 2, foot + j * 18, big, t)).join('') +
+          '</g>'
         )
       })
       .join('')

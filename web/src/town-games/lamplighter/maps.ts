@@ -45,7 +45,7 @@ function town(): Map {
   const low = (t: number): number => (t < 0.8 ? t * 0.86 : 0.688 + (t - 0.8) * 1.56)
   const fit = ([x, y]: P2): P2 => [
     4 + ((x - x0) / (x1 - x0)) * 92,
-    13 + low((y - y0) / (y1 - y0)) * 44,
+    9.5 + low((y - y0) / (y1 - y0)) * 47.5,
   ]
   const corners = SIX.map((id): P2 => {
     const ends = LANES.flatMap((l, i) => [...(l.from === id ? [lines[i]?.[0]] : []), ...(l.to === id ? [lines[i]?.at(-1)] : [])]) as P2[] // prettier-ignore

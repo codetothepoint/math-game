@@ -10,7 +10,7 @@ import type { GameHost } from '../types.ts'
 import * as rules from './lanes.ts'
 import { along, type Lie, lieOf, nearest, RIVER, type Room } from './lay.ts'
 import { MAPS } from './maps.ts'
-import { bridge, bush, cart, cottage, green, lamp, lanes, litLane, river, shop, type Spot, tree } from './pieces.ts' // prettier-ignore
+import { bridge, bush, cart, cottage, green, lamp, lanes, litLane, river, shop, type Spot, steps, tree } from './pieces.ts' // prettier-ignore
 
 /** How near a corner, a lane or Lewis a finger may be, in dp. */
 const CORNER = 34
@@ -84,19 +84,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     let wagon: [number, number, number]
     if (shape === 'wide') {
       all = { x: 104, y: 60, w: w - 104 - 198, h: h - 66 }
-      count = { x: w - 186, y: 64, w: 186, h: 148 }
+      count = { x: w - 186, y: 64, w: 186, h: 200 }
       wagon = [56, h - 14, 0.84]
       for (const s of [more, undo, lift]) s.at(w - 186, h - 82, 186, 72)
     } else if (shape === 'roomy') {
-      all = { x: 6, y: 4, w: w - 12, h: h - 176 }
-      const y = h - 162
-      count = { x: w / 2 - 190, y: y + 8, w: 330, h: 140 }
+      all = { x: 6, y: 4, w: w - 12, h: h - 180 }
+      const y = h - 166
+      count = { x: w / 2 - 190, y: y + 6, w: 330, h: 150 }
       wagon = [w / 2 - 300, h - 16, 1.12]
       for (const s of [more, undo, lift]) s.at(w - 244, y + 30, 236, 92)
     } else {
       all = { x: 4, y: 4, w: w - 8, h: h - 246 }
       const y = h - 232
-      count = { x: 196, y, w: w - 204, h: 118 }
+      count = { x: 196, y: y - 4, w: w - 204, h: 120 }
       wagon = [96, h - 22, 1.28]
       for (const s of [more, undo, lift]) s.at(196, y + 134, w - 204, 86)
     }
@@ -105,7 +105,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     back.innerHTML =
       green(view) +
       lie.water.map((l) => river(l, RIVER)).join('') +
-      lanes(lie.lines, lie.corners, lie.r) +
+      lie.shops.map((s, i) => steps(lie?.corners[i] ?? [0, 0], s.at, lie?.lines ?? [])).join('') + // prettier-ignore
+      lanes(lie.lines, lie.corners, lie.r, lie.lamps) +
       lie.bridges.map(bridge).join('') +
       cart(...wagon)
     label()
@@ -141,9 +142,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const settled = now.way.filter((l) => l !== on?.lane)
     const part = (lane: number, corner: number, t: number): string => {
       const line = from(lane, corner)
-      return litLane([...line.slice(0, Math.floor(t * (line.length - 1)) + 1), along(line, t)])
+      return litLane([...line.slice(0, Math.floor(t * (line.length - 1)) + 1), along(line, t)], t >= 0.5 ? lie?.lamps[lane] : null) // prettier-ignore
     }
-    put(lit, settled.map((l) => litLane(lie?.lines[l] ?? [])).join('') + (on && on.t > 0.02 ? part(on.lane, on.from, on.t) : '')) // prettier-ignore
+    put(lit, settled.map((l) => litLane(lie?.lines[l] ?? [], lie?.lamps[l])).join('') + (on && on.t > 0.02 ? part(on.lane, on.from, on.t) : '')) // prettier-ignore
     const isLit = (l: number): boolean => on?.lane === l ? on.t >= 0.5 : now.way.includes(l) // prettier-ignore
     const been = rules.corners(now)
     const busy = on !== null
@@ -172,12 +173,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           : ''),
     )
     const things: [number, string][] = [
-      ...lie.lamps.map(([x, y], i): [number, string] => [y, lamp(x, y, isLit(i), 0.92)]),
+      ...lie.lamps.map(([x, y], i): [number, string] => [y, lamp(x, y, isLit(i), sheet.shape === 'wide' ? 0.8 : 0.92)]),
       ...lie.cottages.map(({ at: [x, y], by, turned }): [number, string] => [y, cottage(x, y, glow > 0.3 || by.every(isLit), 1, turned)]), // prettier-ignore
       ...lie.plants.map(([x, y, tall]): [number, string] => [y, tall ? tree(x, y) : bush(x, y)]),
       ...(map.shops ?? []).map((id, i): [number, string] => {
-        const [x = 0, y = 0] = lie?.corners[i] ?? []
-        return [y - 20, shop(id, x, y - (id === 'kites' ? 26 : 19), been.includes(i) || glow > 0.3, sheet.shape === 'wide' ? 0.8 : 1)] // prettier-ignore
+        const s = lie?.shops[i]
+        return s ? [s.at[1], shop(id, ...s.at, been.includes(i) || glow > 0.3, s.k)] : [0, '']
       }),
     ]
     put(stands, things.sort((a, b) => a[0] - b[0]).map(([, s]) => s).join('')) // prettier-ignore
@@ -206,42 +207,36 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     lewis.show(p !== null)
     if (!p) return void (seen = null)
     seen = seen && walk?.to === null ? seen : p
-    const k =
-      sheet.shape === 'wide'
-        ? rules.mapOf(now).shops
-          ? 0.64
-          : 0.76
-        : sheet.shape === 'roomy'
-          ? 0.94
-          : 0.98
     const hop = glow > 0 && glow < 1 && !host.calm ? Math.abs(Math.sin(glow * Math.PI * 3)) * 12 : 0
     lewis.step(walk && !host.calm ? stride % 1 : null)
-    lewis.at(seen[0], seen[1] + 6 - hop, k, phi)
+    lewis.at(seen[0], seen[1] + 6 - hop, lie?.man ?? 1, phi)
   }
   function beside(): void {
     const { x, y, w, h } = count
     const all = rules.mapOf(now).lanes.length
     const many = `${String(now.way.length)} of ${String(all)}`
+    const done = rules.isDone(now)
     const stuck = rules.isStuck(now) && !walk
     const waits = now.start === null
-    const words = waits ? ['Tap a corner', 'for Lewis to start'] : stuck ? ['No new lane here.', 'Go back a lane'] : rules.isDone(now) ? ['Every lamp is lit!'] : ['Each lane only once'] // prettier-ignore
     const slim = w < 220
-    const [big, small] = slim ? [34, 18] : [36, 24]
+    // the count, the rule, and what there is to do where that isn't to walk on
+    const does = waits ? ['Tap a circle for', 'Lewis to start'] : stuck ? ['No new lane here.', 'Go back a lane'] : [] // prettier-ignore
+    const rows: [words: string, size: number, ink: string][] = [
+      ...((slim ? [['Lamps lit:', 24, INK], [many, 36, INK]] : [[`Lamps lit: ${many}`, 32, INK]]) as [string, number, string][]), // prettier-ignore
+      done ? ['Every lamp is lit!', slim ? 19 : 25, '#2f7a43'] : ['Each lane only once', slim ? 17 : 23, INK], // prettier-ignore
+      ...(w > 400 && does.length ? [does.join(' ')] : does).map((t): [string, number, string] => [t, slim ? 18 : 23, '#a8431f']), // prettier-ignore
+    ]
+    const gap = slim ? 9 : 8
+    const high = slim && !does.length ? 150 : h
+    let foot = y + 4 + (high - rows.reduce((s, [, size]) => s + size + gap, -gap)) / 2
     put(
       side,
-      card(x, y, w, h) +
-        text(x + w / 2, y + h * (words.length > 1 ? 0.25 : 0.3), slim ? 23 : 27, 'Lamps lit:') +
-        text(x + w / 2, y + h * (words.length > 1 ? 0.52 : 0.6), big, many) +
-        words
-          .map((s, i) =>
-            text(
-              x + w / 2,
-              y + h * (words.length > 1 ? 0.72 : 0.84) + i * (small + 2),
-              small,
-              s,
-              stuck || waits ? '#a8431f' : rules.isDone(now) ? '#2f7a43' : INK,
-            ),
-          ) // prettier-ignore
+      card(x, y, w, high) +
+        rows
+          .map(([t, size, ink]) => {
+            foot += size + gap
+            return text(x + w / 2, foot - gap - size * 0.14, size, t, ink)
+          })
           .join(''),
     )
   }
@@ -249,12 +244,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   // ── names ──
   const nameOf = (i: number): string => {
     const id = rules.mapOf(now).shops?.[i]
-    return id ? { light: 'The Lighthouse', glass: 'Stained Glass', roads: 'Road Crew', kites: 'The Kite Shop', tent: 'The Surveyor’s Tent', ramp: 'The Skate Ramp' }[id] ?? '' : `Corner ${String(i + 1)}` // prettier-ignore
+    return id ? { light: 'The Lighthouse', glass: 'Stained Glass', roads: 'Road Crew', kites: 'The Kite Shop', tent: 'The Surveyor’s Tent', ramp: 'The Skate Ramp' }[id] ?? '' : `Circle ${String(i + 1)}` // prettier-ignore
   }
   const tells = (): string => {
     const at = rules.where(now)
     const lit = `Lamps lit: ${String(now.way.length)} of ${String(rules.mapOf(now).lanes.length)}.`
-    if (at === null) return `${lit} Pick a corner to start from.`
+    if (at === null) return `${lit} Pick a circle to start from.`
     const to = rules.open(now).map((l) => nameOf(rules.over(rules.mapOf(now), l, at) ?? 0))
     return `Lewis is at ${nameOf(at)}. ${lit} ${to.length ? `Lanes go to ${to.join(', ')}.` : rules.isDone(now) ? '' : 'There is no new lane here. Go back a lane.'}`.trim() // prettier-ignore
   }
@@ -475,9 +470,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (far) return void draw()
       const c = cornerAt(p, CORNER)
       if (c >= 0) return tapped(c)
+      // a shop is its circle's
+      const door = lie?.shops.findIndex(({ box: q }) => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h) ?? -1 // prettier-ignore
       const at = rules.where(now)
       const lane = laneAt(p, [...rules.open(now), ...now.way.slice(-1)])
       if (lane !== undefined && at !== null) return tapped(rules.over(rules.mapOf(now), lane, at) ?? 0, now.way.at(-1) === lane ? undefined : lane) // prettier-ignore
+      if (door >= 0) return tapped(door)
       host.play('tick')
     },
     cancel() {
