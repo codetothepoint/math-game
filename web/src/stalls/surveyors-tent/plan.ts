@@ -38,11 +38,12 @@ interface Frame {
 const cardHigh = (job: Find['job'], roomy: number, tiny: boolean): number => {
   const [least, most] = {
     dig: [88, 124],
-    both: [104, 150],
-    write: [166, 190],
-    mixed: [124, 150],
+    both: [140, 172],
+    write: [178, 204],
+    mixed: [132, 166],
   }[job] as [number, number]
-  return tiny && job === 'write' ? 140 : clamp(roomy, least, most)
+  if (tiny && job === 'write') return 140
+  return tiny && job === 'both' ? 122 : clamp(roomy, least, most)
 }
 
 function frame(v: View, shape: Shape, job: Find['job']): Frame {
@@ -50,13 +51,20 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
   const [w, h] = [v.right - safe.right, v.bottom - safe.bottom]
   const [W, H] = [v.right - v.left, v.bottom - v.top]
   const [across, high] = [w - safe.left, h - safe.top]
-  const send = submitAt(W, H, safe, 54, 164)
+  const send = submitAt(
+    W,
+    H,
+    safe,
+    54,
+    shape === 'tall' ? (across < 350 ? 176 : 186) : clamp(across * 0.22, 180, 204),
+  )
   const submit = rect(v.left + send.x, v.top + send.y, send.w, send.h)
   const foot = submit.y + submit.h
   if (shape !== 'tall') {
     const low = high < 560
     const small = across < 700 || high < 350
-    const col = clamp(across * 0.245, 172, 290)
+    // A number that is written stands between two buttons, and needs more room than one that is read.
+    const col = clamp(across * 0.245, job === 'write' || job === 'mixed' ? 177 : 172, 290)
     const x = w - EDGE - col
     const field = rect(EDGE, BAR + 2, x - 12 - EDGE, h - BAR - 9)
     const half = (col - 8) / 2
@@ -67,11 +75,13 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
     if (low) {
       const top = BAR + clamp((high - 320) * 0.5, 30, 60)
       const k = (top - 6) / 68
-      const learnW = small ? 112 : 150
-      const realW = small ? 82 : 104
+      // With a notch there is hardly any room between the buttons and him, so he makes some.
+      const tight = across < 540
+      const learnW = tight ? 98 : small ? 112 : 150
+      const realW = tight ? 72 : small ? 82 : 104
       const learnHow = rect(62, 5, learnW, 48)
       const forReal = rect(62 + learnW + 8, 7, realW, 42)
-      const face = x + col * 0.3
+      const face = tight ? w - 56 - 38 * k : x + col * 0.3
       const from = forReal.x + realW + 10
       return {
         tall: false,
@@ -79,7 +89,7 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
         keeper: { x: face, y: top + 41 * k, k, phi: -0.35, cut: top + 1 },
         say: {
           ...rect(from, 3, face - 34 * k - from, 54),
-          rows: 3,
+          rows: tight ? 4 : 3,
           size: 17,
           least: small ? 10.5 : 14,
           tail: 'right',
@@ -89,10 +99,10 @@ function frame(v: View, shape: Shape, job: Find['job']): Frame {
         forReal,
         field,
         card: rect(x, top, col, submit.y - (small ? 6 : 10) - top),
-        dog: { x: x + col * 0.76, y: top, k: small ? 0.5 : 0.72, over: true },
+        dog: { x: x + col * (tight ? 0.16 : 0.76), y: top, k: small ? 0.5 : 0.72, over: true },
       }
     }
-    const cardH = clamp(high * 0.36, 236, 330)
+    const cardH = clamp(high * 0.44, 236, 420)
     const top = submit.y - 16 - cardH
     const sayH = clamp((top - BAR) * 0.42, 84, 140)
     const k = Math.min((top - BAR - sayH - 22) / 60, col / 92)
@@ -192,7 +202,7 @@ export interface Plan extends Frame {
 /** The field's own biggest and smallest compass. */
 export function sizes(f: Find, w: number, h: number, small: boolean): readonly [number, number] {
   const most = Math.round(
-    clamp(Math.min(w * 0.24, h * 0.27), 66, 140) * (f.job === 'mixed' ? 1.12 : 1),
+    clamp(Math.min(w * 0.24, h * 0.27), 66, 200) * (f.job === 'mixed' ? 1.12 : 1),
   )
   return [most, small ? 54 : w < 360 ? 60 : 64]
 }

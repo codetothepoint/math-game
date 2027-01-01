@@ -8,7 +8,7 @@ import type { Find, Kind, Slip, Verdict, Work } from './rounds.ts'
 export const OPENING = 'Dig up the chest where the strings cross'
 export const OPENINGS = {
   dig: OPENING,
-  both: 'Dig up both chests. Strings can’t go through the barn.',
+  both: 'Pick one number for each string. Then dig up both chests.',
   write: 'Tell the mole where to dig. Write two directions.',
   mixed: 'Dig up chest 1. Tell the mole where chest 2 is.',
 } as const
@@ -21,23 +21,29 @@ export const RESULT = {
 export const CHANGE = 'Change it'
 export const DIG = 'Dig'
 export const THERE = 'Dig there'
+/** Where one press digs up two chests. */
+export const BOTH = 'Dig both'
 
 /** SV-23: what is on the card. */
 export const CARD = {
   point: 'Point each string this way:',
-  both: 'From here to each chest:',
+  both: 'Way to each chest:',
+  /** The same, beside the chests, where there is no room for more. */
+  way: 'Way to:',
   write: 'The chest is this way from:',
   buried: 'Chest 1 is buried:',
   mole: 'Chest 2, for the mole:',
   foot: ['Count from North,', 'the way a clock goes'],
   spot: 'Two directions, one spot.',
   yours: 'yours',
-  list: 'list',
-  barn: 'barn',
-  shut: 'barn in the way',
-  blank: '?',
+  list: 'should be',
+  shut: 'blocked',
+  done: 'done',
+  blank: '?°',
 } as const
 export const WHERE = 'Where?'
+/** SV-03: what one small mark of the compass counts. */
+export const small = (step: number): string => `Small marks: ${String(step)}°`
 
 const low = (k: Kind): string => TITLE[k].toLowerCase()
 const deg = (d: number): string => `${String(d)}°`
@@ -48,10 +54,10 @@ const WAY: Readonly<Record<Slip, string>> = {
   more: 'Turn it back.',
   list: 'That isn’t on its list.',
 }
-const WROTE: Readonly<Record<Slip, string>> = {
+const NEAR: Readonly<Record<Slip, string>> = {
   ...WAY,
-  less: 'It is farther round.',
-  more: 'It is not so far round.',
+  less: 'Turn it a little farther.',
+  more: 'Turn it back a little.',
 }
 /** SV-10, SV-17, SV-18: what the keeper says in the end. */
 export function lineOf(f: Find, v: Verdict): string {
@@ -63,9 +69,10 @@ export function lineOf(f: Find, v: Verdict): string {
     return what.is === 'unused'
       ? `${first}Pull the ${who} string too.`
       : `${first}The ${who} string has another number.`
+  const way = (what.near ? NEAR : WAY)[what.slip]
   return what.wrote
-    ? `${first}You wrote ${deg(what.deg)} from the ${who}. ${WROTE[what.slip]}`
-    : `${first}The ${who} string points to ${deg(what.deg)}. ${WAY[what.slip]}`
+    ? `${first}You wrote ${deg(what.deg)} from the ${who}. ${way}`
+    : `${first}The ${who} string points to ${deg(what.deg)}. ${way}`
 }
 
 export const NAME = {

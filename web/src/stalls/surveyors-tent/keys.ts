@@ -1,7 +1,7 @@
 // Surveyor's Tent by keys alone (specs/stalls/w04-octus-shops.md SH-33): each string can be turned on and back, each number too, and the
 // compass can be brought to a landmark.
 import type { Key, Stage } from '../../town-games/stage.ts'
-import type { Row } from './card.ts'
+import type { Row } from './sheet.ts'
 import type { Spot } from './lay.ts'
 import type { Plan } from './plan.ts'
 import { pulls, STEP, type Find } from './rounds.ts'

@@ -1,9 +1,21 @@
 // How a round of Surveyor's Tent is drawn while it is played (specs/stalls/w04-surveyors-tent.md SV-01 to SV-08).
 import type { Shop } from '../shop/kind.ts'
-import { list, type Sheet } from './card.ts'
+import { list } from './card.ts'
+import type { Sheet } from './sheet.ts'
 import { dial, marks as ring, sweep } from './compass.ts'
 import { peek, sit } from './dog.ts'
-import { crossings, flag, glow, grass, reach, string } from './field.ts'
+import {
+  crossings,
+  dots,
+  glow,
+  grass,
+  handle,
+  laid as tied,
+  MOLE,
+  peg,
+  reach,
+  string,
+} from './field.ts'
 import { barn, chest } from './finds.ts'
 import type { Held, Way } from './hold.ts'
 import { landmark } from './landmarks.ts'
@@ -42,7 +54,7 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 export function makeScene(shop: Shop): Scene {
   const { stage } = shop
   const playG = stage.group()
-  const [groundG, dialG, stringG, ringG, markG, glowG, flagG, cardG, dogG] = Array.from(
+  const [groundG, dialG, stringG, ringG, markG, glowG, handleG, cardG, dogG] = Array.from(
     { length: 9 },
     () => stage.group(playG),
   ) as [
@@ -83,7 +95,7 @@ export function makeScene(shop: Shop): Scene {
   }
   function drawGround(on: Now): void {
     const f = on.find
-    const { field, marks, chests, mark, barn: b, mole: hill } = on.plan
+    const { field, marks, chests, mark, chest: chest1, barn: b, mole: hill } = on.plan
     once(groundG, [f.id, f.level, ...Object.values(field), mark], () => {
       const all = [
         ...marks,
@@ -98,8 +110,22 @@ export function makeScene(shop: Shop): Scene {
         const to = c ?? null
         if (pulls(f, i) || d === null || !to) return
         const { far, barn: stop } = reach(on.plan, i, d)
-        s += string(markAt(on, i), d, stop ? far : apart(markAt(on, i), to), i)
+        const from = markAt(on, i)
+        const end = stop ? far : apart(from, to) - chest1 - 5
+        s += tied(from, d, end, i)
+        const e = along(from, d, end)
+        if (!stop) s += peg(e.x, e.y)
       })
+      // SV-19: what the mole knows already.
+      const known = f.job === 'mixed' ? f.marks[0]?.to[1] : null
+      if (c && typeof known === 'number') {
+        const from = markAt(on, 0)
+        s += dots(
+          along(from, known, mark + 9),
+          along(from, known, apart(from, c) - chest1 - 2),
+          MOLE,
+        )
+      }
       return s
     })
   }
@@ -147,7 +173,7 @@ export function makeScene(shop: Shop): Scene {
         )
         .join(''),
     )
-    const size = r < 58 ? 11.5 : clamp(r * 0.2, 14, 19)
+    const size = r < 58 ? 11.5 : clamp(r * 0.2, 14, 25)
     once(
       markG,
       [
@@ -197,17 +223,26 @@ export function makeScene(shop: Shop): Scene {
       shop.calm || on.called > 9 || on.work.at.some((d) => d !== null)
         ? 0
         : Math.round(Math.max(0, Math.sin(on.called * 3.4)) ** 2 * 8) / 8
-    const flags = f.marks.flatMap((_, i) => {
+    const handles = f.marks.flatMap((_, i) => {
       const s = on.seen[i]
       if (!pulls(f, i) || !s) return []
       const mine = on.held?.what === 'string' && on.held.i === i && on.held.moved
       const a = along(markAt(on, i), s.deg, s.out)
-      return [{ i, x: a.x, y: a.y, mine, k: mine ? 1.12 : 1 + (i === on.active ? wave * 0.1 : 0) }]
+      return [
+        {
+          i,
+          x: a.x,
+          y: a.y,
+          mine,
+          deg: s.deg,
+          k: mine ? 1.12 : 1 + (i === on.active ? wave * 0.1 : 0),
+        },
+      ]
     })
     once(
-      flagG,
-      flags.flatMap((o) => [o.x.toFixed(1), o.y.toFixed(1), o.mine, o.k]),
-      () => flags.map((o) => at(o.x, o.y, flag(o.i, o.mine), o.k)).join(''),
+      handleG,
+      handles.flatMap((o) => [o.x.toFixed(1), o.y.toFixed(1), o.mine, o.k]),
+      () => handles.map((o) => at(o.x, o.y, handle(o.i, o.mine, o.deg), o.k)).join(''),
     )
   }
   /** Where the strings really are while one is being turned: the held one between its places as well. */

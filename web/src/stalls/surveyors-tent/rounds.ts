@@ -187,8 +187,17 @@ export function slipOf(got: number, want: readonly number[]): Slip {
   return want.length > 1 || w === undefined ? 'list' : got < w ? 'less' : 'more'
 }
 export type What =
-  | { readonly is: 'points'; readonly deg: number; readonly slip: Slip; readonly wrote: boolean }
+  | {
+      readonly is: 'points'
+      readonly deg: number
+      readonly slip: Slip
+      readonly wrote: boolean
+      /** It is off by no more than it is from one printed number to the next. */
+      readonly near: boolean
+    }
   | { readonly is: 'unused' | 'elsewhere' }
+const near = (got: number, want: readonly number[]): boolean =>
+  want.length === 1 && Math.abs(got - (want[0] ?? 0)) <= 30
 export interface Verdict {
   readonly right: boolean
   readonly found: readonly boolean[]
@@ -219,14 +228,27 @@ export function judge(f: Find, w: Work): Verdict {
     const got = w.at[i]
     if (!pulls(f, i) || good[i] || typeof got !== 'number') continue
     const want = m.to.filter((d, c): d is number => d !== null && c !== seen)
-    return end(i, { is: 'points', deg: got, slip: slipOf(got, [...new Set(want)]), wrote: false })
+    const all = [...new Set(want)]
+    return end(i, {
+      is: 'points',
+      deg: got,
+      slip: slipOf(got, all),
+      wrote: false,
+      near: near(got, all),
+    })
   }
   for (const i of f.marks.keys())
     if (pulls(f, i) && w.at[i] === null) return end(i, { is: 'unused' })
   for (const i of f.marks.keys()) {
     const [got, want] = [w.wrote[i], written(f, i)]
     if (writes(f, i) && !good[i] && typeof got === 'number' && want !== null)
-      return end(i, { is: 'points', deg: got, slip: slipOf(got, [want]), wrote: true })
+      return end(i, {
+        is: 'points',
+        deg: got,
+        slip: slipOf(got, [want]),
+        wrote: true,
+        near: near(got, [want]),
+      })
   }
   // Every string is on a number of its own, and yet one chest is still down there: the one with two numbers has the other.
   const two = f.marks.findIndex(

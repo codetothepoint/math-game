@@ -12,6 +12,6 @@ afterEach(tidy)
 keepsTheRules('surveyors-tent', TENT, words, play, {
   cast: CAST,
   wordy: 12,
-  called: { submit: /^Dig( there)?$/ },
+  called: { submit: /^Dig( there| both)?$/ },
   says: /^(Yes|Not yet)\. /,
 })

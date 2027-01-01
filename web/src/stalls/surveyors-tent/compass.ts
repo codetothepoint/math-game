@@ -12,7 +12,7 @@ const pt = (x: number, y: number, r: number, deg: number): string => {
 export const figures = (
   r: number,
 ): { readonly size: number; readonly at: number; readonly mark: number } => {
-  const size = r < 58 ? Math.max(10.2, r * 0.2) : Math.min(21, Math.max(14, r * 0.185))
+  const size = r < 58 ? Math.max(10.2, r * 0.2) : Math.min(32, Math.max(14, r * 0.185))
   const mark = Math.max(5, r * 0.1)
   return { size, mark, at: r - mark - size * 0.74 - 1.5 }
 }

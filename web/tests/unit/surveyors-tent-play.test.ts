@@ -1,9 +1,9 @@
 // specs/stalls/w04-surveyors-tent.md §2 and §4: pointing strings and writing numbers by drags, taps and keys
 // (specs/stalls/w04-fair-shops.md FR-04, FR-05).
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FLAG } from '../../src/stalls/surveyors-tent/field.ts'
+import { GRIP } from '../../src/stalls/surveyors-tent/field.ts'
 import { along, bearing, OUT } from '../../src/stalls/surveyors-tent/lay.ts'
-import { sheet } from '../../src/stalls/surveyors-tent/card.ts'
+import { sheet } from '../../src/stalls/surveyors-tent/sheet.ts'
 import { fresh, pulls, ROUNDS, STEP, type Work } from '../../src/stalls/surveyors-tent/rounds.ts'
 import { CARD, NAME, OPENINGS, WHERE } from '../../src/stalls/surveyors-tent/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
@@ -29,8 +29,8 @@ const art = (g: Stand): string[] =>
     .filter((t) => !t.getAttribute('aria-hidden'))
     .map((t) => t.textContent)
 const svg = (g: Stand): string => g.root.getElementById('art')!.innerHTML
-/** Where the flags are drawn, as they come. */
-const flags = (g: Stand): Size[] =>
+/** Where the handles are drawn, as they come. */
+const handles = (g: Stand): Size[] =>
   [...g.root.querySelectorAll('#art g[transform]')]
     .filter((e) => e.children.length === 4 && e.children[0]?.getAttribute('fill-opacity') === '.22')
     .map((e) => {
@@ -56,24 +56,24 @@ function turn(g: Stand, from: Size, to: Size, touch = false): void {
 
 describe('the strings (SV-02)', () => {
   for (const [name, window] of Object.entries(ALL))
-    it(`a flag is taken and turned, by a mouse and by a finger, and the string settles on a place (${name})`, () => {
+    it(`a handle is taken and turned, by a mouse and by a finger, and the string settles on a place (${name})`, () => {
       for (const level of [1, 2, 5] as const) {
         const f = findOf(level)
         const p = planOf(f, window)
         const g = stand(level, window)
         expect(made(g)).toEqual(fresh(f))
-        expect(g.key('Dig').node.disabled).toBe(true)
+        expect(g.key(/^Dig/).node.disabled).toBe(true)
         const want = answer(f)
         for (const i of [0, 1]) {
           const d = want.at[i] ?? 0
           const m = p.marks[i]!
-          const from = flags(g)[i]!
+          const from = handles(g)[i]!
           // A few degrees off is near enough, and it follows at once.
           const to = xy(along(m, d + STEP[level] * 0.3, p.r + OUT + 30))
           g.send('down', from)
           g.send('move', [from[0] + 6, from[1] + 3])
           run(0.02)
-          const moved = flags(g)[i]!
+          const moved = handles(g)[i]!
           expect(Math.hypot(moved[0] - from[0], moved[1] - from[1]), name).toBeGreaterThan(2)
           g.send('cancel', from)
           run(0.5)
@@ -81,20 +81,20 @@ describe('the strings (SV-02)', () => {
           turn(g, from, to, i === 1)
           expect(made(g).at[i], `${name} ${String(level)}`).toBe(d)
           // Let go of, it is right on its place.
-          const rest = flags(g)[i]!
+          const rest = handles(g)[i]!
           expect(bearing(m, { x: rest[0], y: rest[1] })).toBeCloseTo(d, 0)
         }
-        expect(g.key('Dig').node.disabled).toBe(level === 5)
+        expect(g.key(/^Dig/).node.disabled).toBe(level === 5)
         g.game.stop()
       }
     })
-  it('FR-04: is taken from 16 dp beside its flag, and by any part of it once it is pulled', () => {
+  it('FR-04: is taken from 16 dp beside its handle, and by any part of it once it is pulled', () => {
     const f = findOf(1)
     const p = planOf(f, WINDOWS.wide)
     const g = stand(1, WINDOWS.wide, { at: [60, null], wrote: [null, null] })
     const m = p.marks[0]!
-    const flag = flags(g)[0]!
-    turn(g, [flag[0] + FLAG + 14, flag[1]], xy(along(m, 124, 130)))
+    const handle = handles(g)[0]!
+    turn(g, [handle[0] + GRIP + 14, handle[1]], xy(along(m, 124, 130)))
     expect(made(g).at[0]).toBe(120)
     // Far out along the string.
     turn(g, xy(along(m, 122, 260)), xy(along(m, 92, 250)))
@@ -134,7 +134,7 @@ describe('the strings (SV-02)', () => {
     const g = stand(2, WINDOWS.wide, { at: [40, null], wrote: [null, null] })
     const m = p.marks[0]!
     const before = g.played.filter((s) => s === 'tick').length
-    g.send('down', flags(g)[0]!)
+    g.send('down', handles(g)[0]!)
     for (let d = 40; d <= 82; d += 2) {
       g.send('move', xy(along(m, d, 140)))
       run(0.02)
@@ -198,7 +198,7 @@ describe('the strings (SV-02)', () => {
   it('SV-07: Dig is live as soon as two strings cross, and once all of them are pulled', () => {
     const dig = (level: Level, at: (number | null)[]): boolean => {
       const g = stand(level, WINDOWS.wide, { at, wrote: at.map(() => null) })
-      const can = !g.key('Dig').node.disabled
+      const can = !g.key(/^Dig/).node.disabled
       g.game.stop()
       return can
     }
@@ -248,7 +248,7 @@ describe('writing a direction (SV-18, SV-19)', () => {
         r.x + r.w / 2,
         r.y + r.h / 2,
       ]
-      expect(art(g).filter((t) => t === '?')).toHaveLength(2)
+      expect(art(g).filter((t) => t === CARD.blank)).toHaveLength(2)
       g.tap(mid(row.more!))
       g.tap(mid(row.more!))
       expect(made(g).wrote[0]).toBe(20)
@@ -276,7 +276,7 @@ describe('writing a direction (SV-18, SV-19)', () => {
       expect(row.less!.h).toBeGreaterThanOrEqual(48)
       g.game.stop()
     })
-  it('SV-18: Dig there is live when both are set; the third says the barn is in the way, and the mole asks', () => {
+  it('SV-18: Dig there is live when both are set; the third says that it is blocked, and the mole asks', () => {
     const g = stand(4, WINDOWS.wide)
     expect(art(g)).toContain(CARD.shut)
     expect(art(g)).toContain(WHERE)
@@ -301,7 +301,17 @@ describe('writing a direction (SV-18, SV-19)', () => {
   it('SV-19: both parts of level 5 are on the card, one direction is there already, and the other is asked', () => {
     for (const window of Object.values(ALL)) {
       const g = stand(5, window)
-      for (const t of [CARD.buried, CARD.mole, '85°', '310°', '130°', '?', WHERE])
+      for (const t of [
+        CARD.buried,
+        CARD.mole,
+        '85°',
+        '310°',
+        'Oak 130°',
+        CARD.done,
+        CARD.blank,
+        WHERE,
+        'Small marks: 5°',
+      ])
         expect(art(g), t).toContain(t)
       expect(art(g)).not.toContain('215°')
       g.game.stop()
@@ -328,9 +338,10 @@ describe('the job (SV-22, FR-02)', () => {
         const all = art(g)
         for (const m of r.marks)
           for (const d of m.to) if (d !== null) expect(all, r.id).toContain(`${String(d)}°`)
-        if (level === 3) expect(all).toContain(CARD.barn)
+        expect(all).toContain('Small marks: 10°')
+        if (level === 3) expect(all).toContain(CARD.shut)
         else expect(all.join(' ')).toContain('Count from North, the way a clock goes')
-        expect(all).toContain(level === 3 ? CARD.both : CARD.point)
+        expect(all).toContain(level === 3 ? CARD.way : CARD.point)
         g.game.stop()
       }
   })

@@ -1,5 +1,6 @@
 // The mole of Surveyor's Tent after Dig there (specs/stalls/w04-surveyors-tent.md SV-18, SV-19): where it was told to go, and how it gets there.
 import { lerp } from '../../town-games/stage.ts'
+import { INSET } from './field.ts'
 import { chest, JUNK, type Junk } from './finds.ts'
 import { along, apart, cross, type Spot } from './lay.ts'
 import { mole, mound } from './mole.ts'
@@ -20,10 +21,10 @@ export function told(p: Plan, f: Find, w: Work): Spot | null {
   if (!x || x[0] < p.mark || x[1] < p.mark) return null
   const spot = along(from, a[1], x[0])
   const { field: q } = p
-  return spot.x < q.x + 24 ||
-    spot.x > q.x + q.w - 24 ||
-    spot.y < q.y + 30 ||
-    spot.y > q.y + q.h - 10
+  return spot.x < q.x + INSET ||
+    spot.x > q.x + q.w - INSET ||
+    spot.y < q.y + INSET ||
+    spot.y > q.y + q.h - INSET
     ? null
     : spot
 }
@@ -71,8 +72,8 @@ export function moleNow(
       const up = digger.up + Math.sin(digger.up * Math.PI) * 0.16
       const bob = calm || digger.up < 1 ? 0 : Math.sin(t * 5) * 0.03
       s += at(
-        to.x,
-        Math.max(to.y + 20 * k, p.field.y + 90 * k),
+        Math.max(p.field.x + 34 * k, Math.min(p.field.x + p.field.w - 34 * k, to.x)),
+        Math.min(p.field.y + p.field.h - 6, Math.max(to.y + 20 * k, p.field.y + 90 * k)),
         mole('hold', up + bob, well ? chest(0, no) : JUNK[old], well),
         k,
       )

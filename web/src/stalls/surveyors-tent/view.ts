@@ -3,8 +3,8 @@
 import { CAST } from '../../places/compass-point/cast.js'
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { sheet, type Row, type Sheet } from './card.ts'
-import { crossings, FLAG, reach, toEdge } from './field.ts'
+import { sheet, type Row, type Sheet } from './sheet.ts'
+import { crossings, GRIP, reach, toEdge } from './field.ts'
 import { makeRests, read, type Held, type Way } from './hold.ts'
 import { makeKeys } from './keys.ts'
 import { along, apart, bearing, OUT, type Spot } from './lay.ts'
@@ -27,6 +27,7 @@ import {
 import { makeScene, type Now } from './scene.ts'
 import { makeShow, type Showing } from './show.ts'
 import {
+  BOTH,
   CHANGE,
   DIG,
   footOf,
@@ -58,7 +59,7 @@ function make(shop: Shop): ShopGame<Find> {
   let held: Held | null = null
   let q: Plan | null = null
   let page: Sheet | null = null
-  /** Where each string is drawn, on its way to where it is, and how far out its flag is. */
+  /** Where each string is drawn, on its way to where it is, and how far out its handle is. */
   let seen: Way[] = []
   let show: Showing | null = null
   let missed: Work | null = null
@@ -205,14 +206,14 @@ function make(shop: Shop): ShopGame<Find> {
     }
     look(i)
   }
-  /** What of a string a finger is on or near: its flag first, and then any part of it. */
+  /** What of a string a finger is on or near: its handle first, and then any part of it. */
   function stringAt(a: Point): number | null {
     const f = now()
     const mine = f.marks.map((_, i) => i).filter((i) => pulls(f, i))
-    const flags = mine
+    const handles = mine
       .map((i) => ({ i, d: apart(along(markAt(i), seen[i]?.deg ?? 0, seen[i]?.out ?? 0), a) }))
       .sort((x, y) => x.d - y.d)[0]
-    if (flags && flags.d < FLAG + NEAR_BY) return flags.i
+    if (handles && handles.d < GRIP + NEAR_BY) return handles.i
     const lines = mine
       .map((i) => {
         const d = apart(markAt(i), a)
@@ -251,15 +252,15 @@ function make(shop: Shop): ShopGame<Find> {
       }
       const plate = f.marks.findIndex((_, i) => apart(markAt(i), a) < p().mark + 4)
       const near1 = stringAt(a)
-      const overFlag =
+      const overHandle =
         near1 !== null &&
-        apart(along(markAt(near1), seen[near1]?.deg ?? 0, seen[near1]?.out ?? 0), a) < FLAG + 4
-      if (plate >= 0 && !overFlag) {
+        apart(along(markAt(near1), seen[near1]?.deg ?? 0, seen[near1]?.out ?? 0), a) < GRIP + 4
+      if (plate >= 0 && !overHandle) {
         held = { what: 'mark', i: plate }
         return
       }
       const inside = apart(markAt(active), a) < p().r + OUT + 4
-      if (near1 !== null && (overFlag || !inside || near1 === active)) {
+      if (near1 !== null && (overHandle || !inside || near1 === active)) {
         take(near1, a, between(angle(near1, a), seen[near1]?.deg ?? 0), false)
         draw()
         return
@@ -355,8 +356,8 @@ function make(shop: Shop): ShopGame<Find> {
     s.reach = far
     s.out = clamp(
       h.far,
-      mark + FLAG + 2,
-      Math.max(mark + FLAG + 2, Math.min(far - 4, toEdge(markAt(h.i), h.deg, field, FLAG + 5))),
+      mark + GRIP + 2,
+      Math.max(mark + GRIP + 2, Math.min(far - 4, toEdge(markAt(h.i), h.deg, field, GRIP + 5))),
     )
   }
 
@@ -387,7 +388,9 @@ function make(shop: Shop): ShopGame<Find> {
       // SV-07: once every string is pulled, or as soon as two of them cross.
       return f.marks.every((_, i) => !pulls(f, i) || work.at[i] !== null) || spots().length > 0
     },
-    called: () => ({ submit: find?.job === 'write' ? THERE : DIG }),
+    called: () => ({
+      submit: find?.job === 'write' ? THERE : !find || find.job === 'dig' ? DIG : BOTH,
+    }),
     again: () => missed,
     submit(): Judged {
       const f = now()
@@ -483,7 +486,7 @@ function make(shop: Shop): ShopGame<Find> {
       const s = seen[0]
       const to = f.marks[0]?.to[0]
       if (!s || typeof to !== 'number') return null
-      const out = Math.min(p().r + OUT + FLAG + 7, toEdge(markAt(0), to, p().field, FLAG + 5))
+      const out = Math.min(p().r + OUT + GRIP + 7, toEdge(markAt(0), to, p().field, GRIP + 5))
       return [along(markAt(0), s.deg, s.out), along(markAt(0), to, out)]
     },
     rest() {

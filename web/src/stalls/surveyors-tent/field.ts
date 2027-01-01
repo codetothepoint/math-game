@@ -6,7 +6,9 @@ import { along, apart, cross, hits, OUT, type Spot } from './lay.ts'
 import { n, STRING, STRING_DARK } from './pen.ts'
 import type { Plan } from './plan.ts'
 
-export const FLAG = 19
+export const GRIP = 19
+/** How far inside the field's edge a string ends, so that wherever two of them cross there is room to dig. */
+export const INSET = 8
 /** The grass: two tones in bands, with tufts and daisies, and pegs at its corners. */
 export function grass({ x, y, w, h }: Rect, clear: readonly Spot[], near: number): string {
   let bands = ''
@@ -53,34 +55,34 @@ export function toEdge(p: Spot, deg: number, f: Rect, inset = 0): number {
     ),
   )
 }
-/** How far a string runs: to the field's edge, or to the barn's wall. */
+/** How far a string runs: almost to the field's edge, or to the barn's wall. */
 export function reach(
   p: Plan,
   i: number,
   deg: number,
 ): { readonly far: number; readonly barn: boolean } {
   const from = p.marks[i] ?? { x: 0, y: 0 }
-  const edge = toEdge(from, deg, p.field)
+  const edge = toEdge(from, deg, p.field, INSET)
   const { barn: b } = p
   const stop = b ? hits(from, deg, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, [b.w, b.h]) : null
   return stop !== null && stop < edge ? { far: stop, barn: true } : { far: edge, barn: false }
 }
 
-/** Where a string's flag is when nobody holds it: past the compass, and off everything else. */
-export function flagAt(p: Plan, i: number, deg: number, others: readonly Spot[]): number {
+/** Where a string's handle is when nobody holds it: past the compass, and off everything else. */
+export function gripAt(p: Plan, i: number, deg: number, others: readonly Spot[]): number {
   const from = p.marks[i] ?? { x: 0, y: 0 }
-  const { far } = reach(p, i, deg)
-  const most = Math.min(far - FLAG - 8, toEdge(from, deg, p.field, FLAG + 5))
-  const first = p.r + OUT + FLAG + 7
+  const { far, barn } = reach(p, i, deg)
+  const most = Math.min(barn ? far - GRIP - 8 : far, toEdge(from, deg, p.field, GRIP + 5))
+  const first = p.r + OUT + GRIP + 7
   const free = (d: number, ring: boolean, close = 0): number => {
     const at = along(from, deg, d)
     return Math.min(
       ...p.marks.map((m, j) =>
-        j === i ? 99 : apart(m, at) - (ring ? p.r + OUT + 2 : p.mark + 8 - close) - FLAG,
+        j === i ? 99 : apart(m, at) - (ring ? p.r + OUT + 2 : p.mark + 8 - close) - GRIP,
       ),
-      ...others.map((o) => apart(o, at) - FLAG * 2 - 4 + close),
-      ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - FLAG - p.chest * 0.6),
-      p.barn ? beside(p.barn, at) - FLAG - 8 + close : 99,
+      ...others.map((o) => apart(o, at) - GRIP * 2 - 4 + close),
+      ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - GRIP - p.chest * 0.6),
+      p.barn ? beside(p.barn, at) - GRIP - 8 + close : 99,
     )
   }
   // Off every place where a compass can lie, if there is such a place, and else off all that is there now.
@@ -88,9 +90,9 @@ export function flagAt(p: Plan, i: number, deg: number, others: readonly Spot[])
     for (let d = first; d <= most; d += 6) if (free(d, ring) >= 0) return d
   // Then right up against the next thing, and only then nearer than the compass reaches.
   for (let d = first - 4; d <= most; d += 4) if (free(d, false, 8) >= 0) return d
-  for (let d = first - 6; d > p.mark + FLAG + 4; d -= 6)
+  for (let d = first - 6; d > p.mark + GRIP + 4; d -= 6)
     if (d <= most && free(d, false) >= 0) return d
-  return Math.max(p.mark + FLAG + 2, Math.min(first, most))
+  return Math.max(p.mark + GRIP + 2, Math.min(first, most))
 }
 export const beside = (b: Rect, a: Point): number =>
   Math.hypot(Math.max(b.x - a.x, 0, a.x - b.x - b.w), Math.max(b.y - a.y, 0, a.y - b.y - b.h))
@@ -101,40 +103,62 @@ function offLine(a: Spot, b: Spot, p: Spot): number {
   const k = Math.max(0, Math.min(1, t))
   return Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k)
 }
-/** SV-02: the way a string lies before it is pulled: where its flag has most room. `taken`: where the other flags are. */
+/** SV-02: the way a string lies before it is pulled: where its handle has most room. `taken`: where the other handles are. */
 export function slack(p: Plan, i: number, taken: readonly Spot[] = []): number {
   const from = p.marks[i] ?? { x: 0, y: 0 }
-  const need = p.r + OUT + FLAG * 2 + 12
+  const need = p.r + OUT + GRIP * 2 + 12
   const ways = [0, 180, 90, 270, 45, 315, 135, 225, 20, 340, 160, 200, 70, 290, 110, 250]
   const room = (d: number): number => {
-    const at = along(from, d, need - FLAG - 5)
+    const at = along(from, d, need - GRIP - 5)
     const clear = Math.min(
-      ...p.marks.map((m, j) => (j === i ? 99 : apart(m, at) - p.r - OUT - FLAG - 3)),
-      ...taken.map((o) => apart(o, at) - FLAG * 2 - 8),
-      ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - FLAG - p.chest * 0.8),
-      ...p.laid.map(([a, b]) => offLine(a, b, at) - FLAG - 6),
-      p.barn ? beside(p.barn, at) - FLAG - 8 : 99,
-      p.mole.shown ? apart({ x: p.mole.x, y: p.mole.y - 30 }, at) - FLAG - 40 : 99,
+      ...p.marks.map((m, j) => (j === i ? 99 : apart(m, at) - p.r - OUT - GRIP - 3)),
+      ...taken.map((o) => apart(o, at) - GRIP * 2 - 8),
+      ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - GRIP - p.chest * 0.8),
+      ...p.laid.map(([a, b]) => offLine(a, b, at) - GRIP - 6),
+      p.barn ? beside(p.barn, at) - GRIP - 8 : 99,
+      p.mole.shown ? apart({ x: p.mole.x, y: p.mole.y - 30 }, at) - GRIP - 40 : 99,
     )
     return Math.min(toEdge(from, d, p.field) - need, clear, 12)
   }
   return ways.reduce((a, b) => (room(b) > room(a) + 0.5 ? b : a))
 }
 
-export const string = (a: Spot, deg: number, far: number, i: number, thin = false): string => {
+export const string = (a: Spot, deg: number, far: number, i: number): string => {
+  const e = along(a, deg, far)
+  const d = `M${n(a.x)} ${n(a.y)}L${n(e.x)} ${n(e.y)}`
+  return path(d, { ink: STRING_DARK[i] ?? INK, w: 7 }) + path(d, { ink: STRING[i] ?? INK, w: 3.6 })
+}
+/** SV-02: a string that is laid already is thin, and no finger takes it. */
+export const laid = (a: Spot, deg: number, far: number, i: number): string => {
   const e = along(a, deg, far)
   const d = `M${n(a.x)} ${n(a.y)}L${n(e.x)} ${n(e.y)}`
   return (
-    path(d, { ink: STRING_DARK[i] ?? INK, w: thin ? 5 : 7 }) +
-    path(d, { ink: STRING[i] ?? INK, w: thin ? 2.4 : 3.6 })
+    path(d, { ink: STRING_DARK[i] ?? INK, w: 4.2 }) + path(d, { ink: STRING[i] ?? INK, w: 1.8 })
   )
 }
-/** The round flag that a finger takes, its middle at 0, 0. */
-export const flag = (i: number, held = false): string =>
-  `<circle cy="3" r="${String(FLAG)}" fill="#2b2230" fill-opacity=".22"/>` +
-  `<circle r="${String(FLAG)}" fill="${STRING[i] ?? ''}" stroke="${INK}" stroke-width="${held ? '4.4' : '3.4'}"/>` +
-  `<path d="M${String(-FLAG + 6)} -5A${String(FLAG - 5)} ${String(FLAG - 5)} 0 0 1 -3 ${String(-FLAG + 5.4)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>` +
-  path('M-5 10V-10L9 -4.6L-5 1', { fill: '#fff', ink: '#fff', w: 2.8 })
+/** The peg that it is tied to at the chest. */
+export const peg = (x: number, y: number): string =>
+  path(`M${n(x - 4)} ${n(y - 9)}h8l-1.4 15l-2.6 5l-2.6 -5Z`, {
+    fill: '#d9a05f',
+    ink: '#4c2a10',
+    w: 2.4,
+  }) + path(`M${n(x - 4.6)} ${n(y - 2)}h9.2`, { ink: '#4c2a10', w: 2.6 })
+/** A row of dots from one place to another: a direction that was told, and no string (SV-18, SV-19). */
+export const dots = (a: Spot, b: Spot, ink: string): string => {
+  const line = `M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}`
+  return (
+    path(line, { ink: '#fffdf4', w: 8, more: 'stroke-dasharray="2 13"' }) +
+    path(line, { ink, w: 5, more: 'stroke-dasharray="2 13"' })
+  )
+}
+/** The mole's own. */
+export const MOLE = '#6b4524'
+/** The round handle that a finger takes, its middle at 0, 0, for a string that runs that way: it says it can be turned. */
+export const handle = (i: number, held = false, deg = 0): string =>
+  `<circle cy="3" r="${String(GRIP)}" fill="#2b2230" fill-opacity=".22"/>` +
+  `<circle r="${String(GRIP)}" fill="${STRING[i] ?? ''}" stroke="${INK}" stroke-width="${held ? '4.4' : '3.4'}"/>` +
+  `<path d="M${String(-GRIP + 5)} -5A${String(GRIP - 5)} ${String(GRIP - 5)} 0 0 1 -5 ${String(-GRIP + 5)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>` +
+  `<g transform="rotate(${n(deg)})">${path('M-5.5 -6L-12 0L-5.5 6ZM5.5 -6L12 0L5.5 6Z', { fill: '#fff', ink: '#fff', w: 2.4 })}${path('M0 -6V6', { ink: '#fff', w: 3.2 })}</g>`
 
 export interface Crossing {
   readonly at: Spot
@@ -151,21 +175,13 @@ export function crossings(p: Plan, at: readonly (number | null)[]): readonly Cro
       if (!x || x[0] < p.mark + 6 || x[1] < p.mark + 6) return
       if (x[0] > reach(p, i, a).far + 0.5 || x[1] > reach(p, j, b).far + 0.5) return
       const spot = along(from, a, x[0])
-      const { field: f } = p
-      if (
-        spot.x < f.x + 12 ||
-        spot.x > f.x + f.w - 12 ||
-        spot.y < f.y + 12 ||
-        spot.y > f.y + f.h - 12
-      )
-        return
       if (!out.some((o) => apart(o.at, spot) < 4)) out.push({ at: spot, pair: [i, j] })
     })
   })
   return out
 }
-export const glow = (x: number, y: number, beat: number): string => {
-  const r = 15 + beat * 1.3
+export const glow = (x: number, y: number, beat: number, wide = 15): string => {
+  const r = wide + beat * 1.3
   return (
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="#fffdf4" stroke-width="9"/>` +
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="#d8412c" stroke-width="4.4"/>`
