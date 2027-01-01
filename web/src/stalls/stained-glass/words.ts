@@ -28,12 +28,18 @@ export const CHANGE = 'Change it'
 export const LABELS = {
   yours: 'Your glass',
   all: 'Use it all',
+  drag: 'Drag it into the window',
+  tap: 'Tap to turn. Drag into the window.',
+  empty: 'Some places stay empty',
   line: 'Fold line',
-  lines: 'Fold lines',
   turn: 'Turn',
   one: 'Only one way to fold works',
   miss: 'These don’t match',
 } as const
+/** SW-03: said only where it is so. */
+export const staysEmpty = (j: Job): boolean => j.full.filter((p) => p === EMPTY).length > 1
+/** SW-16: no more than so many are marked after a miss. */
+export const MARKED = 4
 export const moreOf = (n: number): string => `and ${String(n)} more`
 export const symmetry = (n: number): string =>
   `${String(n)} ${n === 1 ? 'line' : 'lines'} of symmetry`
@@ -90,7 +96,7 @@ const lines = (all: readonly Fold[]): string =>
   all.length > 1 ? 'The fold lines are upright and level.' : `The fold line is ${WAY[all[0] ?? 0]}.`
 export const NAME = {
   job: (j: Job, w: Work) =>
-    `${lines(linesOf(j, w))} ${rows(windowOf(j, w))} Your glass: ${j.hand.map((p) => piece(p)).join(', ')}.${j.start === null ? '' : ` ${LABELS.one}.`}`,
+    `${lines(linesOf(j, w))} ${rows(windowOf(j, w))} Your glass: ${j.hand.map((p) => piece(p)).join(', ')}.${staysEmpty(j) ? ` ${LABELS.empty}.` : ''}${j.start === null ? '' : ` ${LABELS.one}.`}`,
   pick: (j: Job, w: Work, i: number) => `Pick ${a(piece(pieceOf(j, w, i)))}`,
   turn: (j: Job, w: Work, i: number) => {
     const p = pieceOf(j, w, i)
@@ -121,12 +127,16 @@ export const NAME = {
     const made = windowOf(j, w)
     if (!bad.length)
       return `It is ${j.name.replace(/^[AT]/, (c) => c.toLowerCase())}, with ${symmetry(foldsOf(made).length)}.`
-    return bad
-      .map(
-        (set) =>
-          `${set.map((k) => `${capital(spot(k))}: ${spoken(made[k] ?? EMPTY)}`).join('. ')}. These don’t match.`,
-      )
-      .join(' ')
+    const more = bad.length - MARKED
+    return (
+      bad
+        .slice(0, MARKED)
+        .map(
+          (set) =>
+            `${set.map((k) => `${capital(spot(k))}: ${spoken(made[k] ?? EMPTY)}`).join('. ')}. These don’t match.`,
+        )
+        .join(' ') + (more > 0 ? ` ${capital(moreOf(more))}.` : '')
+    )
   },
 } as const
 

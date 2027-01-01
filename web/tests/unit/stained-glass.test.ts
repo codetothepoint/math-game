@@ -25,6 +25,7 @@ import {
   openingOf,
   OPENINGS,
   SAYS,
+  staysEmpty,
   symmetry,
 } from '../../src/stalls/stained-glass/words.ts'
 import { answer, EVERY, gaps, job, LEVELS, miss } from '../stained-stand.ts'
@@ -296,5 +297,15 @@ describe('the words (§5)', () => {
     expect(NAME.job(job(5), nothing(job(5)))).toContain('The fold lines are upright and level.')
     expect(NAME.end(j, answer(j))).toBe('It is a butterfly, with 1 line of symmetry.')
     expect(NAME.end(j, miss(j))).toContain('These don’t match.')
+    expect(said).toContain('Some places stay empty.')
+    // SW-16: as on the card, no more than four, and how many more.
+    const told = NAME.end(job(3), { ...answer(job(3)), fold: 45 })
+    expect(told.split('These don’t match.')).toHaveLength(5)
+    expect(told).toMatch(/And 7 more\.$/)
+  })
+  it('SW-03: it says that some places stay empty only where more than one does', () => {
+    for (const [, j] of EVERY)
+      expect(staysEmpty(j), j.id).toBe(j.full.filter((p) => p === EMPTY).length > 1)
+    expect(EVERY.some(([, j]) => !staysEmpty(j))).toBe(true)
   })
 })

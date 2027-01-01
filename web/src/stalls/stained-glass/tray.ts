@@ -8,7 +8,7 @@ import { dropAt, type Held } from './hands.ts'
 import { colorOf, cornerOf, EMPTY, type Fold, type Pane } from './panes.ts'
 import { cellAt, type Plan } from './plan.ts'
 import { open, type Job, type Work } from './rounds.ts'
-import { LABELS, moreOf } from './words.ts'
+import { LABELS, MARKED, moreOf } from './words.ts'
 
 const BROWN = '#5a3414'
 /** SW-23: the arrow in the empty half of a pane that a tap turns. */
@@ -71,7 +71,7 @@ export function piece(
 
 /** SW-03: the tray itself. `away`: which pieces are not on it. */
 export function trayArt(p: Plan, away: readonly boolean[]): string {
-  const { card: c, slots, head, note, small } = p
+  const { card: c, slots, head, how, note, small } = p
   const size = small ? 16 : Math.min(23, head * 0.55)
   const y = c.y + head / 2 + 1
   const pad = small ? 10 : 15
@@ -84,6 +84,18 @@ export function trayArt(p: Plan, away: readonly boolean[]): string {
     path(`M${n(c.x + 14)} ${n(c.y + 5)}h${n(c.w - 28)}`, { ink: '#f8d8a4', w: 3 }) +
     text(c.x + pad, y, s, LABELS.yours, INK, 'start') +
     text(c.x + c.w - pad, y, s * 0.84, LABELS.all, BROWN, 'end') +
+    how.rows
+      .map((t, i) =>
+        text(
+          c.x + pad,
+          c.y + head + (small ? -2 : -3) + (i + 0.5) * how.size * 1.22,
+          how.size,
+          t,
+          BROWN,
+          'start',
+        ),
+      )
+      .join('') +
     slots
       .map((q, i) =>
         away[i]
@@ -101,8 +113,8 @@ export function trayArt(p: Plan, away: readonly boolean[]): string {
       : text(
           c.x + c.w / 2,
           note,
-          fitted(LABELS.one, small ? 14 : 18, c.w - 20, small ? 10 : 13),
-          LABELS.one,
+          fitted(LABELS.empty, small ? 12.5 : 16, c.w - 20, small ? 10 : 13),
+          LABELS.empty,
           BROWN,
         ))
   )
@@ -191,6 +203,54 @@ function block(
     )
   return s
 }
+/** SW-16: how the sets that don't match lie on their card: so many of them, that many in a row, each pane so big. */
+interface Rack {
+  readonly shown: number
+  readonly q: number
+  readonly across: number
+  readonly rows: number
+  /** How high a line of words is, and the title, and how far everything is from the card's edge. */
+  readonly row1: number
+  readonly head: number
+  readonly pad: number
+  /** How much room words have under them. */
+  readonly low: number
+}
+/** How a block and its letter share a place: as wide as that, as high as 2.45, or half as high where the two are side by side. */
+const BW = 2.9
+const highOf = (lines: readonly Fold[]): number =>
+  lines.length === 1 && lines[0] === 0 ? 1.3 : 2.45
+/** `all`: how many there are. No more than four are shown, and fewer where there is no room for that. */
+export function rackOf(
+  a: Rect,
+  all: number,
+  lines: readonly Fold[],
+  small: boolean,
+  note = '',
+): Rack {
+  const row1 = small ? 16 : 22
+  const head = small ? 24 : 34
+  const pad = small ? 8 : 14
+  const low = (count: number): number => (count < all ? row1 : 0) + (note ? row1 : 0)
+  const bh = highOf(lines)
+  const fit = (count: number): { q: number; across: number; rows: number } => {
+    let best = { q: 0, across: 1, rows: 1 }
+    const room = a.h - head - pad - low(count)
+    for (let across = 1; across <= count; across++) {
+      const rows = Math.ceil(count / across)
+      const q = Math.min(
+        (a.w - 2 * pad) / across / (BW + 0.9),
+        room / rows / (bh + (rows > 1 ? 0.28 : 0.1)),
+        small ? 30 : 46,
+      )
+      if (q > best.q) best = { q, across, rows }
+    }
+    return best
+  }
+  let shown = Math.min(all, MARKED)
+  while (shown > 1 && fit(shown).q < (small ? 13 : 19)) shown--
+  return { shown, ...fit(shown), row1, head, pad, low: low(shown) }
+}
 /** SW-16: which panes don't match, each set with its letter. */
 export function whyNot(
   a: Rect,
@@ -200,32 +260,9 @@ export function whyNot(
   /** What is as true as before, where the player turns the line. */
   note = '',
 ): string {
-  const row1 = small ? 17 : 24
-  const low = (count: number): number => (count < all.length ? row1 : 0) + (note ? row1 : 0)
-  const head = small ? 24 : 36
-  const pad = small ? 8 : 14
-  const level = lines.length === 1 && lines[0] === 0
-  /** How a block and its letter share a place: as wide as 2.2, as high as 2.2, or half as high where the two are side by side. */
-  const [bw, bh] = [2.9, level ? 1.3 : 2.45]
-  const fit = (count: number): { q: number; across: number; rows: number } => {
-    let best = { q: 0, across: 1, rows: 1 }
-    const room = a.h - head - pad - low(count)
-    for (let across = 1; across <= count; across++) {
-      const rows = Math.ceil(count / across)
-      const q = Math.min(
-        (a.w - 2 * pad) / across / (bw + 0.6),
-        room / rows / (bh + (rows > 1 ? 0.28 : 0.1)),
-        small ? 30 : 46,
-      )
-      if (q > best.q) best = { q, across, rows }
-    }
-    return best
-  }
-  let shown = all.length
-  while (shown > 1 && fit(shown).q < (small ? 13 : 20)) shown--
-  const { q, across, rows } = fit(shown)
-  const [cw, ch] = [(a.w - 2 * pad) / across, q * (bh + (rows > 1 ? 0.28 : 0.1))]
-  const need = head + rows * ch + pad * 0.6 + low(shown)
+  const { shown, q, across, rows, row1, head, pad, low } = rackOf(a, all.length, lines, small, note)
+  const [cw, ch] = [(a.w - 2 * pad) / across, q * (highOf(lines) + (rows > 1 ? 0.28 : 0.1))]
+  const need = head + rows * ch + pad * 0.6 + low
   const h = Math.min(a.h, need)
   const size = fitted(LABELS.miss, small ? 15 : 21, a.w - 2 * pad, 13)
   let s =
@@ -237,9 +274,10 @@ export function whyNot(
     const many = Math.min(across, shown - row * across)
     const x = a.x + a.w / 2 + ((i % across) - many / 2 + 0.5) * cw
     const y = a.y + head + (row + 0.5) * ch
-    const left = x - (q * bw) / 2
+    const left = x - (q * BW) / 2
+    const r = Math.max(small ? 7 : 9.5, q * 0.28)
     s +=
-      badge(left + q * 0.26, y, Math.max(small ? 7 : 9.5, q * 0.28), i) +
+      badge(left + q * 0.7 - r - (small ? 4 : 5) - q * 0.07, y, r, i) +
       block(all[i] ?? [], lines, left + q * 0.7, y - q * 1.1, q)
   }
   const under = (i: number): number => a.y + h - (small ? 12 : 17) - i * row1

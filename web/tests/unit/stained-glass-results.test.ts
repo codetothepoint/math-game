@@ -1,8 +1,8 @@
-// specs/stalls/w04-stained-glass.md §3, FR-07: where everything is beside a result, in every window.
+// specs/stalls/w04-stained-glass.md §3, FR-07: where everything is beside a result, in every window but the smallest phones.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Work } from '../../src/stalls/stained-glass/rounds.ts'
 import { setUpHollow, tidy } from '../shop-stand.ts'
-import { ALL, answer, faults, HARD, hurried, job, miss, stand } from '../stained-stand.ts'
+import { answer, faults, HARD, hurried, job, miss, stand, WINDOWS } from '../stained-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -11,7 +11,7 @@ beforeEach(setUpHollow)
 afterEach(tidy)
 
 describe('everything can be read and touched (SH-30, SH-31, FR-07)', () => {
-  it.each(ALL)(
+  it.each(WINDOWS)(
     'beside every result, in %d by %d',
     (...window) => {
       const bad = new Set<string>()

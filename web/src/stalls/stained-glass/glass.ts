@@ -44,15 +44,29 @@ const corners = (x: number, y: number, w: number, c: number): (readonly [number,
   ] as const
   return [3, 0, 1].map((d) => all[(c + d) % 4] ?? all[0])
 }
+/** A half pane's edge, its three corners as round as a whole pane's: the two sharp ones end well inside the place. */
+function round(all: readonly (readonly [number, number])[], r: number): string {
+  let d = ''
+  all.forEach(([x, y], i) => {
+    const [a = [0, 0], b = [0, 0]] = [all[(i + 2) % 3], all[(i + 1) % 3]]
+    const to = ([u, v]: readonly [number, number]): readonly [number, number] => {
+      const far = Math.hypot(u - x, v - y)
+      return [(u - x) / far, (v - y) / far]
+    }
+    const [p, q] = [to(a), to(b)]
+    const wide = Math.acos(p[0] * q[0] + p[1] * q[1])
+    const cut = r / Math.tan(wide / 2)
+    const way = p[0] * q[1] - p[1] * q[0] < 0 ? 1 : 0
+    d += `${i ? 'L' : 'M'}${n(x + p[0] * cut)} ${n(y + p[1] * cut)}A${n(r)} ${n(r)} 0 0 ${String(way)} ${n(x + q[0] * cut)} ${n(y + q[1] * cut)}`
+  })
+  return `${d}Z`
+}
 /** The edge of a pane in a place `s` wide, so far inside the lead. */
 export function edgeOf(p: Pane, x: number, y: number, s: number, inset: number): string {
   const c = cornerOf(p)
   const [a, b, w] = [x + inset, y + inset, s - 2 * inset]
-  if (c !== null)
-    return `M${corners(a, b, w, c)
-      .map(([u, v]) => `${n(u)} ${n(v)}`)
-      .join('L')}Z`
   const r = Math.min(6, w * 0.12)
+  if (c !== null) return round(corners(a, b, w, c), r * 0.7)
   return `M${n(a + r)} ${n(b)}h${n(w - 2 * r)}q${n(r)} 0 ${n(r)} ${n(r)}v${n(w - 2 * r)}q0 ${n(r)} ${n(-r)} ${n(r)}h${n(2 * r - w)}q${n(-r)} 0 ${n(-r)} ${n(-r)}v${n(2 * r - w)}q0 ${n(-r)} ${n(r)} ${n(-r)}Z`
 }
 /** A glint where the sun comes through. */
@@ -83,7 +97,7 @@ export function glass(p: Pane, x: number, y: number, s: number, lit = 0): string
       ? [x, y]
       : [x + s * (c === 1 || c === 2 ? 0.43 : 0.07), y + s * (c === 2 || c === 3 ? 0.43 : 0.07)]
   return (
-    path(d, { fill: t.fill, ink: t.fill, w: c === null ? 0 : 1.6 }) +
+    path(d, { fill: t.fill, w: 0 }) +
     path(`M${n(sx + ox)} ${n(sy + oy)}H${n(sx + ux)}L${n(sx + ox)} ${n(sy + uy)}Z`, {
       fill: t.pale,
       ink: t.pale,
@@ -110,7 +124,7 @@ export function hole(x: number, y: number, s: number): string {
       : '')
   )
 }
-/** All the panes of a window or a picture of one, `s` wide each. */
+/** All the panes of a window or a picture of one, `s` wide each, with so much more lead in the middle. */
 export const panesOf = (
   w: readonly Pane[],
   x: number,
@@ -118,10 +132,15 @@ export const panesOf = (
   s: number,
   across: number,
   lit = 0,
+  gap = 0,
 ): string =>
   w
     .map((p, k) => {
-      const [a, b] = [x + (k % across) * s, y + Math.floor(k / across) * s]
+      const [c, r] = [k % across, Math.floor(k / across)]
+      const [a, b] = [
+        x + c * s + (c * 2 < across ? 0 : gap),
+        y + r * s + (r * 2 < across ? 0 : gap),
+      ]
       return (p === EMPTY || cornerOf(p) !== null ? hole(a, b, s) : '') + glass(p, a, b, s, lit)
     })
     .join('')
