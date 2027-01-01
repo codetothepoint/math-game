@@ -163,18 +163,18 @@ function board(
 const lettersOn = (h: number): number => (h < 24 ? 11 : 15)
 export function signs(q: Plan, buoy: Buoy | null): string {
   const { pier, x } = q
-  // From the sign to what it names.
-  const line = `M${f(pier.x + pier.w - 3)} ${f(pier.y + pier.h / 2)}H${f(x - 22)}`
-  let s =
-    (x - 22 - pier.x - pier.w > 6
-      ? path(line, { ink: '#6e3c17', w: 7 }) + path(line, { ...WOOD, ink: '#d9a566', w: 3 })
-      : '') + board(pier, [buoy ? PIER.other : PIER.start], lettersOn(pier.h), 'right', '#6e3c17')
-  if (buoy) {
-    const right = buoy.sign.x > buoy.at.x
-    s +=
-      redBuoy(buoy.at.x, buoy.at.y + 12) +
-      board(buoy.sign, BUOY, lettersOn(buoy.sign.h / 1.6), right ? 'left' : 'right', '#a8281c')
+  let s = ''
+  if (pier) {
+    // From the sign to what it names.
+    const line = `M${f(pier.x + pier.w - 3)} ${f(pier.y + pier.h / 2)}H${f(x - 22)}`
+    if (x - 22 - pier.x - pier.w > 6)
+      s += path(line, { ink: '#6e3c17', w: 7 }) + path(line, { ink: '#d9a566', w: 3 })
+    s += board(pier, [buoy ? PIER.other : PIER.start], lettersOn(pier.h), 'right', '#6e3c17')
   }
+  if (buoy)
+    s +=
+      (buoy.at ? redBuoy(buoy.at.x, buoy.at.y + 12) : '') +
+      board(buoy.sign, BUOY, lettersOn(buoy.sign.h / 1.6), buoy.right ? 'left' : 'right', '#a8281c')
   return s
 }
 const redBuoy = (x: number, y: number): string =>

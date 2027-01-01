@@ -118,7 +118,7 @@ export function docks(q: Plan): { readonly k: number; readonly at: readonly Poin
   const top = q.y - DIAL.lamp * q.u
   const pier = 22 + 3 * Math.min(q.u, 2)
   const most = q.k * 1.4
-  const under = Math.min(most, (top - 8 - SHORE) / 164, (q.sea.w / 2 - pier) / 100)
+  const under = Math.min(most, (top - 8 - SHORE) / 178, (q.sea.w / 2 - pier) / 100)
   const beside = Math.min(most, (q.sea.w / 2 - pier) / 200, (q.sea.h - 20) / 130)
   const k = Math.max(under, beside)
   const y = SHORE + 78 * k
@@ -130,7 +130,7 @@ export function docks(q: Plan): { readonly k: number; readonly at: readonly Poin
       { x: q.x + wide, y },
       beside > under
         ? { x: q.x + wide + 98 * k, y: y + 14 * k }
-        : { x: q.x, y: Math.max(y + 68 * k, Math.min(end + 66 * k, top - 20 * k)) },
+        : { x: q.x, y: Math.max(y + 80 * k, Math.min(end + 66 * k, top - 20 * k)) },
     ],
   }
 }

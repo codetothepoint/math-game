@@ -55,7 +55,7 @@ When the last is found the fog lifts from the whole sea and the dial goes. All t
 ## 5. On the screen
 - LH-22: **In a wide window** Hasan is at the left, on the gallery of the lighthouse, with what he says over him. The card is at the right, with the big button under it. **In the others** the sea has the whole width, the card is under it, and Hasan is at the bottom left. The pier is at the top everywhere. In a result Again and Next have the big button's place and the corner.
 - LH-23: The boats that have been found wait at the sea's two sides where it is wide enough for that, and otherwise along its near edge.
-- LH-24: **The smallest phones** (FR-07). The dial comes first. On the card the line about 360° goes before anything else does, and then the heading over the three boats.
+- LH-24: **The smallest phones** (FR-07). The dial comes first. On the card the line about 360° goes before anything else does, and then, in the lowest, how many boats are found. Nobody waits out on the sea there: who is found is on the card. At level 5 the pier has no sign there, and where there is no room for the buoy beside its own sign, the sign is there alone.
 - LH-25: **Keys** (SH-33): the lamp on or back by 5 degrees and by 30. A screen reader hears how far it has turned, each call, and what came of each flash.
 
 ## 6. Words
