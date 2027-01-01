@@ -46,6 +46,8 @@ export interface Judged {
   readonly told?: string
   /** What Again is called after this one, where it starts the round from what the player had made (`ShopGame.again`). */
   readonly again?: string
+  /** What it moves (SH-12), in a shop where that isn't what the player sees of it. */
+  readonly counts?: 'right' | 'miss' | 'nothing'
 }
 /** Draws a world's people: Tessera's puppet, or one of its own (../../places/world-09/people.js). */
 export interface Puppet {
@@ -98,6 +100,8 @@ export interface ShopGame<R extends Round> {
   work(): unknown
   /** SH-04: whether Submit is live. */
   ready(): boolean
+  /** A press on the big button, before it settles anything: true where the shop has used it, and the round goes on. */
+  pressed?(): boolean
   /** Settles the round: nothing after this changes what it was. */
   submit(): Judged
   readonly finger: Finger

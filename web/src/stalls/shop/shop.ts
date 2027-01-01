@@ -274,13 +274,22 @@ export function openShop<R extends Round>(
     if (phase !== 'play' || fresh > 0 || !game.ready()) return
     onKeys = has('submit')
     game.rest?.()
+    if (game.pressed?.()) {
+      if (onKeys && keys.submit.node.disabled) focusFirst()
+      return
+    }
     host.play('press')
     // The result needs the buttons' place, and nothing lies over it (TS-59).
     host.tools?.show(false)
     phase = 'show'
-    const { right, line, steps, told, again: called } = game.submit()
+    const { right, line, steps, told, again: called, counts } = game.submit()
     againName = called ?? null
-    const end = finish(state, play, right, kind.firstTry)
+    const end = finish(
+      state,
+      counts === 'nothing' ? { ...play, counts } : play,
+      counts ? counts === 'right' : right,
+      kind.firstTry,
+    )
     state = end.state
     again = end.again
     save()
