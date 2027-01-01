@@ -236,8 +236,7 @@ export const goingAbout = (
       const away = (p) => Math.hypot(me.x - p[0], me.z - p[1])
       // on wheels it can stand there, level with the deck, and get into town
       expect(G.w[cell(...ride.stand)]).toBe(0)
-      expect(t.height(...ride.stand)).toBe(0)
-      expect(t.height(...ride.deck)).toBe(0)
+      expect(t.height(...ride.stand)).toBe(t.height(...ride.deck))
       town.arrive()
       expect(away(ride.deck)).toBeLessThan(0.1)
       await run(3)

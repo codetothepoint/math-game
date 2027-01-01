@@ -939,15 +939,15 @@ export function makeParts(R, height, { kit = () => new Kit(), sunk = false } = {
   /**
    * The world's ride, waiting where it let AST-3R off (TS-55): the steamer tied up at the river end of a level stage, with a plank
    * down to it. edge: the middle of the stage's end; face: the way AST-3R rolls aboard; lie: the way the bow points; stand: where
-   * AST-3R waits on the stage. The deck is level with the stage, so nobody needs a step.
+   * AST-3R waits on the stage. The deck is level with the stage, so nobody needs a step. y: how high that is.
    */
-  const moor = ({ edge, face, lie, stand }) => {
+  const moor = ({ edge, face, lie, stand, y = 0 }) => {
     const size = 1.62,
       ahead = 1.45 * size, // the open foredeck, that far ahead of the boat's middle
       off = 1.6, // from the stage to the middle of the boat
       deck = [edge[0] + Math.sin(face) * off, edge[1] + Math.cos(face) * off],
       { boat } = steamer(),
-      low = 0.03 - 0.5 * size
+      low = y + 0.03 - 0.5 * size
     boat.scale.setScalar(size)
     boat.rotation.y = lie
     const [s, c] = [Math.sin(lie), Math.cos(lie)],
@@ -969,7 +969,7 @@ export function makeParts(R, height, { kit = () => new Kit(), sunk = false } = {
       )
       for (const u of [0.2, 0.5, 0.8]) k.seg([-0.78, 0.052, u], [0.78, 0.052, u], '#a5743f', 0.5)
     })
-    plank.position.set(edge[0], 0.045, edge[1])
+    plank.position.set(edge[0], y + 0.045, edge[1])
     plank.rotation.y = face
     out.boat = boat
     out.ride = {
@@ -979,7 +979,7 @@ export function makeParts(R, height, { kit = () => new Kit(), sunk = false } = {
         { ...{ y: low, w: 1.3, d: 3.4, h: 1, a: lie }, x: x + s * 0.65, z: z + c * 0.65 },
         { ...{ y: low, w: 1.1, d: 1.75, h: 3.63, a: lie }, x: x - s * 0.16, z: z - c * 0.16 },
       ],
-      pin: [x, 3.4, z],
+      pin: [x, y + 3.4, z],
     }
   }
   /** Pigeons that hop off when someone walks by. keep: puts where one would come down back where they belong. */
