@@ -1,27 +1,33 @@
 // What Skate Ramp looks like at any moment (specs/stalls/w04-skate-ramp.md §2, SK-15 to SK-17), as SVG text: each of its layers by itself.
-import { at, text } from '../rope-and-tailor/ink.ts'
+import { at, fade, text, wide } from '../rope-and-tailor/ink.ts'
 import { clueCard, goalCard } from './cards.ts'
-import { dropAt, tagSize, under, type Scene } from './hands.ts'
+import { dropAt, under, type Scene } from './hands.ts'
 import { hay } from './park.ts'
-import { clamp, foot, right, tagOut, type Plan } from './plan.ts'
+import { clamp, right, type Ramp } from './plan.ts'
 import { asleep, flying, HIGH, RIDERS, type Who } from './rider.ts'
-import { fits, forgotRock, offBy, rampOf, steepOf, wedge, without } from './rounds.ts'
+import { fits, forgotRock, offBy, rampOf, wedge, without } from './rounds.ts'
 import { clap, riding } from './show.ts'
+import { markSize, tagSize } from './tags.ts'
 import {
+  back,
+  BLUE,
+  GREEN,
   gone,
+  line,
   lit,
-  needed,
-  out,
   pin,
   quarter,
+  RED,
   rock,
+  sayAt,
+  sign,
   slab,
   STONE,
-  sweep,
   tag,
   wood,
   type Pose,
 } from './wedge.ts'
+import { whyOf } from './why.ts'
 import { clueSum, deg, LABELS, sumOf, totalOf } from './words.ts'
 
 const two = ({ job }: Scene): boolean => job.needs.length > 1
@@ -47,7 +53,8 @@ export function bird(s: Scene): string {
   const q = s.plan
   if (two(s)) return ''
   const k = (q.rider / HIGH) * 0.66
-  const x = right(q.roof) - 20 - 34 * k * (q.shape === 'wide' ? 1.5 : 1.15)
+  // All of it is over the roof, its beak as well.
+  const x = right(q.roof) - 50 * k
   const lands = offBy(s.job, s.work)[0] === 0
   const off = lands ? clamp(((s.show.go[0] ?? 0) - 1.7) / 1.1, 0, 1) : 0
   if (off >= 1) return ''
@@ -55,14 +62,48 @@ export function bird(s: Scene): string {
   const flap = Math.sin(off * 40) * 0.8
   return at(x + off * 190, q.roof.y - off * 210, flying(flap), k * 1.1, -14)
 }
-/** SK-15: how far past the ramp's edge the line goes: over the tags, and under what is along the top. */
-function far(q: Plan, need: number): number {
-  const size = tagSize(q, true)
-  const [card, ramp] = [q.goals[0], q.ramps[0]]
-  if (q.ramps.length > 1 || !card || !ramp) return tagOut(q.u) + 4
-  const top = q.shape === 'wide' ? q.top : foot(card) + 4
-  const most = (q.ground - top - size * 0.7) / Math.sin((need * Math.PI) / 180)
-  return Math.min(most - ramp.R, tagOut(q.u) + size * 3)
+/** SK-02: what the ramp's place says while nothing lies there, in the biggest letters that fit, over the rock if there is one. */
+const invited = new WeakMap<Ramp, string>()
+function invites(ramp: Ramp, stone: number, u: number): string {
+  const was = invited.get(ramp)
+  if (was !== undefined) return was
+  const { x, y, R, way } = ramp
+  const words = LABELS.drag.split(' ')
+  const ways = [[words.slice(0, 2).join(' '), words[2] ?? ''], words]
+  const floor = (px: number): number =>
+    Math.max(R < 90 ? 3 : 6, Math.tan((stone * Math.PI) / 180) * px + (R < 90 ? 1 : 4))
+  let best = { size: 0, off: 0, px: 0, py: 0, rows: words }
+  for (const rows of ways)
+    for (let py = 0.25; py < 0.62; py += 0.03)
+      for (let px = 0.24; px < 0.6; px += 0.03) {
+        const [cx, cy] = [px * R, py * R]
+        // As big as can be, and then as near to the middle.
+        const off = Math.hypot(px - 0.45, py - (stone ? 0.5 : 0.36))
+        for (let size = clamp(20 * u, 15, 26); size >= best.size; size -= 0.5) {
+          if (size === best.size && off >= best.off) break
+          const w = Math.max(...rows.map((t) => wide(t, size))) / 2 + (R < 90 ? 4 : 8)
+          const h = (rows.length * size * 1.2) / 2 + (R < 90 ? 0 : 2)
+          if (cx - w < 0 || cy - h < floor(cx + w) || Math.hypot(cx + w, cy + h) > R - 3) continue
+          best = { size, off, px: cx, py: cy, rows }
+          break
+        }
+      }
+  const { size, rows } = best
+  const said = rows
+    .map((t, i) =>
+      size
+        ? text(
+            x + way * best.px,
+            y - best.py + (i - (rows.length - 1) / 2) * size * 1.2,
+            size,
+            t,
+            '#2f4657',
+          )
+        : '',
+    )
+    .join('')
+  invited.set(ramp, said)
+  return said
 }
 /** The ramps, and over the riders what is written on them. */
 export function ramps(s: Scene): { readonly art: string; readonly tags: string } {
@@ -74,21 +115,15 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
     let mine = ''
     const pose: Pose = { x: ramp.x, y: ramp.y, r: ramp.R, from: 0, way: ramp.way }
     const pile = (work.piles[k] ?? []).filter((i) => !aloft(s, i))
+    const t = q.rock
+    const stone = t ? sign(pose.x + t.x, pose.y - t.y, t.rows, size, STONE[2]) : ''
     if (!ended) art += quarter(pose)
     if (job.rock) {
       art += rock(pose, job.rock)
-      const [x, y] = out(pose, ramp.R + tagOut(q.u), job.rock / 2)
-      const words = `${LABELS.rock} ${deg(job.rock)}`
-      mine += tag(x + (words.length * size * 0.5) / 2 - size * 0.7, y, words, size, STONE[2])
-    } else if (!pile.length && !held && !over && picked === null) {
-      const small = Math.min(
-        ...[clamp(18 * q.u, 11, 24), ramp.R * 0.185, Math.max(13.4, ramp.R * 0.16)],
-      )
-      const mid = ramp.x + ramp.way * ramp.R * 0.46
-      LABELS.here.forEach((t, i) => {
-        art += text(mid, ramp.y - ramp.R * 0.34 + i * small * 1.2, small, t, '#41586a')
-      })
+      mine += stone
     }
+    if (!ended && !pile.length && !held && !over && picked === null)
+      art += invites(ramp, job.rock, q.u)
     for (const i of pile) {
       art += wedgeNow(s, i, false)
       const t = s.seen[i]
@@ -99,13 +134,13 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
     if (!ended && lay !== null && fits(job, work, lay, k))
       art += lit({ ...pose, from: under(job, without(work, lay), lay, k) }, wedge(job, lay))
     if (ended && show.why > 0) {
-      const [steep, need] = [steepOf(job, work)[k] ?? 0, job.needs[k] ?? 0]
-      art += sweep(pose, steep, show.why)
-      // With two of them there is no room past the tags, and the sums are on the cards.
-      if (steep !== need && show.why > 0.6)
-        mine =
-          needed(pose, need, `${LABELS.need} ${deg(need)}`, size, far(q, need)) +
-          (two(s) ? '' : mine)
+      const { lines, tags: room } = whyOf(s, k)
+      const ink = lines.length < 2 ? GREEN : BLUE
+      const grown = clamp(show.why / 0.6, 0, 1)
+      if (!room) mine = stone
+      lines.forEach((m, i) => (art += line(pose, m, i ? RED : ink, grown, i > 0)))
+      const said = lines.map((m, i) => sayAt(m, markSize(q), i ? RED : ink)).join('')
+      mine += fade(clamp((show.why - 0.5) / 0.3, 0, 1), said)
     }
     art += pin(pose)
     tags += mine
@@ -114,11 +149,13 @@ export function ramps(s: Scene): { readonly art: string; readonly tags: string }
 }
 export const rack = (s: Scene): string =>
   s.plan.slots
-    .map(({ x, y }, i) =>
-      rampOf(s.work, i) !== null || aloft(s, i)
-        ? gone({ x, y, r: s.plan.r, from: 0, way: 1 }, wedge(s.job, i))
-        : wedgeNow(s, i),
-    )
+    .map(({ x, y, tag: ty }, i) => {
+      const on = rampOf(s.work, i) !== null
+      if (!on && !aloft(s, i)) return wedgeNow(s, i)
+      const place = gone({ x, y, r: s.plan.r, from: 0, way: 1 }, wedge(s.job, i))
+      if (!on || s.ended) return place
+      return place + back(x + s.plan.r / 2, ty, tagSize(s.plan, false), wood(i))
+    })
     .join('')
 export function cards(s: Scene): string {
   const { plan: q, job, work, picked, ended, show } = s

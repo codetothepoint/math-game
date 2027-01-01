@@ -3,7 +3,7 @@
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { at, fitted, n, text, wide } from '../rope-and-tailor/ink.ts'
-import { base, clamp, foot, middle, right, type Plan } from './plan.ts'
+import { base, boardHigh, clamp, foot, middle, right, type Plan } from './plan.ts'
 import { LABELS } from './words.ts'
 
 const groundOf = (l: Layout): number => {
@@ -65,7 +65,11 @@ export function room(l: Layout): string {
       box(-10, sea, W + 20, ground - sea + 10, 0, { fill: '#63b6da', w: 0 }) +
       path(`M-10 ${n(sea)}H${n(W + 10)}`, { ink: '#3c8fb5', w: 3 }) +
       path(waves, { ink: '#a9dcf0', w: 3 }) +
-      sail(W * (shape === 'wide' ? 0.655 : 0.72), 0.5 * u, '#f0785a') +
+      sail(
+        W * { tall: 0.72, square: 0.575, wide: H > 600 ? 0.46 : 0.655 }[shape],
+        0.5 * u,
+        '#f0785a',
+      ) +
       path(
         `M-10 ${n(ground + 4)}V${n(ground - 20 * u)}Q${n(W * 0.2)} ${n(ground - 34 * u)} ${n(W * 0.42)} ${n(ground - 18 * u)}T${n(W * 0.78)} ${n(ground - 20 * u)}T${n(W + 10)} ${n(ground - 26 * u)}V${n(ground + 4)}Z`,
         { fill: '#8fcf74', w: 0 },
@@ -114,38 +118,45 @@ export function hay(r: Rect, shake = 0): string {
   return path(tufts, { ink: '#d9aa3c', w: 3 }) + s
 }
 
-/** The board that says where to land, with an arrow up. */
+/** The board that says where to land, with an arrow up: in one row, in two with the arrow beside them, or in three. */
 function sign(x: number, y: number, w: number, h: number): string {
   const [one, two] = LABELS.land.split(' ') as [string, string]
-  const row = h < 28 || (h < 42 && w > 96)
-  const s = row ? Math.min(h * 0.3, w * 0.1) : Math.min(h * 0.25, w * 0.13)
+  const row = h < 28 || w > h * 2.5
+  const slim = !row && w < 62 && h > 42
+  const s = row ? Math.min(h * 0.3, w * 0.1) : slim ? h * 0.11 : Math.min(h * 0.25, w * 0.13)
   const size = row
     ? fitted(LABELS.land, h * 0.62, w - 13 - 1.6 * s, 9)
-    : Math.min(22, h * 0.34, (w - 16 - 1.7 * s) / 2.25)
+    : slim
+      ? Math.min(18, h * 0.26, (w - 12.5) / 2.25)
+      : Math.min(22, h * 0.34, (w - 14 - 1.7 * s) / 2.25)
   const words = wide(row ? LABELS.land : one, size)
   // The words and the arrow together are in the middle.
-  const from = x + (w - words - 6 - 1.6 * s) / 2
-  const ax = from + words + 6 + s * 0.8
-  const ay = y + h / 2
+  const from = x + (w - words - (slim ? 0 : 6 + 1.6 * s)) / 2
+  const mid = from + words / 2
+  const [ax, ay] = slim ? [mid, y + h * 0.2] : [from + words + 6 + s * 0.8, y + h / 2]
+  const rows = slim ? [0.49, 0.77] : [0.31, 0.69]
   return (
     box(x, y, w, h, 8, { fill: '#2f9e44', ink: '#14501f', w: 3.4 }) +
     (row
-      ? text(from + words / 2, ay, size, LABELS.land, '#fff')
-      : text(from + words / 2, y + h * 0.31, size, one, '#fff') +
-        text(from + words / 2, y + h * 0.69, size, two, '#fff')) +
+      ? text(mid, ay, size, LABELS.land, '#fff')
+      : [one, two].map((t, i) => text(mid, y + h * (rows[i] ?? 0), size, t, '#fff')).join('')) +
     path(
       `M${n(ax)} ${n(ay - s)}L${n(ax + s * 0.8)} ${n(ay)}H${n(ax + s * 0.32)}V${n(ay + s)}H${n(ax - s * 0.32)}V${n(ay)}H${n(ax - s * 0.8)}Z`,
       { fill: '#fff', w: 0 },
     )
   )
 }
-/** The landing mat along the top of a roof. */
+/** The landing mat along the top of a roof, in plain stripes. */
 const mat = (x: number, y: number, w: number): string => {
-  let chevrons = ''
-  for (let q = x + 12; q < x + w - 8; q += 22) chevrons += `M${n(q)} ${n(y + 3)}l5 4l5 -4`
+  const many = Math.max(3, Math.round(w / 15) | 1)
+  const each = (w - 3) / many
+  let stripes = ''
+  for (let i = 1; i < many; i += 2)
+    stripes += box(x + 1.5 + i * each, y + 1.4, each, 7.2, 0, { fill: '#e9ffe9', w: 0 })
   return (
-    box(x, y, w, 10, 4, { fill: '#57c46b', ink: '#14501f', w: 3 }) +
-    path(chevrons, { ink: '#e9ffe9', w: 2.6 })
+    box(x, y, w, 10, 4, { fill: '#57c46b', w: 0 }) +
+    stripes +
+    box(x, y, w, 10, 4, { ink: '#14501f', w: 3 })
   )
 }
 const windows = (x: number, y: number, w: number, h: number, many: number, ink: string): string =>
@@ -163,18 +174,21 @@ const windows = (x: number, y: number, w: number, h: number, many: number, ink: 
 
 export const PLACES = ['bar', 'bus', 'shed'] as const
 export type Spot = (typeof PLACES)[number]
-/** SK-01: what there is behind the hay. All of them are as high, and go on past the window's edge. */
-export function building(which: Spot, r: Rect, edge: number, deck = 12): string {
-  const { x, y, w, h } = r
-  // What of it is in view, past the hay.
-  const seen = edge - x
+/** SK-01: what there is behind the hay. All of them are as high, and all of each is in the window. */
+export function building(which: Spot, r: Rect, deck = 12): string {
+  const { x, y, h } = r
+  // The roof stands out a little over the wall at both ends.
+  const w = r.w - 6
+  const seen = w
+  const edge = x + w
   const inner = { x: x + seen * 0.14, w: seen * 0.8 }
   const signH = clamp(h * 0.3, 26, 62)
-  const signW = Math.min(inner.w, signH < 42 ? 190 : 150, seen > 120 ? 190 : 120)
   const tall = seen < 110
-  const sx = inner.x + (inner.w - signW) / 2
-  const top = y + deck + h * 0.08
-  const high = Math.min(tall ? clamp(h * 0.42, 44, 64) : signH, foot(r) - top - 6)
+  const signW = tall ? seen - 9 : Math.min(inner.w, signH < 42 ? 190 : 150, seen > 120 ? 190 : 120)
+  const sx = tall ? x + 7 : inner.x + (inner.w - signW) / 2
+  const top = y + deck + h * 0.06
+  const most = !tall ? signH : signW < 62 ? clamp(h * 0.62, 44, 70) : clamp(h * 0.42, 44, 64)
+  const high = Math.min(most, foot(r) - top - 6)
   const plate = sign(sx, top, signW, high)
   // Where the sign takes all of the wall there is nothing under it.
   const under = top + high + h * 0.08
@@ -213,11 +227,14 @@ export function building(which: Spot, r: Rect, edge: number, deck = 12): string 
       oval(wx, low - h * 0.11, h * 0.065, h * 0.065, { fill: '#dfe6ec', w: 2.8 })
     s =
       box(x + 3, y + 5, w, h * 0.87, 12, { fill: '#fbc231', ink: '#7a4b04', w: 4.2 }) +
-      box(x + 5, low - h * 0.3, w, h * 0.09, 0, { fill: '#fff6e0', w: 0 }) +
-      path(`M${n(x + 4)} ${n(low - h * 0.3)}h${n(w)}M${n(x + 4)} ${n(low - h * 0.21)}h${n(w)}`, {
-        ink: '#c98706',
-        w: 2.6,
-      }) +
+      box(x + 5, low - h * 0.3, w - 4, h * 0.09, 0, { fill: '#fff6e0', w: 0 }) +
+      path(
+        `M${n(x + 4)} ${n(low - h * 0.3)}h${n(w - 2)}M${n(x + 4)} ${n(low - h * 0.21)}h${n(w - 2)}`,
+        {
+          ink: '#c98706',
+          w: 2.6,
+        },
+      ) +
       (bare
         ? ''
         : windows(
@@ -257,18 +274,20 @@ export function building(which: Spot, r: Rect, edge: number, deck = 12): string 
   }
   return (
     s +
-    box(x - 9, y + 4, w + 9, deck, 4, { fill: '#8795a5', ink: '#333b46', w: 3.8 }) +
-    mat(x + 1, y, Math.min(w, seen - 8)) +
+    box(x - 9, y + 4, r.w + 9, deck, 4, { fill: '#8795a5', ink: '#333b46', w: 3.8 }) +
+    mat(x - 4, y, r.w) +
     plate
   )
 }
 /** SK-24: a deck on posts, over the hay. */
-export function deck(r: Rect, size = 1): string {
-  const thick = clamp(r.h * 0.33, 20, 40)
+export function deck(r: Rect, hay: Rect, size = 1): string {
+  // Its posts are right outside the hay.
+  const post0 = Math.max(r.x + 8, hay.x - 9)
+  const thick = boardHigh(r)
   const post = (x: number): string =>
     box(x - 5, r.y + 12, 10, r.h - 12, 2, { fill: '#b77a41', ink: '#6e3c17', w: 3.4 })
-  const [a, b] = [r.x + r.w * 0.1, right(r) - r.w * 0.1]
-  const w = Math.min(r.w * 0.94, 150 * size)
+  const [a, b] = [post0, 2 * middle(r) - post0]
+  const w = Math.min(r.w * 0.94, 160 * size)
   return (
     path(
       `M${n(a)} ${n(foot(r) - 6)}L${n(b)} ${n(r.y + 20)}M${n(b)} ${n(foot(r) - 6)}L${n(a)} ${n(r.y + 20)}`,

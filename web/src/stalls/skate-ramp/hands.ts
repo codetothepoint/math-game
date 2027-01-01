@@ -1,9 +1,10 @@
 // Where each wedge of Skate Ramp is or is going, and which one a finger is on (specs/stalls/w04-skate-ramp.md SK-04, SK-08, FR-04).
 import type { Point, View } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
-import { clamp, tagOut, type Plan, type Ramp } from './plan.ts'
+import { clamp, type Plan, type Ramp } from './plan.ts'
 import { rampOf, wedge, type Job, type Work } from './rounds.ts'
 import type { Show } from './show.ts'
+import { spread, tagHigh, tagOut, tagSize, tagWide } from './tags.ts'
 import { out, type Pose } from './wedge.ts'
 
 /** FR-04: so near is on it, and so near a ramp a wedge goes there, in dp. */
@@ -38,8 +39,6 @@ export const boxOf = ({ x, y, R, way }: Ramp): Rect => ({
   w: R,
   h: R,
 })
-export const tagSize = ({ u, small }: Plan, onRamp: boolean): number =>
-  onRamp ? clamp(19 * u, small ? 14 : 15, 26) : clamp(18 * u, small ? 14 : 15, 25)
 /** What is under a wedge that lies on a ramp, or would. */
 export function under(job: Job, w: Work, i: number, ramp: number): number {
   const pile = w.piles[ramp] ?? []
@@ -51,7 +50,18 @@ function onRamp({ plan, job, work }: Scene, i: number, ramp: number): Seen {
   if (!q) throw new Error('no ramp')
   const a = under(job, work, i, ramp)
   const pose: Pose = { x: q.x, y: q.y, r: q.R, from: a, way: q.way }
-  const [tx, ty] = out(pose, q.R + tagOut(plan.u), a + wedge(job, i) / 2)
+  const pile = work.piles[ramp] ?? []
+  const all = pile.includes(i) ? pile : [...pile, i]
+  const size = tagSize(plan, true)
+  // Past the wedges, the rock's own tag is under theirs.
+  const low = plan.rock && plan.tags > q.R ? plan.rock.y + plan.rock.h / 2 + 2 : 0
+  const at = spread(
+    all.map((k) => under(job, work, k, ramp) + wedge(job, k) / 2),
+    plan.tags,
+    [tagWide('45°', size), tagHigh(size)],
+    low,
+  )
+  const [tx, ty] = out(pose, plan.tags, at[all.indexOf(i)] ?? 0)
   return { ...pose, tx, ty }
 }
 /** SK-08: over the finger, and all of it in the window. In the rack it is as long as there, and over it as long as on the ramp. */
@@ -62,12 +72,14 @@ function inHand({ plan: q, job }: Scene, i: number, p: Point, v: View): Seen {
   const r = q.r + ((a?.R ?? q.r) - q.r) * off
   // Between two ramps it turns the way of the nearer one.
   const way = a && b && p.x > (a.x + b.x) / 2 ? -1 : 1
-  const reach = tagOut(q.u) + tagSize(q, true)
+  // Its tag comes onto it as it grows.
+  const far = tagOut(q.u) + (q.tags - (a?.R ?? 0) - tagOut(q.u)) * off
+  const reach = Math.max(4, far + tagSize(q, true))
   const [lo, hi] = way > 0 ? [0, r + reach] : [r + reach, 0]
   const x = clamp(p.x - way * r * 0.36, v.left + 4 + lo, v.right - 4 - hi)
   const y = p.y - 14 + (r * Math.sin((w * Math.PI) / 180)) / 3
   const pose: Pose = { x, y, r, from: 0, way }
-  const [tx, ty] = out(pose, r + tagOut(q.u), w / 2)
+  const [tx, ty] = out(pose, r + far, w / 2)
   return { ...pose, tx, ty }
 }
 /** Where a wedge belongs now: it goes there from wherever it is. */

@@ -152,10 +152,10 @@ export function rider(who: Who, r: Ride = {}): string {
     )
   return board(who.board, r.roll) + at(0, -UP, body)
 }
-/** Two feet that stick out of the hay, and the board on them, to the left of 0, 0. `t` kicks them. */
+/** Head first in the hay at 0, 0, feet and board in the air. `t` kicks them. */
 export function stuck(who: Who, t: number): string {
   const kick = Math.sin(t * 20) * 9 * (1 - t)
-  return at(-76, -4, rider(who, { arms: [150, 150], feet: [6, 0] }), 1, 92 + kick)
+  return at(-8, -54, rider(who, { arms: [150, 150], feet: [6, 0] }), 1, 172 + kick)
 }
 /** A hen that looks out of the hay, her neck at 0, 0. `up` from 0 to 1. */
 export const hen = (up: number): string =>

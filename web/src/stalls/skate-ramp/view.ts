@@ -7,7 +7,7 @@ import { shuffled } from '../shop/say.ts'
 import { boxOf, dropAt, goalOf, wedgeAt, type Scene, type Seen } from './hands.ts'
 import { art } from './lessons.ts'
 import { building, deck, PLACES, room, shelf, type Spot } from './park.ts'
-import { place, plan, right, type Plan } from './plan.ts'
+import { place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { RIDERS, type Who } from './rider.ts'
 import { complete, fits, nothing, offBy, put, rampOf, read, ROUNDS, without } from './rounds.ts'
@@ -94,7 +94,7 @@ function make(shop: Shop): ShopGame<Job> {
   /** What stays as it is for as long as the window does. */
   function drawBack(): void {
     const q = p()
-    set(backG, two() ? deck(q.roof, q.u) : building(spot, q.roof, right(q.roof) - 20))
+    set(backG, two() ? deck(q.roof, q.hay, q.u) : building(spot, q.roof))
     set(shelfG, shelf(q))
   }
   function draw(): void {

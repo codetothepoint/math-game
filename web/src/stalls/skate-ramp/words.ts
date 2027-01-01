@@ -40,7 +40,7 @@ export const LABELS = {
   wedges: 'Wedges',
   some: 'Not all get used',
   rock: 'Rock',
-  here: ['The ramp', 'goes here'],
+  drag: 'Drag wedges here',
   land: 'Land here',
   needs: 'The jump needs',
   left: 'Left ramp needs',
@@ -48,7 +48,11 @@ export const LABELS = {
   yours: 'Your ramp',
   nothing: 'nothing yet',
   need: 'Needs',
+  made: 'Yours',
   counts: 'The rock counts too',
+  low: 'is too low',
+  steep: 'is too steep',
+  mystery: 'The ? wedge',
 } as const
 /** SK-22, SK-23: what the wedge with no number makes with the others. */
 export const CLUE = {
@@ -62,8 +66,8 @@ export const clueOf = ({ whole, known }: Mystery): readonly [string, string] =>
 // ── the result (SK §3) ──
 export const RESULT = {
   right: 'Yes. Right onto the roof.',
-  low: 'Not yet. The ramp is too low to reach the roof.',
-  steep: 'Not yet. The ramp is too steep. It only goes up.',
+  low: 'Not yet. The ramp is too low. The jump ended in the hay.',
+  steep: 'Not yet. The ramp is too steep. The jump went up, but not across.',
   both: 'Yes. Both land on the roof.',
   leftLow: 'Not yet. The left ramp is too low and the right one is too steep.',
   leftSteep: 'Not yet. The left ramp is too steep and the right one is too low.',
@@ -82,18 +86,23 @@ export function sumOf(j: Job, w: Work, ramp: number, told = false): string {
   )
   return [...(j.rock ? [deg(j.rock)] : []), ...wedges].join(' + ')
 }
-/** SK-15, SK-16: what that comes to, or how it stands to what is needed where the "?" isn't told. */
+/** SK-15, SK-16: what that comes to, or in words how it stands to what is needed where the "?" isn't told. */
 export function totalOf(j: Job, w: Work, ramp: number): string {
-  const [s, need, off] = [steepOf(j, w)[ramp] ?? 0, j.needs[ramp] ?? 0, offBy(j, w)[ramp] ?? 0]
+  const [s, off] = [steepOf(j, w)[ramp] ?? 0, offBy(j, w)[ramp] ?? 0]
   const hidden = j.mystery !== null && (w.piles[ramp] ?? []).includes(j.mystery.i)
-  if (off && hidden) return `${off < 0 ? '<' : '>'} ${deg(need)}`
+  if (off && hidden) return off < 0 ? LABELS.low : LABELS.steep
   return `= ${deg(s)}`
 }
+/** SK-15: what stands at the end of the line up the ramp's face. Where the "?" isn't told it has no number. */
+export const yoursOf = (j: Job, w: Work, ramp: number): string =>
+  offBy(j, w)[ramp] && j.mystery && (w.piles[ramp] ?? []).includes(j.mystery.i)
+    ? LABELS.made
+    : `${LABELS.made} ${deg(steepOf(j, w)[ramp] ?? 0)}`
 /** SK-16: how the mystery is worked out, or what there is to work out. */
 export const clueSum = ({ whole, known }: Mystery, value: number, told: boolean): string =>
   told
-    ? `${String(whole)} ${MINUS} ${known.join(` ${MINUS} `)} = ${String(value)}`
-    : `${known.join(' + ')} + ? = ${String(whole)}`
+    ? `${deg(whole)} ${MINUS} ${known.map(deg).join(` ${MINUS} `)} = ${deg(value)}`
+    : `${known.map(deg).join(' + ')} + ? = ${deg(whole)}`
 
 // ── for a screen reader, and the keys ──
 const side = (j: Job, ramp: number): string =>

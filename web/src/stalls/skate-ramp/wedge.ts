@@ -1,6 +1,7 @@
 // The wedges of Skate Ramp, the rock, and the tags on them (specs/stalls/w04-skate-ramp.md §2), as SVG text.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
-import { n, text, wide } from '../rope-and-tailor/ink.ts'
+import { n, text } from '../rope-and-tailor/ink.ts'
+import { boxOf, tagHigh, tipOf, type Mark } from './tags.ts'
 
 export type Colors = readonly [fill: string, pale: string, edge: string]
 /** One for each place in the rack, so that a wedge is known again by its color. */
@@ -16,6 +17,7 @@ export const STONE: Colors = ['#aab1ba', '#d3d8de', '#4c545e']
 export const wood = (i: number): Colors => WOOD[i % WOOD.length] ?? STONE
 export const BLUE = '#1463a8'
 export const RED = '#c8322a'
+export const GREEN = '#1f7f38'
 
 /** A wedge as it is now: its point, how long it is, the angle under it, and which way it opens (between the two as it turns over). */
 export interface Pose {
@@ -128,48 +130,50 @@ export const gone = (p: Pose, w: number): string =>
     more: 'stroke-dasharray="6 7"',
   })
 
-/** How wide a tag is. */
-export const tagWide = (words: string, size: number): number =>
-  Math.max(size * 1.5, wide(words, size) + size * 0.8)
-/** What a wedge says, its middle at x, y. */
-export function tag(x: number, y: number, words: string, size: number, edge = INK): string {
-  const [w, h] = [tagWide(words, size), size * 1.36]
+/** A tag in as many rows as there is room for, its middle at x, y. */
+export function sign(
+  x: number,
+  y: number,
+  rows: readonly string[],
+  size: number,
+  edge: string,
+): string {
+  const [w, h] = boxOf(rows, size)
   return (
     box(x - w / 2, y - h / 2, w, h, size * 0.44, { fill: '#fffdf4', ink: edge, w: 2.8 }) +
-    text(x, y, size, words)
+    rows.map((t, i) => text(x, y + (i - (rows.length - 1) / 2) * size * 1.08, size, t)).join('')
   )
 }
-/** SK-15, EU-05: the turn from the ground to the top, with an arrow at its end. `k`: how much of it is there yet. */
-export function sweep(p: Pose, all: number, k: number): string {
-  const r = p.r * 0.5
-  const to = Math.max(0.5, all * k)
-  const [x, y] = out(p, r, to)
-  // The arrow goes along the arc.
-  const a = turn(to)
-  const [dx, dy] = [-p.way * Math.sin(a), -Math.cos(a)]
-  const s = Math.max(8, p.r * 0.085)
-  const head = `M${n(x + dx * s * 0.2)} ${n(y + dy * s * 0.2)}L${n(x - dx * s * 1.3 - dy * s)} ${n(y - dy * s * 1.3 + dx * s)}L${n(x - dx * s * 1.3 + dy * s)} ${n(y - dy * s * 1.3 - dx * s)}Z`
-  const line = Math.max(3.4, p.r * 0.03)
+/** What a wedge says. */
+export const tag = (x: number, y: number, words: string, size: number, edge = INK): string =>
+  sign(x, y, [words], size, edge)
+/** SK-04: in the rack, where the wedge was that is on a ramp: a tap brings it back. */
+export function back(x: number, y: number, size: number, [, pale, edge]: Colors): string {
+  const [w, h, s] = [size * 2, tagHigh(size), size * 0.3]
   return (
-    path(slice(p, r, 0, to), { fill: 'rgba(200,231,255,.88)', w: 0 }) +
-    path(arc(p, r, 0, Math.max(0.3, to - (k > 0.1 ? 4 : 0))), { ink: BLUE, w: line }) +
-    (to > 8 ? path(head, { fill: BLUE, ink: BLUE, w: 1.5 }) : '')
+    box(x - w / 2, y - h / 2, w, h, size * 0.44, { fill: pale, ink: edge, w: 2.8 }) +
+    path(
+      `M${n(x - s * 1.5)} ${n(y - s * 0.55)}H${n(x + s * 0.7)}a${n(s * 0.85)} ${n(s * 0.85)} 0 0 1 0 ${n(s * 1.7)}H${n(x - s * 0.7)}M${n(x - s * 0.5)} ${n(y - s * 1.5)}L${n(x - s * 1.5)} ${n(y - s * 0.55)}L${n(x - s * 0.5)} ${n(y + s * 0.4)}`,
+      { ink: edge, w: Math.max(2.6, size * 0.16) },
+    )
   )
 }
-/** SK-15: where the top had to be. */
-export function needed(p: Pose, need: number, words: string, size: number, far: number): string {
-  const [x0, y0] = out(p, p.r * 0.08, need)
-  const [x1, y1] = out(p, p.r + far, need)
+/** SK-15: one of the two lines from the ramp's point, as much of it as is there yet. */
+export function line(p: Pose, m: Mark, ink: string, k: number, dashed: boolean): string {
+  const [x0, y0] = out(p, p.r * 0.05, m.angle)
+  const [x1, y1] = tipOf(
+    { ...p, R: p.r },
+    { angle: m.angle, long: Math.max(p.r * 0.06, m.long * k) },
+  )
+  const d = `M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`
   return (
-    path(`M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`, { ink: '#fff', w: 8 }) +
-    path(`M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`, {
-      ink: RED,
-      w: 4.6,
-      more: 'stroke-dasharray="11 8"',
-    }) +
-    tag(x1, y1, words, size, RED)
+    path(d, { ink: '#fff', w: dashed ? 8 : 6.6 }) +
+    path(d, { ink, w: dashed ? 4.6 : 3.2, ...(dashed ? { more: 'stroke-dasharray="11 8"' } : {}) })
   )
 }
+/** What a line says, in its own color. */
+export const sayAt = ({ tag: r, rows }: Mark, size: number, ink: string): string =>
+  rows.length ? sign(r.x + r.w / 2, r.y + r.h / 2, rows, size, ink) : ''
 /** The point where all of them meet. */
 export const pin = (p: Pose): string =>
   oval(p.x, p.y, Math.max(4, p.r * 0.035), Math.max(4, p.r * 0.035), { fill: '#fffdf4', w: 3 })
