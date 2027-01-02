@@ -302,7 +302,8 @@ test('the manifest is installable', async ({ page, request }) => {
     start_url: '/math-game/',
     scope: '/math-game/',
     display: 'standalone',
-    name: 'AST-3R',
+    name: 'Countless Worlds',
+    short_name: 'Countless',
   })
   for (const icon of manifest['icons'] as { src: string }[]) {
     const res = await request.get(`/math-game/${icon.src}`)
