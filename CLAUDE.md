@@ -9,7 +9,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
    ```
    python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py
    ```
-4. For `web/`: `cd web && npm ci && npm run check` (and `npm run e2e` where a browser is available).
+4. For `web/`: `cd web && npm ci && npm run check`. Before a merge, `npm run light-check` and the tests of what you changed. The full set (`npm run full-check`) runs only when the owner asks for it (`specs/platform/web/README.md` "Checks").
 
 ## How the specs fit
 - `specs/vision.md` — what the game is for, why towns have small games and stalls have the work, and the galaxies beyond grades 1 to 12 that may come someday. From its §3 on it is not planned work: never build from it.
@@ -69,6 +69,8 @@ Rules:
 ## Working agreements
 - One milestone per branch; the milestone's gate is the merge criterion.
 - **Every PR gets an adversarial review before merge.** Run `/review` (it spawns the `adversarial-reviewer` subagent in `.claude/agents/`). Every finding is resolved in the PR's `## Review` section: fixed in a named commit with a test, or declined with a spec citation. A PR with an unresolved finding does not merge. The reviewer reads the code cold; never brief it with your own conclusions.
+- **Every PR carries the record of a passed light check of its last commit before merge**, in its `## Light check` section. Keep a PR a draft while you push to it often: GitHub's minutes are few.
+- This repository is to be private; the published one (`codetothepoint/countless-worlds`) is public. Only the publish step writes there, by itself, and nothing but the built game goes there. No session asks for, makes or handles its key (`docs/publishing.md`). Any branch's workflow could use the key, so a change under `.github/workflows/` is reviewed for that before it is pushed.
 - Commit messages name the spec sections implemented (e.g. `core: mastery §5 stars, §7 revisits`).
 - Keep `specs/build-plan.md` checkboxes current in the same commit as the work.
 - Do not add time estimates, streaks, daily goals, or notifications to the player; the constitution and `specs/world-map.md` §8 forbid them.

@@ -50,7 +50,7 @@ These keep their own licenses, and nothing here limits what those licenses allow
 | Fredoka font (`web/src/fonts/`) | The Fredoka Project Authors | SIL Open Font License 1.1, in [`LICENSE-Fredoka.txt`](web/public/licences/LICENSE-Fredoka.txt) |
 | Kalam font (`web/src/fonts/`) | Indian Type Foundry | SIL Open Font License 1.1, in [`LICENSE-Kalam.txt`](web/public/licences/LICENSE-Kalam.txt) |
 | three.js, in the published game | three.js authors | MIT, in [`LICENSE-three.txt`](web/public/licences/LICENSE-three.txt) |
-| Workbox, in the published game | Google LLC | MIT |
+| Workbox, in the published game | Google LLC | MIT, in [`LICENSE-workbox.txt`](web/public/licences/LICENSE-workbox.txt) |
 | Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) | Gradle and its authors | Apache License 2.0 |
 | Recordings and instrument samples used in the sounds and tunes | Listed in [`CREDITS.md`](web/src/sound/CREDITS.md) | Public domain or CC0 1.0 |
 | Common Core State Standards, which `specs/curriculum/` refers to and paraphrases | © 2010 National Governors Association Center for Best Practices and Council of Chief State School Officers. All rights reserved. | Their own public license |

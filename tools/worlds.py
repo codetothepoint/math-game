@@ -328,7 +328,7 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
             entry["map"] = build_map(n, entry["name"], maps[n], nodes, {s["id"] for s in skills}, errors)
         worlds_out.append(entry)
 
-    return {"source": "tools/worlds.py", "worlds": worlds_out}, errors
+    return {"worlds": worlds_out}, errors
 
 
 def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str], errors: list[str]) -> dict:

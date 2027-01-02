@@ -9,6 +9,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
+import { APP } from '../../src/app.ts'
 import { freshState, serializeState } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { opening, town, world } from '../names.ts'
 
@@ -304,7 +305,7 @@ eachFold(
     // GF-21: the last step leaves the game.
     await page.waitForTimeout(300)
     await page.goBack()
-    expect(page.url()).not.toContain('/math-game/')
+    expect(page.url()).not.toContain(APP.basePath)
   },
 )
 
@@ -1920,7 +1921,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
       })
       await page.waitForTimeout(150)
     }
-    expect(page.url()).toContain('/math-game/')
+    expect(page.url()).toContain(APP.basePath)
   }
   // Into the Bakery: the steps come to one, back out to its door.
   await button(page, 'Resume').tap()
@@ -1942,7 +1943,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
     }
   })
   await expect(button(page, 'Resume')).toContainText('Star chart', { timeout: 30_000 })
-  expect(page.url()).toContain('/math-game/')
+  expect(page.url()).toContain(APP.basePath)
   await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   noErrors(page)
@@ -2519,7 +2520,7 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
   await expect(button(page, 'Resume')).toContainText(TOWN)
   await page.waitForTimeout(300)
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
   noErrors(page)
 })
 

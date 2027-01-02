@@ -7,4 +7,5 @@ Run the adversarial review on the current branch against `main`, then drive ever
    - Never silently drop a finding.
 3. Append the findings and their resolutions to the PR description under a `## Review` heading: one line per finding, `fixed in <sha>` or `declined: <reason>`.
 4. Re-run the reviewer on the fixes if any finding was a blocker.
-5. Only when every finding has a resolution and the milestone gate still passes, report that the branch is ready to merge. The merge itself is the user's call.
+5. Run `npm run light-check` in `web/` on the last commit, with `main` merged in, and put its record under `## Light check` (`specs/platform/web/README.md` "Checks").
+6. Only when every finding has a resolution, the light check has passed and the milestone gate still passes, report that the branch is ready to merge. The merge itself is the user's call.

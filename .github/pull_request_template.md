@@ -6,6 +6,10 @@
 
 <!-- The milestone's gate from the build plan, and the evidence it passed (test counts, commands run). -->
 
+## Light check
+
+<!-- What `npm run light-check` printed for the last commit, with main merged in (specs/platform/web/README.md "Checks"). -->
+
 ## Spec changes
 
 <!-- Any spec edited alongside the code, with which side was wrong. "None" if none. -->

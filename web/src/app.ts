@@ -7,8 +7,9 @@ const PLAYERS_APP = {
   // What stands under the icon on a home screen. Both words are cut off there, so it is the first one, whole (GF-01).
   shortName: 'Countless',
   description: 'A math game: travel with a small robot and help the people you meet.',
-  // ADR 0006, specs/platform/web/README.md "Hosting and origin": this repository's Pages path.
-  basePath: '/math-game/',
+  // ADR 0006, specs/platform/web/README.md "Hosting and origin": the Pages path of the public
+  // repository that holds the published game (codetothepoint/countless-worlds), not of this one.
+  basePath: '/countless-worlds/',
   // Every cache, storage key and database name starts with this; the Pages origin is shared.
   storagePrefix: 'mg-',
   // The night the intro opens in (GF-02), so the phone's opening picture runs into it.
