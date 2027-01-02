@@ -1,0 +1,27 @@
+name: pictures
+on: { push: { branches: ['pictures/**'] } }
+permissions: { contents: write }
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [grades, chart, map, news, offer] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: '22', cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci && npm run build && npm run build:next
+        working-directory: web
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: ~/.cache/ms-playwright, key: pictures-browsers }
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npx playwright test pics --project=phone-landscape --retries=0 --workers=1 --grep '${{ matrix.part }} (land|tall|open)'
+        working-directory: web
+      - if: always()
+        working-directory: web/pics
+        run: |
+          git init -q . && git checkout -q -b out && git add . && git -c user.name=pictures -c user.email=pictures@localhost commit -qm pictures
+          git push -qf "https://x-access-token:${GH}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/pics-out/${{ matrix.part }}
+        env: { GH: '${{ github.token }}' }
