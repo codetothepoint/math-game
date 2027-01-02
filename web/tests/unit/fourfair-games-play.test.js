@@ -51,7 +51,7 @@ it.each(list.filter((g) => g.kind === 'puzzle').map((g) => [g.name, g.id]))(
     await run(4)
     expect(opened().where().game).toBe(null)
     expect(town.blocked(me.x, me.z, 0)).toBe(false)
-    const { at, stand } = { 'four-colors': { at: SPOTS.colors, stand: SPOTS.colors.from }, 'three-sticks': { at: SPOTS.vegetables }, 'pig-pens': { at: SPOTS.ring } }[id] // prettier-ignore
+    const { at, stand } = { 'four-colors': { at: SPOTS.colors, stand: SPOTS.colors.from }, 'three-sticks': { at: SPOTS.vegetables }, 'pig-pens': { at: SPOTS.ring }, 'goat-garden': { at: SPOTS.lawn } }[id] // prettier-ignore
     expect(Math.hypot(me.x - at.x, me.z - at.z)).toBeLessThan(stand ? 2.6 : 5.2)
   },
   30_000,

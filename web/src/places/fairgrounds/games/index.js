@@ -1,6 +1,7 @@
 import { gamesFrom } from '../../town/games.js'
 import * as fourColors from './four-colors.js'
 import * as funhouseMirrors from './funhouse-mirrors.js'
+import * as goatGarden from './goat-garden.js'
 import * as highStriker from './high-striker.js'
 import * as howMany from './how-many.js'
 import * as inchworm from './inchworm.js'
@@ -18,5 +19,6 @@ export const PROPS = {
   'high-striker': highStriker,
   'ribbon-goose': ribbonGoose,
   'how-many': howMany,
+  'goat-garden': goatGarden,
 }
 export const setOut = gamesFrom(PROPS)

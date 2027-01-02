@@ -216,11 +216,16 @@ export const SPOTS = {
   striker: { x: 10.5, z: -4.8, r: 1.35 },
   /** The prize table under its awning, turned to the lane. A goose has room beside it. */
   prizes: { x: 21, z: -8.6, a: 0.95, w: 3.2, d: 0.9, top: 0.8, from: [22.6, -7.4] },
+  /** The lawn with weeds and roses on it: 10 squares by 6, each so big, its long side across the usual view. */
+  lawn: { x: -14, z: -0.2, a: SE, size: 0.46, from: [-12.3, 1.5] },
   /** The acrobats' wagon: one of the caravans, with a curtain for a door. */
   wagon: { x: 15, z: 25.2, a: 0.35, from: [18.2, 28] },
   /** The round mat they stand on, beside it. */
   mat: { x: 19.7, z: 24, r: 1.9 },
 }
+
+/** How wide the border of stones round the lawn is. */
+export const LAWN_EDGE = 0.16
 
 /* ---- how high it is, and how far people go ---- */
 /** The boards of the bandstand, and its ramp. All the rest is level. */

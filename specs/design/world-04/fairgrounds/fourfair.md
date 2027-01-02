@@ -92,7 +92,7 @@ Named as TS-42 says, cast as AD-08 says.
 | The acrobats' wagon | Blaise, Gladys, Pingala, Ingrid, Jia, Karaji, Argelia, Tadashi, Florence, Theano | Blaise Pascal, Gladys West, Pingala, Ingrid Daubechies, Jia Xian, al-Karaji, Argelia Velez-Rodriguez, Tadashi Nakayama, Florence Nightingale and Theano, mathematicians all. Pascal, Pingala, Jia and al-Karaji each wrote down the triangle of numbers that the acrobats' 1, 3, 6 and 10 are in | Ten acrobats in stripes, seen only when they come out (`specs/games/w04-fairgrounds.md` FF-802). Their names are only in what a screen reader says |
 
 ## 6. Small games
-Three puzzles, four surprises and a prank: `specs/games/w04-fairgrounds.md`.
+Four puzzles, four surprises and a prank: `specs/games/w04-fairgrounds.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -104,5 +104,6 @@ Three puzzles, four surprises and a prank: `specs/games/w04-fairgrounds.md`.
 | 6 | High striker | (10.5, -4.8) | The middle of the fair, with the mouse to the left of it, and the goat and the child to the right |
 | 7 | Ribbon goose | (21, -8.6) | The prize table: the goose before its left end, the dog asleep by its right. Eunice looks at her jam from beyond its left end, where the goose isn't hidden. The goose goes off down the lane to the south, and comes back the same way |
 | 8 | How many in there? | (15, 25.2) | The caravan nearest the middle, whose door looks at the usual view, with the mat beside it, about (19.7, 24), 1.9 to its edge. Nothing stands before either |
+| 9 | Goat in the garden | (-14, -0.2) | A lawn between the two lanes east of Paddock Builder, 10 squares by 6 of 0.46 each, with its long side across the usual view and a low border of pale stones. AST-3R stops before it, toward the viewer. The goat on it is a seventh one, white with a tan back |
 
 With all nine the fair has about 651,000 triangles, just under a tenth more than without, which is the most it may have, so the next game here has to make room for itself; and 17 more things to draw, about 225 in all, where 285 is the most (TG-16). The ten acrobats add two each while they are out.

@@ -61,7 +61,7 @@ beforeAll(() => {
 
 describe('Fourfair’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(8)
+    expect(built).toHaveLength(9)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
@@ -262,7 +262,7 @@ describe('Fourfair’s surprises', () => {
     expect(live('high-striker').touch(far)).toMatch(/A mouse/)
     expect(live('ribbon-goose').touch(far)).toMatch(/She has 1 now/)
     const puzzles = built.filter((g) => g.kind === 'toy' || g.kind === 'puzzle').map((g) => g.id)
-    expect(puzzles).toHaveLength(3)
+    expect(puzzles).toHaveLength(4)
     expect(() => some(puzzles, { kept: Object.fromEntries(puzzles.map((id) => [id, 'no'])) })).not.toThrow() // prettier-ignore
   })
 
