@@ -223,16 +223,21 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       if (!again) return
       again = false
       more()
+      crew.tell(say(rows)) // a tap that was kept is told when it counts
     })
   }
 
   /* ───────── who looks on ───────── */
   const call = () => {
     lookers = act.near(M.x, M.z, 40, { most: LOOK.length }).filter((w) => act.take(w))
+    // each to the place that is nearest to them, so that neither has to go past the other and stops behind them
+    const far = (spots) => lookers.reduce((sum, w, i) => sum + Math.hypot(w.x - spots[i][0], w.z - spots[i][1]), 0), // prettier-ignore
+      turned = LOOK.toReversed(),
+      spots = far(turned) < far(LOOK) ? turned : LOOK
     lookers.forEach((w, i) =>
       act.send(
         w,
-        LOOK[i],
+        spots[i],
         () => {
           w.face = Math.atan2(M.x - w.x, M.z - w.z)
           w.mood = 'glad'
@@ -359,6 +364,7 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
         act.start()
         rows = 0
         bow()
+        crew.tell(say(0))
       }
       for (const w of out) if (w) set(w)
       open += (wide - open) * (calm ? 1 : Math.min(1, dt * 7))

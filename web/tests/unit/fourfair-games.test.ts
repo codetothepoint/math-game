@@ -319,83 +319,89 @@ describe('pig pens (FF-301 to FF-305)', () => {
 })
 
 describe('goat in the garden (FF-901 to FF-907)', () => {
-  type Answer = readonly [peg: goat.P2, lead: number]
+  type Answer = readonly [post: goat.P2, leash: number]
   const corners = Array.from({ length: 11 }, (_, x) => Array.from({ length: 7 }, (_, y): goat.P2 => [x, y])).flat() // prettier-ignore
-  /** Every right answer there is for a lawn, found by trying every corner and every lead. */
+  /** Every right answer there is for a lawn, found by trying every corner and every leash. */
   const answers = (lawn: goat.Lawn): Answer[] =>
     corners
-      .filter((peg) => goat.free(lawn, peg))
-      .flatMap((peg) => [1, 2, 3, 4, 5, 6].map((lead): Answer => [peg, lead]))
-      .filter(([peg, lead]) => goat.meal(goat.reach(lawn, peg, lead)) === 'all')
+      .flatMap((post) => [1, 2, 3, 4, 5, 6].map((leash): Answer => [post, leash]))
+      .filter(([post, leash]) => goat.meal(goat.reach(lawn, post, leash)) === 'all')
   const far = (a: goat.P2, b: goat.P2): number => Math.hypot(a[0] - b[0], a[1] - b[1])
 
   it('proof 5: every lawn can be done, in no more ways than the one before, and the last in one', () => {
     const many = goat.LAWNS.map((l) => answers(l).length)
-    expect(many).toEqual([16, 10, 7, 5, 4, 3, 2, 1])
-    for (const [i, n] of many.entries()) if (i) expect(n).toBeLessThanOrEqual(many[i - 1] ?? 0)
+    expect(many).toEqual([8, 7, 6, 5, 4, 3, 2, 1])
   })
 
-  it('FF-904: for a right answer nothing is nearly on the circle without being on it, and on it is in reach', () => {
+  it('FF-904: for a right answer every plant is well clear of the line where it grows, and none is ever just on it', () => {
     for (const [i, lawn] of goat.LAWNS.entries())
-      for (const [peg, lead] of answers(lawn))
-        for (const p of [...lawn.weeds, ...lawn.roses]) {
-          const off = Math.abs(far(p, peg) - lead)
-          expect(off === 0 || off >= 0.1, `lawn ${String(i)}, ${p.join()} from ${peg.join()}`).toBe(true) // prettier-ignore
+      for (const post of corners)
+        for (const leash of [1, 2, 3, 4, 5, 6]) {
+          const right = goat.meal(goat.reach(lawn, post, leash)) === 'all'
+          for (const p of [...lawn.weeds, ...lawn.roses]) {
+            const what = `lawn ${String(i)}, ${p.join()} from ${post.join()} on ${String(leash)}`
+            const off = Math.abs(far(p, post) - leash)
+            expect(off, what).toBeGreaterThanOrEqual(right ? goat.ROOM : 0.01)
+            // where it is drawn it is clear of it wherever the post is, on the side it is on, and still in its own square
+            const at = goat.leaning(p, post, leash)
+            const clear = far(at, post) - leash
+            expect(goat.within(p, post, leash) ? -clear : clear, what).toBeGreaterThan(goat.ROOM - 1e-9) // prettier-ignore
+            if (off >= goat.ROOM) expect(far(at, p), what).toBeLessThan(1e-9)
+            expect(Math.max(...at.map((v, k) => Math.abs(v - (p[k] ?? 0)))), what).toBeLessThan(0.5)
+          }
         }
-    expect(goat.within([3, 4], [0, 0], 5)).toBe(true)
-    expect(goat.within([5, 1], [0, 0], 5)).toBe(false)
   })
 
-  it('FF-901: what grows is on the corners, with a square between any two, and none is done as it opens', () => {
+  it('FF-901: what grows is in the middle of squares, with one between any two, and none is done as it opens', () => {
     expect(goat.LAWNS).toHaveLength(8)
     for (const lawn of goat.LAWNS) {
       const all = [...lawn.weeds, ...lawn.roses]
       for (const [i, p] of all.entries()) {
-        for (const q of all.slice(i + 1)) expect(far(p, q)).toBeGreaterThan(1)
-        expect(p[0] > 0 && p[0] < goat.SIZE.w && p[1] > 0 && p[1] < goat.SIZE.h).toBe(true)
+        for (const q of all.slice(i + 1)) expect(far(p, q)).toBeGreaterThan(1.9)
+        expect(p.every((v) => v % 1 === 0.5)).toBe(true)
+        expect(p[0] > 1 && p[0] < goat.SIZE.w - 1 && p[1] > 0 && p[1] < goat.SIZE.h).toBe(true)
       }
-      expect(goat.free(lawn, lawn.peg)).toBe(true)
-      expect(goat.meal(goat.reach(lawn, lawn.peg, lawn.lead))).not.toBe('all')
+      expect(goat.isCorner(lawn.post)).toBe(true)
+      expect(goat.meal(goat.reach(lawn, lawn.post, lawn.leash))).toBe('left')
     }
   })
 
   it('TG-04, FF-902, FF-906: from anywhere every right answer is reached with the arrows and the two buttons', () => {
     const ways: goat.P2[] = [[1, 0], [-1, 0], [0, 1], [0, -1]] // prettier-ignore
-    goat.LAWNS.forEach((lawn, i) => {
+    goat.LAWNS.forEach((_, i) => {
       const from = goat.fresh(i)
-      const seen = new Map([[from.peg.join(), from]])
+      const seen = new Map([[from.post.join(), from]])
       for (const g of seen.values())
         for (const way of ways) {
           const to = goat.push(g, way)
-          expect(goat.free(lawn, to.peg)).toBe(true)
-          if (!seen.has(to.peg.join())) seen.set(to.peg.join(), to)
+          expect(goat.isCorner(to.post)).toBe(true)
+          if (!seen.has(to.post.join())) seen.set(to.post.join(), to)
         }
-      // every corner where nothing grows, and so the right ones too
-      expect(seen.size).toBe(corners.filter((c) => goat.free(lawn, c)).length)
+      // every corner, and so the right ones too
+      expect(seen.size).toBe(corners.length)
     })
     let g = goat.NEW
     for (let n = 0; n < 9; n++) g = goat.lengthen(g, 1)
-    expect(g.lead).toBe(6)
+    expect(g.leash).toBe(6)
     for (let n = 0; n < 9; n++) g = goat.lengthen(g, -1)
-    expect(g.lead).toBe(1)
+    expect(g.leash).toBe(1)
   })
 
-  it('FF-902: the peg goes to the nearest corner where nothing grows, and stays on the lawn', () => {
-    const lawn = goat.lawnOf(goat.NEW)
-    expect(goat.corner(lawn, [6.4, 2.7])).toEqual([6, 3])
-    expect(goat.corner(lawn, [-3, 9])).toEqual([0, 6])
-    const on = lawn.weeds[0] ?? [0, 0]
-    expect(far(goat.corner(lawn, on), on)).toBe(1)
-    expect(goat.put(goat.NEW, on)).toBe(goat.NEW)
-    // an arrow goes past what grows there
-    const [x, y] = on
-    expect(goat.push({ ...goat.NEW, peg: [x - 1, y] }, [1, 0]).peg).toEqual([x + 1, y])
+  it('FF-902: the post goes to the nearest corner, and stays on the lawn', () => {
+    expect(goat.corner([6.4, 2.7])).toEqual([6, 3])
+    expect(goat.corner([-3, 9])).toEqual([0, 6])
+    expect(goat.put(goat.NEW, [3.5, 2])).toBe(goat.NEW)
+    expect(goat.put(goat.NEW, [3, 7])).toBe(goat.NEW)
+    const edge = goat.put(goat.NEW, [10, 2])
+    expect(edge.post).toEqual([10, 2])
+    expect(goat.push(edge, [1, 0])).toBe(edge)
+    expect(goat.push(edge, [-1, 0]).post).toEqual([9, 2])
   })
 
   it('FF-903: it is fed when it reaches every weed and no rose, and not before', () => {
     goat.LAWNS.forEach((lawn, i) => {
-      for (const [peg, lead] of answers(lawn)) {
-        const g = goat.graze({ lawn: i, peg, lead, fed: false })
+      for (const [post, leash] of answers(lawn)) {
+        const g = goat.graze({ lawn: i, post, leash, fed: false })
         expect(g.fed).toBe(true)
         // and then nothing moves, until the next lawn
         expect(goat.push(g, [1, 0])).toBe(g)
@@ -408,23 +414,13 @@ describe('goat in the garden (FF-901 to FF-907)', () => {
 
   it('FF-907: what is kept is read back, and nonsense isn’t', () => {
     goat.LAWNS.forEach((lawn, i) => {
-      for (const [peg, lead] of answers(lawn))
+      for (const [post, leash] of answers(lawn))
         for (const fed of [false, true]) {
-          const g = { lawn: i, peg, lead, fed }
+          const g = { lawn: i, post, leash, fed }
           expect(goat.read(goat.write(g))).toEqual(g)
         }
     })
-    for (const bad of [
-      '',
-      '8:1,1:2',
-      '0:11,1:2',
-      '0:1,7:2',
-      '0:1,1:0',
-      '0:1,1:7',
-      '0:3,1:2',
-      '0:6,4:2!',
-      'x',
-    ])
+    for (const bad of ['', '8:1,1:2', '0:11,1:2', '0:1,7:2', '0:1,1:0', '0:1,1:7', '0:1,1:2!', 'x'])
       expect(goat.read(bad), bad).toBeNull()
   })
 })
