@@ -19,8 +19,8 @@ const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <p id="people"></p>
 <p id="heard" aria-live="polite"></p>
 <div id="tags"></div>
-<div id="words"></div>
 <div id="hint">Tap a stall to go in</div>
+<div id="words"></div>
 <button id="center" type="button" aria-label="Back to AST-3R" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><path d="M0 -20V-11M0 20V11M-20 0H-11M20 0H11" stroke="#4a2318" stroke-width="4" stroke-linecap="round"/><circle r="13" fill="#fdedc8" stroke="#4a2318" stroke-width="3.500"/><circle r="5.500" fill="#45bdb1" stroke="#4a2318" stroke-width="2.500"/></svg></button>
 <div id="room" hidden>
 <div id="stage"><canvas id="room-art"></canvas><div id="live"></div><svg id="busy" hidden viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg><div id="card" hidden><div id="who"></div><div id="line"></div></div></div></div>
@@ -1003,9 +1003,14 @@ export const makeTown = (place) => (host, env) => {
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   /** Tells a screen reader what happened. The same words again are said again: to it they are new. */
+  let telling = false
   function tell(said) {
-    const heard = $('heard')
-    heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+    const heard = $('heard'),
+      was = heard.textContent
+    // what is told at one go is read out together, so that the last of it doesn't take the place of the rest
+    heard.textContent = telling ? `${was} ${said}` : was === said ? `${said}\u00a0` : said
+    telling = true
+    queueMicrotask(() => (telling = false))
   }
   /** What stands there and is no game answers a tap in a small way of its own (town.answers), wherever AST-3R is. */
   const answers = new Map((town.answers ?? []).map((a) => [a.id, a]))
@@ -1357,7 +1362,19 @@ export const makeTown = (place) => (host, env) => {
     }
     $('doors').append(b)
   }
-  // A tap on someone only shows their name (TS-47), so a screen reader is told the names all at once.
+  // who has more to say than their name: a dare, and then what is next (specs/town-games.md TG-33)
+  for (const w of crew.talkers()) {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = w.spec.name
+    b.onclick = () => {
+      if (busy || room || env.isBusy()) return
+      touchFirst()
+      crew.tapped(w)
+    }
+    $('doors').append(b)
+  }
+  // A tap on anybody else only shows their name (TS-47), so a screen reader is told the names all at once.
   $('people').textContent = `People here: ${folk.map((f) => f.spec.name).join(', ')}.`
 
   /* taps, turning and zooming */
@@ -1901,7 +1918,7 @@ export const makeTown = (place) => (host, env) => {
       w.fig.setDoor(w.at || null)
       const wv = w.waveT > 0 && !w.moving
       let face = w.dir
-      if ((wv || w.hold > 0) && dm < 3.4) face = Math.atan2(me.x - w.x, me.z - w.z)
+      if ((wv || w.hold > 0) && (dm < 3.4 || w.heeds > 0)) face = Math.atan2(me.x - w.x, me.z - w.z)
       if (
         w.fig.show(
           {

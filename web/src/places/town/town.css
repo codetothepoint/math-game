@@ -141,6 +141,7 @@
 }
 .say {
   text-wrap: balance;
+  z-index: 1;
   width: max-content;
   max-width: min(250px, calc(100vw - 24px));
   background: #fffdf6;

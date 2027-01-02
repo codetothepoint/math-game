@@ -98,6 +98,7 @@ export function makeCrew(env) {
     return w
   }
   function wordStep(dt) {
+    const placed = []
     for (const w of [...words]) {
       w.left -= dt
       if (w.left <= 0 || w.who?.fig?.visible === false) {
@@ -113,6 +114,18 @@ export function makeCrew(env) {
         w.e.style.visibility = off ? 'hidden' : ''
         x = clamp(x, w.size[0], Math.max(w.size[0], V.W - w.size[0]))
         y = clamp(y, w.size[1] + 64, V.H - 12)
+        // one that would cover another goes above it, or beside it where there is no room
+        for (const o of off ? [] : placed) {
+          if (Math.abs(o.x - x) >= o.w + w.size[0] - 12 || y <= o.y - o.h || y - w.size[1] >= o.y)
+            continue
+          if (o.y - o.h - w.size[1] > 8) y = o.y - o.h
+          else {
+            const by = o.w + w.size[0] - 12,
+              side = (x < o.x && o.x - by > w.size[0]) || o.x + by > V.W - w.size[0] ? -1 : 1
+            x = clamp(o.x + side * by, w.size[0], Math.max(w.size[0], V.W - w.size[0]))
+          }
+        }
+        if (!off) placed.push({ x, y, w: w.size[0], h: w.size[1] })
       } else w.e.style.opacity = Math.min(1, w.left * 4)
       w.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`
     }
@@ -139,6 +152,7 @@ export function makeCrew(env) {
   }
   function hopStep(dt) {
     for (const w of folk) {
+      if (w.heeds > 0) w.heeds -= dt
       if (w.hopT === undefined) continue
       w.hopT += dt / 0.42
       if (w.hopT < 1) w.yOff = (w.hopFrom ?? w.y) + Math.sin(w.hopT * Math.PI) * w.hopBy
@@ -154,8 +168,8 @@ export function makeCrew(env) {
     feel('glad', 1.4)
     noise('BEEP', [me.x, me.y + 1.5, me.z], true)
     ringT = 0
-    const taken = beeps.map((f) => f({ x: me.x, z: me.z })).some(Boolean)
     tell('AST-3R beeps.')
+    const taken = beeps.map((f) => f({ x: me.x, z: me.z })).some(Boolean)
     if (taken) return
     let n = 0
     for (const w of folk) {
@@ -167,8 +181,9 @@ export function makeCrew(env) {
       later(
         () => {
           if (!out(w)) return
-          if (!w.moving) w.waveT = Math.max(w.waveT, 1.2)
+          w.waveT = Math.max(w.waveT, 1.2)
           w.hold = Math.max(w.hold || 0, 1.2)
+          w.heeds = 1.2 // looks round at AST-3R, however far
           if (answersBack(times)) {
             say(w, BACK, 1.8)
             play('hello')
@@ -242,7 +257,8 @@ export function makeCrew(env) {
       take(w) {
         if (lent.has(w)) return true
         if (w.lent || !out(w) || w.busy) return false
-        lent.set(w, { plan: w.plan, v: w.v, face: w.face })
+        w.faces ??= w.face // how a keeper stands, kept from the first time, when they were at home
+        lent.set(w, { plan: w.plan, v: w.v })
         Object.assign(w, { lent: self, plan: null, path: [], then: null, next: null, hold: 0 })
         return true
       },
@@ -259,10 +275,15 @@ export function makeCrew(env) {
           rest: 0.6 + Math.random() * 2.5,
         })
         w.moodT = 0
-        // somebody who keeps a shop stands where they stood
-        if (!was.plan && Math.hypot(w.x - w.home[0], w.z - w.home[1]) > 0.3)
-          w.go([...w.home], () => (w.face = was.face))
-        else if (!was.plan) w.face = was.face
+        if (was.plan) return
+        // somebody who keeps a shop stands just where they stood, or others can't pass: the last bit straight, since it may be closer
+        // to a wall than anyone walks
+        const there = () => w.line([[...w.home]], () => (w.face = w.faces))
+        if (Math.hypot(w.x - w.home[0], w.z - w.home[1]) < 0.05) w.face = w.faces
+        else {
+          w.go([...w.home], there)
+          if (!w.path.length) there()
+        }
       },
       send(w, to, then, { v, face } = {}) {
         if (!lent.has(w)) return
@@ -307,7 +328,9 @@ export function makeCrew(env) {
         }
         Object.defineProperty(w, 'shown', {
           get: () => fig.visible,
-          set: (v) => void (fig.visible = v),
+          set(v) {
+            fig.visible = v
+          },
         })
         extras.add(w)
         return w
@@ -373,6 +396,8 @@ export function makeCrew(env) {
       const w = folk.find((w) => w.id === id)
       return w && out(w) ? w : null
     },
+    /** Who has more than a name to say, for the town's list of places (GF-31). */
+    talkers: () => [...asks.keys()].map((id) => folk.find((w) => w.id === id)),
     /** Somebody was tapped. True if a prank had something for them to say. */
     tapped: (w) => !!asks.get(w.id)?.(w),
     /** AST-3R has gone into a stall, or is leaving (TG-36). */

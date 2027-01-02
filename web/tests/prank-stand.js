@@ -35,7 +35,7 @@ export function prankStands(
       ...env,
     })
     const { crew, folk, me, games } = probe(),
-      days = new Map(folk.map((w) => [w, { plan: w.plan, v: w.v }])),
+      days = new Map(folk.map((w) => [w, { plan: w.plan, v: w.v, x: w.x, z: w.z, face: w.face }])),
       words = []
     // everything that is said, in order, once
     let last = []
@@ -70,6 +70,16 @@ export function prankStands(
         expect(crew.busy(), 'pranks under way').toEqual([])
       },
     }
+    /** And every keeper stands just where they stood, looking the way they did. */
+    g.home = () => {
+      for (const [w, was] of days) {
+        if (was.plan || w.busy) continue
+        expect(Math.hypot(w.x - was.x, w.z - was.z), `${w.id} is where they stood`).toBeLessThan(
+          0.1,
+        )
+        expect(w.face, w.id).toBe(was.face)
+      }
+    }
     if (wait) await g.run(wait)
     return g
   }
@@ -84,6 +94,8 @@ export function prankStands(
       expect(g.kept[prank]).toBe('1')
       await g.run(2)
       g.over()
+      await g.run(20)
+      g.home()
       let from = 0
       for (const s of says) {
         const i = g.words.findIndex((w, n) => n >= from && (s instanceof RegExp ? s.test(w) : w === s)) // prettier-ignore
@@ -105,7 +117,7 @@ export function prankStands(
           1.6,
         )
         g.over()
-        g.probe.place?.(at)
+        g.home()
         g.me.x = at[0]
         g.me.z = at[1]
         g.me.path = []

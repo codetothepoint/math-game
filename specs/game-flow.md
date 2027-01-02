@@ -91,7 +91,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - Every screen is designed for a wide window on a bigger screen: an open folding phone or a tablet held sideways (`specs/platform/target-screens.md`). A folded phone held sideways comes next. Where shapes want different things, the wide one decides.
   - It then works in every other window shape, upright included: everything can be read, reached and touched, nothing is cut off, and a window that turns or unfolds in the middle of something goes on where it was. An upright window may show less at once, such as part of a map that a finger moves. The Bakery's own layouts are BK-74 and BK-76.
   - No screen asks the player to turn the device.
-- GF-31: Touch targets are at least 48 × 48 dp and keep clear of camera cutouts and the gesture bar (H-31, H-34). Everything that can be tapped on a map can also be reached by keyboard and screen reader, by name. Townspeople, whose tap only shows their name (TS-47), are read out together instead of one by one.
+- GF-31: Touch targets are at least 48 × 48 dp and keep clear of camera cutouts and the gesture bar (H-31, H-34). Everything that can be tapped on a map can also be reached by keyboard and screen reader, by name. Townspeople, whose tap only shows their name (TS-47), are read out together instead of one by one; a child who has a dare (TG-33) is in the list by name.
 - GF-32: Everything works offline after the first load (H-41), except a tune that hasn't been fetched yet, which stays silent until it has.
 
 ## 8. Acceptance (the owner, on his phone)

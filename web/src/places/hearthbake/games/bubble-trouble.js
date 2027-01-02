@@ -182,17 +182,34 @@ export function make({ add, many, calm, play, keep, player, crew, dare }) {
     const meet = () => {
       if (met) return
       met = true
-      if (!hypatia) return scrub(null)
-      hypatia.face = Math.atan2(me.x - hypatia.x, me.z - hypatia.z)
-      act.say(hypatia, 'Somebody here needs a bath, too.', 2.8)
-      player('puzzled', 2.6)
-      act.after(1.9, () => scrub(hypatia))
+      const { x, z } = hypatia
+      hypatia.face = Math.atan2(me.x - x, me.z - z)
+      if (Math.hypot(me.x - x, me.z - z) > 4) {
+        act.say(hypatia, 'Look at all these bubbles!')
+        act.after(2.6, sink)
+        return
+      }
+      act.say(hypatia, 'Who else wants a bubble bath?', 2.6)
+      act.after(1.8, () => {
+        play('hello')
+        player('glad', 1.6)
+        act.noise('BEEP!', [me.x, me.y + 1.5, me.z], true)
+      })
+      act.after(2.7, () => scrub(hypatia))
     }
     act.after(1.4, () => {
-      if (!hypatia || !act.take(hypatia)) return scrub(null)
+      if (!hypatia || !act.take(hypatia)) return act.after(2, sink)
       const a = Math.atan2(hypatia.x - me.x, hypatia.z - me.z)
       act.send(hypatia, [me.x + Math.sin(a) * 1.5, me.z + Math.cos(a) * 1.5], meet, { v: 3.4 })
       act.after(9, meet)
+    })
+  }
+  const sink = () => {
+    for (const s of wet) s.goal = 0
+    bearded.length = 0
+    act.after(3, () => {
+      keep(FOUND)
+      act.stop()
     })
   }
   const scrub = (hypatia) => {
@@ -211,16 +228,11 @@ export function make({ add, many, calm, play, keep, player, crew, dare }) {
         () => (lather.visible = false),
       )
       play('pop')
-      for (const s of wet) s.goal = 0
-      bearded.length = 0
       player('glad', 4)
       for (let i = 0; i < 5; i++)
         act.after(i * 0.24, () => act.noise('✦', [me.x, me.y + 0.5 + (i % 3) * 0.4, me.z]))
-      if (hypatia) act.say(hypatia, 'There. Squeaky clean.', 2.8)
-      act.after(3, () => {
-        keep(FOUND)
-        act.stop()
-      })
+      act.say(hypatia, 'There. Squeaky clean.', 2.8)
+      sink()
     }
     act.over(0.4, (t) => (clean = t))
     go(0)
@@ -228,6 +240,7 @@ export function make({ add, many, calm, play, keep, player, crew, dare }) {
   const fetch = () =>
     act.roll(beside, () => {
       if (now.soap !== 'tub') return
+      act.start()
       now = take(now)
       me.face = Math.atan2(at.x - me.x, at.z - me.z)
       play('pop')
