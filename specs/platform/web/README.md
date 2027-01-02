@@ -124,7 +124,7 @@ Where a spec says "CI green", it means the quick checks on GitHub and a passed r
 ## Deploy
 On a push to `main`, once the quick checks have passed, `web.yml` publishes the very build they checked. The `publish` job takes that build, makes one commit of it with no history, and puts it in place of what `codetothepoint/math-game-app` held, so that repository never grows past one build and shows no older ones. GitHub Pages serves its `main` branch from the root. To go back to an earlier version, undo the change here and let it publish.
 
-- **The key** (`APP_DEPLOY_TOKEN`, a secret of this repository) can change the contents of that one repository and nothing else. The owner makes it and stores it himself (`docs/publishing.md`). Only the `publish` job's last step is given it, and that job checks out and runs nothing from this repository. Without the secret the step says so and passes.
+- **The key** (`APP_DEPLOY_TOKEN`, a secret of this repository) can change the contents of that one repository and nothing else. The owner makes it and stores it himself (`docs/publishing.md`). Only the `publish` job's last step is given it, and that job checks out and runs nothing from this repository. If the secret is missing or refused, the step fails and says which.
 - **What goes there** is the build, and beside it `web/published/`: a README of one line and the license. Other people's licenses are in the build (`licences/`).
 - **What never goes there**: source maps, comments, paths of source files, sections of the specs, anything that names this repository. `scripts/check-published.mjs` refuses a folder that holds any of it. The minifier drops the code's comments but not those inside a shader, so a shader has none; what there is to say about it stands above it.
 

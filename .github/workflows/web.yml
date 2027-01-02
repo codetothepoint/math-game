@@ -107,8 +107,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$KEY" ]; then
-            echo "::warning::The secret APP_DEPLOY_TOKEN is not set, so nothing was published."
-            exit 0
+            echo "::error::Not published: this repository has no secret named APP_DEPLOY_TOKEN (docs/publishing.md)."
+            exit 1
           fi
           touch .nojekyll
           git init -q -b main
@@ -119,4 +119,4 @@ jobs:
           git -c credential.helper= \
             -c credential.helper='!f() { echo username=x-access-token; echo "password=$KEY"; }; f' \
             push --force https://github.com/codetothepoint/math-game-app.git main ||
-            { echo "::error::Not published. If the key has run out or was deleted, make a new one (docs/publishing.md)."; exit 1; }
+            { echo "::error::Not published: GitHub refused the key in APP_DEPLOY_TOKEN, or could not be reached. docs/publishing.md says how to make a new one."; exit 1; }
