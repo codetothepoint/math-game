@@ -1,14 +1,15 @@
 // The saved game (specs/game-flow.md §4): one on the device, under `mg-game` (specs/platform/web/README.md "Hosting and
 // origin"). Each stall's state is text of its own, which only that stall reads.
 
+import { APP } from '../app.ts'
 import { FIRST_TOWN, FIRST_WORLD, isBuiltTown, WORLD_OF, type TownId } from '../places/town.ts'
 import { worldKey, type Progress } from './open.ts'
 import { isBuiltWorld } from './worlds.ts'
 
-export const SAVE_KEY = 'mg-game'
-export const BACKUP_KEY = 'mg-game-backup'
+export const SAVE_KEY = `${APP.storagePrefix}game`
+export const BACKUP_KEY = `${APP.storagePrefix}game-backup`
 /** Build v1 of the Bakery kept its state here, before there was a game round it (GF-13). Read once, never written. */
-export const V1_BAKERY_KEY = 'mg-stall-w04-bakery'
+export const V1_BAKERY_KEY = `${APP.storagePrefix}stall-w04-bakery`
 
 const VERSION = 1
 
@@ -64,7 +65,7 @@ export function worldOf(where: Where): number {
  * GF-04, GF-06: a new game in a grade, and a look round in Explore, are at the star chart, and the player goes on from there.
  */
 export function newSave(grade = FIRST_WORLD): Save {
-  const progress = { grade, well: [], opened: [], news: [] }
+  const progress = { grade, well: [], opened: [], been: [], news: [] }
   return { where: onChart(grade), stands: {}, stalls: {}, progress, aside: {} }
 }
 
@@ -84,7 +85,7 @@ const BEFORE_GRADES: readonly string[] = [
 ]
 function beforeGrades(at: Where, stalls: Save['stalls']): Progress {
   const well = Object.keys(stalls).filter((id) => !isGone(id) && hasSecondStar(stalls[id]))
-  return { grade: worldOf(at), well, opened: BEFORE_GRADES, news: [] }
+  return { grade: worldOf(at), well, opened: BEFORE_GRADES, been: [], news: [] }
 }
 /** Every stall keeps its stars under this name (TS-15). Anything else in its state is its own business. */
 function hasSecondStar(state: string | undefined): boolean {
@@ -215,11 +216,17 @@ function stands(first: unknown, others: unknown): Save['stands'] {
 function progress(x: unknown, at: Where, stalls: Save['stalls']): Progress {
   const old = beforeGrades(at, stalls)
   if (typeof x !== 'object' || x === null) return old
-  const { grade, well, opened, news } = x as Obj
+  const { grade, well, opened, been, news } = x as Obj
   if (typeof grade !== 'number' || !Number.isInteger(grade) || grade < 1 || grade > 12) return old
   const ids = (list: unknown, or: readonly string[] = []): readonly string[] =>
     Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string'))] : or
-  return { grade, well: ids(well, old.well), opened: ids(opened, old.opened), news: ids(news) }
+  return {
+    grade,
+    well: ids(well, old.well),
+    opened: ids(opened, old.opened),
+    been: ids(been),
+    news: ids(news),
+  }
 }
 
 /** They are worth less than the game they are in: what can't be read is dropped (HS-22b). */

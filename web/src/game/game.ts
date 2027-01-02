@@ -22,6 +22,7 @@ import { loadStall } from '../tools/open.ts'
 import { untilBegun } from '../town-games/opening.ts'
 import { builtGame, gamesOf, type BuiltGame } from '../town-games/registry.ts'
 import { BAR_HTML, createBar } from './bar.ts'
+import { write, type Card } from './card.ts'
 import css from './game.css?inline'
 import { WHEEL } from './icons.ts'
 import { NIGHT, playIntro } from './intro.ts'
@@ -36,7 +37,7 @@ import {
   type Session,
   type Stand,
 } from './save.ts'
-import { type Earned, type Progress } from './open.ts'
+import { type Earned, type Progress, type Rules } from './open.ts'
 import { offerFrom, type Place } from './offer.ts'
 import { createTownStore, type TownStore } from './town-store.ts'
 import { createTrail } from './trail.ts'
@@ -59,6 +60,27 @@ export interface GameEnv {
    * `playing` where the phone had put the page away in the middle of a game (GF-02).
    */
   readonly opening: 'fresh' | 'menu' | 'playing'
+  readonly developer?: Developer
+}
+
+/**
+ * What the developer build puts round the game (specs/developer-build.md). Everything here that has to do with it stands behind
+ * __DEVELOPER__, so the players' build has none of it (ADR 0011).
+ */
+export interface Developer {
+  /** The game's own rules, with the switches over them. */
+  rules(rules: Rules): Rules
+  /** Whether what there is to play with is awake, in Explore too. */
+  readonly awake: boolean
+  /** Puts its marks and its switches where they belong. They are out of sight wherever `show` is told so. */
+  attach(into: {
+    readonly root: ShadowRoot
+    readonly signal: AbortSignal
+    /** Makes a change, and draws the place again with it. */
+    changed(change: () => void): void
+  }): {
+    show(switches: boolean, menu: boolean): void
+  }
 }
 
 type At = 'intro' | 'menu' | 'stars' | 'valley' | 'town'
@@ -67,17 +89,21 @@ interface Point {
   readonly y: number
 }
 
+/** What doing well is, for whoever wants to light something (TS-14, TS-28). */
+const WELL =
+  'To do well at a shop, keep getting rounds right, and the harder ones that come next too.'
+
 /** Everything the game shows round its places, for the copy test too. */
 export const GAME_HTML = `
 <div id="layers"></div>
 <main id="title" hidden><h1></h1><div id="choices"><button class="big" id="new" type="button">New</button><button class="big" id="resume" type="button" disabled><span>Resume</span><small hidden></small></button><button class="big" id="explore" type="button">Explore</button></div></main>
-<section id="card" aria-live="polite" hidden><h2></h2><p></p><span class="not">Not built yet</span><small></small><button class="big" type="button"></button></section>
+<section id="card" aria-live="polite" hidden></section>
 <div id="hurry" hidden>Tap to hurry</div>
 ${BAR_HTML}
 <p id="opening" class="gone" aria-live="polite"></p>
 <div id="news" class="gone" aria-live="polite"><b></b><span></span></div>
 <section id="offer" aria-live="polite" hidden><p></p><div><button class="big" id="visit" type="button"></button><button class="big keep" id="stay" type="button">Not now</button></div></section>
-<div id="grades" role="dialog" aria-labelledby="grades-title" hidden><div><h2 id="grades-title">What grade are you in?</h2><div id="twelve"></div><p>The gray ones aren't built yet.</p> <p>You can change it later, in the menu on the star chart.</p></div></div>
+<div id="grades" role="dialog" aria-labelledby="grades-title" hidden><div><h2 id="grades-title">What grade are you in?</h2><div id="twelve"></div><p>The gray ones aren't built yet.</p> <p id="later"></p></div></div>
 <div id="ask" class="over" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title">Start a new game?</h2><p>Your saved game will be gone.</p><button class="big keep" id="keep" type="button">Keep my game</button><button class="big" id="start" type="button">Start new</button></div></div>
 <div id="iris" hidden></div>
 ${WHEEL}
@@ -157,19 +183,18 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     layers.replaceChildren()
   }
   // ── what is open to whoever is playing (TS-62). In Explore, and before anyone plays, everything that is built ──
-  const rules = rulesFor(data, registry)
+  const own = rulesFor(data, registry)
+  const rules = __DEVELOPER__ && env.developer ? env.developer.rules(own) : own
   const progress = (): Progress | null => (session?.kind === 'game' ? session.save.progress : null)
   const grow = (f: (p: Progress) => Progress): void => {
     const now = progress()
     const next = now && f(now)
     if (next && next !== now) session?.update({ progress: next })
   }
-  const canWorld = (n: number): boolean => {
-    const p = progress()
+  const canWorld = (n: number, p = progress()): boolean => {
     return p ? rules.isOpenWorld(p, n) : isBuiltWorld(n)
   }
-  const canTown = (id: string): boolean => {
-    const p = progress()
+  const canTown = (id: string, p = progress()): boolean => {
     return isBuiltTown(id) && (!p || rules.isOpenTown(p, WORLD_OF[id], id))
   }
 
@@ -311,12 +336,61 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       about: at === 'menu',
       grade: p && at === 'stars' ? gradeName(p.grade) : null,
     })
+    if (__DEVELOPER__) switches?.show(!inside(), at === 'menu')
     $('card').hidden = busy || !card || asking !== null
     if (!inStall()) offerUp = false
     $('offer').hidden = !offerUp || covered
     if (opening !== null && (opening === MAP.id ? at !== 'valley' : town?.where().game !== opening))
       sayOpening(null)
   }
+  /** A switch of the developer build: what it opens, opens before the player's eyes; what it closes is drawn again. */
+  const redraw = (change: () => void): void => {
+    if (busy) return
+    const p = progress(),
+      roads = (): string[] => (p ? rules.roads(p, world).map((r) => `${r.from}>${r.to}`) : []),
+      were = [townsOf(world).filter((id) => canTown(id)), roads()] as const
+    const lights = (): number[] =>
+      were[1].map((r) => {
+        const [from = '', to = ''] = r.split('>')
+        return p ? rules.lit(p, world, from, to) : 0
+      })
+    const lit = lights()
+    change()
+    const more = were[0].every((id) => canTown(id)) && lights().every((n, i) => n >= (lit[i] ?? 0))
+    if (at === 'menu') {
+      void sky?.refresh()
+      chrome()
+      return
+    }
+    move(async () => {
+      if (at === 'stars' && sky) {
+        sky.unpick()
+        showCard(null)
+        unseen = false
+        await sky.refresh(true)
+      } else if (at === 'valley' && valley) {
+        const spot = valley.where as 'spaceport' | TownId
+        valley.unpick()
+        showCard(null)
+        if (!more) {
+          await cover()
+          await openValley(spot, true)
+          await uncover()
+        }
+        await clearFog()
+      } else if (at === 'town') {
+        showCard(null)
+        note()
+        await cover()
+        await openTown(here, playing().save.stands[here] ?? TOWNS[here].square, null)
+        await uncover()
+      }
+    })
+  }
+  const switches =
+    __DEVELOPER__ && env.developer
+      ? env.developer.attach({ root: scope.root, signal, changed: redraw })
+      : null
   let asking: 'new' | 'change' | null = null // for a grade, and why
   let opening: string | null = null // the town game whose opening line shows, or the map
   /** A town game's opening line, between the corners until the player starts (TG-27). */
@@ -343,39 +417,41 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     where.textContent = save ? nameOf(save) : ''
   }
 
-  interface Card {
-    readonly name: string
-    readonly line: string
-    readonly action: string
-    readonly go: (() => void) | null
-    /** What keeps it closed, in place of the button, and what has been done toward opening it. */
-    readonly not?: readonly [why: string, so?: string]
-  }
   let card: Card | null = null
   function showCard(next: Card | null): void {
     card = next
     const node = $('card')
+    const had = !next && node.contains(scope.root.activeElement)
     node.hidden = busy || !next
+    if (had) $('up').focus({ preventScroll: true }) // what had the focus is gone
     if (next) {
       node.classList.remove('rise')
       void node.offsetWidth // starts the small rise again for each card
       node.classList.add('rise')
-      part('card', 'h2').textContent = next.name
-      part('card', 'p').textContent = next.line
-      const [why = 'Not built yet', so = ''] = next.not ?? []
-      part('card', '.not').hidden = !!next.go
-      part('card', '.not').textContent = why
-      part('card', 'small').hidden = !!next.go || !so
-      part('card', 'small').textContent = so
-      part('card', '.big').hidden = !next.go
-      part('card', '.big').textContent = next.action
+      node.scrollTop = 0
+      node.classList.remove('left', 'top')
+      write(node, next, (what) => {
+        play(what === 'go' ? 'press' : 'back')
+        if (what === 'go') next.go?.()
+        else putAway()
+      })
     }
     trail.sync()
   }
-  part('card', '.big').addEventListener('click', () => {
-    play('press')
-    card?.go?.()
-  })
+  /** In a town nothing else is picked while a sign's card is up: it goes, and the town is as it was. */
+  function putAway(): void {
+    if (at === 'valley') valley?.unpick()
+    else if (at === 'stars') sky?.unpick()
+    showCard(null)
+  }
+  // in a town, anywhere beside the card is the town again
+  layers.addEventListener(
+    'pointerdown',
+    () => {
+      if (at === 'town' && card) showCard(null)
+    },
+    { capture: true, signal },
+  )
 
   let skip: (() => void) | null = null
   /** Shows that a tap hurries what is moving now, or that nothing is (GF-25). */
@@ -491,13 +567,18 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   // ── opening each place ──
   async function openSky(start: 'menu' | 'stars'): Promise<StarChart> {
     const { makeStarChart } = await LOAD.sky()
+    unseen = true
     const box = room(NIGHT)
     await new Promise<void>((ready) => {
       sky = makeStarChart(box, {
         calm,
         start,
         at: world,
-        isOpen: canWorld,
+        // one that was earned since comes out of the fog once the player is there to see it (TS-64)
+        isOpen: (n) => {
+          const p = progress()
+          return canWorld(n, p && unseen ? rules.beforeNews(p, 'stars') : p)
+        },
         onPick: pickWorld,
         onTrip: (to) => {
           travel(to.n)
@@ -514,15 +595,53 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     chart.hero.setMood('glad')
     at = 'menu'
   }
+  let unseen = false // the map, or the chart, shows everything as the player last saw it
+  const seen = (): Progress | null => {
+    const p = progress()
+    return p && unseen ? rules.beforeNews(p, world) : p
+  }
+  /** The lanterns that were earned are lit, and the fog goes from what they opened. */
+  async function clearFog(): Promise<void> {
+    unseen = false
+    const map = valley
+    if (!map) return
+    hurrying(() => {
+      map.skip()
+    })
+    await map.refresh()
+  }
+  /** And a world that was earned comes out of the fog on the star chart. */
+  async function findWay(): Promise<void> {
+    unseen = false
+    const chart = sky
+    if (!chart) return
+    hurrying(() => {
+      chart.skip()
+    })
+    await chart.refresh(true)
+  }
   /** Places passed on the way out are not saved: Resume goes back to where the player last played (GF-11). */
   async function openValley(spot: 'spaceport' | TownId, out = false): Promise<WorldMap> {
     const makeMap = await LOAD.valley()
+    unseen = true
     const box = room()
     await new Promise<void>((ready) => {
       valley = makeMap(box, {
         calm,
         spot,
-        isOpen: canTown,
+        // What was earned since the player last saw this map happens on it, before their eyes (TS-64).
+        isOpen: (id) => canTown(id, seen()),
+        roads: () => {
+          const p = seen()
+          return p ? rules.roads(p, world) : []
+        },
+        lit: (from, to) => {
+          const p = seen()
+          return p ? rules.lit(p, world, from, to) : 0
+        },
+        onStep: (what, lit = 0) => {
+          play(what === 'open' ? 'lift' : 'jug', what === 'open' ? undefined : 3 + lit * 2)
+        },
         onPick: pickTown,
         onReady: ready,
         onLost: lost,
@@ -531,7 +650,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (!valley) throw new Error('the map is gone')
     at = 'valley'
     if (!out) arrive(onMap(world, spot))
-    grow((p) => rules.landed(p, world))
     soon(...townParts(), ...stallParts())
     return valley
   }
@@ -556,6 +674,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         },
         openStall,
         games: {
+          asleep: playing().kind === 'explore' && !(__DEVELOPER__ && env.developer?.awake),
           list: gamesOf(env.games, data, world, id),
           state: (game) => towns.game(id, game).read(),
           keep: (game, text) => {
@@ -567,6 +686,25 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           play,
         },
         openGame: (game, box) => openGame(id, game, box),
+        roads: () => {
+          const p = progress()
+          return p ? rules.roads(p, world).filter((r) => r.from === id) : []
+        },
+        townName: called,
+        waitsOn: (stall) => {
+          const p = progress()
+          return p && rules.waitsOn(p, world, stall)
+        },
+        onSign: (sign, { x, y }) => {
+          if (busy || at !== 'town') return // on the way out already
+          const told = 'road' in sign ? roadCard(sign.road, id) : shopCard(sign.shop)
+          if (!told) return
+          play('hover')
+          showCard({ ...told, close: 'Got it' })
+          // never over the sign itself
+          $('card').classList.toggle('left', x > 0.5)
+          $('card').classList.toggle('top', y > 0.5)
+        },
         onBoard: () => {
           play('back')
           toMap()
@@ -576,7 +714,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           if (stall === null) {
             scope.setTimeout(sayNews, 700)
             cameFrom = null
-          }
+          } else showCard(null)
           // The town is still in the middle of its own door just now.
           scope.setTimeout(() => {
             if (at !== 'town' || busy) return
@@ -663,7 +801,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           const to = offerFrom(
             data,
             from,
-            (p) => canWorld(p.world) && canTown(p.town) && isBuilt(registry, p.world, p.stall),
+            ({ world: n, stall }) => {
+              const p = progress()
+              return isBuilt(registry, n, stall) && !(p && rules.waitsOn(p, n, stall))
+            },
             progress()?.well ?? [],
           )
           if (!to) return
@@ -728,7 +869,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   $('visit').addEventListener('click', () => {
     play('press')
     const from = town?.where().stall
-    if (offering && from) hop(offering, { world, town: here, stall: from })
+    if (!offering || !from) return
+    const to = offering
+    grow((p) => rules.sent(p, to.world, to.town)) // the way there is open from now on
+    hop(to, { world, town: here, stall: from })
   })
   $('stay').addEventListener('click', () => {
     play('back')
@@ -753,29 +897,15 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
 
   // ── going in ──
-  function pickWorld(to: ChartWorld | null, _globe?: unknown, again = false): void {
+  function pickWorld(to: ChartWorld | null): void {
     if (!to) {
       showCard(null)
       return
     }
-    const go = canWorld(to.n)
-      ? () => {
-          toValley(to.n)
-        }
-      : null
-    if (again) {
-      go?.()
-      return
-    }
-    if (go) soon(() => loadMap(to.n))
-    play(go ? 'lift' : 'hover')
-    showCard({
-      name: to.name,
-      line: `World ${String(to.n)}. ${to.line}`,
-      action: 'Land here',
-      go,
-      ...(isBuiltWorld(to.n) && !go ? { not: worldNote(to.n) } : {}),
-    })
+    const open = canWorld(to.n)
+    if (open) soon(() => loadMap(to.n))
+    play(open ? 'lift' : 'hover')
+    showCard(open ? worldCard(to) : lostCard(to.n))
   }
   function pickTown(to: MapTown | null, again = false): void {
     if (opening === MAP.id) sayOpening(null)
@@ -795,42 +925,161 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       return
     }
     play(go ? 'lift' : 'hover')
-    showCard({
+    showCard(
+      go
+        ? {
+            name: to.name,
+            line: to.line,
+            action: valley?.where === id ? 'Go in' : 'Ride there',
+            go,
+          }
+        : (roadCard(id) ?? { name: to.name, line: to.line, not: 'Not built yet' }),
+    )
+  }
+  const shops = (n: number): string => (n === 1 ? '1 shop' : `${String(n)} shops`)
+  /** TS-48: what goes on in an open world, and how far the player is there. */
+  function worldCard(to: ChartWorld): Card {
+    const p = progress()
+    return {
+      over: `Grade ${String(to.n)}`,
       name: to.name,
       line: to.line,
-      action: valley?.where === id ? 'Go in' : 'Ride there',
-      go,
-      ...(isBuiltTown(id) && !go ? { not: townNote(id) } : {}),
-    })
+      spots: (findWorld(data, to.n)?.map?.towns ?? [])
+        .map((t) => {
+          const built = isBuiltTown(t.id),
+            open = built && canTown(t.id),
+            its = t.stalls.filter((s) => isBuilt(registry, to.n, s.id)),
+            well = its.filter((s) => p?.well.includes(s.id)).length
+          return {
+            name: t.name,
+            open,
+            note: !built
+              ? 'not built yet'
+              : !open
+                ? 'in the fog'
+                : p
+                  ? well > 0
+                    ? `good at ${String(well)} of ${shops(its.length)}`
+                    : `${shops(its.length)} to try`
+                  : shops(its.length),
+          }
+        })
+        .sort((a, b) => Number(b.open) - Number(a.open)),
+      action: 'Land here',
+      go: () => {
+        toValley(to.n)
+      },
+    }
   }
-  /** TS-65: what opens a world that is built. */
-  function worldNote(n: number): [string, string?] {
+  /** TS-65: a world that is still in the fog has no name yet. Where it can be opened, there is a beacon for every town of the one before. */
+  function lostCard(n: number): Card {
+    const name = 'Lost in the fog',
+      line = 'Nobody has found a safe way here yet.'
+    if (!isBuiltWorld(n)) return { name, line, not: 'Not built yet' }
+    const p = progress()
+    if (p && n < p.grade) {
+      // a younger world: anything done well in a later one shows that they are ready for it
+      const any = `any shop on ${worldName(p.grade)}`
+      return {
+        name,
+        line: `${line} Light the beacon to clear the fog.`,
+        lights: [
+          {
+            kind: 'beacon',
+            title: 'Hyperspace beacon',
+            each: [{ lit: false, name: any.replace('any', 'Any') }],
+          },
+        ],
+        how: `To light it, do well at ${any}.`,
+        note: WELL,
+      }
+    }
+    const beacons = p && rules.beacons(p, n)
+    if (!beacons) return { name, line, note: 'You can visit it in Explore.' }
+    const towns = findWorld(data, beacons.from)?.map?.towns ?? []
+    return {
+      name,
+      line: `${line} Each beacon you light clears some of the fog.`,
+      lights: [
+        {
+          kind: 'beacon',
+          title: 'Hyperspace beacons',
+          each: beacons.towns.map(({ town, lit }) => ({
+            lit,
+            name: towns.find((t) => t.id === town)?.name ?? town,
+          })),
+        },
+      ],
+      how: `To light a beacon, do well at a shop in its town on ${worldName(beacons.from)}.`,
+      note: WELL,
+    }
+  }
+  /** TS-63: what a closed road, its board and its lanterns mean, and how to light them. from: only the road from there. */
+  function roadCard(id: string, from?: string): Card | null {
     const p = progress(),
-      left = p && rules.toGo(p, n)
-    if (!left) return ['No safe way there yet. You can visit it in Explore.']
-    const towns = (findWorld(data, n - 1)?.map?.towns ?? []).filter((t) => left.includes(t.id))
-    return [
-      `Do well at a shop in every town of ${worldName(n - 1)} to open the way.`,
-      `Still to go: ${list(towns.map((t) => t.name))}.`,
+      lock = p && rules.locked(p, world, id)
+    if (!lock) return null
+    const its = findWorld(data, world),
+      name = `The road to ${called(id)}`,
+      line = 'Too foggy to go on! What you learn lights the way.'
+    if (lock.ways.length === 0)
+      return { name, line, how: `Open ${either.format(lock.before.map(called))} first.` }
+    const ways = from ? lock.ways.filter((w) => w.town === from) : lock.ways,
+      [first] = ways
+    if (!first) return null
+    const places = either.format(ways.map((w) => called(w.town)))
+    return {
+      name,
+      line,
+      lights: ways.map(({ town, takes, done }) => ({
+        kind: 'lantern',
+        title:
+          ways.length > 1
+            ? `From ${called(town)}`
+            : `${String(done.length)} of ${String(takes)} ${takes === 1 ? 'lantern' : 'lanterns'} lit`,
+        each: Array.from({ length: takes }, (_, i) => {
+          const stall = done[i]
+          return stall === undefined
+            ? { lit: false }
+            : { lit: true, name: (its && findStall(its, stall)?.stall.name) ?? stall }
+        }),
+      })),
+      how:
+        ways.length > 1
+          ? `Each shop you do well at in ${places} lights one on its road. Light all of them on either road, and the fog clears.`
+          : first.takes === 1
+            ? `Do well at any shop in ${places} to light it, and the fog clears.`
+            : `Each shop you do well at in ${places} lights one. Light all ${String(first.takes)}, and the fog clears.`,
+      note: WELL,
+      ...(from
+        ? {}
+        : {
+            action: `${valley?.where === lock.from ? 'Go in to' : 'Ride to'} ${called(lock.from)}`,
+            go: () => {
+              toTown(lock.from as TownId)
+            },
+          }),
+    }
+  }
+  /** TS-53: a closed shop, and the one that opens it. */
+  function shopCard(id: string): Card | null {
+    const p = progress(),
+      first = p && rules.waitsOn(p, world, id)
+    if (!first) return null
+    const [name, before] = [id, first].map((stall) => stallName({ world, town: here, stall })) as [
+      string,
+      string,
     ]
-  }
-  /** TS-63: what opens a town that is built. */
-  function townNote(id: TownId): [string, string?] {
-    const p = progress(),
-      lock = p && rules.locked(p, WORLD_OF[id], id)
-    if (!lock) return ['Not built yet']
-    if (lock.ways.length === 0) return [`Open ${either.format(lock.before.map(called))} first.`]
-    const ways = lock.ways.map(({ town, takes }, i) =>
-      takes === 1
-        ? `any shop in ${called(town)}`
-        : `any ${String(takes)}${i === 0 ? ' shops' : ''} in ${called(town)}`,
-    )
-    const its = findWorld(data, WORLD_OF[id])
-    const done = lock.done.map((stall) => (its && findStall(its, stall)?.stall.name) ?? stall)
-    return [
-      `Do well at ${ways.join(', or ')}${ways.length > 1 ? ',' : ''} to open it.`,
-      done.length > 0 ? `So far in ${called(lock.from)}: ${list(done)}.` : undefined,
-    ].filter((x) => x !== undefined) as [string, string?]
+    return {
+      name: `${name} is closed`,
+      line: `Do well at ${before} first. What you learn there gets you ready for this shop.`,
+      note: WELL,
+      action: `Go to ${before}`,
+      go: () => {
+        showCard(null)
+        hop({ world, town: here, stall: first }, null)
+      },
+    }
   }
   /** TS-66: the ship goes to another world that is open, along the route, and then its card comes. */
   function travel(to: number): void {
@@ -943,6 +1192,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     const down = map.land()
     await uncover(middle(), 380)
     await down
+    await clearFog()
   }
   /** rode: it came by boat. It still did where this is a second try, after the town's part didn't load. */
   async function ride(to: TownId, rode: boolean): Promise<void> {
@@ -985,9 +1235,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       hurrying(() => {
         sky?.skip()
       })
-      sky.refresh()
+      unseen = true
+      void sky.refresh()
       await sky.toStars(world)
       at = 'stars'
+      await findWay()
       return
     }
     await cover(middle(0.42))
@@ -997,6 +1249,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     } else if (where.place === 'valley') await openValley(where.spot)
     else await openTown(where.town, stands[where.town] ?? TOWNS[where.town].square, where.stall)
     await uncover()
+    if (where.place === 'valley') await clearFog()
+    if (where.place === 'stars') await findWay()
     whereTo()
   }
 
@@ -1004,10 +1258,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   /** Out of the town, where its ride waits: by the chevron, or aboard it (TS-55). */
   function toMap(): void {
     const from = here
+    showCard(null)
     move(async () => {
       await cover()
       await openValley(from, true)
       await uncover(middle(0.45))
+      await clearFog()
     })
   }
   let waiting = false
@@ -1029,6 +1285,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }
     if (bar.open) {
       bar.close()
+      return
+    }
+    if (at === 'town' && card) {
+      play('back')
+      showCard(null)
       return
     }
     if (at === 'town' && town) {
@@ -1075,6 +1336,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         await openSky('stars')
         at = 'stars'
         await uncover(middle(0.45))
+        await findWay()
       })
     } else if (at === 'stars' && sky) {
       play('back')
@@ -1196,6 +1458,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     for (const { n, b } of twelve)
       if (n === now) b.setAttribute('aria-current', 'true')
       else b.removeAttribute('aria-current')
+    $('later').textContent =
+      why === 'new'
+        ? 'You can change it later, in the menu on the star chart.'
+        : 'If you change it, all you’ve earned stays open. Places you haven’t earned go back into the fog.'
     quiet(true)
     chrome()
     trail.sync()
@@ -1212,9 +1478,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   /** What is open follows the new grade, and the ship goes to its world. */
   function changeGrade(grade: number): void {
-    grow((p) => ({ ...p, grade }))
+    grow((p) => rules.regrade(p, grade))
     arrive(onChart(grade))
-    sky?.refresh()
+    void sky?.refresh()
     travel(grade)
   }
   function resume(): void {

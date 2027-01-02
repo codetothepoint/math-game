@@ -82,3 +82,11 @@ export interface StallGame {
 export interface StallModule {
   open(box: HTMLElement, host: StallHost): StallGame
 }
+
+/** A stall's stored state in the saved game, for its builder controls (H-25). */
+export interface StallState {
+  read(): string | null
+  write(state: string): void
+  /** Text this build can't read is kept aside, never lost (BK-91). */
+  setAside(state: string): void
+}

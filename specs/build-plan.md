@@ -290,9 +290,9 @@ The owner, Dec 30, after playing a rough build of its seven shops, three puzzles
 **Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8, and the room of `eulerwick.md` §3, measured. World 4's other towns play as before.
 
 ## W14 — A new game to earn your way through
-The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've essentially built an open world game [...] it doesn't work for progressive achievement by unlocking new areas of the game as the player builds proficiency with skills." On the grade question and what it opens: "I like how you've outlined the grade selector." Then: "Let's add these rules to the specs first", "Then, go ahead and build this out". On what opens a town: "not all towns should be reachable upon arrival at a world. We need a way to show that a given town is unavailable and a way to indicate how to open the indicated path."
+The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've essentially built an open world game [...] it doesn't work for progressive achievement by unlocking new areas of the game as the player builds proficiency with skills." On the grade question: "I like how you've outlined the grade selector." Then: "Let's add these rules to the specs first", "Then, go ahead and build this out". On what opens a town: "not all towns should be reachable upon arrival at a world. We need a way to show that a given town is unavailable and a way to indicate how to open the indicated path."
 
-**Specs, in order:** `constitution.md` §6, §9 → `game-flow.md` GF-04, GF-09, GF-24, GF-33, GF-34 → `towns-and-stalls.md` TS-05, TS-14, TS-28, TS-53, TS-62 to TS-68 → `design/universe.md` §3 → `platform/web/README.md`.
+**Specs, in order:** `constitution.md` §6, §9 → `game-flow.md` GF-04, GF-09, GF-24, GF-33, GF-34 → `towns-and-stalls.md` TS-05, TS-14, TS-28, TS-53, TS-62 to TS-69 → `town-games.md` TG-08, TG-09 → `developer-build.md` → `design/universe.md` → `platform/web/README.md`.
 
 **Scope:**
 - [ ] The grade question, the grade in the star chart's menu, and the saved game's new fields, with every older saved game keeping what it can reach
@@ -300,10 +300,12 @@ The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've
 - [ ] What opens a locked town or world, on its card, and the word that comes when a shop is done well or something opens
 - [ ] The ship's way along the spiral
 - [ ] The keeper's offer (TS-68)
-- [ ] Once the owner has picked from the sketches, how closed places look: worlds in their dust, towns and the roads to them, and shops and the paths to them, each with the moment it opens
+- [ ] The two ways round all of it, closed (Jan 1, 2027: "Anyone could just skip the lessons"): the towns' puzzles and surprises asleep in Explore, and a grade that opens its own start alone
+- [ ] The developer build, and the check that the players' build has none of it
+- [ ] How closed places look, as the owner picked from sketches (Jan 1, 2027): the star chart's galaxy with its small worlds and its fog, the fog over a closed town's land with its closed road and lanterns on the map and in the town before it, and a closed shop's sign; what each of them says when tapped; and the moment each opens
 - [ ] `docs/phone-check.md` and `platform/web/README.md` brought up to date
 
-**Gate:** CI green, with a test that in every grade that can be picked every built town of that world and the earlier ones can be opened from a new game, and that this holds for any set of a world's towns being built, and a browser test of New with its grade, a locked town, and one opening. An older saved game plays as before, and so does Explore. Then the owner plays it on his phone. Review gate as for every milestone.
+**Gate:** CI green, with a test that in every grade that can be picked every built town of that world and the younger ones can be opened from a new game by playing, and that this holds for any set of a world's towns being built, and a browser test of New with its grade, a locked town, and one opening. An older saved game plays as before, and neither build touches what the other keeps. Then the owner plays it on his phone. Review gate as for every milestone.
 
 How a closed shop looks is settled and drawn here, but no stall is closed yet: the first one that needs to be says so in its own spec (TS-53).
 

@@ -1,8 +1,8 @@
 # Build Harness
 
-Status: **v2** — Dec 25, 2026 (v1 Dec 19; v1.1, Dec 21, added H-24, H-25 and the first built stall). The builder's way to every world, town and stall while they are being made. v2 moves it behind the game: the app now opens the game itself (`specs/game-flow.md`), and the harness has its own address and a button in the start menu's About section. Platform-neutral; the web specifics are in `specs/platform/web/README.md`.
+Status: **v3** — Jan 1, 2027 (v2 Dec 25; v1 Dec 19; v1.1, Dec 21, added H-24, H-25 and the first built stall). The builder's way to every world, town and stall while they are being made. v3 takes it out of the players' build: it is in the developer build alone (`specs/developer-build.md`, ADR 0011), whose own address opens the game like the players', with a button to the harness in its menu. Platform-neutral; the web specifics are in `specs/platform/web/README.md`.
 
-The harness is a builder's tool, not part of the game: a player never needs it. Its screens show everything, open or not, built or not. §5 (install, offline, updates) and H-31 and H-34 hold for the whole app, the game included.
+The harness is a builder's tool, not part of the game: a player never needs it, and the players' build hasn't got it. Its screens show everything, open or not, built or not. §5 (install, offline, updates) and H-31 and H-34 hold for both builds and the whole of each, the game included.
 
 ## 1. Screens
 
@@ -51,10 +51,10 @@ The harness is a builder's tool, not part of the game: a player never needs it. 
 
 ## 7. Acceptance
 The game's own acceptance is `specs/game-flow.md` §8. For the harness:
-1. From the start menu, the menu's About section opens the harness Home, and Back to the game returns.
+1. From the developer build's start menu, its section of the menu opens the harness Home, and Back to the game returns.
 2. Home → Worlds → World 4 → Octus Valley → Bakery in four taps; Bakery shows its job, decision, Play (it is built, H-22), and needs nothing in world 4.
 3. From the Bakery's Stall screen, the Menu control returns to Home in one tap; the back gesture walks back one screen at a time.
 4. World 4 shows 5 towns, 29 stalls in all, 9 open on arrival, 4 roads and 4 links between towns; World 3 shows "No map drafted yet" and its 28 skills.
 5. Built stalls lists the Bakery under World 4. Play opens it, and its chevron comes back to its Stall screen.
-6. With the phone in airplane mode, the installed app opens and every screen above still works.
-7. After a new version is published, opening the app online shows it (About shows the new commit), with no blank screen.
+6. With the phone in airplane mode, the installed developer build opens and every screen above still works, and the installed game opens too.
+7. After a new version is published, opening either app online shows it (About shows the new commit), with no blank screen.

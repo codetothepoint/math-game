@@ -164,6 +164,10 @@ def main() -> None:
     expect_error("skill shared with nobody", real("        shares: surveyors-tent\n", "        shares: bakery\n"), "shares names no stall of its town")
     expect_error("skill shared with a stall of another skill", real("        shares: surveyors-tent\n", "        shares: lighthouse\n"), "shares names no stall of its town")
     expect_error("second stall of a skill that doesn't say so", real("        shares: surveyors-tent\n", ""), "is two stalls")
+    waits = real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: surveyors-tent\n")
+    results.append(("stall that waits on another of its town", run(waits) == [], str(run(waits))))
+    expect_error("stall that waits on itself", real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: slide-repair\n"), "after names no stall of its town")
+    expect_error("stall that waits on one of another town", real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: bakery\n"), "after names no stall of its town")
     expect_error("skill without a stall", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "w04.nbt.round-multidigit has no stall")
 
     failed = [r for r in results if not r[1]]

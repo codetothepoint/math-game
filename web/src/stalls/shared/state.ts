@@ -1,6 +1,6 @@
 // Reading back what a stall stored (specs/stalls/w04-bakery.md BK-91), for the stall itself and for its builder controls, and
 // what the game is told of how it goes.
-import type { StallState } from '../registry.ts'
+import type { StallState } from '../types.ts'
 import type { StallHost } from '../types.ts'
 import { IN_A_ROW } from './ladder.ts'
 

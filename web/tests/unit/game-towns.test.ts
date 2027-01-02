@@ -1,12 +1,13 @@
 // specs/game-flow.md GF-04, GF-05, GF-06, GF-11, GF-21, and specs/towns-and-stalls.md TS-24: the game round two towns. The
 // drawn places are stand-ins here that only keep count; the browser tests play the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { findTown, findWorld, WORLDS } from '../../src/data/worlds.ts'
+import { findStall, findTown, findWorld, WORLDS, type WorldsData } from '../../src/data/worlds.ts'
 import { mountGame } from '../../src/game/game.ts'
 import { createSaveStore, newSave, saveIn, type Save, type SaveStore } from '../../src/game/save.ts'
 import { createTownStore } from '../../src/game/town-store.ts'
 import { TOWNS } from '../../src/game/worlds.ts'
 import type { TownEnv, TownPlace } from '../../src/places/town.ts'
+import type { ClosedRoad } from '../../src/places/world-map/world-map.js'
 import type { Sound } from '../../src/sound/player.ts'
 import { DEFAULTS } from '../../src/sound/settings.ts'
 import { BUILT_STALLS } from '../../src/stalls/registry.ts'
@@ -18,12 +19,13 @@ interface MapEnv {
   onReady(): void
   onPick(town: unknown, again?: boolean): void
   isOpen(town: string): boolean
+  roads(): readonly ClosedRoad[]
 }
 interface ChartEnv {
   start: string
   at: number
   onReady(): void
-  onPick(world: unknown, globe?: unknown, again?: boolean): void
+  onPick(world: unknown, globe?: unknown): void
   onTrip(world: unknown): void
   onLost(): void
   isOpen(world: number): boolean
@@ -37,6 +39,8 @@ const seen = vi.hoisted(() => ({
   landed: [] as number[],
   maps: [] as number[],
   map: null as unknown,
+  /** What each map, and the chart, showed when it was opened, before anything new happened on it. */
+  before: [] as unknown[],
   rides: [] as string[],
   town: null as unknown,
   made: [] as string[],
@@ -50,6 +54,7 @@ const town = () => seen.town as TownEnv
 vi.mock('../../src/places/star-chart/star-chart.js', () => ({
   makeStarChart: (_: unknown, env: ChartEnv) => {
     seen.chart = env
+    seen.before.push([5, 9].filter((n) => env.isOpen(n)))
     setTimeout(() => {
       env.onReady()
     }, 0)
@@ -59,7 +64,7 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
         seen.waits.push(n)
         return Promise.resolve()
       },
-      refresh: () => undefined,
+      refresh: () => Promise.resolve(),
       travel: (n: number) => {
         seen.trips.push(n)
         fly(n)
@@ -80,6 +85,7 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
 const aMap = vi.hoisted(() => (world: number) => (_: unknown, env: MapEnv) => {
   seen.map = env
   seen.maps.push(world)
+  seen.before.push(env.roads())
   let where = env.spot
   setTimeout(() => {
     env.onReady()
@@ -96,6 +102,7 @@ const aMap = vi.hoisted(() => (world: number) => (_: unknown, env: MapEnv) => {
     },
     leave: () => Promise.resolve(),
     unpick: () => false,
+    refresh: () => Promise.resolve(),
     skip: () => undefined,
     dispose: () => undefined,
   }
@@ -158,6 +165,7 @@ const start = (
   save?: Save,
   registry = BUILT_STALLS,
   opening: 'menu' | 'playing' = 'menu',
+  data: WorldsData = WORLDS,
 ): void => {
   store = createSaveStore(localStorage)
   if (save) store.save(save)
@@ -168,7 +176,7 @@ const start = (
     sound,
     registry,
     games: BUILT_GAMES,
-    data: WORLDS,
+    data,
     opening,
   })
 }
@@ -184,7 +192,7 @@ const atMenu = (): Promise<void> =>
   vi.waitFor(() => {
     expect($('title').hidden).toBe(false)
   })
-const go = (): HTMLElement => $('card').querySelector<HTMLElement>('.big')!
+const go = (): HTMLElement => $('card').querySelector<HTMLElement>('.big:not(.keep)')!
 const pick = (id: string, again?: boolean, world = 4): void => {
   map().onPick(findTown(findWorld(WORLDS, world)!, id), again)
 }
@@ -207,6 +215,7 @@ beforeEach(() => {
     landed: [],
     maps: [],
     map: null,
+    before: [],
     rides: [],
     town: null,
     made: [],
@@ -539,7 +548,7 @@ describe('the game with two worlds', () => {
     await at('Back to the start menu')
     for (const n of [1, 5, 12]) {
       fly(n)
-      expect(go().hidden).toBe(true)
+      expect(go()).toBeNull()
     }
     fly(9)
     expect($('card').textContent).toContain('Equilibria')
@@ -549,7 +558,7 @@ describe('the game with two worlds', () => {
     expect([seen.landed, seen.maps, map().spot]).toEqual([[9], [9], 'spaceport'])
     // its own towns, and only the one that is built
     pick('data', false, 9)
-    expect(go().hidden).toBe(true)
+    expect(go()).toBeNull()
     pick('data', true, 9)
     expect(seen.made).toEqual([])
     pick('growth', false, 9)
@@ -686,11 +695,16 @@ describe('the game with two worlds', () => {
 })
 
 describe('a game to earn your way through', () => {
-  const notes = (): (string | null)[] =>
-    ['.not', 'small'].map((c) => {
-      const node = $('card').querySelector<HTMLElement>(c)!
-      return node.hidden ? null : node.textContent
-    })
+  /** What the card says, a line for each thing on it. */
+  const card = (): (string | null)[] =>
+    $('card').hidden
+      ? []
+      : [...$('card').querySelectorAll('p, h2, h3, li, small, .not, button')].map(
+          (node) => node.textContent,
+        )
+  const WELL =
+    'To do well at a shop, keep getting rounds right, and the harder ones that come next too.'
+  const FOGGY = 'Too foggy to go on! What you learn lights the way.'
   const news = (): string | null =>
     $('news').classList.contains('gone') ? null : $('news').textContent
   /** As a stall says it, from inside one. */
@@ -749,29 +763,46 @@ describe('a game to earn your way through', () => {
     await at('Back to the start menu')
     expect([4, 5, 9].map((n) => chart().isOpen(n))).toEqual([true, false, false])
     fly(9)
-    expect([go().hidden, ...notes()]).toEqual([
-      true,
-      'No safe way there yet. You can visit it in Explore.',
-      null,
-    ])
+    const lost = ['Lost in the fog', 'Nobody has found a safe way here yet.']
+    expect(card()).toEqual([...lost, 'You can visit it in Explore.'])
     fly(5)
-    expect(notes()).toEqual(['Not built yet', null])
+    expect(card()).toEqual([...lost, 'Not built yet'])
     fly(4)
-    expect(notes()).toEqual([null, null])
+    expect(card()).toEqual([
+      'Grade 4',
+      'Tessera',
+      findWorld(WORLDS, 4)!.about,
+      'Port Myriad6 shops to try',
+      'Octus Valley8 shops to try',
+      'Evenwheelin the fog',
+      'Fourfairin the fog',
+      'Eulerwickin the fog',
+      'Land here',
+    ])
     go().click()
     await at('Back to the star chart')
     const ids = ['hearthbake', 'port-ledger', 'cogsworth', 'fairgrounds', 'compass-point']
     expect(ids.filter((id) => map().isOpen(id))).toEqual(['hearthbake', 'port-ledger'])
     pick('cogsworth')
-    expect([go().hidden, ...notes()]).toEqual([
-      true,
-      'Do well at any 3 shops in Octus Valley to open it.',
-      null,
+    const dark = ' not lit yet'
+    expect(card()).toEqual([
+      'The road to Evenwheel',
+      FOGGY,
+      '0 of 3 lanterns lit',
+      ...[dark, dark, dark],
+      'Each shop you do well at in Octus Valley lights one. Light all 3, and the fog clears.',
+      WELL,
+      'Ride to Octus Valley',
     ])
     pick('cogsworth', true)
     expect(seen.rides).toEqual([])
     pick('fairgrounds')
-    expect(notes()[0]).toBe('Open Evenwheel or Eulerwick first.')
+    expect(card()).toEqual(['The road to Fourfair', FOGGY, 'Open Evenwheel or Eulerwick first.'])
+    // the button goes to where the lanterns can be lit
+    pick('cogsworth')
+    go().click()
+    await at('Back to the map')
+    expect(seen.rides).toEqual(['spaceport to hearthbake'])
   })
 
   it('TS-14, TS-64: doing well is said once, after the result, and the third one opens the town', async () => {
@@ -814,9 +845,17 @@ describe('a game to earn your way through', () => {
     await at('Back to the star chart')
     expect(store.load()?.progress.news).toEqual([])
     expect(news()).toBeNull() // it has been said
+    // the map opened as they last saw it, and then the lanterns were lit and the fog went
+    const way = { from: 'port-ledger', to: 'compass-point', takes: 3 }
+    expect(seen.before.at(-1)).toContainEqual({ ...way, lit: 0 })
+    expect(
+      map()
+        .roads()
+        .map((r) => r.to),
+    ).not.toContain(way.to)
     expect(map().isOpen('compass-point')).toBe(true)
     pick('compass-point')
-    expect(go().hidden).toBe(false)
+    expect(go().textContent).toBe('Ride there')
   })
 
   it('TS-64: whoever leaves before it is said hears it once they are out; the card says how far they are', async () => {
@@ -832,7 +871,9 @@ describe('a game to earn your way through', () => {
     $('up').click()
     await at('Back to the star chart')
     pick('compass-point')
-    expect(notes()[1]).toBe('So far in Port Myriad: Loading Dock.')
+    expect(card()).toContain('1 of 3 lanterns lit')
+    expect(card()).toContain('Loading Dock lit')
+    expect(go().textContent).toBe('Go in to Port Myriad')
   })
 
   it('TS-68: whoever keeps missing is offered another shop once, and comes straight back from it', async () => {
@@ -888,21 +929,101 @@ describe('a game to earn your way through', () => {
 
   it('TS-63: a town with two ways to it that are open names them both', async () => {
     const opened = ['world-4', 'cogsworth', 'compass-point']
-    const progress = { grade: 4, well: ['feed-barn'], opened, news: [] }
+    const progress = { grade: 4, well: ['feed-barn'], opened, been: [], news: [] }
     start({ ...newSave(4), progress, where: { place: 'valley', spot: 'cogsworth' } })
     await atMenu()
     $('resume').click()
     await at('Back to the star chart')
     pick('fairgrounds')
-    expect(notes()).toEqual([
-      'Do well at any 3 shops in Evenwheel, or any 3 in Eulerwick, to open it.',
-      'So far in Evenwheel: Feed Barn.',
+    const dark = ' not lit yet'
+    expect(card()).toEqual([
+      'The road to Fourfair',
+      FOGGY,
+      'From Evenwheel',
+      ...['Feed Barn lit', dark, dark],
+      'From Eulerwick',
+      ...[dark, dark, dark],
+      'Each shop you do well at in Evenwheel or Eulerwick lights one on its road. Light all of them on either road, and the fog clears.',
+      WELL,
+      'Go in to Evenwheel',
     ])
+  })
+
+  it('TS-63: in a town, the sign at a closed road says the same of that road, and goes with a step back or a touch', async () => {
+    start({ ...newSave(4), where: { place: 'town', town: 'hearthbake', stall: null } })
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    const way = { from: 'hearthbake', to: 'cogsworth', takes: 3, lit: 0 }
+    expect(town().roads!()).toEqual([way])
+    expect(town().townName!('cogsworth')).toBe('Evenwheel')
+    const open = (): void => {
+      town().onSign!({ road: 'cogsworth' }, { x: 0.3, y: 0.3 })
+      expect(card().slice(0, 3)).toEqual(['The road to Evenwheel', FOGGY, '0 of 3 lanterns lit'])
+      expect(card().at(-1)).toBe('Got it')
+    }
+    open()
+    $('card').querySelector<HTMLElement>('.keep')!.click()
+    expect(card()).toEqual([])
+    open()
+    $('up').click()
+    expect(card()).toEqual([])
+    await at('Back to the map')
+    open()
+    $('layers').dispatchEvent(new Event('pointerdown'))
+    expect(card()).toEqual([])
+  })
+
+  it('TS-53: a closed shop says which one to do well at first, and leads there; in Explore it is open', async () => {
+    const data = structuredClone(WORLDS) as WorldsData
+    const shop = findStall(findWorld(data, 4)!, 'pizza-counter')!.stall as { after?: string }
+    shop.after = 'coin-counter'
+    const where = { place: 'town', town: 'hearthbake', stall: null } as const
+    start({ ...newSave(4), where }, registry, 'menu', data)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    expect(['pizza-counter', 'coin-counter'].map((id) => town().waitsOn!(id))).toEqual([
+      'coin-counter',
+      null,
+    ])
+    town().onSign!({ shop: 'pizza-counter' }, { x: 0.7, y: 0.3 })
+    expect($('card').classList.contains('left')).toBe(true) // the sign is on the right
+    expect(card()).toEqual([
+      'Pizza Counter is closed',
+      'Do well at Coin Counter first. What you learn there gets you ready for this shop.',
+      WELL,
+      'Go to Coin Counter',
+      'Got it',
+    ])
+    go().click()
+    await at('Back to town')
+    expect(town().stall).toBe('coin-counter')
+    ;(await play('coin-counter')).doneWell?.()
+    expect(town().waitsOn!('pizza-counter')).toBeNull()
+    stop()
+    start(undefined, registry, 'menu', data)
+    await atMenu()
+    $('explore').click()
+    await at('Back to the start menu')
+    fly(4)
+    go().click()
+    await at('Back to the star chart')
+    pick('hearthbake')
+    go().click()
+    await at('Back to the map')
+    expect([town().waitsOn!('pizza-counter'), town().roads!()]).toEqual([null, []])
   })
 
   it('TS-64: what opened as the game was closed is said on the map, once', async () => {
     const opened = ['world-4', 'compass-point', 'fairgrounds']
-    const progress = { grade: 4, well: [], opened, news: ['loading-dock', ...opened.slice(1)] }
+    const progress = {
+      grade: 4,
+      well: [],
+      opened,
+      been: [],
+      news: ['loading-dock', ...opened.slice(1)],
+    }
     start({ ...newSave(4), progress, where: { place: 'valley', spot: 'port-ledger' } })
     await atMenu()
     $('resume').click()
@@ -958,7 +1079,8 @@ describe('a game to earn your way through', () => {
   })
 
   it('TS-66, GF-09: the ship goes to a world that is tapped, which is saved, and its card comes', async () => {
-    start(newSave(9))
+    const save = newSave(9)
+    start({ ...save, progress: { ...save.progress, opened: ['world-4'] } })
     await atMenu()
     $('resume').click()
     await at('Back to the start menu')
@@ -966,7 +1088,7 @@ describe('a game to earn your way through', () => {
     chart().onTrip({ n: 4, name, line: about })
     await at('Back to the start menu')
     expect(seen.trips).toEqual([4])
-    expect([$('card').hidden, go().hidden]).toEqual([false, false])
+    expect([$('card').hidden, go().textContent]).toEqual([false, 'Land here'])
     expect(store.load()?.where).toEqual({ place: 'stars' })
     fly(4)
     go().click()

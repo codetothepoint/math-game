@@ -1,6 +1,7 @@
 // The game's one player of sound effects and music (specs/towns-and-stalls.md TS-38 to TS-40, TS-49;
 // specs/platform/web/README.md "Sound"). A browser allows no sound before the first touch, so everything is loaded early and
 // starts there. Nothing in the game ever waits for a sound: one that can't be loaded is skipped and tried again later.
+import { APP } from '../app.ts'
 import {
   clipsOf,
   EFFECTS_URL,
@@ -40,7 +41,7 @@ export interface Sound {
 
 const RATE = 32000 // keeps a decoded tune to about 40 MB
 const RETRY_MS = 8000
-export const TUNE_CACHE = 'mg-music'
+export const TUNE_CACHE = `${APP.storagePrefix}music`
 const FULL = { effects: 1, music: 0.7 } // even at full, the music stays under the effects
 /** How many of one effect may sound at once, and the least time between two starts, in seconds. */
 const MOST: Partial<Record<Effect, number>> = {

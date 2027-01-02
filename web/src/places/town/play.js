@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { makeAster } from '../../drawing/aster.js'
 import { makeRender } from '../../drawing/kit.js'
 import { makeScope, watchContext } from '../../drawing/scope.js'
+import { makeClosed } from '../fog/in-town.js'
 import { CAM_FAR, PITCH, makeFigures } from '../hearthbake/figures.js'
 import { SIZE, makeFloors } from './floors.js'
 import { makeLimits, twoFingers } from './look.js'
@@ -17,6 +18,7 @@ const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <nav id="doors" aria-label="Places"></nav>
 <p id="people"></p>
 <p id="heard" aria-live="polite"></p>
+<div id="doze" class="gone" aria-hidden="true"><b><i>z</i><i>z</i><i>z</i></b>Fast asleep! It wakes up in your own game.</div>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
 <button id="center" type="button" aria-label="Back to AST-3R" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><path d="M0 -20V-11M0 20V11M-20 0H-11M20 0H11" stroke="#4a2318" stroke-width="4" stroke-linecap="round"/><circle r="13" fill="#fdedc8" stroke="#4a2318" stroke-width="3.500"/><circle r="5.500" fill="#45bdb1" stroke="#4a2318" stroke-width="2.500"/></svg></button>
@@ -59,6 +61,10 @@ const NO_GAMES = {
  *             stand beside Tessera's, kit: a new kit in its line and ink, light(render): what its sun does to colors, wash: what
  *             is laid over the 3D picture and under every word, back: the page's color until the picture is there, room: how big a keeper is
  *             drawn in a front room }
+ *   closed    its roads that can be closed (TS-63), each by the town it goes to: { bar: [x, z, to x, to z], from the post the bar
+ *             turns on to the one it lies on, across the road where AST-3R can go no further; board: [x, z, turn], beside it and
+ *             turned to the usual view; fog: [[x, z], ...], the line round the country beyond, out past what a screen can show }.
+ *             A closed shop (TS-53) needs nothing here: its board finds its own place from the shop's door
  *   inside(id, folk, on)   a stall opened or closed: whoever can be seen in it isn't in the town meanwhile
  */
 export const makeTown = (place) => (host, env) => {
@@ -163,6 +169,7 @@ export const makeTown = (place) => (host, env) => {
     .then(() => {
       town.paintSigns()
       hero.repaint()
+      closed.paint()
     })
     .catch(() => {})
 
@@ -446,6 +453,39 @@ export const makeTown = (place) => (host, env) => {
     return false
   }
   const lit = (x, z, y = 0.9) => (along(x, y, z, SUN, 11, 0.45) ? 0 : 1)
+
+  /* ───────── what is closed: TS-53, TS-63 ───────── */
+  const refloor = () => {
+      const now = makeFloors(town).G
+      for (const g of ['b', 'w', 'p']) G[g].set(now[g])
+    },
+    closed = makeClosed({
+      ...{
+        R,
+        scene,
+        town,
+        country: country.root,
+        env,
+        stallOf,
+        calm,
+        roads: place.closed,
+        yaw: YAW,
+        pitch: PITCH,
+      },
+      open: (x, z) => !G.w[cell(x, z)],
+      onChange(what, label) {
+        const b = byName.get(what)
+        if (label) b.textContent = label + (what.door && !built(what.door) ? ', not built yet' : '')
+        else {
+          answers.delete(`road to ${what.to}`)
+          b.remove()
+        }
+        gl.shadowMap.needsUpdate = true
+      },
+      onFree: refloor,
+      onStill: () => (gl.shadowMap.needsUpdate = true),
+    })
+  if (closed.any) refloor()
 
   /* ───────── anyone who moves ───────── */
   const agents = [],
@@ -799,6 +839,7 @@ export const makeTown = (place) => (host, env) => {
       s = ST[id]
     return (
       target !== id &&
+      !closed.shut.has(id) && // nobody goes in where it is closed
       (!d.user || d.user === w) &&
       Math.hypot(me.x - s.stand[0], me.z - s.stand[1]) > 1.9
     )
@@ -862,7 +903,7 @@ export const makeTown = (place) => (host, env) => {
   function call(w, id, then) {
     const k = folk.find((f) => f.id === id),
       p = town.serve[id]
-    if (!free(p, w)) {
+    if (closed.shut.has(id) || !free(p, w)) {
       w.rest = 0.6
       return false
     }
@@ -979,7 +1020,44 @@ export const makeTown = (place) => (host, env) => {
   }
   /** What stands there and is no game answers a tap in a small way of its own (town.answers), wherever AST-3R is. */
   const answers = new Map((town.answers ?? []).map((a) => [a.id, a]))
+  /** Says which sign was tapped, and where the player sees it. */
+  const sign = (what, { x, z }) => {
+    const p = onScreen(x, height(x, z) + 1.5, z)
+    env.onSign?.(what, { x: p.x / V.W, y: p.y / V.H })
+  }
+  // a closed road's bar, its board and its lanterns say what is going on (TS-63)
+  for (const { to, at, boxes } of closed.ways.values())
+    answers.set(`road to ${to}`, {
+      at,
+      boxes: () => boxes,
+      touch: () => sign({ road: to }, at),
+    })
+  /* In Explore everything that is there to play with is asleep, and says so when it is tapped (specs/town-games.md TG-09). */
+  const asleep = !!env.games.asleep,
+    AWAY = Object.assign(Object.create(me), { x: 1e6, z: 1e6 }) // nothing stirs for AST-3R
+  let dozing = null
+  function doze({ x, z, y = height(x, z) }) {
+    if (!me.path.length) me.face = Math.atan2(x - me.x, z - me.z)
+    feel('calm', 1.6)
+    dozing = { x, y: y + 1.3, z, for: 4 }
+    $('doze').classList.remove('gone')
+    tell('Fast asleep! It wakes up in your own game.')
+  }
+  function dozeStep(dt) {
+    if (!dozing) return
+    dozing.for -= dt
+    if (dozing.for <= 0 || room || busy) {
+      dozing = null
+      $('doze').classList.add('gone')
+      return
+    }
+    const p = onScreen(dozing.x, dozing.y, dozing.z),
+      half = $('doze').offsetWidth / 2 + 8
+    $('doze').style.transform =
+      `translate(${clamp(p.x, half, Math.max(half, V.W - half)).toFixed(1)}px,${clamp(p.y, 110, V.H - 20).toFixed(1)}px) translate(-50%,-100%)`
+  }
   function answer({ at, touch }) {
+    if (asleep) return doze(at)
     if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
     feel('curious', 1.4)
     const said = touch({ calm, me, play: env.games.play })
@@ -987,6 +1065,7 @@ export const makeTown = (place) => (host, env) => {
   }
   // The square's stones by name: once round, ringing every one (TG-15).
   function lap(id) {
+    if (asleep) return doze(games.get(id).at)
     // a stone at a time, so that going round someone never cuts the lap short
     const way = games.get(id).live.lap(me.x, me.z),
       on = (i) => i < way.length && me.go(way[i], () => on(i + 1))
@@ -998,6 +1077,7 @@ export const makeTown = (place) => (host, env) => {
   // to do that from, and it goes there first.
   function touch(id, there = false) {
     const { at, live } = games.get(id)
+    if (asleep) return doze(at)
     if (live.beside && !there && Math.hypot(at.x - me.x, at.z - me.z) > 1.7) {
       if (coming) {
         asked = () => touch(id)
@@ -1027,6 +1107,7 @@ export const makeTown = (place) => (host, env) => {
     }
   }
   function visit(id) {
+    if (asleep && isGame(id)) return doze(games.get(id).at)
     if (coming) {
       asked = () => visit(id)
       return
@@ -1086,6 +1167,16 @@ export const makeTown = (place) => (host, env) => {
   async function enter(id) {
     if (busy) return
     if (id === ride.id) return board()
+    const shut = closed.shut.get(id)
+    if (shut) {
+      // it stays outside and looks at the board, and the game says what opens it (TS-53)
+      target = null
+      me.path = []
+      me.face = Math.atan2(shut.at.x - me.x, shut.at.z - me.z)
+      feel('curious', 1.6)
+      sign({ shop: shut.stall }, shut.at)
+      return
+    }
     const dr = town.doors[id]
     if (dr?.user && dr.user !== me) {
       // someone is coming out: roll back off the step, and go in once they're through
@@ -1243,6 +1334,7 @@ export const makeTown = (place) => (host, env) => {
     room = null
     showCenter()
     env.onRoom?.(null)
+    closed.renew()
   }
   function paintRoom() {
     if (room && !built(room))
@@ -1277,10 +1369,16 @@ export const makeTown = (place) => (host, env) => {
   }
 
   // the same doors for a keyboard or a screen reader, by name (GF-31)
+  const byName = new Map() // the buttons of what is closed
   for (const id in town.stalls) {
-    const b = page.createElement('button')
+    const b = page.createElement('button'),
+      shut = closed.shut.get(id)
     b.type = 'button'
     b.textContent = env.nameOf(stallOf[id]) + (built(id) ? '' : ', not built yet')
+    if (shut) {
+      b.textContent = shut.label()
+      byName.set(shut, b)
+    }
     b.onclick = () => {
       if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
@@ -1292,7 +1390,7 @@ export const makeTown = (place) => (host, env) => {
   for (const { id, name, stand } of games.list) {
     const b = page.createElement('button')
     b.type = 'button'
-    b.textContent = name
+    b.textContent = name + (asleep ? ', asleep' : '')
     b.onclick = () => {
       if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
@@ -1313,6 +1411,18 @@ export const makeTown = (place) => (host, env) => {
       rejoin(calm)
       visit(ride.id)
     }
+    $('doors').append(b)
+  }
+  for (const way of closed.ways.values()) {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = way.label()
+    b.onclick = () => {
+      if ((busy && !coming) || room || env.isBusy()) return
+      touchFirst()
+      answer(answers.get(`road to ${way.to}`))
+    }
+    byName.set(way, b)
     $('doors').append(b)
   }
   // A tap on someone only shows their name (TS-47), so a screen reader is told the names all at once.
@@ -1450,6 +1560,7 @@ export const makeTown = (place) => (host, env) => {
       ...[...answers].flatMap(([id, a]) => a.boxes().map((b) => [id, b])),
     ]
     for (const s of Object.values(town.stalls)) for (const b of [s.box, ...s.over]) at(s.id, b)
+    for (const s of closed.shut.values()) at(s.door, s.box)
     for (const [id, b] of boxes) at(id, b)
     for (const b of ride.boxes) at(ride.id, b)
     // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
@@ -1499,7 +1610,7 @@ export const makeTown = (place) => (host, env) => {
         }
       }
     }
-    const rang = games.tapped(x, z),
+    const rang = !asleep && games.tapped(x, z),
       p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
     const roll = () => {
       target = null
@@ -1875,7 +1986,9 @@ export const makeTown = (place) => (host, env) => {
       d.g.rotation.y = d.yaw - d.a * 1.75
     }
     for (const f of town.moving) f(now, dt, agents)
-    games.step(now, dt, me)
+    games.step(now, dt, asleep ? AWAY : me)
+    dozeStep(dt)
+    closed.step(now, dt)
     boatStep(dt)
     if (ringT < 9) {
       ringT += dt
@@ -1982,7 +2095,7 @@ export const makeTown = (place) => (host, env) => {
   aim()
 
   // back in the stall the player left
-  const back = env.stall && doorOf[env.stall]
+  const back = env.stall && !closed.shut.has(doorOf[env.stall]) && doorOf[env.stall]
   if (back) {
     const s = town.stalls[back],
       p = G.w[cell(...s.stand)] ? spot(nearest(...s.stand, G.w)) : s.stand
@@ -2022,6 +2135,7 @@ export const makeTown = (place) => (host, env) => {
       over()
       host.style.removeProperty('--back')
       games.dispose()
+      closed.dispose()
       scene.traverse((q) => {
         q.geometry?.dispose?.()
         const m = q.material
@@ -2051,6 +2165,8 @@ export const makeTown = (place) => (host, env) => {
       G,
       cell,
       agents,
+      closed,
+      place,
       gap,
       stepAll,
       step: (s, dt = 0.033) => {

@@ -11,6 +11,7 @@ import {
   type Town,
   type World,
 } from '../data/worlds.ts'
+import { builderFor } from '../developer/builders.ts'
 import { el, link } from '../dom.ts'
 import { format, type Route } from '../router.ts'
 import { builtStall, isBuilt } from '../stalls/registry.ts'
@@ -280,7 +281,7 @@ function stall(ctx: Context, n: number, townId: string, stallId: string): Screen
             class: 'big-button',
           })
         : el('p', { class: 'status' }, 'Not built yet'),
-      ...(entry?.builder ? [entry.builder(ctx.stateOf(s.id, t.id))] : []),
+      ...(entry ? [builderFor(s.id)(ctx.stateOf(s.id, t.id))] : []),
       el(
         'dl',
         { class: 'facts' },

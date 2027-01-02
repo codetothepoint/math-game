@@ -21,6 +21,8 @@ export interface Stall {
   readonly leads_to: readonly string[]
   readonly earlier_needs: readonly string[]
   readonly open_on_arrival: boolean
+  /** The stall of its town that the player has to do well at before this one opens (TS-53). */
+  readonly after?: string
 }
 
 /** A small game out in the town (specs/town-games.md). Its name is what the player reads. */

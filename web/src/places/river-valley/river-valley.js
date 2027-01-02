@@ -46,6 +46,7 @@ import {
 } from './land.js'
 import { evenwheel, fillCorner } from './evenwheel.js'
 import { LIGHT, eulerwick } from './eulerwick.js'
+import { FOG, GATES, fogLift } from './fog.js'
 import { fourfair } from './fourfair.js'
 import { PAVING, portMyriad } from './port-myriad.js'
 export { TOWNS }
@@ -88,6 +89,10 @@ export const makeRiverValley = (host, env) =>
     pitch: 0.8,
     land: { x0: -19.8, x1: 21.2, z0: -13.4, z1: 13.4 }, // the towns and their names
     edge: { x0: -33, x1: 34, z0: -33, z1: 25 }, // as far as there is anything to see
+    fog: FOG,
+    fogLift,
+    gates: GATES,
+    ground,
     nameAt: (n) => [n.x, 0, n.z + (BELOW[n.id] ?? 1.9)],
     // above the clock tower, the long tiled roof, the tower with the green one, the tall round tent and the lighthouse
     pins: {

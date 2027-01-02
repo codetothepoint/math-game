@@ -19,7 +19,7 @@ const SAVE: Save = {
   where: { place: 'town', town: 'hearthbake', stall: 'bakery' },
   stands: { hearthbake: { x: 1.5, z: -2, dir: 0.25 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
   stalls: { bakery: 'its own words' },
-  progress: { grade: 4, well: [], opened: ['world-4', 'hearthbake'], news: [] },
+  progress: { grade: 4, well: [], opened: ['world-4', 'hearthbake'], been: [], news: [] },
   aside: {},
 }
 /** What a game that says no grade gets. */
@@ -30,6 +30,7 @@ const before = (grade: number, well: string[] = []) => ({
     ...['world-4', 'world-9', 'hearthbake', 'port-ledger', 'cogsworth', 'fairgrounds'],
     ...['compass-point', 'growth'],
   ],
+  been: [],
   news: [],
 })
 const at = (key: string): string | null => localStorage.getItem(key)
@@ -320,6 +321,6 @@ describe('sessions', () => {
     const read = (more: object) =>
       readSave(JSON.stringify({ ...text, progress: { ...text.progress, ...more } }))?.progress
     expect(read({ opened: 'x', news: 3 })).toEqual({ ...before(4), well: [] })
-    expect(read({ well: null })).toEqual({ grade: 4, well: [], opened: [], news: [] })
+    expect(read({ well: null })).toEqual({ grade: 4, well: [], opened: [], been: [], news: [] })
   })
 })

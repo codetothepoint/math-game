@@ -4,7 +4,6 @@
 import { BUILD_INFO } from '../build-info.ts'
 import type { Scope } from '../drawing/scope.js'
 import { el } from '../dom.ts'
-import { format } from '../router.ts'
 import { TUNES, type TuneId } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import type { TopBar } from '../stalls/types.ts'
@@ -125,7 +124,6 @@ export function createBar(
     { class: 'about', 'aria-label': 'About' },
     el('h2', {}, 'About'),
     el('p', {}, `Version ${BUILD_INFO.version} (${BUILD_INFO.commit})`),
-    el('a', { class: 'big small', href: format({ name: 'home' }) }, 'Build harness'),
   )
   panel.append(
     el(

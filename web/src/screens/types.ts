@@ -1,5 +1,6 @@
 import type { WorldsData } from '../data/worlds.ts'
-import type { BuiltStall, StallState } from '../stalls/registry.ts'
+import type { BuiltStall } from '../stalls/registry.ts'
+import type { StallState } from '../stalls/types.ts'
 import type { BuiltGame } from '../town-games/registry.ts'
 
 export interface Crumb {

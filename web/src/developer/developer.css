@@ -1,0 +1,47 @@
+.dev-tag {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(8px + var(--sb, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  background: #ffb02e;
+  color: #3a2118;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dev .row {
+  height: auto;
+  min-height: 48px;
+}
+.dev .row > span {
+  flex: 1;
+}
+.dev .tunes {
+  grid-template-columns: 1fr;
+}
+.dev .steps {
+  display: flex;
+}
+.dev .steps button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #efe3cb;
+  color: #3a2118;
+  font-size: 24px;
+  font-weight: 700;
+}
+.dev .steps button:disabled {
+  opacity: 0.4;
+}
+.dev .steps output {
+  width: 36px;
+  line-height: 48px;
+  text-align: center;
+}

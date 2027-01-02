@@ -20,6 +20,7 @@ Checks, for every world that has a town map:
   * every stall names a skill that exists in the curriculum and lives in that world
   * every skill of that world is one stall (no skill missing), and a second stall of the same skill says whose it shares
     (`shares`: the first one's id, in the same town)
+  * a stall that is closed until the player has done well at another names it (`after`: an open stall of the same town)
   * a town's `opens_after` (optional), how many stalls of the town before it open it, is a whole number from 1 to 9
   * `roads` are the map's own (specs/towns-and-stalls.md TS-05): each joins two different towns of the world, no two towns
     twice, and every town is at the start of one or can be come to along them
@@ -54,7 +55,7 @@ WORLD_KEYS = {"world", "roads", "towns"}
 ROAD_KEYS = {"from", "to"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
-STALL_EXTRA = {"shares"}  # may be left out
+STALL_EXTRA = {"shares", "after"}  # may be left out
 GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
 GAME_KINDS = ("touch", "toy", "puzzle")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
@@ -353,6 +354,8 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
             if sid in town_of:
                 errors.append(f"{where}: duplicate stall id {sid}")
             town_of[sid] = tid
+            if "after" in s and s["after"] not in {o["id"] for o in t["stalls"] if o is not s and "after" not in o}:
+                errors.append(f"{where}: stall {sid}: after names no stall of its town that is open from the start")
             if skill not in nodes:
                 errors.append(f"{where}: stall {sid}: unknown skill {skill}")
             elif skill not in world_skills:
@@ -391,7 +394,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                     "skill_title": node.get("title", ""),
                     "job": s["job"],
                     "decision": s["decision"],
-                    **({"shares": s["shares"]} if "shares" in s else {}),
+                    **{key: s[key] for key in ("shares", "after") if key in s},
                     "needs": needs,
                     "leads_to": leads,
                     "earlier_needs": earlier,
