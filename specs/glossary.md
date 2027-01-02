@@ -117,8 +117,7 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
 | **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is one stall, now and then two (TS-01) | node | "lesson" |
 | **Grade** | What New asks the player for (GF-33). It says which world the ship waits beside and which places are open | | "starting level" |
-| **Mist** / **Dust** | What lies over a locked town on a world map (TS-63), and over every world out of reach on the star chart (TS-67) | | "fog" |
-| **Lantern** | What stands at a locked town on a world map, one for each stall it takes to open it: lit for each one done well (TS-63) | | |
+| **Dust** | What lies over every world out of reach on the star chart (TS-67) | | "fog" |
 
 ## Words to keep out of specs
 - **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.

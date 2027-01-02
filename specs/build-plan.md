@@ -292,18 +292,20 @@ The owner, Dec 30, after playing a rough build of its seven shops, three puzzles
 ## W14 — A new game to earn your way through
 The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've essentially built an open world game [...] it doesn't work for progressive achievement by unlocking new areas of the game as the player builds proficiency with skills." On the grade question and what it opens: "I like how you've outlined the grade selector." Then: "Let's add these rules to the specs first", "Then, go ahead and build this out". On what opens a town: "not all towns should be reachable upon arrival at a world. We need a way to show that a given town is unavailable and a way to indicate how to open the indicated path."
 
-**Specs, in order:** `constitution.md` §6, §9 → `game-flow.md` GF-04, GF-09, GF-24, GF-33, GF-34 → `towns-and-stalls.md` TS-05, TS-14, TS-28, TS-62 to TS-67 → `design/universe.md` §3 → `platform/web/README.md`.
+**Specs, in order:** `constitution.md` §6, §9 → `game-flow.md` GF-04, GF-09, GF-24, GF-33, GF-34 → `towns-and-stalls.md` TS-05, TS-14, TS-28, TS-53, TS-62 to TS-68 → `design/universe.md` §3 → `platform/web/README.md`.
 
 **Scope:**
 - [ ] The grade question, the grade in the star chart's menu, and the saved game's new fields, with every older saved game keeping what it can reach
 - [ ] What is open: towns by their roads, with how many stalls open one as data in `worlds/`, worlds by grade; Warehouse Floor and Loading Dock count their stars like the rest
-- [ ] Locked towns in mist with their lanterns on a world map, what opens them on their cards, and the moments a lantern is lit and a town opens
-- [ ] The star chart's dust, its locked worlds, and the ship's way along the spiral
+- [ ] What opens a locked town or world, on its card, and the word that comes when a shop is done well or something opens
+- [ ] The ship's way along the spiral
+- [ ] The keeper's offer (TS-68)
+- [ ] Once the owner has picked from the sketches, how closed places look: worlds in their dust, towns and the roads to them, and shops and the paths to them, each with the moment it opens
 - [ ] `docs/phone-check.md` and `platform/web/README.md` brought up to date
 
 **Gate:** CI green, with a test that in every grade that can be picked every built town of that world and the earlier ones can be opened from a new game, and that this holds for any set of a world's towns being built, and a browser test of New with its grade, a locked town, and one opening. An older saved game plays as before, and so does Explore. Then the owner plays it on his phone. Review gate as for every milestone.
 
-Not in W14: the keeper's offer (TS-68), which comes as a milestone of its own once the owner has settled it, and a closed shop (TS-53), which comes with the first stall that needs one.
+How a closed shop looks is settled and drawn here, but no stall is closed yet: the first one that needs to be says so in its own spec (TS-53).
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
