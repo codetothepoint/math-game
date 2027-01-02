@@ -5,7 +5,8 @@
 //
 //   npm run full-check            everything
 //   MG_CHROMIUM=/path/to/chromium  the browser to use where Playwright can't download its own
-//   MG_E2E_PARTS=2                 into how many parts each phone's browser tests are cut, side by side
+//   MG_E2E_PARTS=1                 into how many parts each phone's browser tests are cut, side by side:
+//                                  each part keeps about two processors busy
 import { execFileSync, spawn } from 'node:child_process'
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 const web = fileURLToPath(new URL('..', import.meta.url))
 const logs = join(web, 'test-results', 'full-check')
 const git = (...args) => execFileSync('git', args, { cwd: web, encoding: 'utf8' }).trim()
-const parts = Number(process.env['MG_E2E_PARTS'] ?? 2)
+const parts = Number(process.env['MG_E2E_PARTS'] ?? 1)
 
 if (git('status', '--porcelain') !== '') {
   console.error('full-check: there are changes that are not committed; the record names a commit.')
@@ -54,29 +55,29 @@ const results = []
 // The builds first: the browser tests are run against them.
 results.push(await run('build', 'npm', ['run', 'build']))
 results.push(await run('build for the update test', 'npm', ['run', 'build:next']))
-if (results.every((r) => r.ok)) {
-  const browser = ['phone-portrait', 'phone-landscape'].flatMap((phone, p) =>
+const quick = () => [
+  run('lint', 'npm', ['run', 'lint']),
+  run('format', 'npm', ['run', 'format:check']),
+  run('check-dist', 'npm', ['run', 'check-dist']),
+  run('published', 'npm', ['run', 'published']),
+]
+// The browser tests come last and by themselves: they wait for a picture to be drawn, and on a
+// computer that is busy with the unit tests too, some would wait in vain.
+const browser = () =>
+  ['phone-portrait', 'phone-landscape'].flatMap((phone, p) =>
     Array.from({ length: parts }, (_, i) => {
       const shard = `${String(i + 1)}/${String(parts)}`
       return run(
-        `browser tests, ${phone}, part ${shard}`,
+        `browser tests, ${phone}${parts > 1 ? `, part ${shard}` : ''}`,
         'npx',
         ['playwright', 'test', `--project=${phone}`, `--shard=${shard}`],
         { CI: '1', MG_E2E_PORT: String(4180 + p * parts + i) },
       )
     }),
   )
-  results.push(
-    ...(await Promise.all([
-      run('lint', 'npm', ['run', 'lint']),
-      run('format', 'npm', ['run', 'format:check']),
-      run('check-dist', 'npm', ['run', 'check-dist']),
-      run('published', 'npm', ['run', 'published']),
-      run('unit tests', 'npm', ['test']),
-      ...browser,
-    ])),
-  )
-}
+const units = () => [run('unit tests', 'npm', ['test'])]
+for (const stage of [quick, units, browser])
+  if (results.every((r) => r.ok)) results.push(...(await Promise.all(stage())))
 
 const ok = results.every((r) => r.ok) && git('rev-parse', 'HEAD') === commit
 console.log(`\nFull check: ${ok ? 'passed' : 'FAILED'} on ${commit} in ${minutes(began)}`)
