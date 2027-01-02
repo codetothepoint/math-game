@@ -5,9 +5,9 @@
 Status: **v1** — sequences the slice into milestones with gates. Written for Claude Code sessions that start from `CLAUDE.md` and the specs. No time estimates; dependencies and gates only.
 
 ## Definition of done
-A player profile started in world 4 can: open Canyon Camp → see 28 sites in five regions with correct states → pick a site and a job → play a `build` level and a `manipulate` level generated from the recipes → have signals scored by the mastery model → earn flags, reveal a secret goal, unlock a parent-set chest → return to a map that changed. A guardian can set a PIN, create the profile, set the starting world, create one reward, and read the stats page. Everything offline, nothing faked.
+A player who started in world 4 can: open Canyon Camp → see 28 sites in five regions with correct states → pick a site and a job → play a `build` level and a `manipulate` level generated from the recipes → have signals scored by the mastery model → earn flags, reveal a secret goal → return to a map that changed. Everything offline, nothing faked.
 
-Spec sources, in the order a session should read them: `constitution.md` → `game-design.md` → `mastery.md` → `mechanics/README.md` → `mechanics/engine-build.md` → `mechanics/engine-manipulate.md` → `mechanics/recipes/world-04.yaml` → `mechanics/tier-adventure.md` → `world-map.md` → `parent-portal.md` → `platform/android/README.md` → `decisions/`.
+Spec sources, in the order a session should read them: `constitution.md` → `game-design.md` → `mastery.md` → `mechanics/README.md` → `mechanics/engine-build.md` → `mechanics/engine-manipulate.md` → `mechanics/recipes/world-04.yaml` → `mechanics/tier-adventure.md` → `world-map.md` → `platform/android/README.md` → `decisions/`.
 
 ## Rules for every milestone
 - Specs are the source of truth. A discrepancy found while building is fixed in the spec and the code in the same change, and `tools/*.py` must still pass.
@@ -34,7 +34,6 @@ Spec sources, in the order a session should read them: `constitution.md` → `ga
 - [x] Curriculum model and loader from `curriculum.json`; validation (ids, prerequisites, acyclic) as a unit test over the bundled file
 - [x] `NodeState`, `Profile`, `ItemResult`, `LevelResult`, `RevisitState` (`mastery.md` §2–3)
 - [x] Evidence and score update (§4); stars (§5); availability, reach credit, starting world and assumed nodes (§6); revisits, transfer representation, sets (§7); representation rotation helper (§8); milestones (§10); map state (§11)
-- [x] Session log (`parent-portal.md` §9) and the stats computations (`parent-portal.md` §6) as pure functions
 - [x] Tests: the 12 scenarios from `mastery.md` §12 with identical expected values; a property test that availability is monotonic; a test that the world-4 frontier on day one matches scenario 6
 
 **Gate:** all tests green; numbers equal to `tools/test_mastery.py` to three decimals.
@@ -71,23 +70,20 @@ Spec sources, in the order a session should read them: `constitution.md` → `ga
 
 ## M5 — Map, flow, and Canyon Camp
 **Scope:** `world-map.md` and the world-4 identity.
-- [ ] Profile picker, map, site states as shapes, lanterns, site sheet with jobs, level end sequence, chests, world overview, first-arrival moment
+- [ ] Map, site states as shapes, lanterns, site sheet with jobs, level end sequence, world overview, first-arrival moment
 - [ ] Canyon Camp identity: map painting, five regions and site icons, kit and instrument skins replacing grey boxes, ambient and music cues, crew lines, rewards on the map
 - [ ] Tier tokens as the design system (`tier-adventure.md` §3) in both themes; motion and sound tables implemented
 - [ ] Accessibility: content descriptions, reduced motion, left-handed mirror
 
-**Gate:** the definition-of-done flow runs end to end with placeholder portal data; `world-map.md` §9 acceptance criteria pass on a phone.
+**Gate:** the definition-of-done flow runs end to end; `world-map.md` §9 acceptance criteria pass on a phone.
 
-## M6 — Parent Portal and persistence
-**Scope:** `parent-portal.md`, ADR 0004.
-- [ ] Local store with versioned schema and migrations; profiles, node state, session log, rewards, settings, PIN and recovery hashes
-- [ ] First launch flow; PIN pad with backoff; recovery phrase
-- [ ] Players, starting world (re-runs assumed rule), sound settings
-- [ ] Rewards: create on each milestone type, lifecycle, the single notification
-- [ ] Stats pages (§6) from core's pure functions
+## M6 — Persistence
+**Scope:** ADR 0004. (The Parent Portal that stood here is out of the game: ADR 0010.)
+- [ ] Local store with versioned schema and migrations; node state, session log, settings
+- [ ] The starting world (re-runs assumed rule), sound settings
 - [ ] Export to JSON
 
-**Gate:** `parent-portal.md` §9 acceptance criteria; a cold start with an exported file restored matches the original state.
+**Gate:** a cold start with an exported file restored matches the original state.
 
 ## M7 — Polish and playtest
 - [ ] Sound and haptic pass against the tier tables; TTS lines read well
@@ -293,9 +289,22 @@ The owner, Dec 30, after playing a rough build of its seven shops, three puzzles
 
 **Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8, and the room of `eulerwick.md` §3, measured. World 4's other towns play as before.
 
+## W14 — A new game to earn your way through
+The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've essentially built an open world game [...] it doesn't work for progressive achievement by unlocking new areas of the game as the player builds proficiency with skills." On the grade question and what it opens: "I like how you've outlined the grade selector." Then: "Let's add these rules to the specs first", "Then, go ahead and build this out".
+
+**Specs, in order:** `constitution.md` §6, §9 → `game-flow.md` GF-04, GF-09, GF-24, GF-33, GF-34 → `towns-and-stalls.md` TS-05, TS-14, TS-62 to TS-67 → `design/universe.md` §3 → `platform/web/README.md`.
+
+**Scope:**
+- [ ] The grade question, the grade in the star chart's menu, and the saved game's new fields, with every older saved game keeping what it can reach
+- [ ] What is open: towns by their roads, worlds by grade; Warehouse Floor and Loading Dock count their stars like the rest
+- [ ] Locked towns in mist on a world map, what opens them on their cards, and the moment one opens
+- [ ] The star chart's dust, its locked worlds, and the ship's way along the spiral
+
+**Gate:** CI green, with a test that every built town and world can be opened from a new game in every grade that can be picked, and a browser test of New with its grade, a locked town, and one opening. An older saved game plays as before, and so does Explore. Then the owner plays it on his phone. Review gate as for every milestone.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
-In no fixed order beside them: the stalls and town games built before TS-61, held to it in a pass of its own, when the owner says so; the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+In no fixed order beside them: the stalls and town games built before TS-61, held to it in a pass of its own, when the owner says so; the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); where the stars show (`towns-and-stalls.md` TS-15).

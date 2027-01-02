@@ -7,7 +7,7 @@ Status: **v1** — the rules every engine feeds and the world map reads. Platfor
 What this model has to deliver (from the constitution and GDD):
 - Progress is tracked by playing. Nothing is a test.
 - Stars reflect understanding that holds up over time, across representations, and without hints. The third star cannot be earned in one sitting.
-- Players move at their own pace in any direction the graph allows. A parent or teacher sets the starting world. Skipping ahead is just playing.
+- Players move at their own pace in any direction the graph allows. The player picks the starting world, by grade (`specs/game-flow.md` GF-33). Skipping ahead is just playing.
 
 ## 1. Vocabulary
 
@@ -27,7 +27,7 @@ What this model has to deliver (from the constitution and GDD):
 ## 2. State
 
 **PlayerProfile**
-- `startingWorld` (1–12), set by a parent or teacher.
+- `startingWorld` (1–12), the world of the grade the player picked.
 - `nodes`: map from node id to **NodeState**.
 
 **NodeState** (all fields start empty or zero)
@@ -59,7 +59,7 @@ What this model has to deliver (from the constitution and GDD):
 | `served`, `correct`, `hints` | Progress of the current set. |
 | `passed` | Count of sets passed since `twoStarAt`. |
 | `lastSetPassed` | Outcome of the most recent completed set; null before the first. |
-| `history` | List of (at, passed) for every completed set, so the portal can count recent passes. |
+| `history` | List of (at, passed) for every completed set. |
 
 ## 3. Signals from engines
 
@@ -169,7 +169,7 @@ prereq.score = prereq.score + ALPHA_REACH × (1 − prereq.score)      ALPHA_REA
 Misses on a reach node do not touch prerequisites. A player who can already multiply two-digit numbers is demonstrating the facts underneath; a player who cannot is just learning something new.
 
 ### 6.3 Starting world and assumed nodes
-When a parent sets `startingWorld = W`:
+When the player picks `startingWorld = W`:
 - every node in a world `< W` with no evidence (`items = 0`) becomes `assumed`: `score = its mastery.unlock`, `stars = 0`.
 - every node in a world `≥ W` that is `assumed` (a leftover from an earlier, higher start) stops being assumed: `score = 0`, `stars = 0`. It has no evidence, so nothing is lost.
 - nodes with evidence are left alone.
@@ -216,7 +216,7 @@ Within core play, engines rotate representations so that ★★ is reachable: le
 
 ## 10. Milestones
 
-Evaluated after every level, for parent-set rewards and world completion:
+Evaluated after every level:
 
 | Milestone | Met when |
 |-----------|----------|
@@ -226,7 +226,7 @@ Evaluated after every level, for parent-set rewards and world completion:
 | `secret_goals(n, world?)` | at least n secret goals achieved, optionally within one world |
 | `mastered(n)` | at least n nodes at ★★★ |
 
-A milestone, once met, stays met. The parent layer (its own spec, later) attaches rewards and notifications to these.
+A milestone, once met, stays met.
 
 ## 11. Derived map state
 

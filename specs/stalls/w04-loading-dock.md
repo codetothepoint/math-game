@@ -148,4 +148,4 @@ The owner's:
 ## 10. The rough playable version
 What the owner and a player try next, to find out whether it is clear and fun:
 - **In it:** all five levels with their fixed first rounds, the plates, the leftovers with three cargoes, the docket that splits, the piles and their signs, the wheels with their shutters, the big lever, the crane with two to nine trucks, the end and its joy, **Next load** and **Load it again**, **Learn how**, the small hand and the glow, saving, and everything in §6.
-- **Not in it yet:** the hint, **Learn more**, the pointer to Warehouse Floor (LD-30), stars and the secret goal (what they count is not kept yet either), and sounds of its own: it uses the nearest of the game's sounds.
+- **Not in it yet:** the hint, **Learn more**, the pointer to Warehouse Floor (LD-30), the secret goal (what it counts is not kept yet either), stars on the screen (they are counted: TS-14), and sounds of its own: it uses the nearest of the game's sounds.

@@ -3,7 +3,7 @@
 Status: **draft v3** — Dec 25, 2026 (v1 and v2 Dec 19). v1 recorded worlds of towns and stalls (ADR 0007). v2, later the same day, adds the four layers of the game and how the player travels at each one, the rules the owner set for every stall, and the first stall to build (ADR 0008). Dec 24: how a stall opens, the optional lessons, sound and music (§5.1), after the owner played the Bakery mockup. v3 adds the player and the people (§1.2), how towns are laid out and moved about in (§3.3), endless rounds under a plain top bar, after he played the newer mockup and walked the sample town, and the shape and the small games hidden in every town (TS-50, TS-51), after he played the live game. The opening, the start menu, saves and the top bar are in `specs/game-flow.md` (**GF-nn**). The look of worlds and towns is in `specs/art-direction.md`. Platform-neutral. Marks such as **(owner, Dec 25)** and **(proposal)** are explained in §5.1. Words follow `specs/glossary.md`. Rule ids (TS-nn) are never reused or renumbered; new ones are added at the end of the numbering, wherever they sit. Where this document and an older spec disagree, this one wins; the older specs carry a banner saying what is superseded.
 
 ## 1. The idea in one paragraph
-Every grade is a **world** with a **map**, in the spirit of the Super Mario Bros. 3 and Super Mario World overworlds (Monument Valley as a visual reference). On a world's map are **towns**, one per math subject. Each town has **stalls** (shops, buildings), one per skill, and each stall is a small game: someone in the town (maybe a keeper: a storekeeper, a factory manager) needs a job done, and the decision the player makes to do the job *is* the math. **Roads** between towns are prerequisites; they open when the player becomes proficient at the stalls they start from. **Spaceships** at the edge of each world lead, through the **star chart**, to other worlds: moving to the next world is moving to the next grade. The player, a robot called **AST-3R** (§1.2), starts at a world and visits its towns. Players go at their own pace and can reach a place by more than one path. Around the stalls, a town is full of small games and surprises to find (§3.3). It is not one long line.
+Every grade is a **world** with a **map**, in the spirit of the Super Mario Bros. 3 and Super Mario World overworlds (Monument Valley as a visual reference). On a world's map are **towns**, one per math subject. Each town has **stalls** (shops, buildings), one per skill, and each stall is a small game: someone in the town (maybe a keeper: a storekeeper, a factory manager) needs a job done, and the decision the player makes to do the job *is* the math. **Roads** between towns are prerequisites; they open when the player becomes proficient at the stalls they start from (TS-05). **Spaceships** at the edge of each world lead, through the **star chart**, to other worlds: moving to the next world is moving to the next grade. The player, a robot called **AST-3R** (§1.2), starts at the world of the player's own grade and visits its towns. Players go at their own pace and can reach a place by more than one path. Around the stalls, a town is full of small games and surprises to find (§3.3). It is not one long line.
 
 ### 1.1 Rules for every stall
 These come from the owner. Dec 19, 2026: the central goal is "to be fun"; math should be "practical", with context for how it is used; "avoid flash cards". Later: "Real maths should cover real-world scenarios or concepts/ideas."
@@ -45,8 +45,11 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 
 ### 3.1 Universe: spaceships and the star chart
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
-- TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). Until what opens a world is settled (§11), every world that is built can be landed on, in a saved game as in Explore **(proposal)**, as every town that is built can be ridden to (TS-05). (In Explore, any built world can be visited: GF-06.)
-- TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is the one the ship waits beside as a new game opens on the chart (constitution §6, GF-04).
+- TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world that is open to them (TS-62). The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21).
+- TS-22: From the star chart the player can go back to any world they have been to. As a new game opens on the chart, the ship waits beside the world of the grade the player picked (GF-33).
+- TS-65: **What opens the next world** **(proposal)**. It is earned the way a town is. A world after the player's own grade opens once they have done well (TS-14) at one stall or more in every built town of the world before it. Until then its card says so: "Get good at a shop in every town of Tessera to open the way." Where the world before it isn't built, there is no way to earn it yet, and the card says "No safe way there yet. You can visit it in Explore."
+- TS-66: **The ship follows the spiral.** "As Aster moves around the Star Map, the ship should travel along the spiral of the world in the galaxy." **(owner, Jan 1, 2027)** **(proposal, the rest)** Tapping a world that is open sends the ship there along the dashed line, past each world on the way, which it swings round and never flies through. The view goes along where it doesn't show the whole chart. Once there it comes close, and the card with **Land here** opens. The longest trip takes about four seconds, and a tap hurries it (GF-25). Tapping a world that isn't open shows that world and its card, and the ship stays where it is. Under reduce motion the ship is there at once.
+- TS-67: **Worlds out of reach lie in dust.** "Make the unavailable worlds grayed out (as they are now) and shrouded by galactic dust (as though they haven't been discovered yet or that a safe route hasn't yet been found)". **(owner, Jan 1, 2027)** **(proposal, the rest)** That is every world that isn't built, and in a saved game every one that is still locked, which looks no different but for a small padlock beside its name. The card tells them apart: "Not built yet" (GF-07), or what opens it (TS-65). The dust never covers a name. How it is drawn is `specs/design/universe.md` §3.
 - TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**, labelled with its name. The worlds are spread through a galaxy, and one dashed line joins them all in order **(owner, Dec 25)**. **(proposal, the rest)** How they are laid out and drawn is `specs/design/universe.md`.
   - The chart is laid out wide, whichever way the window is held **(owner, Dec 26)**. In a wide or square window every name can be read as soon as it opens. An upright phone, or a window too small for twelve readable names, shows a part of it, and a finger moves it along (GF-30). A world the player can land on stands out from the rest without being tapped.
   - Two fingers bring the chart closer, and one moves it about. In a wide window neither is needed.
@@ -103,17 +106,30 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
   - A stall's first challenge level needs only the skills of earlier worlds, wherever its skill allows that. Where it can't (comparing decimals needs reading them first), the pointer below shows from the start.
   - Where a player misses again and again at that first level, and a stall the path comes from is built, the keeper may point to it once, in one short line. It is an offer, and nothing changes if it is passed over.
   - A stall whose path starts at one not yet built is open like any other, and nothing mentions the missing one. Port Myriad needed this: it opened with two stalls whose paths start at the Counting House, which was built later.
-  - Roads to other towns, and spaceships, still wait for proficiency (TS-05, TS-14). "Open on arrival" (TS-04) keeps its meaning for them: it says which stalls rest on nothing else in the world.
+  - Roads to other towns, and the way to the next world, still wait for proficiency (TS-62). "Open on arrival" (TS-04) says only which stalls rest on nothing else in the world.
 - TS-51: **Small games and surprises to find.** Lessons happen in the stalls, and math games litter the town around them. **(owner, Dec 25)** They are tiny touches, toys and puzzles that count for nothing, can't be failed and echo a stall where they honestly can. Their rules are `specs/town-games.md`; each town's games are in `specs/games/`.
 
 ### 3.4 Stall: the job
 - TS-27: Entering a stall, the player is greeted by the job, maybe from a **keeper** (a storekeeper, a factory manager, a baker). That is where the math starts (§5). Whether every stall has a keeper is open (§11).
 
 ## 4. The world map
-- TS-04: A stall is **open on arrival** when all of its prerequisites are in earlier worlds. World 4 has 9, spread across all 5 towns. Whether a new arrival can ride to all of them depends on an open question (§11).
-- TS-05: A road opens when the player meets the proficiency threshold (§7) at the stall it starts from. Roads never close again. For a road with more than one link, whether one link or all of them open it is open (§11). Until what opens a road is settled there, every town that is built can be ridden to **(proposal)**.
+- TS-04: A stall is **open on arrival** when all of its prerequisites are in earlier worlds. World 4 has 9, spread across all 5 towns. A new arrival can't go to all of them at once: which towns are open is TS-62.
+- TS-05: A road opens when the player meets the proficiency threshold (TS-14) at the stall it starts from, and a town is open once one road into it is. Roads never close again. Where a road has more than one link, or a town more than one road, any one of them is enough **(proposal)**: Fourfair opens from Juice Stand or from Warehouse Floor, so nobody is held up at one stall.
 - TS-06: There is no single way through. Where the skill graph allows, a stall can be reached from more than one town.
 - TS-07: Roads and "open on arrival" are derived from the curriculum's prerequisites by `tools/worlds.py`, never written by hand (§8).
+- TS-62: **What is open in a saved game.** The game needs "progressive achievement by unlocking new areas of the game as the player builds proficiency with skills." **(owner, Jan 1, 2027)** **(proposal, how)**
+  - **Worlds:** the one of the player's grade (GF-33) and every earlier one. Later ones are earned (TS-65).
+  - **Towns in an earlier world than their grade:** all of them, so that anyone can drop back to brush up.
+  - **Towns in any other world:** those at the start of its roads, which no road leads into, are open from the first landing. In World 4 they are Octus Valley and Port Myriad. The others open as their roads do (TS-05).
+  - **Only what is built can hold a town back.** A road counts once the stall it starts from is built. A town that can't be reached along such roads from one that is open at the start is open at the start as well, so none is ever out of reach for good. That is how Halflife Hollow is open today: its roads come from Domain Mesa, which isn't built.
+  - **A place the player has been in stays open**, whatever grade they change to and whatever is built later, and so does what they have earned.
+  - **Stalls:** every one in a town that is open (TS-53).
+  - In **Explore** everything that is built is open (GF-06).
+- TS-63: **A locked town lies in mist** **(proposal)**. Soft banks of it lie over the town on the world map and drift a little, so that its roofs show and it is plainly somewhere to get to. It has no pin, and a small padlock beside its name. Tapping it opens its card, with what opens it in place of the button: "Get good at Loading Dock in Port Myriad to open it." Where more than one stall does, it names them all. It says no number (TS-28).
+- TS-64: **When something opens, the player sees it happen** **(proposal)**.
+  - As the result of the round that did it has played out, a banner comes down over the top of the screen with a few notes: "Evenwheel is open!", and under it "Find it on the map." It goes by itself in a few seconds, a touch goes through it, and nothing waits for it. A player who leaves before it has come sees it as soon as they are out.
+  - The next time that world's map opens, the mist parts from the town and its pin drops in. For a world it is the star chart, and the dust: "The way to Cartesia is open!", "Find it on the star chart."
+  - Each shows once, and none is lost by closing the game in between.
 
 ## 5. How a stall plays
 Every stall runs the same loop. The player controls its length.
@@ -180,8 +196,8 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - TS-30: **No later skill needed.** Every round can be solved with the skills of its own world and earlier worlds. A player who reaches the answer with a later skill (adding unlike fractions in World 4) is not wrong, and the world shows what their answer did as usual. (Owner, Dec 22, 2026.)
 
 ## 7. Proficiency and stars
-- TS-14: Each stall sets its own **proficiency threshold** for opening the roads that start from it. Examples: a number of rounds right in a row, a number of rounds done within a time window, or something else that suits the game.
-- TS-15: Each stall shows up to three **stars** as a proficiency meter. (Where it shows is open: the top bar has no place for it, GF-20, and the Bakery counts its stars without showing them for now, BK-86.) Each stall sets its own requirements for each star. What the stars take, and how they relate to the road threshold, is **not decided yet** (owner, Dec 19: "We don't need to decide the 3-star requirements now").
+- TS-14: Each stall sets its own **proficiency threshold**, which is what "doing well" there means: it opens the roads that start from it (TS-05) and counts toward the next world (TS-65). Every stall built so far has the same one, its second star: five rounds right in a row at challenge level 3 or higher (BK-83) **(proposal)**. A stall it doesn't suit says another in its spec, for example a number of rounds done within a time window. Once met, it stays met.
+- TS-15: Each stall shows up to three **stars** as a proficiency meter. (Where it shows is open: the top bar has no place for it, GF-20, and the Bakery counts its stars without showing them for now, BK-86.) Each stall sets its own requirements for each star. Every stall built so far counts them as the Bakery does (BK-82 to BK-85a) **(proposal)**; what the third one takes is not decided (owner, Dec 19: "We don't need to decide the 3-star requirements now").
 - TS-16: Thresholds and star requirements are data that belongs to a stall, not rules hard-coded in the map.
 - TS-28: The player never sees a threshold, a challenge level or a star requirement as a number, a counter, a streak or a timer (constitution §1; `specs/world-map.md` §8).
 - The constitution still holds: no tests, no quizzes, nothing shown to the player that reads as a score or a grade (constitution §1, §4).
@@ -204,9 +220,7 @@ The owner accepted the **Bakery** in Octus Valley as the first stall to build (D
 
 ## 11. Open questions
 Travel (§3), left open on purpose:
-- What opens a world's spaceship, and how many a world has.
-- Whether worlds before the starting world can be landed on before the player has visited them (the mastery model treats them as assumed and playable, `specs/mastery.md` §6.3).
-- Which towns the player can ride to from the spaceport (any town with an open stall, or only along open roads), and whether locked roads and towns show on the map.
+- Whether what opens towns and worlds is right (TS-05, TS-14, TS-62, TS-65), and how many spaceships a world has.
 - Whether a ride between two towns goes through the world map, along the road from a town's outskirts, or both.
 - The mode of transportation in each world. World 4's is a paddle steamer (`specs/design/world-04/places.md`) and World 9's is cable cars (`specs/design/world-09/places.md` §2), both as proposals.
 - Whether every stall has a keeper.
@@ -214,7 +228,7 @@ Travel (§3), left open on purpose:
 - Whether the planned shape of Port Myriad (`specs/design/world-04/places.md` §3) is the one to build, with its seven bridges. None of them is built yet.
 
 Stalls and progress:
-- Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).
+- What the third star takes, and whether any stall needs a threshold of its own (TS-14, TS-15).
 - Whether TS-53 is right: that nothing in a town is locked, and a path only suggests.
 - The proposals in §5.1: a lesson counting for nothing (TS-33), what it may show (TS-35), notation from later worlds (TS-36), no version twice in a row (TS-38), the details of the music and its controls (TS-39, TS-40), and those in §1.2 and §3.
 - Whether later worlds bring tunes of their own (TS-49).

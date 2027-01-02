@@ -3,8 +3,8 @@ name: Grade 1
 tier: playground
 notes: >
   Entry world. Nodes with no prerequisites assume kindergarten readiness (counting to 20,
-  comparing small groups, naming basic shapes). Kindergarten is not a world; a parent who
-  starts a player here is saying that readiness is in place.
+  comparing small groups, naming basic shapes). Kindergarten is not a world; a player who
+  starts here is taken to be ready for it.
 defaults:
   mastery: { unlock: 0.6, two_star: 0.75, three_star: 0.9, revisit_days: [2, 7, 21] }
 
