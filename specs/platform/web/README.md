@@ -61,7 +61,10 @@ web/
   art/icon.svg          the app icon; scripts/icons.mjs draws public/icons/ from it
   tests/unit/           Vitest
   tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
-  scripts/check-dist.mjs  checks a build before it is published
+  scripts/check-dist.mjs  checks a build before it is published; check-published.mjs: that nothing of the source goes with it
+  scripts/full-check.mjs  every check and test at once ("Checks")
+  published/            the README and license of the public repository ("Deploy")
+  moved/                the page at the game's old address ("The old address")
 ```
 `web/` reads `specs/worlds/generated/worlds.json` at build time (one source, no copy). Nothing else outside `web/` is imported.
 
@@ -72,11 +75,11 @@ web/
 - In the harness, the browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`, counted from the entry the harness was opened on, which is depth 0; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the harness was opened on a deep link) instead of pushing a new entry. Back from there goes to the start menu where the harness was opened from it, and leaves the app where it wasn't (H-12). If the browser has dropped the first entries (it keeps a limited number), the step back lands nowhere; after 6 seconds Menu turns the current entry into Home instead.
 
 ## Hosting and origin
-- GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
+- GitHub Pages, from a public repository of its own, `codetothepoint/math-game-app`, at the base path `/math-game-app/`. Every URL in the app is relative to it. That repository holds the built game and nothing else; this one is the source, and is to be private (ADR 0006). Until January 2027 the game was at `/math-game/`, from this repository ("The old address" below).
 - The origin `codetothepoint.github.io` is shared with the owner's other Pages projects (Jesse James Adventures, Nutri-Lab). Therefore:
-  - The service worker's scope is `/math-game/` only.
+  - The service worker's scope is `/math-game-app/` only. Scopes are compared up to the closing slash, so it never answers for `/math-game/`, nor that one's worker for this.
   - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. They are:
-    - the precache, and `mg-music`, the cache of tunes (below);
+    - the precache, whose name ends with the worker's own address, and `mg-music`, the cache of tunes (below). Another address of the game on this origin (the old one, or a build kept in a folder under this one) has files in the same kinds of cache, so each drops only what is its own: a worker the precaches whose name ends with its very address, the player the tunes under it;
     - the sessionStorage flag `mg-heading-home`, which the harness's Menu control sets while it steps back through history and clears on arrival (H-10);
     - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id. `where` says which town the player is in, or Octus Valley if it says none; `stand` is where AST-3R stands in Octus Valley, and `stands` where it does in the other towns, by town id, so a build from before there were others still reads it. And `mg-game-backup`, an unreadable one kept aside (GF-12). A stall's state that can't be read is kept inside `mg-game`, beside that stall's new state (BK-91);
     - the localStorage key `mg-sound`, the sound settings (TS-40): JSON with a `v` field, holding the tune, whether music is on and its volume, and whether effects are on and their volume. v1 wrote a plain on or off here; off is read as both off;
@@ -95,7 +98,7 @@ web/
 - The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup, and a shadow root's styles through a constructed stylesheet.
 
 ## Install (H-40)
-The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Its name is the game's working title (GF-03) and its icons are GF-01's; `id` stays what it was before the game had them, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
+The manifest has `id`, `start_url` and `scope` all `/math-game-app/`, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Its name is the game's working title (GF-03) and its icons are GF-01's; `id` stays what it was before the game had them, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. A copy installed from the old address is another app to the phone, and its icon has to be added again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
@@ -108,14 +111,33 @@ Lesson from Jesse James Adventures: a cache-first page made an installed copy co
 - `index.html` contains a plain message, "AST-3R did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
 - A content security policy meta tag allows only the app's own files.
 
+## Checks
+This repository is private on GitHub's free plan, which gives about 12 US dollars' worth of runner time a month (2,000 minutes of the ordinary computer, 6,000 of the smallest) and then stops every run until the next month, publishing included. The whole set of tests takes about two hours of it. So it is split:
+
+- **Quick checks, on GitHub** (`.github/workflows/web.yml`), on every pull request that isn't a draft and every push to `main`, on the smallest computer: the spec validators (`tools/curriculum.py --check` plus a check that `generated/curriculum.json` is current, `tools/recipes.py`, `tools/test_mastery.py`, `tools/worlds.py --check`, `tools/test_worlds.py`), then in `web/`: install, lint, format check, type-check, build, `scripts/check-dist.mjs` and `scripts/check-published.mjs`. Keep a pull request a draft while pushing to it often.
+- **The full check, on the computer of whoever made the change**: `npm run full-check`, before every merge, on the commit to be merged with `main` merged in. It runs all the unit tests, and the browser tests for a phone held upright and for one held sideways, side by side, and prints a record (the commit, and what passed) that goes into the pull request's **Full check** section. A pull request without a record of its last commit that says "passed" does not merge. If `main` has moved since in `web/` or `specs/`, merge it in and run it again. Where Playwright can't download its browser, `MG_CHROMIUM` names another: `npm install @sparticuz/chromium` in a folder outside the repository gives one, whose place `await chromium.executablePath()` tells.
+- **The full check on GitHub** (`.github/workflows/full.yml`), by hand or on the first of each month, to see that nothing holds only on the sessions' computers. It uses about two hours of ordinary runner time, a sixteenth of what a month gives, so it isn't for single changes.
+- `ci.yml` tests the Kotlin `core`, only when it or a spec it reads has changed; the web app does not use `core`.
+
+Where a spec says "CI green", it means the quick checks on GitHub and a passed record of the full check.
+
 ## Deploy
-`.github/workflows/web.yml`: on every pull request and every push, it runs the spec validators (`tools/curriculum.py --check` plus a check that `generated/curriculum.json` is current, `tools/recipes.py`, `tools/test_mastery.py`, `tools/worlds.py --check`, `tools/test_worlds.py`), then in `web/`: install, lint, format check, type-check, unit tests, build, `scripts/check-dist.mjs`, a second build for the update test, browser tests. It does this twice, side by side: once with the browser tests for a phone held upright, once for one held sideways. On a push to `main`, when both have passed, the build is published to GitHub Pages. (The Kotlin `core` tests stay in `ci.yml`; the web app does not use `core`.) Until Pages is switched on for the repository (Settings › Pages › Source: **GitHub Actions**), the publish step is skipped and the run still passes.
+On a push to `main`, once the quick checks have passed, `web.yml` publishes the very build they checked. The `publish` job takes that build, makes one commit of it with no history, and puts it in place of what `codetothepoint/math-game-app` held, so that repository never grows past one build and shows no older ones. GitHub Pages serves its `main` branch from the root. To go back to an earlier version, undo the change here and let it publish.
+
+- **The key** (`APP_DEPLOY_TOKEN`, a secret of this repository) can change the contents of that one repository and nothing else. The owner makes it and stores it himself (`docs/publishing.md`). Only the `publish` job's last step is given it, and that job checks out and runs nothing from this repository. Without the secret the step says so and passes.
+- **What goes there** is the build, and beside it `web/published/`: a README of one line and the license. Other people's licenses are in the build (`licences/`).
+- **What never goes there**: source maps, comments, paths of source files, sections of the specs, anything that names this repository. `scripts/check-published.mjs` refuses a folder that holds any of it. The minifier drops the code's comments but not those inside a shader, so a shader has none; what there is to say about it stands above it.
+
+## The old address
+`/math-game/` was served from this repository. Its last version is a page (`web/moved/`, published by `moved.yml`) that says the game has moved, sends a browser's tab on to the new address, and tells an installed copy how to add the new icon. Its worker answers from its own copy, so an installed copy that has opened it once goes on saying so after the repository is private and nothing is served there; one that hasn't shows GitHub's "not found" page then, and offline the game as it last was. The saved games are the origin's, not the address's, so they are at the new address without being moved, and the old one never touches them.
 
 ## Commands (in `web/`)
 ```
 npm ci            install exactly the locked versions
 npm run dev       local dev server
-npm run check     lint, format check, type-check, unit tests, build, check-dist
+npm run check     lint, format check, type-check, unit tests, build, check-dist, published
+npm run published what goes to the public repository, put together in dist-published and checked
+npm run full-check  every check and test, side by side, with a record for the pull request
 npm run e2e       build (twice: dist and dist-next), then the browser tests
 ```
 

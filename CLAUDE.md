@@ -9,7 +9,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
    ```
    python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py
    ```
-4. For `web/`: `cd web && npm ci && npm run check` (and `npm run e2e` where a browser is available).
+4. For `web/`: `cd web && npm ci && npm run check`. Before a merge, `npm run full-check`: GitHub runs only quick checks, because its minutes are few (`specs/platform/web/README.md` "Checks").
 
 ## How the specs fit
 - `specs/vision.md` — what the game is for, why towns have small games and stalls have the work, and the galaxies beyond grades 1 to 12 that may come someday. From its §3 on it is not planned work: never build from it.
@@ -68,6 +68,8 @@ Rules:
 ## Working agreements
 - One milestone per branch; the milestone's gate is the merge criterion.
 - **Every PR gets an adversarial review before merge.** Run `/review` (it spawns the `adversarial-reviewer` subagent in `.claude/agents/`). Every finding is resolved in the PR's `## Review` section: fixed in a named commit with a test, or declined with a spec citation. A PR with an unresolved finding does not merge. The reviewer reads the code cold; never brief it with your own conclusions.
+- **Every PR carries the record of a passed full check of its last commit before merge**, in its `## Full check` section. Keep a PR a draft while you push to it often, and don't start GitHub's own full run for a single change.
+- This repository is private and the published one (`codetothepoint/math-game-app`) is public: only the publish step writes there, by itself, and nothing but the built game goes there. No session asks for, makes or handles its key (`docs/publishing.md`).
 - Commit messages name the spec sections implemented (e.g. `core: mastery §5 stars, §7 revisits`).
 - Keep `specs/build-plan.md` checkboxes current in the same commit as the work.
 - Do not add time estimates, streaks, daily goals, or notifications to the player; the constitution and `specs/world-map.md` §8 forbid them.

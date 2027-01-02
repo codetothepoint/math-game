@@ -2,7 +2,7 @@
 
 What the owner checks on his phone (Android, Chrome) after a change to the game or the harness behind it. Each list mirrors the acceptance section of the spec it names.
 
-Address: https://codetothepoint.github.io/math-game/
+Address: https://codetothepoint.github.io/math-game-app/
 
 ## First time, or coming from the first Bakery
 
