@@ -21,4 +21,3 @@ web/test-results/
 *.tsbuildinfo
 web/dist-next/
 web/dist-published/
-web/full-check/

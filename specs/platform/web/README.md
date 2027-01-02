@@ -65,10 +65,14 @@ web/
   sw/sw.ts              the service worker (offline and updates, below)
   art/icon.svg          the app icon; scripts/icons.mjs draws public/icons/ and developer/icons/ from it
   developer/icons/      the developer build's icons, which take the place of the players' in its folder
-  tests/unit/           Vitest
-  tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
+  tests/unit/           Vitest ("Checks"); slow.json: the long ones
+  tests/shop-rules.ts   what every shop keeps to, run by each shop's own test; shop-stand.ts: a shop to try them on
+  tests/light-runner.ts  the light set of the unit tests
+  tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds; phone.ts: what every test starts from;
+                        light.spec.ts: every town and stall opens
   scripts/check-dist.mjs  checks both builds before they are published; check-published.mjs: that nothing of the source goes with it
-  scripts/full-check.mjs  the light check and the full one ("Checks")
+  scripts/check.mjs     the light check and the full one ("Checks"); affected.mjs: which tests a change can affect;
+                        time-tests.mjs: which are long
   published/            the README and license of the public repository ("Deploy")
   moved/                the page at the game's old address ("The old address")
 ```
@@ -131,12 +135,39 @@ Lesson from Jesse James Adventures: a cache-first page made an installed copy co
 ## Checks
 The owner, Jan 1, 2027: "we can have a full test suite that is run upon request. Otherwise, we should use a lighter test harness." And once this repository is private, GitHub's free plan gives it about 12 US dollars' worth of runner time a month (2,000 minutes of the ordinary computer, 6,000 of the smallest), then stops every run until the next month, publishing included. So:
 
-- **The light check** (`npm run light-check`, about 8 minutes), before every merge, on the computer of whoever made the change, on the commit to be merged with `main` merged in: the spec validators, lint, format, types, both builds and their checks, a small part of the unit tests (`test:light`) and of the browser tests, for one phone (`e2e:light`): the game opens, goes to a shop and back, keeps a saved game and takes in an old one, works offline, takes an update, and the two builds leave each other alone. It prints a record (the commit, and what passed) for the pull request's **Light check** section. A change to one stall or town also runs that one's own tests (`npx vitest run <name>`).
-- **On GitHub** (`.github/workflows/web.yml`): a pull request that isn't a draft gets the same but for the browser tests (on the ordinary computer: the smallest costs a third as much a minute, but takes three times as long, and on a slow day it runs into its limit of 15 minutes); a push to `main` gets the builds, their checks and those browser tests before it is published. Keep a pull request a draft while pushing to it often. A change only to texts that no build holds (`specs/**/*.md`, `docs/`, the texts at the root) starts nothing.
-- **The full check**, when the owner asks for it: every unit test, and the browser tests for a phone held upright and for one held sideways. `npm run full-check` runs it on one's own computer, for nothing, in an hour or several (drawing 3D without a graphics chip is slow); `.github/workflows/full.yml` (Actions › full › Run workflow) runs it on GitHub, for up to an eighth of a month's allowance.
+- **The light check** (`npm run check`, three to six minutes for most changes), before every merge, on the computer of whoever made the change, on the commit to be merged with `main` merged in. It looks at what the branch changed since it left `main` and runs what that can affect ("What the light check runs"). It prints a record (the commit, and what passed) for the pull request's **Light check** section.
+- **On GitHub** (`.github/workflows/web.yml`): a pull request that isn't a draft gets the spec validators, lint, format, types, both builds and their checks, and the unit tests of what every part of the game stands on (`test:light`), on the ordinary computer (the smallest costs a third as much a minute, but takes three times as long, and on a slow day it runs into its limit of 15 minutes). A push to `main` gets the builds, their checks and the light browser tests (`e2e:light`) before it is published. Keep a pull request a draft while pushing to it often. A change only to texts that no build holds (`specs/**/*.md`, `docs/`, the texts at the root) starts nothing.
+- **The full check** (`npm run full-check`, about 40 minutes on four processors), only when the owner asks for it, for a release too: every unit test, and every browser test for a phone held upright and for one held sideways. `.github/workflows/full.yml` (Actions › full › Run workflow) runs it on GitHub.
 - `ci.yml` tests the Kotlin `core`, only when it or a spec it reads has changed; the web app does not use `core`.
 
-Where Playwright can't download its browser, `MG_CHROMIUM` names another: `npm install @sparticuz/chromium` in a folder outside the repository gives one, whose place `await chromium.executablePath()` tells. Where a spec says "CI green", it means the checks on GitHub and a passed record of the light check.
+Where Playwright can't download its browser, `MG_CHROMIUM` names another: `npm install @sparticuz/chromium` in a folder outside the repository gives one, whose place `await chromium.executablePath()` tells. Where a spec says "CI green", it means the checks on GitHub and a passed record of the light check. Where a milestone's gate asks for a test, it asks for the test to be there and to pass in the light check of the change that brought it, which runs a change's own tests whole.
+
+### What the light check runs
+| | For | What |
+|---|---|---|
+| Static | every change | The spec validators if `specs/` or `tools/` changed; and if anything in `web/` or that the game is made from did, lint and format of those files, types, both builds, and the checks of what would be published. |
+| Unit, whole | the part that changed | Every test file that brings in a changed file, with every case, as long as no more than 24 do. |
+| Unit, light | what the change can reach | The other test files that bring it in, or could through a registry, and always those of what the whole game stands on (`CORE` in `scripts/affected.mjs`): of cases that differ only in a number or a window two stay, and the long ones in `tests/unit/slow.json` are left out, but for each shop played through all its levels and each prank to its end. |
+| Browser | every change to the game | The tests marked `@light`, those marked with what changed (`@bakery`, `@hearthbake`, `@tools`), and a browser test that was itself added or changed. |
+
+A change to what the game isn't made from runs only the tests that read it: for a stall's spec, that stall's. `node scripts/affected.mjs <path>...` says what a change to those files would run.
+
+So whatever changed, the light check holds to these: the game opens, from the icon to a shop and back; a saved game is the same after an update, an old one is taken in, and it works offline; the two builds leave each other's games alone; every built town opens with a door for each of its stalls and games; every built stall opens, lays out a round and is left again; nothing of that logs an error; the pictures of the star chart, a world's map and a town are not blank; and the rules and whole play of what changed hold.
+
+What only the full check can find is what goes wrong far from the change and only in a long or a rare case: a shared part's effect in a window other than the smallest upright and sideways, or in one of the long tests it leaves out. So a change to a part that everything stands on (the frame of the shops, the page's style) also gets its own test of what it changes.
+
+### What makes a test fast
+- **Shared parts are tested once.** What is the same in every shop is a rule in `tests/shop-rules.ts`, which each shop's own test runs on it; the notepad, the calculator, the menu, travel and steps back each have one thorough test, and no stall's or town's test walks through them again.
+- **A test starts at its own door.** In the browser, a stall is opened by its address in the developer build, and a town from a saved game that stands in it (`straightIn` in `tests/e2e/phone.ts`), not by the trip there. One test makes the whole trip.
+- **3D is not painted.** The models, their shaders, where things stand and what a tap finds are all there; only the last step is left out, which takes most of the time without a graphics chip. A test of the picture itself asks for it: `test.use({ paints: true })`.
+- **Once is enough** for what is the same however the phone is held: a browser test marked `@once` runs upright only. One where a finger has to find its place runs both ways, and one for every fold (`eachFold`) in two shapes of the phone, and in all four in the full check (`@full`).
+- Each browser worker has a server of its own, so the browser tests go side by side. `tests/lazy-html.ts` lets the unit tests' page read an `innerHTML` only when something looks at it.
+
+### Testing something new
+- **A stall**: `tests/unit/<id>.test.ts` with the rules its spec asks for (every round solvable, nothing given away, what its levels hold) and `keepsTheRules` from `tests/shop-rules.ts`, which plays it from its first level to its last in every window. One browser test of a round by touch, marked `@<id>`, only for what the unit tests can't see. The light check opens it by itself once it is in the registry, and then runs its tests whenever a file in its folder changes.
+- **A town**: a test of its rules (roads, ramps, walls and who walks where) and of each puzzle's (every position can be solved); browser tests of its puzzles and surprises, marked `@<id>`. The light check opens it by itself, by what `specs/worlds/` says stands in it.
+- **A part that several use**: one test file of its own, and no repeats of it where it is used.
+- A browser test's marks are in its name. Without any it runs only in the full check, so give it one: what it is about, or `@light` if every change should run it, which is for what would stop the game from opening or lose a saved one. After adding long tests, `npm run time-tests` brings `slow.json` up to date (run it when the computer does nothing else).
 
 ## Deploy
 On a push to `main` that changes more than texts, once its checks have passed, `web.yml` publishes the very build they checked. The `publish` job takes that build, makes one commit of it with no history, and puts it in place of what `codetothepoint/countless-worlds` held, so that repository doesn't grow with every build. An older one is out of sight but not gone: GitHub keeps it for a while, for whoever has its number. So if something that should have stayed private is ever published, publishing again is not enough, and the public repository has to be deleted and made anew. GitHub Pages serves its `main` branch from the root. Only the newest run on `main` publishes, so running an old one again changes nothing but may push aside a newer one that waits: look that the newest went through. (A run from before January 2, 2027 knows nothing of this: never run one again while this repository is public, for it would put the old game back at the old address.) To go back to an earlier version, undo the change here and let it publish.
@@ -152,11 +183,11 @@ On a push to `main` that changes more than texts, once its checks have passed, `
 ```
 npm ci            install exactly the locked versions
 npm run dev       local dev server
-npm run check     lint, format check, type-check, a small part of the unit tests, build, check-dist, published
-npm run published what goes to the public repository, put together in dist-published and checked
-npm run light-check  before every merge, with a record for the pull request ("Checks")
+npm run check     the light check: before every merge, with a record for the pull request ("Checks")
 npm run full-check  every test, on request
-npm run e2e       build (twice: dist and dist-next), then the browser tests
+npm run published what goes to the public repository, put together in dist-published and checked
+npm run e2e       build (twice: dist and dist-next), then the browser tests (all of them; add -- --grep @bakery for some)
+npx vitest run <name>  one unit test file, whole
 ```
 
 ## Phone check

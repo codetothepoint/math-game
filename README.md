@@ -46,7 +46,7 @@ The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Andro
 cd web
 npm ci
 npm run dev      # local
-npm run check    # lint, format, types, unit tests, build, build check
+npm run check    # the light check: what your change can affect
 npm run e2e      # browser tests against the build
 ```
 See `specs/platform/web/README.md` and `docs/phone-check.md`.

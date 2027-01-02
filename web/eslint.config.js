@@ -9,7 +9,6 @@ export default tseslint.config(
       'dist',
       'dist-next',
       'dist-published',
-      'full-check',
       'coverage',
       'playwright-report',
       'test-results',

@@ -160,6 +160,12 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'happy-dom',
       include: ['tests/unit/**/*.test.{ts,js}'],
+      setupFiles: ['tests/lazy-html.ts'],
+      // Most of what a test makes is gone a moment later: with more room for that the computer clears up less often.
+      execArgv: ['--max-semi-space-size=96'],
+      // specs/platform/web/README.md "Checks": the light set leaves the long ones out.
+      ...(process.env['MG_LIGHT'] ? { runner: './tests/light-runner.ts' } : {}),
+      maxWorkers: '100%',
       // A whole result played in five windows takes a while on a busy computer.
       testTimeout: 20_000,
     },

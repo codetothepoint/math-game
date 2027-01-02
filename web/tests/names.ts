@@ -9,7 +9,12 @@ interface Named {
 }
 interface Town extends Named {
   readonly id: string
-  readonly games: readonly { readonly id: string; readonly opening: string | null }[]
+  readonly stalls: readonly { readonly id: string; readonly name: string }[]
+  readonly games: readonly {
+    readonly id: string
+    readonly name: string
+    readonly opening: string | null
+  }[]
 }
 interface World extends Named {
   readonly world: number
@@ -43,3 +48,21 @@ export function opening(game: string): string {
   if (!found?.opening) throw new Error(`no opening line for a town game ${game}`)
   return found.opening
 }
+/** What the stall registry has, read as a text: the browser tests can't load it, as it brings the worlds' data with it. */
+const BUILT = [
+  ...readFileSync(
+    join(fileURLToPath(import.meta.url), '../../src/stalls/registry.ts'),
+    'utf8',
+  ).matchAll(/^ {4}world: (\d+),\n {4}stall: '([^']+)',$/gm),
+].map(([, n, id]) => `${String(n)} ${String(id)}`)
+/** The towns that have stalls that are built, in the worlds' order, each with those stalls alone. */
+export const builtTowns = worlds.flatMap(({ world: n, map }) =>
+  (map?.towns ?? [])
+    .map((t) => ({
+      ...t,
+      stalls: t.stalls
+        .filter((s) => BUILT.includes(`${String(n)} ${s.id}`))
+        .map((s) => ({ ...s, world: n })),
+    }))
+    .filter((t) => t.stalls.length > 0),
+)
