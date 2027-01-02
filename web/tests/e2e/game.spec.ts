@@ -2157,7 +2157,7 @@ eachFold(
     )
     await page.goto('./')
     await button(page, 'Resume').tap()
-    const [card, toChart] = [page.locator('#card'), chevron(page, 'Back to the star chart')]
+    const [card, toChart] = [page.locator('section#card'), chevron(page, 'Back to the star chart')]
     await expect(toChart).toBeVisible({ timeout: 60_000 })
     const [next, far] = [town('compass-point'), town('fairgrounds')]
     await press(button(page, `${far}, in the fog`))

@@ -128,7 +128,7 @@ export function createBar(
   panel.append(
     el(
       'section',
-      { 'aria-label': 'Sound' },
+      { class: 'sound', 'aria-label': 'Sound' },
       el('h2', {}, 'Sound'),
       row('Music', music),
       group,
