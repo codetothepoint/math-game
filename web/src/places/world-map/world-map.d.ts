@@ -31,6 +31,8 @@ export interface WorldMap<Spot extends MapSpot = MapSpot> {
 export interface MapEnv<Spot extends MapSpot = MapSpot> {
   readonly calm: boolean
   readonly spot?: Spot
+  /** Whether whoever is playing can go to a built town (TS-62). */
+  isOpen?(town: string): boolean
   onPick(town: MapTown | null, again?: boolean): void
   onReady(): void
   onLost(): void

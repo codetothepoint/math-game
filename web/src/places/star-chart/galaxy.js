@@ -166,3 +166,83 @@ export function apart(at, g, names, sizes, corners = []) {
   }
   return true
 }
+
+const TAU = 2 * PI,
+  turnTo = (a, b) => ((((b - a + PI) % TAU) + TAU) % TAU) - PI
+/** How near a ship on its way comes to the middle of a world that it swings round, for the world's size. */
+export const ROUND_IT = 1.5
+/**
+ * The ship's way from one world to another (TS-66): along the route, and round every world that it meets there, never through one.
+ * line(t): where the route is, t = n at world n. sizes: each globe's. start, end: where the ship is, and where it stops, beside their
+ * worlds. Gives the way as a line of points.
+ */
+export function course({ line, sizes, from, to, start, end }) {
+  const way = Math.sign(to - from),
+    middles = sizes.map((_, i) => line(i + 1)),
+    /** From half a hop before world n to half a hop after it, on one side of it. The ends are where the ship waits. */
+    round = (n, side) => {
+      const m = middles[n - 1],
+        arm = ([x, y]) => [hypot(x - m[0], y - m[1]), Math.atan2(y - m[1], x - m[0])],
+        [far0, a0] = arm(n === from ? start : line(n - way / 2)),
+        [far1, a1] = arm(n === to ? end : line(n + way / 2)),
+        near = ROUND_IT * sizes[n - 1],
+        berth = n === from || n === to,
+        // the short way where it has only to come off a berth, or to it
+        short = turnTo(a0, a1),
+        by = berth || side * short > 0 ? short : short + side * TAU,
+        out = []
+      for (let i = 0; i <= 24; i++) {
+        const k = i / 24,
+          s = Math.abs(1 - 2 * k),
+          far =
+            n === from
+              ? far0 + (far1 - far0) * k ** 2.4
+              : n === to
+                ? far1 + (far0 - far1) * (1 - k) ** 2.4
+                : near + ((k < 0.5 ? far0 : far1) - near) * s ** 1.7,
+          u = max(0, min(1, (k - 0.12) / 0.76)),
+          a = a0 + by * u * u * (3 - 2 * u)
+        out.push([m[0] + far * cos(a), m[1] + far * sin(a)])
+      }
+      return out
+    },
+    /** How clear a piece of the way is of every world, for that world's size. */
+    clear = (piece) =>
+      min(...piece.flatMap(([x, y]) => middles.map((m, i) => hypot(x - m[0], y - m[1]) / sizes[i])))
+  const out = [start]
+  for (let n = from; n !== to + way; n += way) {
+    // round the outside of the galaxy, unless another world is too near there
+    const both = [round(n, 1), round(n, -1)].sort((a, b) => hypot(...b[12]) - hypot(...a[12]))
+    out.push(
+      ...(clear(both[0]) > 1.35 || clear(both[0]) >= clear(both[1]) ? both[0] : both[1]).slice(1),
+    )
+  }
+  return smooth(out)
+}
+/** The same way without its corners, in even steps. */
+function smooth(points) {
+  const at = onLine(points),
+    N = points.length * 2
+  let line = Array.from({ length: N + 1 }, (_, i) => at(i / N))
+  for (let pass = 0; pass < 24; pass++)
+    line = line.map((p, i) =>
+      i === 0 || i === N ? p : [0, 1].map((k) => (line[i - 1][k] + 2 * p[k] + line[i + 1][k]) / 4),
+    )
+  return line
+}
+/** Where one is on a line of points, k of the way along it, from 0 to 1. */
+export function onLine(points) {
+  const far = [0]
+  for (let i = 1; i < points.length; i++)
+    far.push(far[i - 1] + hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]))
+  const all = far[far.length - 1]
+  let i = 1
+  return (k) => {
+    const at = k * all
+    while (i > 1 && far[i - 1] > at) i--
+    while (i < points.length - 1 && far[i] < at) i++
+    const [a, b] = [points[i - 1], points[i]],
+      f = max(0, min(1, (at - far[i - 1]) / max(1e-9, far[i] - far[i - 1])))
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+  }
+}

@@ -17,6 +17,10 @@ export interface StarChart {
   toMenu(): Promise<void>
   /** Out to the chart, where the ship waits beside a world. */
   toStars(world: number): Promise<void>
+  /** Draws the worlds again that have opened, or closed, since. */
+  refresh(): void
+  /** TS-66: the ship goes to another world along the route. Then that world is picked, as a tap on it would. */
+  travel(world: number): Promise<void>
   /** Down to a world, until it fills the view. */
   land(world: number): Promise<void>
   /** Closes the picked world. True where one was open. */
@@ -31,6 +35,10 @@ export function makeStarChart(
     readonly start: 'menu' | 'stars'
     /** The world the ship stands at. */
     readonly at: number
+    /** Whether whoever is playing can go to a built world. Asked as the chart is made, and when it is told to draw again. */
+    isOpen?(world: number): boolean
+    /** An open world was tapped that the ship isn't beside: nothing moves until `travel`. */
+    onTrip?(world: ChartWorld): void
     /** A world was picked, `again` on a second tap; null as its card closes. */
     onPick(world: ChartWorld | null, globe?: unknown, again?: boolean): void
     onReady(): void

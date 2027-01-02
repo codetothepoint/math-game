@@ -90,13 +90,13 @@ export const makeRiverValley = (host, env) =>
     edge: { x0: -33, x1: 34, z0: -33, z1: 25 }, // as far as there is anything to see
     nameAt: (n) => [n.x, 0, n.z + (BELOW[n.id] ?? 1.9)],
     // above the clock tower, the long tiled roof, the tower with the green one, the tall round tent and the lighthouse
-    pins: [
-      [at('hearthbake').x + 0.1, 2.58, at('hearthbake').z - 1.05],
-      [at('port-ledger').x + 0.3, 1.3, at('port-ledger').z - 1.34],
-      [YARD.x - 0.98, 2.95, YARD.z - 1.74],
-      [LANE.x - 0.3, 2.3, LANE.z - 0.3],
-      [LIGHT.x, LIGHT.top, LIGHT.z],
-    ],
+    pins: {
+      hearthbake: [at('hearthbake').x + 0.1, 2.58, at('hearthbake').z - 1.05],
+      'port-ledger': [at('port-ledger').x + 0.3, 1.3, at('port-ledger').z - 1.34],
+      cogsworth: [YARD.x - 0.98, 2.95, YARD.z - 1.74],
+      fairgrounds: [LANE.x - 0.3, 2.3, LANE.z - 0.3],
+      'compass-point': [LIGHT.x, LIGHT.top, LIGHT.z],
+    },
     build,
   })
 

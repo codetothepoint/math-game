@@ -19,8 +19,19 @@ const SAVE: Save = {
   where: { place: 'town', town: 'hearthbake', stall: 'bakery' },
   stands: { hearthbake: { x: 1.5, z: -2, dir: 0.25 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
   stalls: { bakery: 'its own words' },
+  progress: { grade: 4, well: [], opened: ['world-4', 'hearthbake'], news: [] },
   aside: {},
 }
+/** What a game that says no grade gets. */
+const before = (grade: number, well: string[] = []) => ({
+  grade,
+  well,
+  opened: [
+    ...['world-4', 'world-9', 'hearthbake', 'port-ledger', 'cogsworth', 'fairgrounds'],
+    ...['compass-point', 'growth'],
+  ],
+  news: [],
+})
 const at = (key: string): string | null => localStorage.getItem(key)
 
 beforeEach(() => {
@@ -31,6 +42,7 @@ describe('the saved game', () => {
   it('GF-09: reads back what was written, for each kind of place', () => {
     const places: Save['where'][] = [
       { place: 'stars' },
+      { place: 'stars', world: 9 },
       { place: 'valley', spot: 'spaceport' },
       { place: 'valley', spot: 'hearthbake' },
       { place: 'valley', spot: 'port-ledger' },
@@ -53,7 +65,7 @@ describe('the saved game', () => {
   it('GF-09: a game saved when there was one town is in Octus Valley, with nothing lost', () => {
     const old = (where: object, stand: object | null) =>
       readSave(JSON.stringify({ v: 1, where, stand, stalls: { bakery: 'x' }, aside: { b: 'y' } }))
-    const rest = { stalls: { bakery: 'x' }, aside: { b: 'y' } }
+    const rest = { stalls: { bakery: 'x' }, aside: { b: 'y' }, progress: before(4) }
     const at = { x: 1.5, z: -2, dir: 0.25 }
     expect(old({ place: 'town', stall: 'bakery' }, at)).toEqual({
       where: { place: 'town', town: 'hearthbake', stall: 'bakery' },
@@ -102,6 +114,7 @@ describe('the saved game', () => {
       where: { place: 'town', town: 'hearthbake', stall: null },
       stands: { 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
       stalls: later.stalls,
+      progress: before(4),
       aside: {},
     })
   })
@@ -186,6 +199,7 @@ describe('the saved game', () => {
       where: { place: 'town', town: 'growth', stall: null },
       stands: { growth: { x: 11.84, z: -0.98, dir: -0.68 } },
       stalls: { bakery: OLD.stalls.bakery, 'fine-print': OLD.stalls['fine-print'] },
+      progress: before(9),
       aside: {},
     })
     // Nothing is said of it, nothing is kept aside, and the next time it is written it is gone.
@@ -204,6 +218,7 @@ describe('the saved game', () => {
       where: elsewhere.where,
       stands: { growth: OLD.stands.growth },
       stalls: { bakery: OLD.stalls.bakery, 'fine-print': OLD.stalls['fine-print'] },
+      progress: before(9),
       aside: {},
       tools: { stall: 'fine-print', text },
     })

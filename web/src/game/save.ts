@@ -83,7 +83,7 @@ const BEFORE_GRADES: readonly string[] = [
   'growth',
 ]
 function beforeGrades(at: Where, stalls: Save['stalls']): Progress {
-  const well = Object.keys(stalls).filter((id) => hasSecondStar(stalls[id]))
+  const well = Object.keys(stalls).filter((id) => !isGone(id) && hasSecondStar(stalls[id]))
   return { grade: worldOf(at), well, opened: BEFORE_GRADES, news: [] }
 }
 /** Every stall keeps its stars under this name (TS-15). Anything else in its state is its own business. */
@@ -130,11 +130,12 @@ const GONE: Readonly<Record<string, Stand>> = {
   // in Halflife Hollow, where the Glass Studio stands
   'vine-wall': { x: 11.84, z: -0.98, dir: -0.68 },
 }
+const isGone = (id: string): boolean => Object.hasOwn(GONE, id)
 function without({ tools, ...save }: Save): Save {
   const { where: at } = save,
     stall = at.place === 'town' ? at.stall : null,
     kept = (all: Readonly<Record<string, string>>): Record<string, string> =>
-      Object.fromEntries(Object.entries(all).filter(([id]) => !Object.hasOwn(GONE, id))),
+      Object.fromEntries(Object.entries(all).filter(([id]) => !isGone(id))),
     out = stall !== null && Object.hasOwn(GONE, stall) ? GONE[stall] : undefined
   return {
     ...save,

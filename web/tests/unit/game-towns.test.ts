@@ -3,30 +3,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findTown, findWorld, WORLDS } from '../../src/data/worlds.ts'
 import { mountGame } from '../../src/game/game.ts'
-import { createSaveStore, newSave, type Save, type SaveStore } from '../../src/game/save.ts'
+import { createSaveStore, newSave, saveIn, type Save, type SaveStore } from '../../src/game/save.ts'
 import { createTownStore } from '../../src/game/town-store.ts'
 import { TOWNS } from '../../src/game/worlds.ts'
 import type { TownEnv, TownPlace } from '../../src/places/town.ts'
 import type { Sound } from '../../src/sound/player.ts'
 import { DEFAULTS } from '../../src/sound/settings.ts'
 import { BUILT_STALLS } from '../../src/stalls/registry.ts'
+import type { StallHost } from '../../src/stalls/types.ts'
 import { BUILT_GAMES } from '../../src/town-games/registry.ts'
 
 interface MapEnv {
   spot: string
   onReady(): void
   onPick(town: unknown, again?: boolean): void
+  isOpen(town: string): boolean
 }
 interface ChartEnv {
   start: string
   at: number
   onReady(): void
   onPick(world: unknown, globe?: unknown, again?: boolean): void
+  onTrip(world: unknown): void
+  isOpen(world: number): boolean
 }
 const seen = vi.hoisted(() => ({
   chart: null as unknown,
   /** The worlds the ship waited beside as the chart opened from the menu. */
   waits: [] as number[],
+  /** Where the ship went along the route. */
+  trips: [] as number[],
   landed: [] as number[],
   maps: [] as number[],
   map: null as unknown,
@@ -50,6 +56,12 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
       hero: { setMood: () => undefined },
       toStars: (n: number) => {
         seen.waits.push(n)
+        return Promise.resolve()
+      },
+      refresh: () => undefined,
+      travel: (n: number) => {
+        seen.trips.push(n)
+        fly(n)
         return Promise.resolve()
       },
       toMenu: () => Promise.resolve(),
@@ -181,11 +193,16 @@ const fly = (n: number): void => {
   chart().onPick({ n, name, line: about })
 }
 
+/** New, and then a grade. */
+const grade = (n: number): HTMLButtonElement =>
+  $('twelve').querySelectorAll<HTMLButtonElement>('button')[n - 1]!
+
 beforeEach(() => {
   localStorage.clear()
   Object.assign(seen, {
     chart: null,
     waits: [],
+    trips: [],
     landed: [],
     maps: [],
     map: null,
@@ -202,8 +219,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** From before the grades, so everything there was is open. */
 const PORT: Save = {
-  ...newSave(),
+  ...saveIn('port-ledger'),
   where: { place: 'town', town: 'port-ledger', stall: null },
   stands: { hearthbake: { x: 1, z: 2, dir: 0.5 }, 'port-ledger': { x: 8, z: 9, dir: 1 } },
 }
@@ -213,6 +231,8 @@ describe('the game with two towns', () => {
     start()
     await atMenu()
     $('new').click()
+    expect(store.load()).toBeNull() // not before a grade is picked
+    grade(4).click()
     expect(store.load()?.where).toEqual({ place: 'stars' })
     await at('Back to the start menu')
     await new Promise((ok) => setTimeout(ok, 300))
@@ -280,6 +300,7 @@ describe('the game with two towns', () => {
     start()
     await atMenu()
     $('new').click()
+    grade(9).click()
     await at('Back to the start menu')
     stop()
     start()
@@ -287,7 +308,7 @@ describe('the game with two towns', () => {
     expect($('resume').textContent).toContain('Star chart')
     $('resume').click()
     await at('Back to the start menu')
-    expect([seen.waits, seen.landed, seen.maps]).toEqual([[4, 4], [], []])
+    expect([seen.waits, seen.landed, seen.maps]).toEqual([[9, 9], [], []])
     // and what is done from there is saved
     fly(9)
     go().click()
@@ -615,6 +636,7 @@ describe('the game with two worlds', () => {
     expect(store.load()?.where).toEqual({ place: 'valley', spot: 'growth', world: 9 })
     $('new').click()
     $('start').click()
+    grade(4).click()
     await at('Back to the start menu')
     expect([seen.waits, seen.landed, seen.maps]).toEqual([[4, 4], [], [9]])
     expect(store.load()).toEqual(newSave())
@@ -651,7 +673,7 @@ describe('the game with two worlds', () => {
   })
 
   it('GF-04: someone who has been in no town yet is told where to go on the second world too', async () => {
-    start(newSave())
+    start(newSave(9))
     await atMenu()
     $('resume').click()
     await at('Back to the start menu')
@@ -659,5 +681,234 @@ describe('the game with two worlds', () => {
     go().click()
     await at('Back to the star chart')
     expect($('opening').classList.contains('gone')).toBe(false)
+  })
+})
+
+describe('a game to earn your way through', () => {
+  const notes = (): (string | null)[] =>
+    ['.not', 'small'].map((c) => {
+      const node = $('card').querySelector<HTMLElement>(c)!
+      return node.hidden ? null : node.textContent
+    })
+  const news = (): string | null =>
+    $('news').classList.contains('gone') ? null : $('news').textContent
+  /** As a stall says it, from inside one. */
+  const play = async (stall: string): Promise<StallHost> => {
+    await town().openStall(stall, document.createElement('div'), () => undefined)
+    return hosts.at(-1)!
+  }
+  const hosts: StallHost[] = []
+  const registry = BUILT_STALLS.map((b) => ({
+    ...b,
+    load: () =>
+      Promise.resolve({
+        open: (_: HTMLElement, host: StallHost) => {
+          hosts.push(host)
+          return {
+            back: () => false,
+            rest: () => undefined,
+            front: () => undefined,
+            covered: () => false,
+            stop: () => undefined,
+          }
+        },
+      }),
+  }))
+
+  it('GF-33: New asks for the grade: all twelve, the built ones to pick, and back keeps what there was', async () => {
+    start(PORT)
+    await atMenu()
+    $('new').click()
+    $('start').click()
+    expect([$('grades').hidden, $('title').hidden, $('menu').hidden]).toEqual([false, true, true])
+    const all = [...$('twelve').querySelectorAll('button')]
+    expect(all).toHaveLength(12)
+    expect([all[3]?.textContent, all[8]?.textContent]).toEqual([
+      'Grade 4 - Tessera',
+      'Grade 9 - Equilibria',
+    ])
+    expect(all.flatMap((b, i) => (b.disabled ? [] : [i + 1]))).toEqual([4, 9])
+    expect(root().activeElement).toBe(all[3])
+    expect($('up').getAttribute('aria-label')).toBe('Back to the start menu')
+    $('up').click()
+    expect([$('grades').hidden, $('title').hidden]).toEqual([true, false])
+    expect(store.load()).toEqual(PORT)
+    $('new').click()
+    $('start').click()
+    grade(9).click()
+    await at('Back to the start menu')
+    expect(seen.waits).toEqual([9])
+    expect(store.load()).toEqual(newSave(9))
+  })
+
+  it('TS-62, TS-63, TS-65: a new game says what opens the places that are closed', async () => {
+    start(newSave(4))
+    await atMenu()
+    $('resume').click()
+    await at('Back to the start menu')
+    expect([4, 5, 9].map((n) => chart().isOpen(n))).toEqual([true, false, false])
+    fly(9)
+    expect([go().hidden, ...notes()]).toEqual([
+      true,
+      'No safe way there yet. You can visit it in Explore.',
+      null,
+    ])
+    fly(5)
+    expect(notes()).toEqual(['Not built yet', null])
+    fly(4)
+    expect(notes()).toEqual([null, null])
+    go().click()
+    await at('Back to the star chart')
+    const ids = ['hearthbake', 'port-ledger', 'cogsworth', 'fairgrounds', 'compass-point']
+    expect(ids.filter((id) => map().isOpen(id))).toEqual(['hearthbake', 'port-ledger'])
+    pick('cogsworth')
+    expect([go().hidden, ...notes()]).toEqual([
+      true,
+      'Do well at any 3 shops in Port Myriad to open it.',
+      null,
+    ])
+    pick('cogsworth', true)
+    expect(seen.rides).toEqual([])
+    pick('fairgrounds')
+    expect(notes()[0]).toBe(
+      'Do well at any 3 shops in Port Myriad, or any 3 in Octus Valley, to open it.',
+    )
+  })
+
+  it('TS-14, TS-64: doing well is said once, after the result, and the third one opens the towns', async () => {
+    const all = 'Evenwheel, Fourfair and Eulerwick'
+    start({ ...newSave(4), where: { place: 'town', town: 'port-ledger', stall: null } }, registry)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    vi.useFakeTimers()
+    try {
+      const host = await play('loading-dock')
+      host.shown?.()
+      vi.advanceTimersByTime(3000)
+      expect(news()).toBeNull()
+      host.doneWell?.()
+      host.doneWell?.()
+      vi.advanceTimersByTime(3000)
+      expect(news()).toBeNull() // not before the result is over
+      host.shown?.()
+      vi.advanceTimersByTime(1300)
+      expect(news()).toBe(`You do well at this!${all} are a step nearer.`)
+      vi.advanceTimersByTime(6000)
+      expect(news()).toBeNull()
+      expect(store.load()?.progress).toMatchObject({
+        well: ['loading-dock'],
+        news: ['loading-dock'],
+      })
+      for (const stall of ['warehouse-floor', 'ledger-office']) {
+        const host = await play(stall)
+        host.doneWell?.()
+        host.shown?.()
+        vi.advanceTimersByTime(1300)
+        if (stall === 'warehouse-floor') vi.advanceTimersByTime(6000)
+      }
+      expect(news()).toBe(`${all} are open!Find them on the map.`)
+      vi.advanceTimersByTime(6000)
+    } finally {
+      vi.useRealTimers()
+    }
+    $('up').click()
+    await at('Back to the star chart')
+    expect(store.load()?.progress.news).toEqual([])
+    expect(map().isOpen('cogsworth')).toBe(true)
+    pick('cogsworth')
+    expect(go().hidden).toBe(false)
+  })
+
+  it('TS-64: whoever leaves before it is said hears it once they are out; the card says how far they are', async () => {
+    start({ ...newSave(4), where: { place: 'town', town: 'port-ledger', stall: null } }, registry)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    ;(await play('loading-dock')).doneWell?.()
+    town().onRoom(null)
+    await vi.waitFor(() => {
+      expect(news()).toContain('You do well at this!')
+    }, 3000)
+    $('up').click()
+    await at('Back to the star chart')
+    pick('cogsworth')
+    expect(notes()[1]).toBe('So far in Port Myriad: Loading Dock.')
+  })
+
+  it('GF-06: in Explore everything built is open, and doing well opens nothing', async () => {
+    start(undefined, registry)
+    await atMenu()
+    $('explore').click()
+    await at('Back to the start menu')
+    expect([4, 5, 9].map((n) => chart().isOpen(n))).toEqual([true, false, true])
+    $('menu').click()
+    expect($('panel').querySelector<HTMLElement>('[aria-label=Grade]')?.hidden).toBe(true)
+    $('menu').click()
+    fly(4)
+    go().click()
+    await at('Back to the star chart')
+    expect(map().isOpen('compass-point')).toBe(true)
+    pick('port-ledger')
+    go().click()
+    await at('Back to the map')
+    const host = await play('loading-dock')
+    host.doneWell?.()
+    host.shown?.()
+    await new Promise((ok) => setTimeout(ok, 1400))
+    expect(news()).toBeNull()
+    expect(store.load()).toBeNull()
+  })
+
+  it('TS-66, GF-09: the ship goes to a world that is tapped, which is saved, and its card comes', async () => {
+    start(newSave(9))
+    await atMenu()
+    $('resume').click()
+    await at('Back to the start menu')
+    const { name, about } = findWorld(WORLDS, 4)!
+    chart().onTrip({ n: 4, name, line: about })
+    await at('Back to the start menu')
+    expect(seen.trips).toEqual([4])
+    expect([$('card').hidden, go().hidden]).toEqual([false, false])
+    expect(store.load()?.where).toEqual({ place: 'stars' })
+    fly(4)
+    go().click()
+    await at('Back to the star chart')
+    expect([seen.landed, seen.maps]).toEqual([[4], [4]])
+  })
+
+  it('GF-34: the grade is changed in the star chart’s menu, and the ship goes to its world', async () => {
+    start(newSave(4))
+    await atMenu()
+    $('resume').click()
+    await at('Back to the start menu')
+    const section = $('panel').querySelector<HTMLElement>('[aria-label=Grade]')!
+    const change = (): void => {
+      $('menu').click()
+      section.querySelector('button')!.click()
+    }
+    $('menu').click()
+    expect([section.hidden, section.textContent]).toEqual([false, 'GradeGrade 4 - TesseraChange'])
+    $('menu').click()
+    change()
+    expect([grade(4), grade(9)].map((b) => b.getAttribute('aria-current'))).toEqual(['true', null])
+    expect($('up').getAttribute('aria-label')).toBe('Back to the star chart')
+    grade(4).click() // the same one changes nothing
+    expect([$('grades').hidden, seen.trips]).toEqual([true, []])
+    change()
+    history.back()
+    await vi.waitFor(() => {
+      expect($('grades').hidden).toBe(true)
+    })
+    expect(store.load()).toEqual(newSave(4))
+    change()
+    grade(9).click()
+    await at('Back to the start menu')
+    expect([seen.trips, chart().isOpen(9)]).toEqual([[9], true])
+    expect(store.load()).toMatchObject({
+      where: { place: 'stars', world: 9 },
+      progress: { grade: 9 },
+    })
+    expect(section.textContent).toContain('Grade 9 - Equilibria')
   })
 })

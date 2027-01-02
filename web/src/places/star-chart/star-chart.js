@@ -4,7 +4,7 @@ import { Kit, disc, hex, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
 import { dress9, paint9 } from './world-09.js'
-import { ARM, HOP, UNDER, along, arrange } from './galaxy.js'
+import { ARM, HOP, UNDER, along, arrange, course, onLine } from './galaxy.js'
 // Space: the opening, the menu's sky and the star chart are one place. The camera only moves about in it.
 // The worlds lie in a galaxy, seen aslant (galaxy.js says where; specs/design/universe.md).
 // Each globe's own colour and size. Names, and what each world is about, are data (specs/worlds/worlds.yaml).
@@ -39,13 +39,30 @@ const mixHex = (a, b, t) =>
 
 export function makeStarChart(
   host,
-  { calm = false, start = 'menu', at = 4, onPick, onReady, onLost } = {},
+  {
+    calm = false,
+    start = 'menu',
+    at = 4,
+    isOpen = () => true,
+    onPick,
+    onTrip,
+    onReady,
+    onLost,
+  } = {},
 ) {
   const ended = new AbortController()
+  // how long the ship takes from world to world, in milliseconds
+  const TRIP = { start: 900, hop: 620, most: 4000 }
   const PI = Math.PI,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t,
     ease = (t) => t * t * (3 - 2 * t),
+    // at one speed, but for a soft start and a soft end
+    steady = (k) => {
+      const a = 0.16,
+        soft = (t) => (t * t) / (2 * a * (1 - a))
+      return k < a ? soft(k) : k > 1 - a ? 1 - soft(1 - k) : (k - a / 2) / (1 - a)
+    },
     CHALK = '#e6ecdf',
     SLATE = '#223247'
   const cv = document.createElement('canvas')
@@ -374,6 +391,10 @@ export function makeStarChart(
               c.arc(-60 + i * 30, -30 + j * 30, 9, 0, 7)
               c.stroke()
             }
+        },
+        4: () => {
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 3; j++) c.strokeRect(-60 + i * 30, -45 + j * 30, 26, 26)
         },
         5: () => {
           for (let i = 0; i <= 5; i++) {
@@ -822,69 +843,86 @@ export function makeStarChart(
     D[w.n]()
   }
 
-  const spots = WORLDS.map((w, i) => {
-    const g = new THREE.Group(),
-      spin = new THREE.Group(),
-      ink = w.built ? '#0c1424' : CHALK
-    scene.add(g)
-    g.add(spin)
-    const tex = paintBall(w),
-      b = new THREE.Mesh(ballGeo, ballMat(tex)),
-      rim = new THREE.Mesh(ballGeo, rimMat(ink))
+  /** A globe as it is for whoever is playing: in full colour where it can be gone to, and else a plan in chalk (TS-67). */
+  function raise(s) {
+    const w = { ...WORLDS[s.i], built: !!WORLDS[s.i].built && isOpen(s.i + 1) },
+      { g, spin } = s
+    for (const q of [...g.children])
+      if (q !== spin) {
+        g.remove(q)
+        clearAway(q)
+      }
+    clearAway(spin)
+    spin.clear()
+    s.w = w
+    const b = new THREE.Mesh(ballGeo, ballMat(paintBall(w))),
+      rim = new THREE.Mesh(ballGeo, rimMat(w.built ? '#0c1424' : CHALK))
     if (!w.built) rim.material.uniforms.g.value = 0.022
     spin.add(b, rim)
     const k = new Kit()
     dress(k, w)
     spin.add(R.build(k, { cast: false, receive: false }))
-    let halo = null,
-      puffs = null
-    if (w.built) {
-      halo = new THREE.Mesh(plane(1.62), glowMat(w.glow, 1))
-      halo.frustumCulled = false
-      g.add(halo)
-      puffs = new THREE.Group()
-      g.add(puffs)
-      for (let j = 0; j < 5; j++) {
-        const c = new Kit(),
-          a = j * 1.31
-        c.push()
-          .ry(a)
-          .rx(PI / 2 - [0.35, -0.25, 0.62, 0.05, -0.45][j])
-          .move(0, 1.24, 0)
-        for (const [x, z, r] of [
-          [0, 0, 0.13],
-          [0.14, 0.02, 0.1],
-          [-0.14, 0.03, 0.09],
-        ])
-          c.ball(x, 0, z, r, { c: '#ffffff', ink: '#6f86a8', n: 10, m: 6, sy: 0.6, w: 0.55 })
-        c.pop()
-        puffs.add(R.build(c, { cast: false, receive: false }))
-      }
+    s.halo = s.puffs = null
+    if (!w.built) return
+    s.halo = new THREE.Mesh(plane(1.62), glowMat(w.glow, 1))
+    s.halo.frustumCulled = false
+    g.add(s.halo)
+    s.puffs = new THREE.Group()
+    g.add(s.puffs)
+    for (let j = 0; j < 5; j++) {
+      const c = new Kit(),
+        a = j * 1.31
+      c.push()
+        .ry(a)
+        .rx(PI / 2 - [0.35, -0.25, 0.62, 0.05, -0.45][j])
+        .move(0, 1.24, 0)
+      for (const [x, z, r] of [
+        [0, 0, 0.13],
+        [0.14, 0.02, 0.1],
+        [-0.14, 0.03, 0.09],
+      ])
+        c.ball(x, 0, z, r, { c: '#ffffff', ink: '#6f86a8', n: 10, m: 6, sy: 0.6, w: 0.55 })
+      c.pop()
+      s.puffs.add(R.build(c, { cast: false, receive: false }))
     }
+  }
+  /** Frees what a drawing holds. */
+  function clearAway(what) {
+    what.traverse((q) => {
+      if (q.geometry !== ballGeo) q.geometry?.dispose?.()
+      const m = q.material
+      if (m) {
+        m.uniforms?.map?.value?.dispose?.()
+        m.dispose?.()
+      }
+    })
+  }
+  const spots = WORLDS.map((w, i) => {
+    const g = new THREE.Group(),
+      spin = new THREE.Group(),
+      s = { i, g, spin, w, halo: null, puffs: null, vel: 0, hop: 0 }
+    scene.add(g)
+    g.add(spin)
+    raise(s)
     g.scale.setScalar(w.size)
     spin.rotation.set(0.12, w.turn ?? i * 1.1, 0) // built: the side with most to see
-    return { w, i, g, spin, halo, puffs, rim, vel: 0, hop: 0 }
+    return s
   })
 
   /* names: buttons under each world, so a thumb, a keyboard or a reader can use them */
   const tags = document.createElement('div')
   tags.className = 'tags chart'
   host.append(tags)
+  function name(b, { n, name, built }) {
+    b.className = 'tag' + (built ? ' built' : '')
+    const closed = built ? '' : WORLDS[n - 1].built ? ', not open yet' : ', not built yet'
+    b.setAttribute('aria-label', `World ${n}, ${name}, grade ${n}${closed}`)
+  }
   const tagEls = spots.map((s) => {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'tag' + (s.w.built ? ' built' : '')
     b.textContent = s.w.name
-    b.setAttribute(
-      'aria-label',
-      'World ' +
-        s.w.n +
-        ', ' +
-        s.w.name +
-        ', grade ' +
-        s.w.n +
-        (s.w.built ? '' : ', not built yet'),
-    )
+    name(b, s.w)
     b.onclick = () => pick(s)
     b.onfocus = () => {
       if (view === 'stars' && !near && b.matches(':focus-visible')) aim(s)
@@ -918,10 +956,10 @@ export function makeStarChart(
       ix = []
     let far = 0,
       was = null
-    const at = (t) => {
+    const at = (L.line = (t) => {
       const [r, a] = along(t)
       return [r * Math.cos(a + turn) * ax, -r * Math.sin(a + turn) * ay]
-    }
+    })
     way.material.uniforms.thick.value = 2.1 / L.ppu
     const h = way.material.uniforms.thick.value * 1.9
     for (let i = 0; i <= N; i++) {
@@ -1129,10 +1167,11 @@ export function makeStarChart(
 
   function shipHome() {
     if (view === 'menu') return { x: MENU.x, y: MENU.y, s: 1 }
-    const s = near || spots[at - 1],
+    const s = spots[at - 1],
       p = s.g.position,
       r = s.w.size
-    if (near)
+    // a world that is only looked at from here isn't one the ship is beside (TS-66)
+    if (near === s)
       return {
         x: p.x + r * (W > H * 1.35 ? 1.32 : 1.02),
         y: p.y + r * (W > H * 1.35 ? 0.75 : 1.12),
@@ -1148,6 +1187,10 @@ export function makeStarChart(
 
   function pick(s) {
     if (view !== 'stars' || near === s || fly || (carry && move)) return
+    if (s.w.built && s.w.n !== at && onTrip) {
+      onTrip(s.w)
+      return
+    }
     near = s
     s.hop = 1
     vel = goal = null
@@ -1198,7 +1241,7 @@ export function makeStarChart(
     at0.y -= (qy / from - (qy + dy) / to) / c
   }
   on('pointerdown', (e) => {
-    if (view !== 'stars' || (move && move.lock)) return
+    if (view !== 'stars' || trip || (move && move.lock)) return
     const name = e.target.closest?.('.tag')
     if (!name) keep(e.pointerId)
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -1323,6 +1366,7 @@ export function makeStarChart(
     slow = 0,
     haste = 1,
     fly = null,
+    trip = false, // on the way from one world to another
     carry = null
   const step = (dt) => {
     t += dt
@@ -1425,7 +1469,7 @@ export function makeStarChart(
       skyU.near.value = V.ppu / L.ppu
     }
     if (!calm) way.material.uniforms.t.value = (t * 0.45) % 1
-    const show = view === 'stars' && !near && !fly && !(carry && move)
+    const show = view === 'stars' && !near && (!fly || trip) && !(carry && move)
     tags.classList.toggle('on', show)
     if (show || tags.was) {
       tags.was = show
@@ -1581,6 +1625,72 @@ export function makeStarChart(
       at0.zoom = 1
       centre(spots[at - 1])
       await go(calm ? 1 : 1500)
+    },
+    /** Draws again what has opened, or closed, since it was last drawn. */
+    refresh() {
+      let any = false
+      spots.forEach((s, i) => {
+        if (s.w.built === (!!WORLDS[i].built && isOpen(i + 1))) return
+        raise(s)
+        name(tagEls[i], s.w)
+        any = true
+      })
+      if (any) size()
+    },
+    /** TS-66: the ship goes to another world along the route, and then that world is the picked one. */
+    async travel(n) {
+      const from = spots[at - 1],
+        s = spots[n - 1]
+      haste = 1
+      if (near) centre(near)
+      near = null
+      vel = goal = move = null
+      if (at !== n) {
+        const start = [sh.x, sh.y],
+          way = onLine(
+            course({
+              line: L.line,
+              sizes: spots.map((q) => q.w.size),
+              from: from.i + 1,
+              to: n,
+              start,
+              end: s.berth,
+            }),
+          ),
+          ms = Math.min(TRIP.most, TRIP.start + TRIP.hop * Math.abs(n - at)),
+          s0 = sh.s
+        let a = 0
+        if (!calm)
+          await new Promise((ok) => {
+            trip = true
+            fly = (dt) => {
+              a = Math.min(1, a + (dt * 1000 * haste) / ms)
+              const ox = sh.x,
+                oy = sh.y
+              ;[sh.x, sh.y] = way(steady(a))
+              sh.s = lerp(s0, 0.33, Math.min(1, a * 4))
+              sh.vx = lerp(sh.vx, (sh.x - ox) / Math.max(dt, 0.001), 0.3)
+              sh.vy = lerp(sh.vy, (sh.y - oy) / Math.max(dt, 0.001), 0.3)
+              // the view goes along where it doesn't show it all
+              const [x, y] = held(sh.x, sh.y),
+                k = 1 - Math.exp(-dt * 5 * haste)
+              at0.x = lerp(at0.x, x, k)
+              at0.y = lerp(at0.y, y, k)
+              if (a >= 1) {
+                trip = false
+                fly = null
+                ok()
+              }
+            }
+          })
+        else [sh.x, sh.y] = s.berth
+      }
+      at = n
+      centre(s)
+      near = s
+      s.hop = 1
+      go(620)
+      onPick?.(s.w, s)
     },
     // down to a world: the ship dives at it and it fills the view
     land(n) {

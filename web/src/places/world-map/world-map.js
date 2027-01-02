@@ -13,7 +13,8 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 
 /**
  * A world's map. Of the world it takes:
- *   towns, homes (where AST-3R waits at each stop, [x, z]), faces (which way), nameAt (where a town's name stands), pins
+ *   towns, homes (where AST-3R waits at each stop, [x, z]), faces (which way), nameAt (where a town's name stands), pins (where the
+ *   pin over each built town points, by its id)
  *   port: its place and turn, y the pad's height, size and shade the ship's, door how far out and how high, foot of its ramp, walk
  *   from there to its stop
  *   sky, sun, wash, light(R), shadow, pitch, high (whether heights count in where the view looks)
@@ -27,7 +28,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
  */
 export function makeWorldMap(
   host,
-  { calm = false, spot = 'spaceport', onPick, onReady, onLost } = {},
+  { calm = false, spot = 'spaceport', isOpen = () => true, onPick, onReady, onLost } = {},
   world,
 ) {
   const { towns: TOWNS, port: PORT, homes: HOME, land: LAND, edge: EDGE, floorAt } = world
@@ -373,12 +374,15 @@ export function makeWorldMap(
     tags = document.createElement('div')
   tags.className = 'tags'
   host.append(tags)
+  /** Whether the player can go there: it is built, and open to them (TS-62). */
+  const open = (n) => !!n.built && isOpen(n.id)
   for (const n of TOWNS) {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'tag day' + (n.built ? ' built' : '')
+    b.className = 'tag day' + (open(n) ? ' built' : '')
     b.textContent = n.name
-    b.setAttribute('aria-label', n.name + (n.built ? '' : ', not built yet'))
+    const closed = open(n) ? '' : n.built ? ', not open yet' : ', not built yet'
+    b.setAttribute('aria-label', n.name + closed)
     b.onclick = () => pick(n)
     tags.append(b)
     tag[n.id] = b
@@ -386,13 +390,13 @@ export function makeWorldMap(
   /** The edges of the screen that a camera or a rounded corner takes. */
   const safe = { t: 0, r: 0, b: 0, l: 0 }
   /** Over each town that can be gone into. */
-  const pins = world.pins.map((at, i) => {
+  const pins = TOWNS.filter(open).map(({ id }, i) => {
     const el = document.createElement('div')
     el.className = 'pin'
     el.innerHTML =
       '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 45C8 30 3 24 3 17a17 17 0 0 1 34 0c0 7-5 13-17 28z" fill="#fbc84a" stroke="#4a2318" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="17.500" r="6.500" fill="#fff" stroke="#4a2318" stroke-width="3"/></svg>'
     tags.append(el)
-    return { el, at, i }
+    return { el, at: world.pins[id], i }
   })
   function pick(n) {
     if (busyNow || near === n) return
@@ -486,7 +490,7 @@ export function makeWorldMap(
       }
     }
     if (near) {
-      if (best === near && near.built) onPick?.(near, true)
+      if (best === near && open(near)) onPick?.(near, true)
       else if (best !== near) unpick()
       return
     }

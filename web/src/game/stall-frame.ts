@@ -2,14 +2,16 @@
 // the town, on the saved game's own state. Its chevron and the back gesture close what is open, then go to its Stall screen.
 import { makeScope } from '../drawing/scope.js'
 import type { Sound } from '../sound/player.ts'
-import type { BuiltStall } from '../stalls/registry.ts'
+import { BUILT_STALLS, type BuiltStall } from '../stalls/registry.ts'
 import type { StallGame, TopBar } from '../stalls/types.ts'
 import { loadStall } from '../tools/open.ts'
 import { BAR_HTML, createBar } from './bar.ts'
 import css from './game.css?inline'
 import { WHEEL } from './icons.ts'
+import { WORLDS } from '../data/worlds.ts'
 import { harnessSession, type SaveStore } from './save.ts'
 import { createTrail } from './trail.ts'
+import { rulesFor } from './worlds.ts'
 
 const HTML = `<div class="layer" id="stall"></div>${BAR_HTML}${WHEEL}
 <div id="sorry" class="over" role="alertdialog" aria-modal="true" aria-labelledby="sorry-title" hidden><div><h2 id="sorry-title">This part didn't load</h2><p>Check the connection, then try again.</p><button class="big" id="again" type="button">Try again</button></div></div>`
@@ -85,6 +87,12 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
               layout = now
               chrome()
               soon()
+            },
+            // It counts as it does in the game, which says so the next time it is opened on a map (TS-64).
+            doneWell: () => {
+              const { progress } = session.save,
+                now = rulesFor(WORLDS, BUILT_STALLS).didWell(progress, entry.world, entry.stall)
+              if (now.progress !== progress) session.update({ progress: now.progress })
             },
           },
           { ...tools, changed: soon },

@@ -110,13 +110,11 @@ export function makeRules(data: WorldsData, built: Built): Rules {
       : towns.filter((t) => doneIn(p, n - 1, t).length === 0).map((t) => t.id)
   }
   const isOpenWorld = (p: Progress, n: number): boolean =>
-    built.world(n) &&
-    (n <= p.grade || p.opened.includes(worldKey(n)) || toGo(p, n)?.length === 0)
+    built.world(n) && (n <= p.grade || p.opened.includes(worldKey(n)) || toGo(p, n)?.length === 0)
   function isOpenTown(p: Progress, n: number, id: string): boolean {
     const town = townsOf(n).find((t) => t.id === id)
     return (
-      !!town &&
-      (n < p.grade || p.opened.includes(id) || atStart(n).has(id) || earned(p, n, town))
+      !!town && (n < p.grade || p.opened.includes(id) || atStart(n).has(id) || earned(p, n, town))
     )
   }
   /** Whether a piece of news is for this world's map, or for the star chart. */
