@@ -19,7 +19,7 @@
     "check-dist": "node scripts/check-dist.mjs dist",
     "published": "node scripts/published.mjs && node scripts/check-published.mjs dist-published",
     "test:light": "vitest run address check-published shader-notes save.test open.test offer.test nav.test router registry screens.test trail worlds.test stall-frame stall-signals developer.test town-store sound.test equation.test game.test game-towns closed.test galaxy.test notepad calculator",
-    "e2e:light": "playwright test --project=phone-portrait --grep-invert unfolded --grep \"harness.spec|developer.spec|GF-01 to GF-04|GF-05, GF-10|GF-13:|GF-32|GF-04, GF-33\"",
+    "e2e:light": "playwright test --project=phone-portrait --grep-invert unfolded --grep \"harness.spec|DB-01|DB-03|GF-01 to GF-04|GF-05, GF-10|GF-13:|GF-32|GF-04, GF-33\"",
     "light-check": "node scripts/full-check.mjs light",
     "full-check": "node scripts/full-check.mjs",
     "e2e": "npm run build && npm run build:next && playwright test",
