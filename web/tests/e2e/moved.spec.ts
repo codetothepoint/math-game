@@ -119,6 +119,27 @@ test('an installed copy says so, also once nothing is served, and touches only w
   await expect(page).toHaveTitle('New game')
 })
 
+for (const [device, userAgent] of [
+  ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'],
+  ['iPad', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15'],
+  ['Android phone', undefined],
+] as const)
+  test(`an installed copy on an ${device} gets that device’s own steps @moved`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ hasTouch: true, ...(userAgent && { userAgent }) })
+    const page = await context.newPage()
+    await installed(page)
+    served = 'moved'
+    await open(page)
+    const apple = userAgent !== undefined
+    await expect(page.getByText('In Safari, open')).toBeVisible({ visible: apple })
+    await expect(page.getByText('may not come along')).toBeVisible({ visible: apple })
+    await expect(page.getByText('In Chrome, open')).toBeVisible({ visible: !apple })
+    await expect(page.getByText('comes along by itself')).toBeVisible({ visible: !apple })
+    await context.close()
+  })
+
 test('a tab goes on to the new address by itself, with the saved game @moved', async ({ page }) => {
   await played(page)
   served = 'moved'

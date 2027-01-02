@@ -39,3 +39,7 @@ ol {
   font-weight: 700;
   text-decoration: none;
 }
+html:not(.on-apple) .apple,
+.on-apple .others {
+  display: none;
+}

@@ -8,7 +8,14 @@ const NEW = location.pathname.startsWith('/math-game/dev/')
   : '/countless-worlds/'
 const go = document.getElementById('go')
 go.href = NEW + location.hash
-document.getElementById('address').textContent = `codetothepoint.github.io${NEW}`
+for (const address of document.getElementsByClassName('address'))
+  address.textContent = `codetothepoint.github.io${NEW}`
+// There each icon keeps its own saved game, and an icon is added another way. An iPad calls itself a Mac.
+if (
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+)
+  document.documentElement.classList.add('on-apple')
 
 const settled = (async () => {
   if (!('serviceWorker' in navigator)) return
