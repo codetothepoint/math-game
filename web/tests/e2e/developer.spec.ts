@@ -97,17 +97,33 @@ test('DB-03: neither game touches the other’s save, caches or page, with and w
   await page.goto(base)
   await expect(button(page, 'Resume')).toBeDisabled()
 
+  /** Which index.html the players' worker keeps: its address in the cache has the file's own number in it. */
+  const pageKept = () =>
+    page.evaluate(async () => {
+      const name = (await window.caches.keys()).find((n) => n.startsWith('mg-harness-'))
+      const files = name ? await (await window.caches.open(name)).keys() : []
+      return files
+        .filter((f) => f.url.includes('index.html'))
+        .map((f) => f.url)
+        .join()
+    })
+  const before = await pageKept()
+  expect(before).not.toBe('')
   // the players' game gets a new version, and clears its own old files alone
   try {
     expect((await request.post('/__e2e/serve?build=next')).status()).toBe(204)
-    await page.evaluate(async () => {
-      const mine = await navigator.serviceWorker.getRegistration()
-      const over = new Promise((ok) => {
-        navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })
-      })
-      await mine?.update()
-      await over
-    })
+    // the browser may look for a new version by itself as well, so what counts is that the new files are there
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(async () => {
+            await (await navigator.serviceWorker.getRegistration())?.update()
+          })
+          return pageKept()
+        },
+        { timeout: 60_000 },
+      )
+      .not.toBe(before)
     await expect.poll(async () => (await caches()).sort()).toEqual([...both].sort())
   } finally {
     await request.post('/__e2e/serve?build=first')
