@@ -76,6 +76,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...hollow, game: 'almost-frog' },
   { ...hollow, game: 'folding-paper' },
   { ...hollow, game: 'glowing-mushrooms' },
+  { ...hollow, game: 'fish-story' },
 ]
 
 export function builtGame(
