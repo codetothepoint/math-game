@@ -323,7 +323,7 @@ The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, 
 
 Later batches are chosen from the rest of the page.
 
-**Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); a test that each prank ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); a browser test that plays each to its end; the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.
+**Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); a test that each prank ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); each prank played to its end in its own town by `web/tests/prank-stand.js`, with no picture drawn and the clock turned by the test, and one of them and both puzzles played to their ends in a browser; the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
