@@ -189,12 +189,19 @@ test('TS-53: a closed shop’s door and its sign each open its card, all on the 
     // AST-3R comes up to the door first
     await expect(card).toBeVisible({ timeout: 60_000 })
     await expect(card.getByRole('heading')).toHaveText(/ is closed$/)
-    const box = await card.boundingBox()
-    if (!box) throw new Error('no card')
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.y).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
-    expect(box.y + box.height).toBeLessThanOrEqual(size.height)
+    // it slides up into its place
+    await expect
+      .poll(async () => {
+        const box = await card.boundingBox()
+        return (
+          !!box &&
+          box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= size.width &&
+          box.y + box.height <= size.height
+        )
+      })
+      .toBe(true)
     await got.tap()
     await expect(card).toBeHidden()
   }

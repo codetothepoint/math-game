@@ -1,7 +1,7 @@
 // specs/harness.md §7 acceptance, run against the production builds on a phone-sized Chromium: the harness itself is the
 // developer build's, and §5 (install, offline, updates) is checked on the players'.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { APPS } from '../../src/app.ts'
+import { APP, APPS } from '../../src/app.ts'
 import { town, world } from '../names.ts'
 
 const DEV = APPS.developer.basePath
@@ -103,7 +103,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
 })
 
 test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bakery', async ({
@@ -242,7 +242,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
 })
 
 test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', async ({
@@ -254,7 +254,7 @@ test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', 
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
 })
 
 test('H-11: the Home crumb also goes back home', async ({ page }) => {
@@ -264,7 +264,7 @@ test('H-11: the Home crumb also goes back home', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Path' }).getByRole('link', { name: 'Home' }).click()
   await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
 })
 
 test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page }) => {
@@ -275,7 +275,7 @@ test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page })
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
 })
 
 test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
@@ -288,25 +288,25 @@ test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
   })
   await expect(heading(page)).toHaveText('Build harness')
   await page.waitForTimeout(500)
-  expect(page.url()).toContain('/math-game/')
+  expect(page.url()).toContain(APP.basePath)
   await expect(heading(page)).toHaveText('Build harness')
 })
 
 test('the manifest is installable', async ({ page, request }) => {
   await page.goto('./')
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
-  expect(href).toBe('/math-game/manifest.webmanifest')
+  expect(href).toBe(`${APP.basePath}manifest.webmanifest`)
   const manifest = (await (await request.get(href ?? '')).json()) as Record<string, unknown>
   expect(manifest).toMatchObject({
-    id: '/math-game/',
-    start_url: '/math-game/',
-    scope: '/math-game/',
+    id: APP.basePath,
+    start_url: APP.basePath,
+    scope: APP.basePath,
     display: 'standalone',
     name: 'Countless Worlds',
     short_name: 'Countless',
   })
   for (const icon of manifest['icons'] as { src: string }[]) {
-    const res = await request.get(`/math-game/${icon.src}`)
+    const res = await request.get(`${APP.basePath}${icon.src}`)
     expect(res.ok(), icon.src).toBe(true)
     expect(res.headers()['content-type']).toContain('image/png')
   }

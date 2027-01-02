@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import { withoutShaderNotes } from './scripts/shader-notes.ts'
 import { APPS, SHIPPED_EXTENSIONS } from './src/app.ts'
 
 // GitHub Pages cannot send headers, so the content security policy is a meta tag, on production
@@ -66,6 +67,17 @@ export default defineConfig(({ mode }) => {
             .replaceAll('%APP_SHORT_NAME%', APP.shortName)
             .replaceAll('%APP_THEME%', APP.themeColor)
             .replaceAll('%APP_DESCRIPTION%', APP.description),
+      },
+      {
+        // A shader's notes stay here (specs/platform/web/README.md "Deploy").
+        name: 'mg-shader-notes',
+        apply: 'build',
+        enforce: 'post',
+        transform(code, id) {
+          if (!/\/web\/src\/.*\.[jt]s$/.test(id.split('\\').join('/'))) return undefined
+          const text = withoutShaderNotes(code, (c) => this.parse(c))
+          return text === undefined ? undefined : { code: text, map: null }
+        },
       },
       {
         name: 'mg-content-security-policy',

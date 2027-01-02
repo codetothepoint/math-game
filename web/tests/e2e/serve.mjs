@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { APP } from '../../src/app.ts'
 
-const PORT = 4174
+const PORT = Number(process.env['MG_E2E_PORT'] ?? 4174)
 const ROOTS = { first: resolve('dist'), next: resolve('dist-next') }
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
