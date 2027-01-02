@@ -62,7 +62,7 @@ web/
   tests/unit/           Vitest
   tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
   scripts/check-dist.mjs  checks a build before it is published; check-published.mjs: that nothing of the source goes with it
-  scripts/full-check.mjs  every check and test at once ("Checks")
+  scripts/full-check.mjs  the full check ("Checks")
   published/            the README and license of the public repository ("Deploy")
   moved/                the page at the game's old address ("The old address")
 ```
@@ -112,24 +112,24 @@ Lesson from Jesse James Adventures: a cache-first page made an installed copy co
 - A content security policy meta tag allows only the app's own files.
 
 ## Checks
-This repository is private on GitHub's free plan, which gives about 12 US dollars' worth of runner time a month (2,000 minutes of the ordinary computer, 6,000 of the smallest) and then stops every run until the next month, publishing included. The whole set of tests takes about two hours of it. So it is split:
+Once this repository is private, GitHub's free plan gives it about 12 US dollars' worth of runner time a month (2,000 minutes of the ordinary computer, 6,000 of the smallest) and then stops every run until the next month, publishing included. The whole set of tests takes two to four hours of it. So it is split:
 
 - **Quick checks, on GitHub** (`.github/workflows/web.yml`), on every pull request that isn't a draft and every push to `main`, on the smallest computer: the spec validators (`tools/curriculum.py --check` plus a check that `generated/curriculum.json` is current, `tools/recipes.py`, `tools/test_mastery.py`, `tools/worlds.py --check`, `tools/test_worlds.py`), then in `web/`: install, lint, format check, type-check, build, `scripts/check-dist.mjs` and `scripts/check-published.mjs`. Keep a pull request a draft while pushing to it often.
-- **The full check, on the computer of whoever made the change**: `npm run full-check`, before every merge, on the commit to be merged with `main` merged in. It runs all the unit tests, and the browser tests for a phone held upright and for one held sideways, side by side, and prints a record (the commit, and what passed) that goes into the pull request's **Full check** section. A pull request without a record of its last commit that says "passed" does not merge. If `main` has moved since in `web/` or `specs/`, merge it in and run it again. Where Playwright can't download its browser, `MG_CHROMIUM` names another: `npm install @sparticuz/chromium` in a folder outside the repository gives one, whose place `await chromium.executablePath()` tells.
-- **The full check on GitHub** (`.github/workflows/full.yml`), by hand or on the first of each month, to see that nothing holds only on the sessions' computers. It uses about two hours of ordinary runner time, a sixteenth of what a month gives, so it isn't for single changes.
+- **The full check, on the computer of whoever made the change**: `npm run full-check`, before every merge, on the commit to be merged with `main` merged in. It runs what the quick checks run, all the unit tests, and the browser tests for a phone held upright and for one held sideways, side by side, and prints a record (the commit, and what passed) that goes into the pull request's **Full check** section. A pull request without a record of its last commit that says "passed" does not merge. If `main` has moved since in `web/` or `specs/`, merge it in and run it again. Where Playwright can't download its browser, `MG_CHROMIUM` names another: `npm install @sparticuz/chromium` in a folder outside the repository gives one, whose place `await chromium.executablePath()` tells.
+- **The full check on GitHub** (`.github/workflows/full.yml`), by hand or on the first of each month, to see that nothing holds only on the sessions' computers. It takes up to an eighth of what a month gives, so it isn't for single changes.
 - `ci.yml` tests the Kotlin `core`, only when it or a spec it reads has changed; the web app does not use `core`.
 
 Where a spec says "CI green", it means the quick checks on GitHub and a passed record of the full check.
 
 ## Deploy
-On a push to `main`, once the quick checks have passed, `web.yml` publishes the very build they checked. The `publish` job takes that build, makes one commit of it with no history, and puts it in place of what `codetothepoint/math-game-app` held, so that repository never grows past one build and shows no older ones. GitHub Pages serves its `main` branch from the root. To go back to an earlier version, undo the change here and let it publish.
+On a push to `main`, once the quick checks have passed, `web.yml` publishes the very build they checked. The `publish` job takes that build, makes one commit of it with no history, and puts it in place of what `codetothepoint/math-game-app` held, so that repository doesn't grow with every build. An older one is out of sight but not gone: GitHub keeps it for a while, for whoever has its number. So if something that should have stayed private is ever published, publishing again is not enough, and the public repository has to be deleted and made anew. GitHub Pages serves its `main` branch from the root. Only the newest commit of `main` is published, so running an old run again changes nothing. To go back to an earlier version, undo the change here and let it publish.
 
-- **The key** (`APP_DEPLOY_TOKEN`, a secret of this repository) can change the contents of that one repository and nothing else. The owner makes it and stores it himself (`docs/publishing.md`). Only the `publish` job's last step is given it, and that job checks out and runs nothing from this repository. If the secret is missing or refused, the step fails and says which.
+- **The key** (`APP_DEPLOY_TOKEN`, a secret of this repository) can change the contents of that one repository and nothing else. The owner makes it and stores it himself (`docs/publishing.md`). Only the `publish` job's last step is given it, and that job checks out and runs nothing from this repository. That is a habit, not a wall: a workflow on any branch pushed here could use it, so a change to a workflow is looked at for that before it is pushed. If the secret is missing or refused, the step fails and says which.
 - **What goes there** is the build, and beside it `web/published/`: a README of one line and the license. Other people's licenses are in the build (`licences/`).
 - **What never goes there**: source maps, comments, paths of source files, sections of the specs, anything that names this repository. `scripts/check-published.mjs` refuses a folder that holds any of it. The minifier drops the code's comments but not those inside a shader, so a shader has none; what there is to say about it stands above it.
 
 ## The old address
-`/math-game/` was served from this repository. Its last version is a page (`web/moved/`, published by `moved.yml`) that says the game has moved, sends a browser's tab on to the new address, and tells an installed copy how to add the new icon. Its worker answers from its own copy, so an installed copy that has opened it once goes on saying so after the repository is private and nothing is served there; one that hasn't shows GitHub's "not found" page then, and offline the game as it last was. The saved games are the origin's, not the address's, so they are at the new address without being moved, and the old one never touches them.
+`/math-game/` was served from this repository. Its last version is a page (`web/moved/`, published by `moved.yml`) that says the game has moved, sends a browser's tab on to the new address, and tells an installed copy how to add the new icon. Its worker answers from its own copy, so an installed copy that has opened it once goes on saying so after the repository is private and nothing is served there; one that hasn't shows GitHub's "not found" page then. Until the page has been seen, a copy opened offline is still the old game. The saved games are the browser's for this origin, not the address's, so in Chrome they are at the new address without being moved, and the old one never touches them. (On an iPhone or iPad each icon keeps its own, so a game saved under the old icon would stay there. Nobody is known to play on one.) The page is published only once the new address answers, and it and its workflow are removed once this repository is private.
 
 ## Commands (in `web/`)
 ```
@@ -137,7 +137,7 @@ npm ci            install exactly the locked versions
 npm run dev       local dev server
 npm run check     lint, format check, type-check, unit tests, build, check-dist, published
 npm run published what goes to the public repository, put together in dist-published and checked
-npm run full-check  every check and test, side by side, with a record for the pull request
+npm run full-check  the full check, with a record for the pull request
 npm run e2e       build (twice: dist and dist-next), then the browser tests
 ```
 

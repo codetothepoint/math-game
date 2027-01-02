@@ -15,15 +15,23 @@ The publish step needs a key that can change math-game-app and nothing else.
 5. **Generate token**, and copy it.
 6. In math-game: **Settings** › **Secrets and variables** › **Actions** › **New repository secret**, named `APP_DEPLOY_TOKEN`.
 
-If publishing ever fails with "Not published", the key was deleted or has run out: make a new one the same way and save it under the same name (**Update secret**). To stop publishing at once, delete the token.
+If publishing ever fails with "Not published", the key was deleted or has run out: make a new one the same way, save it under the same name, and then publish again: **Actions** › **web** › the failed run › **Re-run jobs** › **Re-run all jobs**. To stop publishing at once, delete the token.
+
+## The order, once
+
+1. The first publish to math-game-app.
+2. Pages on, as below, and the new address tried on the phone.
+3. Only then the page at the old address that says the game has moved.
+4. Every phone or tablet with the old icon opens it once, and gets the new icon.
+5. math-game becomes private.
 
 ## Pages, once
 
-After the first publish: in math-game-app, **Settings** › **Pages** › Source: **Deploy from a branch** › Branch: **main**, folder **/ (root)** › **Save**.
+In math-game-app, **Settings** › **Pages** › Source: **Deploy from a branch** › Branch: **main**, folder **/ (root)** › **Save**.
 
 ## Making math-game private, once
 
-Only after the new address works and every phone or tablet that has the old icon has opened it once since the old address began to say that the game has moved.
+Only as the last step of the order above.
 
 In math-game: **Settings** › **General** › **Danger Zone** › **Change visibility** › **Private**.
 

@@ -1,7 +1,7 @@
 name: web
 
 # The quick checks and the publish step (specs/platform/web/README.md "Checks" and "Deploy",
-# ADR 0006). This repository is private on a free plan, so GitHub's minutes are few: the quick
+# ADR 0006). This repository is to be private on a free plan, where GitHub's minutes are few: the quick
 # checks run here on the smallest computer, and the long tests (every unit test, and the browser
 # tests twice) are run by whoever wrote the change, with `npm run full-check`, before a merge.
 on:
@@ -90,17 +90,32 @@ jobs:
     needs: quick
     runs-on: ubuntu-slim
     timeout-minutes: 10
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      # An old run that is run again must not put an old game in place of a newer one.
+      - name: Only the newest commit of main is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$newest" = "$GITHUB_SHA" ]; then
+            echo "GO=yes" >> "$GITHUB_ENV"
+          else
+            echo "::notice::main has moved on, so this one is not published; the run for the newest commit is."
+          fi
+
       - name: Take the checked build
+        if: env.GO == 'yes'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: published
           path: published
 
-      # One commit with no history, put in place of the one before: the public repository never
-      # grows past one build, and holds no older ones.
+      # One commit with no history, put in place of the one before, so the public repository doesn't
+      # grow with every build.
       - name: Publish to math-game-app
+        if: env.GO == 'yes'
         working-directory: published
         env:
           KEY: ${{ secrets.APP_DEPLOY_TOKEN }}

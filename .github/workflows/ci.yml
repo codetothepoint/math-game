@@ -8,13 +8,13 @@ on:
     paths: &core
       - 'core/**'
       - 'gradle/**'
+      - 'gradlew'
       - '*.gradle.kts'
       - 'gradle.properties'
       - 'specs/mastery.md'
       - 'specs/curriculum/**'
       - 'specs/mechanics/**'
-      - 'tools/mastery_ref.py'
-      - 'tools/test_mastery.py'
+      - 'tools/*.py'
       - '.github/workflows/ci.yml'
   pull_request:
     paths: *core

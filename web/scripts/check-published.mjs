@@ -15,18 +15,24 @@ const SOURCE_FILE = /\.(ts|tsx|mts|mjs|cjs|py|ya?ml|kts?|sh|map|toml|lock)$/
 /** What gives something away, each with a name for the report. */
 const TELLING = [
   ['a source map', /sourceMappingURL/],
-  ['a path of this repository', /\b(?:specs|tools|docs|scripts|tests|src)\/[\w./-]*\w/],
+  ['a path of this repository', /\b(?:specs|tools|docs|scripts|tests|src|web)\/[\w./-]*\w/],
   ['a path on a computer', /(?:file:\/\/|\/home\/|\/Users\/|\/root\/|[A-Z]:\\\\|node_modules)/],
-  ['a section of a spec', /\b(?:TS|GF|TG|BK|AD|ADR|WF|LD)[- ]?\d{2,4}\b/],
+  // Like TS-56. One letter and a number, like H-43, can't be told from a shortened sum or a path.
+  [
+    'a section of a spec',
+    /(?<![\w$.-])(?!UTF|ISO|SHA)[A-Z]{2,3}-\d{2,3}(?![\w*/+.-])|\bADR \d{4}\b|§/,
+  ],
+  ['a document', /\b[\w-]+\.md\b(?<!README\.md|LICENSE\.md|w\d\d\.md)/],
   ['the private repository', /codetothepoint\/math-game(?!-app)/],
   ['a sign-in key', /\b(?:gh[pousr]_|github_pat_)\w{10}|-----BEGIN [A-Z ]*PRIVATE KEY/],
 ]
 
 // The minifier drops the comments of the code, but not those inside a shader, which is a string to
 // it. So what is looked for is a sign that opens a comment: one with a slash and a star anywhere,
-// one with two slashes after a space or at the start of a line. three.js's shaders keep theirs.
-const COMMENT = /\/\*[\s\S]{0,80}|(?:^|\s)\/\/[^\n]{0,80}/gm
-const THREE = /(?:^|\/)three-[\w-]+\.js$/
+// one with two slashes at the start of a line, or after a space or the end of a statement.
+// three.js's shaders keep theirs.
+const COMMENT = /\/\*[\s\S]{0,80}|<!--[\s\S]{0,80}|(?:^|[\s;{})])\/\/[^\n]{0,80}/gm
+const THREE = /(?:^|\/)three-[\w-]{8}\.js$/
 
 export function problemsIn(name, text) {
   const problems = []
