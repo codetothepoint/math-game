@@ -96,7 +96,7 @@ const STAGES = [
             'npm',
             ['run', 'e2e:light', '--', `--output=${join(out, 'browser')}`],
             {
-              env: { CI: '1', MG_E2E_PORT: '4180' },
+              env: { CI: '1', MG_E2E_PORT: '4178' },
               tests: true,
             },
           ),
