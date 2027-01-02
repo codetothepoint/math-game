@@ -6,6 +6,7 @@ import { buildCountry } from './country.js'
 import {
   LOOKOUTS,
   SHELLS,
+  SIGHTS,
   SKATING,
   TABLE,
   along,
@@ -14,6 +15,7 @@ import {
   gaze,
   light,
   skate,
+  tour,
 } from './days.js'
 import { setOut } from './games/index.js'
 import { SHOP, YAW, seen } from './land.js'
@@ -60,13 +62,15 @@ export const makeCompassPoint = makeTown({
     mileva: CAST.mileva,
     inge: CAST.inge,
     thabit: CAST.thabit,
+    tadataka: CAST.tadataka,
+    hertha: CAST.hertha,
   },
   rooms: ROOMS,
   visits: {
     doors: ['light', 'glass', 'roads', 'kites', 'tent', 'ramp'],
     counters: ['light', 'tent', 'slide', 'ramp', 'roads', 'kites', 'glass'],
   },
-  plans: { light, fold, skate, gaze, gather },
+  plans: { light, fold, skate, gaze, gather, tour },
   people(person, { keepers }) {
     for (const [id, turn] of Object.entries({
       light: -0.3,
@@ -84,5 +88,7 @@ export const makeCompassPoint = makeTown({
     person('mileva', ...LOOKOUTS[2], { plan: 'gaze', rest: 9, v: 0.95, face: Math.PI / 2 })
     person('inge', ...SHELLS[2], { plan: 'gather', rest: 2, v: 1.5, face: 0.5 })
     person('thabit', ...seen(-14, -26.9), { plan: 'stroll', push: 'pram', rest: 2, v: 1.3 })
+    person('tadataka', ...SIGHTS[1], { plan: 'tour', rest: 4, v: 1.3, face: 0.8 })
+    person('hertha', ...SIGHTS[0], { plan: 'tour', rest: 7, v: 1.15, face: -0.6 })
   },
 })

@@ -65,7 +65,7 @@ export const TABLE = [
 ]
 export const fold = round(TABLE, (w) => toward(w, SPOTS.paper), [7, 8])
 
-/** Chandra waits for a turn at the ramp, and rolls round by the lanes meanwhile. */
+/** Chandra waits for a turn at the ramp, and rolls round by the lanes meanwhile, as far as the signpost to the sea. */
 export const SKATING = [
   before(SHOP.ramp, 4.6, -1.4),
   before(SHOP.ramp, 6.8, -1.5),
@@ -73,6 +73,7 @@ export const SKATING = [
   seen(14.6, -27.2),
   seen(41.2, -9.6),
   seen(21.6, -8.6),
+  seen(8.2, 9.2),
 ]
 export const skate = round(SKATING, (w) => toward(w, { x: before(SHOP.ramp, 2.5, -6)[0], z: before(SHOP.ramp, 2.5, -6)[1] }), [2.5, 3]) // prettier-ignore
 
@@ -85,6 +86,19 @@ export const LOOKOUTS = [
   seen(41.2, 2.4),
 ]
 export const gaze = round(LOOKOUTS, (w) => ((w.x + w.z) * Math.SQRT1_2 < 10 ? YAW + Math.PI : Math.PI / 2 + 0.3), [10, 12]) // prettier-ignore
+
+/** Tadataka and Hertha are off the steamer, and have a look at everything round the middle. */
+export const SIGHTS = [
+  seen(6.9, 8.4),
+  seen(1.9, 8.2),
+  seen(6.4, 4.6),
+  seen(-4.6, 6.4),
+  seen(-6.2, 0.6),
+  seen(-1.8, -6.1),
+  seen(7.3, 0.4),
+  seen(8.7, 6.6),
+]
+export const tour = round(SIGHTS, (w) => (Math.hypot(w.x, w.z) < 7.4 ? toward(w, { x: 0, z: 0 }) : toward(w, SPOTS.sea)), [4, 6]) // prettier-ignore
 
 /** Inge has all of the beach to look for shells on. */
 export const SHELLS = [

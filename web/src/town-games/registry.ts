@@ -69,6 +69,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...point, game: 'square-crab' },
   { ...point, game: 'starfish' },
   { ...point, game: 'weathervane-gulls' },
+  { ...point, game: 'which-way' },
   { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
   { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
   { ...hollow, game: 'doubling-pond' },
