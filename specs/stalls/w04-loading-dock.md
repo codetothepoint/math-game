@@ -91,7 +91,7 @@ At level 1 the first pile is the problem to solve now, and the crane takes from 
 | The leftovers (level 4 up) | LD-15 | Thumb up where it fits, a shrug where it is silly |
 
 ## 5. Words
-- LD-30: The opening line is **"Help Mary load every truck the same"**. It stays until the last truck is loaded (TS-31), and makes way whenever Mary says something else. Where the only place for it is over the trucks, it goes when the first crates come down. Beyond it, §4 and LD-15 have every line there is, and TS-53's pointer: "Warehouse Floor is good for this. It's across the square." (§10).
+- LD-30: The opening line is **"Help Mary load every truck the same"**. It stays until the last truck is loaded (TS-31), and makes way whenever Mary says something else. Where the only place for it is over the trucks, it goes when the first crates come down. Beyond it, §4 and LD-15 have every line there is, and the keeper's offer of TS-68: "Warehouse Floor is good for this. It's across the square." (§10).
 - LD-31: **Learn how** (TS-33 to TS-35) says the same idea with marbles, so that it never works a round:
 
 | Step | Heading | Drawn | Words |

@@ -95,7 +95,6 @@ Ambient motion lives only in the world backdrop (flags, dust, water) and stops u
 | Hint | Page turn | none |
 | Star | Chime; the three-star chime adds a third voice | none |
 | Secret goal | A distinct four-note discovery motif | light |
-| Chest unlock | Latch, then the discovery motif | medium |
 
 Ambient loop on by default at a low level; music cue on at a low level; both mutable from the map. Spoken targets duck both. Haptics follow the platform setting.
 

@@ -29,7 +29,7 @@ The curriculum graph starts from the Common Core State Standards for Mathematics
 `specs/` drives the build. The curriculum is data, not prose, so levels and games are generated from it. Code that disagrees with a spec is a bug in one or the other, and the spec is fixed first.
 
 ## 9. Getting good at the math opens the world.
-A game the player keeps is one they earn their way through: new areas open "as the player builds proficiency with skills" (owner, Jan 1, 2027). Only playing well opens a place, never a wait, a payment or an exam, and what was earned stays open. Whoever would rather roam has Explore, where everything is open. There are no parent settings, and no prizes that someone else hands out.
+A game the player keeps is one they earn their way through: new areas open "as the player builds proficiency with skills" (owner, Jan 1, 2027). Beyond the grade they picked, only playing well opens a place, never a wait, a payment or an exam. What opens it is always near it, in the same world or the one before, and is said where the player meets it. What was earned stays open. Whoever would rather roam has Explore, where everything is open. There are no parent settings, and no prizes that someone else hands out.
 
 ## 10. Understanding over memorization.
 Representations are mixed (symbolic, visual, verbal, physical). Strategy matters, not just answers. A skill is not mastered until it transfers to a representation the player did not drill.

@@ -28,7 +28,7 @@ ui/         Shared tier chrome: tokens, type, map, site sheet, level frame
 
 ## Persistence
 - One local store per device, versioned, with migrations. A Room database or a DataStore of serialized state both satisfy the spec; pick for migration ergonomics.
-- Entities: node state (the mastery model's `NodeState`), session log, settings.
+- Entities: node state (the mastery model's `NodeState`), settings.
 - Export: one JSON file, self-describing with a schema version, written through the system share sheet or file picker.
 
 ## Notifications
