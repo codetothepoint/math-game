@@ -24,7 +24,8 @@ const home = cottageAt(COTTAGES.copycat),
     legs: PAJAMAS,
     shoe: ['#c9584a', '#5f1f18'],
   }
-export const at = { x, z }
+// the middle of it
+export const at = { x: home.box.x, z: home.box.z }
 export const box = home.box
 /** Where AST-3R knocks from. */
 export const beside = SPOT

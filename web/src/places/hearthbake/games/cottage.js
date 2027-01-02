@@ -15,7 +15,7 @@ export function cottageAt({ x, z, ry, s }) {
   return {
     at,
     ry,
-    box: { x: middle[0], z: middle[1], a: ry, w: 2 * s, d: 1.8 * s, h: 3.7 * s },
+    box: { x: middle[0], z: middle[1], a: ry, w: 2 * s, d: 1.8 * s, h: 4.1 * s },
     /** An empty part that stands where the cottage does, for its door and its lights. */
     frame(add, town) {
       const g = add(() => undefined)

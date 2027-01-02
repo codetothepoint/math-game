@@ -2,11 +2,10 @@ import { ALL, lit, next, say } from '../../../town-games/winking-cottage/lights.
 import { FOUND, read } from '../../../town-games/found.ts'
 import { disc, rrect } from '../../../drawing/kit.js'
 import { COTTAGES } from '../town.js'
-import { cottageAt, DOOR, doorOn } from './cottage.js'
+import { cottageAt, doorOn } from './cottage.js'
 // The red cottage, whose windows count (specs/games/w04-hearthbake.md HG-1901 to HG-1904).
 export { read }
 const home = cottageAt(COTTAGES.winking),
-  [x, z] = home.at(DOOR, 0),
   WARM = '#ffbe3b',
   GLOW = '#ffd965',
   SHADE = '#9a5a22',
@@ -39,7 +38,8 @@ const home = cottageAt(COTTAGES.winking),
     stripes: '#f4fae8',
     shoe: ['#f2a0b5', '#7a2c44'],
   }
-export const at = { x, z }
+// the middle of it
+export const at = { x: home.box.x, z: home.box.z }
 export const box = home.box
 
 export function make({ add, town, calm, play, keep, crew }) {

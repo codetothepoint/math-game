@@ -12,9 +12,9 @@ import { FOUND, read } from '../../../town-games/found.ts'
 import { PLAZA } from '../town.js'
 // A bar of soap, the fountain, and a floor of sixteen stones (specs/games/w04-hearthbake.md HG-1701 to HG-1706).
 export { read }
-export const at = { x: -18.1, z: 12.1 }
+export const at = { x: -18, z: 12.9 }
 /** Where AST-3R takes the soap from, and where it splashes. */
-export const beside = [-16.9, 11.5]
+export const beside = [-17, 12]
 const SQUARE = PLAZA,
   SPLASH = [2.2, 3.3],
   ON_TUB = [0.5, 0.56, 0.22],
@@ -30,35 +30,40 @@ const SQUARE = PLAZA,
   SOPHIE = 'walker3',
   HYPATIA = 'pizza',
   TAU = Math.PI * 2
-const FOAM = { c: '#ffffff', ink: '#7fb0cf', w: 0.7, n: 10, m: 6 }
+// with few corners: there is a lot of it (TG-16)
+const FOAM = { c: '#ffffff', ink: '#7fb0cf', w: 0.7, n: 7, m: 4 }
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
 export const solids = [{ x: at.x, z: at.z, r: 0.66 }]
 export const box = { x: at.x + 0.15, z: at.z + 0.05, a: 0, w: 0.85, d: 0.7, h: 0.95 }
 
 export function still(k) {
   const tin = { c: '#a9bcc6', ink: '#3f5866' }
-  k.cyl(0, 0, 0, 0.5, 0.62, 0.5, 18, tin)
-  k.cyl(0, 0.34, 0, 0.6, 0.61, 0.07, 18, { c: '#7f97a4', ink: '#3f5866', w: 0.5 })
+  k.cyl(0, 0, 0, 0.5, 0.62, 0.5, 14, tin)
+  k.cyl(0, 0.34, 0, 0.6, 0.61, 0.07, 14, { c: '#7f97a4', ink: '#3f5866', w: 0.5 })
   const q = seeded(5)
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 7; i++) {
     const a = 1.6 + q() * 4,
       r = Math.sqrt(q()) * 0.4
     k.ball(Math.cos(a) * r, 0.5 + q() * 0.1, Math.sin(a) * r, 0.11 + q() * 0.08, FOAM)
   }
 }
 const bar = (k) => {
-  k.soft(0, 0.13, 0, 0.3, 0.13, 0.19, 0.45, { c: '#ff9ec4', ink: '#a33a68', n: 14, m: 8 })
+  k.soft(0, 0.13, 0, 0.3, 0.13, 0.19, 0.45, { c: '#ff9ec4', ink: '#a33a68', n: 11, m: 6 })
   k.ball(-0.14, 0.27, 0.05, 0.065, FOAM)
   k.ball(0.09, 0.28, -0.04, 0.085, FOAM)
 }
 /** One stone's foam, no higher than a wheel (HG-1703). */
 const onStone = (k, i) => {
   const q = seeded(91 + i * 37)
-  for (let j = 0; j < 9; j++) {
-    const r = 1.6 + 1.6 * Math.sqrt((j + q() * 0.9) / 9),
-      a = ((i + 0.12 + 0.76 * q()) / STONES) * TAU,
-      s = 0.17 + q() * 0.13
-    k.ball(Math.cos(a) * r, s * 0.5 + q() * 0.06, Math.sin(a) * r, s, FOAM)
+  for (let j = 0; j < 5; j++) {
+    const r = 1.62 + 1.6 * Math.sqrt((j + q() * 0.8) / 5),
+      a = ((i + 0.14 + 0.72 * q()) / STONES) * TAU,
+      s = 0.28 + q() * 0.13
+    k.push()
+      .move(Math.cos(a) * r, s * 0.3, Math.sin(a) * r)
+      .ry(q() * 3)
+    k.soft(0, 0, 0, s, s * 0.74, s, 1, FOAM)
+    k.pop()
   }
 }
 const beard = (k) => {
@@ -70,15 +75,15 @@ const beard = (k) => {
     [0.09, -0.14, 0.12],
     [0, -0.24, 0.09],
   ])
-    k.ball(x, y, 0, r, FOAM)
+    k.ball(x, y, 0, r, { ...FOAM, n: 6 })
 }
 const suds = (k) => {
   const q = seeded(8)
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 14; i++) {
     const a = q() * TAU,
       y = 0.15 + q() * 1.05,
       r = 0.5 - y * 0.18
-    k.ball(Math.cos(a) * r, y, Math.sin(a) * r, 0.13 + q() * 0.13, FOAM)
+    k.ball(Math.cos(a) * r, y, Math.sin(a) * r, 0.16 + q() * 0.14, FOAM)
   }
   for (const [y, r] of [
     [1.42, 0.24],
@@ -93,9 +98,12 @@ export function make({ add, many, calm, play, keep, player, crew, dare }) {
     foam = many(onStone, STONES),
     beards = many(beard, EDGE.length + 1),
     lather = add(suds),
-    drift = many((k, i) => k.ball(0, 0, 0, 0.1 + (i % 4) * 0.035, { ...FOAM, c: '#dff3ff' }), 10)
+    drift = many(
+      (k, i) => k.ball(0, 0, 0, 0.1 + (i % 4) * 0.035, { ...FOAM, n: 9, m: 6, c: '#dff3ff' }),
+      6,
+    )
   const wet = Array.from({ length: STONES }, () => ({ high: 0, goal: 0, wait: 0 })),
-    loose = Array.from({ length: 10 }, () => ({ t: 9 })),
+    loose = Array.from({ length: 6 }, () => ({ t: 9 })),
     bearded = [],
     m = new THREE.Matrix4(),
     spot = new THREE.Vector3(),
@@ -128,7 +136,7 @@ export function make({ add, many, calm, play, keep, player, crew, dare }) {
         w.waveT = 1.6
         w.mood = 'glad'
         w.moodT = 60
-        wear(w)
+        act.after(0.5, () => wear(w)) // once they have turned round
       },
       { v: 3 },
     )

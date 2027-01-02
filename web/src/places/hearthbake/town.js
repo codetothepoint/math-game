@@ -3068,7 +3068,7 @@ export function buildTown(R) {
       Math.hypot(x - 1.3, z + 1.6) < 23.4 ||
       Math.hypot(x + 19.5, z + 5.5) < 12.4 ||
       Math.hypot(x - 3.9, z - 16.6) < 17.6 ||
-      Math.hypot(x + 17.1, z - 16.2) < 4 || // the blue cottage's garden
+      Math.hypot(x + 16.6, z - 16.6) < 3.3 || // the blue cottage's garden
       Math.hypot(x - 37, z - 3.6) < 11 ||
       Math.hypot(x - 27.3, z - BRIDGE.z) < 5.2 ||
       Math.hypot(x - 23, z - 21) < 8 || // the quay
