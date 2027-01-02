@@ -24,13 +24,13 @@ A **galaxy** is a family of related worlds, drawn together on the star chart. It
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
-| **Star chart** | Where the player chooses the next world: any world they have been to, or the one they just unlocked | star map, galaxy map | |
+| **Star chart** | Where the player chooses the next world: any world that is open to them (TS-62) | star map, galaxy map | |
 | **Spaceship** | A ship on the outskirts of a world. Reaching it expands the star chart | ship, rocket | |
 | **Spaceport** | Where the player lands on a world. The world map opens from here | landing field, dock | |
 | **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
-| **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens on proficiency (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
-| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53, a proposal) | street | "road"; "lane", which is the ground, not the link |
+| **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens once the player has done well at enough stalls of the town it starts from (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53) | street | "road"; "lane", which is the ground, not the link |
 | **Lane** | A way on the ground between places in a town. Where a town has a shape (TS-50), its main lanes make it. Every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
 | **Walk** | Moving between stalls inside a town | stroll | |
@@ -47,7 +47,7 @@ From `specs/game-flow.md` and `specs/towns-and-stalls.md` §1.2 (Dec 25, 2026).
 | **Menu** | The panel behind the hamburger button, in sections, for controlling the game (GF-23). In `specs/harness.md`, the harness's own **Menu control** is a different thing | settings | |
 | **Top bar** | The chevron, Learn how (in a stall) and the menu button (GF-20) | | |
 | **Chevron** | The back button at the top left: one place out (GF-21) | back | "Leave", "exit" |
-| **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" (that is one player's, later) |
+| **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" |
 | **Explore** | Visiting anything built from the star chart, with nothing saved (GF-06) | | |
 
 ## Around a town
@@ -111,12 +111,13 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
-| **Proficiency threshold** | The stall's own rule for opening the roads that start from it (for example, rounds right in a row). Never shown to the player as a counter, streak or timer (TS-28). A path has none (TS-53, a proposal) | | "pass mark", "test" |
-| **Stars** | A stall's proficiency meter, up to three. What each star takes is set per stall and not decided yet | | "grade", "score" |
-| **Open** | A stall, road or town the player can go to now. A world is **unlocked** when it is added to the star chart. Either word's opposite is **locked** | unlocked | |
+| **Proficiency threshold** | The stall's own rule for when the player **does well** there, which counts toward opening the town's roads (for example, rounds right in a row: TS-14). Never shown to the player as a counter, streak or timer (TS-28). A path has none (TS-53) | | "pass mark", "test" |
+| **Stars** | A stall's proficiency meter, up to three (TS-15) | | "grade", "score" |
+| **Open** | A stall, road or town the player can go to now. What is open in a saved game is TS-62. Its opposite is **locked** | unlocked | |
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
 | **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is one stall, now and then two (TS-01) | node | "lesson" |
-| **Starting world** | The world a parent or teacher sets: a new game opens with the ship beside it (GF-04) | | |
+| **Grade** | What New asks the player for (GF-33). It says which world the ship waits beside and which places are open | | "starting level" |
+| **Dust** | What lies over every world out of reach on the star chart (TS-67) | | "fog" |
 
 ## Words to keep out of specs
 - **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.

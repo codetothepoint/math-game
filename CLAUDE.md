@@ -15,8 +15,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/vision.md` — what the game is for, why towns have small games and stalls have the work, and the galaxies beyond grades 1 to 12 that may come someday. From its §3 on it is not planned work: never build from it.
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic; 3D places with drawn people; AST-3R's look; real maths under everything, never announced (AD-12).
-- `specs/game-flow.md` — what joins it all: the opening, the start menu (New, Resume, Explore), the saved game, the top bar, the menu, and going from place to place and back.
-- `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy, its roads and lanes smooth curves), roads, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards, everything on the screen plain or labeled), the first stall (the Bakery).
+- `specs/game-flow.md` — what joins it all: the opening, the start menu (New, Resume, Explore), the grade New asks for, the saved game, the top bar, the menu, and going from place to place and back.
+- `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy, its roads and lanes smooth curves), roads, what is open in a saved game and what opens the rest, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards, everything on the screen plain or labeled), the first stall (the Bakery).
 - `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`; Port Myriad's seven: `w04-port-ledger.md`; Evenwheel's ten: `w04-cogsworth.md`; Fourfair's seven: `w04-fairgrounds.md`; Eulerwick's seven: `w04-compass-point.md`; Halflife Hollow's seven: `w09-growth.md`).
 - `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
 - `specs/counter-wheels.md` — how a player sets a whole number too big for cards.
@@ -27,16 +27,16 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.
 - `specs/mastery.md` — the rules for evidence, stars, availability, revisits. `tools/mastery_ref.py` executes them; Kotlin `core` must agree with it number for number.
 - `specs/mechanics/` — engines (`engine-*.md`), tiers (`tier-*.md`), and recipes (`recipes/world-NN.yaml`) that bind a node to an engine. Engines and recipes are on hold (ADR 0007).
-- `specs/world-map.md` (superseded in structure by `towns-and-stalls.md`; its §8 rules stand), `specs/parent-portal.md` — the screens outside a stall.
+- `specs/world-map.md` — superseded in structure by `towns-and-stalls.md`; its §8 rules stand.
 - `specs/platform/android/`, `specs/platform/web/` — the only places platform specifics are allowed.
-- `specs/decisions/` — ADRs. Read 0001 (platform-neutral specs), 0003 (identities), 0005 (pure core) before touching module boundaries, and 0006 (web PWA first), 0007 (towns and stalls), 0008 (layers and travel) and 0009 (the page is the game) before anything else.
+- `specs/decisions/` — ADRs. Read 0001 (platform-neutral specs), 0003 (identities), 0005 (pure core) before touching module boundaries, and 0006 (web PWA first), 0007 (towns and stalls), 0008 (layers and travel), 0009 (the page is the game) and 0010 (a saved game is earned by playing; no parent portal) before anything else.
 
 ## Rules
 - When code and spec disagree, fix the spec and the code in the same change, say which one was wrong, and keep `tools/*.py` passing.
 - `core/` is pure Kotlin. No Android imports. If you need one, you are in the wrong module.
 - Engines never score; they emit `ItemResult` and `LevelResult` (`specs/mastery.md` §3). The mastery model in `core` scores.
 - Engines and recipes never reference an identity's assets; they reference slots (`specs/mechanics/tier-adventure.md` §2).
-- Nothing the player sees shows a score, percentage, timer, or the word "test". The Parent Portal is the only place with numbers, and it shows the ones `specs/parent-portal.md` §6 allows.
+- Nothing the player sees shows a score, percentage, timer, or the word "test".
 - Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong". In a stall it is also very short, and nothing the player reads ever blocks play (`specs/towns-and-stalls.md` TS-31, TS-32).
 - Everything on the screen is plain or labeled, in every game of every world (constitution §12, `specs/towns-and-stalls.md` TS-61, `specs/town-games.md` TG-29): a number says what it counts, a thing looks like what it is or has its name on it, and anything longer is behind a button. A review of a stall or a town game checks its opening screens against this first.
 - Placeholder art until a stall's play is proven. Mechanics first.

@@ -1,5 +1,5 @@
 // core: pure Kotlin, no Android (ADR 0005). Curriculum, mastery model, scheduler, generators,
-// engine logic, data model, stats. Builds and tests with a JDK alone.
+// engine logic, data model. Builds and tests with a JDK alone.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {

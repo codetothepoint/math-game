@@ -1,6 +1,6 @@
 # ADR 0004: Local-first, no accounts in v1
 
-Status: **accepted** — 2026-10-19
+Status: **accepted** — 2026-10-19. **Amended by ADR 0010** (2027-01-01): the parent portal is out of the game, and with it its PIN, profiles, rewards and stats. Everything stays on the device, as decided here.
 
 ## Context
 The vertical slice and the first release are for a single device shared by a household. The parent portal needs a PIN, a few profiles, rewards, and stats. None of that needs a server. Accounts bring sign-up, privacy obligations for children's data, and sync conflicts that a first release does not need to solve.

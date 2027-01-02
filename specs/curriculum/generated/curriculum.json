@@ -1,11 +1,11 @@
 {
- "generated": "2027-01-01",
+ "generated": "2027-01-02",
  "worlds": [
   {
    "world": 1,
    "name": "Grade 1",
    "tier": "playground",
-   "notes": "Entry world. Nodes with no prerequisites assume kindergarten readiness (counting to 20, comparing small groups, naming basic shapes). Kindergarten is not a world; a parent who starts a player here is saying that readiness is in place."
+   "notes": "Entry world. Nodes with no prerequisites assume kindergarten readiness (counting to 20, comparing small groups, naming basic shapes). Kindergarten is not a world; a player who starts here is taken to be ready for it."
   },
   {
    "world": 2,

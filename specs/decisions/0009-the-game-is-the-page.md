@@ -1,6 +1,6 @@
 # ADR 0009: The published page is the game, built from joined layers
 
-Status: **accepted** — 2026-12-25. Amends ADR 0008 (the harness no longer stands in for the travel layers) and ADR 0006 (what the page opens).
+Status: **accepted** — 2026-12-25. What opens worlds and roads, left open here, is ADR 0010. Amends ADR 0008 (the harness no longer stands in for the travel layers) and ADR 0006 (what the page opens).
 
 ## Context
 By Dec 25, 2026 the owner had played a mockup of the Bakery's build v2 and walked a sample 3D Hearthbake, both separate from the live page, which still opened the build harness and Bakery v1. He asked to stitch the layers together, "starting from opening the game from the home screen icon": a brief intro, a simple menu with New, Resume and Explore, then the star map. And: "this will be deployed to the actual game page".

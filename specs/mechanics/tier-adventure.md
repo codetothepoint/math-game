@@ -2,7 +2,7 @@
 
 > **On hold in part (Dec 19, 2026, ADR 0007).** The identity (Canyon Camp, regions, site icons) and the level frame were written for the site-and-engine design. Tier tokens and copy rules (§3) may still be reused. World 4 is now Tessera (`specs/worlds/README.md`). Dec 19 (ADR 0008): each world-4 town gets its own look (`specs/art-direction.md`), so the tier-wide feel (§1), the tier's map style (§5) and Canyon Camp's one-look-with-regions model (§6) are on hold until `specs/art-direction.md` §4 is settled.
 
-> **Under review in part (Dec 22, 2026).** §3.6's "Numbers are always read aloud on tap, in the same voice" and §3.7's "Read-aloud on every target and readout; captions for the crew's spoken lines": after playing the Bakery the owner asked for printed text in place of the phone's voice ("The fake voice has to go"). The proposal is words shown on hold (`specs/equation-building.md` EQ-25) and the keeper's lines as printed text (`specs/stalls/w04-bakery.md` BK-63). Whether recorded voice comes back later is open. Dec 24: writing on the equation board may use a handwritten face, against §3.7's "numerals never in a decorative face" (EQ-27). Also Dec 24: for stalls, a round opens with one short line and no other instructions (`specs/towns-and-stalls.md` TS-31), and a not-yet line is a few words on what the world shows ("Not yet. A bit flat."), in place of §3.6's "name what to look at": the scene does the pointing (TS-32). In stalls, §3.5's sound table is subject to TS-38 (soft, unhurried, and varied, more so the more often a sound plays), and its "both mutable from the map and the portal" to TS-40: the player controls music and sound effects separately, in the game's menu, from any place (GF-24).
+> **Under review in part (Dec 22, 2026).** §3.6's "Numbers are always read aloud on tap, in the same voice" and §3.7's "Read-aloud on every target and readout; captions for the crew's spoken lines": after playing the Bakery the owner asked for printed text in place of the phone's voice ("The fake voice has to go"). The proposal is words shown on hold (`specs/equation-building.md` EQ-25) and the keeper's lines as printed text (`specs/stalls/w04-bakery.md` BK-63). Whether recorded voice comes back later is open. Dec 24: writing on the equation board may use a handwritten face, against §3.7's "numerals never in a decorative face" (EQ-27). Also Dec 24: for stalls, a round opens with one short line and no other instructions (`specs/towns-and-stalls.md` TS-31), and a not-yet line is a few words on what the world shows ("Not yet. A bit flat."), in place of §3.6's "name what to look at": the scene does the pointing (TS-32). In stalls, §3.5's sound table is subject to TS-38 (soft, unhurried, and varied, more so the more often a sound plays), and its "both mutable from the map" to TS-40: the player controls music and sound effects separately, in the game's menu, from any place (GF-24).
 
 Status: **v1** — the look, feel, sound, and voice shared by worlds 3, 4, and 5, plus the full identity of world 4 for the vertical slice. Platform-neutral: tokens and rules, no component names. See ADR 0003 for how identities and themes relate.
 
@@ -55,7 +55,7 @@ Contrast: `ink` on `bg` and `surface` ≥ 7:1; `ink-muted` ≥ 4.5:1; any text o
 | Token | Face | Fallback | Use |
 |-------|------|----------|-----|
 | `type.display` | Rubik, 700 | system sans, bold | Site names, level titles, star moments |
-| `type.ui` | Atkinson Hyperlegible, 400/700 | system sans | Targets, readouts, sheets, portal |
+| `type.ui` | Atkinson Hyperlegible, 400/700 | system sans | Targets, readouts, sheets |
 | `type.numeral` | Rubik, 500, tabular figures | system sans, tabular | Every number the player reads: readouts, ticks, dimensions |
 
 Scale (density-independent px): display 28 / 22, ui 18 / 16, numeral 20 in readouts and 14 on ticks, caption 13. Targets are set in `type.ui` 18 with numerals in `type.numeral` 20 so the numbers stand out. Line height 1.3. No all-caps labels except region names on the map, with 0.06em tracking.
@@ -64,7 +64,7 @@ Both faces are open-licensed and bundled; no runtime font download.
 
 ### 3.3 Layout
 - Touch targets ≥ 48 × 48; pieces in a kit tray ≥ 56.
-- A level is landscape on phones (the workspace needs width for a 23-wide rectangle); landscape or portrait on tablets. Maps, sheets, and the portal adapt to either.
+- A level is landscape on phones (the workspace needs width for a 23-wide rectangle); landscape or portrait on tablets. Maps and sheets adapt to either.
 - Level regions: **target strip** along the top (target text, read-aloud, hint), **workspace** filling the middle (≥ 60% of the screen), **kit tray** along the bottom on phones and the left edge on tablets, **readout** docked bottom-right above **Lock it in**, which sits in the right thumb zone. A left-handed option mirrors tray and button.
 - Spacing on a 4-unit rhythm: 4, 8, 12, 16, 24, 32. Cards use 12 radius; pieces use 6; the Lock it in button 16.
 - Elevation is light: one soft shadow for lifted pieces and sheets; none on chrome.
@@ -95,9 +95,8 @@ Ambient motion lives only in the world backdrop (flags, dust, water) and stops u
 | Hint | Page turn | none |
 | Star | Chime; the three-star chime adds a third voice | none |
 | Secret goal | A distinct four-note discovery motif | light |
-| Chest unlock | Latch, then the discovery motif | medium |
 
-Ambient loop on by default at a low level; music cue on at a low level; both mutable from the map and the portal. Spoken targets duck both. Haptics follow the platform setting.
+Ambient loop on by default at a low level; music cue on at a low level; both mutable from the map. Spoken targets duck both. Haptics follow the platform setting.
 
 ### 3.6 Voice and copy
 The crew lead speaks. Short, warm, practical, specific. Never the voice of a test.
@@ -107,7 +106,7 @@ The crew lead speaks. Short, warm, practical, specific. Never the voice of a tes
 - Done moments say what the work did: "That bed's ready for planting." Stars come after, with no fanfare copy; the sound and motion carry it.
 - Hints are offered as tools, in the crew's voice: "Want the cut lines?"
 - Numbers are always read aloud on tap, in the same voice.
-- No scores, percentages, or timers are ever shown to the player. Fluency targets are invisible; the only visible time is in the Parent Portal.
+- No scores, percentages, or timers are ever shown to the player. Fluency targets are invisible.
 
 ### 3.7 Accessibility
 - Color is never the only signal: stars count, regions have icons, states have shapes (§world-map).

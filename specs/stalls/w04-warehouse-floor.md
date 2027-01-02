@@ -127,4 +127,4 @@ The owner's:
 ## 10. The rough playable version
 What the owner has played (Dec 26) and a player tries first, to find out whether it is fun:
 - **In it:** all five levels with their fixed first rounds, the written total and the long quay, chalk lines, counter wheels, docket, the results of §4, the why step, **Next floor** and **Lay it again**, **Learn how**, saving, and everything in §6. The owner has played levels 1 to 3; nobody has played 4 and 5 yet. The slabs have 6 pictures so far.
-- **Not in it yet:** the hint, **Learn more**, stars and the secret goal (what they count is not kept yet either), and sounds of its own: it uses the nearest of the game's sounds.
+- **Not in it yet:** the hint, **Learn more** and the secret goal (what they count is not kept yet either), stars on the screen (they are counted: TS-14), and sounds of its own: it uses the nearest of the game's sounds.

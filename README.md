@@ -14,7 +14,7 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/towns-and-stalls.md` | **Current direction:** the four layers (universe, world, town, stall) and how the player travels at each, the stall loop, roads, stars as a per-stall meter (ADR 0007, 0008) |
 | `specs/glossary.md` | One canonical word per layer and idea, with the synonyms the game may use |
 | `specs/town-games.md`, `specs/games/` | The small games, toys and surprises to find around a town, outside its stalls |
-| `specs/game-flow.md` | The opening, start menu, saved game, top bar and menu, and moving between places |
+| `specs/game-flow.md` | The opening, start menu, grade question, saved game, top bar and menu, and moving between places |
 | `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic, 3D places with drawn people |
 | `specs/worlds/` | World town maps as data (worlds 4 and 9 so far), built by `tools/worlds.py` |
 | `specs/harness.md` | The build harness behind the game: screens, install, offline |
@@ -23,8 +23,7 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |
 | `specs/mechanics/` | Mini-game engines (on hold) and tier style guides |
 | `specs/mastery.md` | Mastery model: evidence, stars, availability, revisits |
-| `specs/world-map.md` | Player flow, map, site states, level end, chests (superseded in structure, see its banner) |
-| `specs/parent-portal.md` | PIN, setup basics, rewards, stats |
+| `specs/world-map.md` | Player flow, map, site states, level end (superseded in structure, see its banner) |
 | `specs/mechanics/engine-*.md` | Engine specs (`build`, `manipulate` so far; on hold) |
 | `specs/mechanics/tier-*.md` | Tier style guides (`adventure` so far, with world 4's identity) |
 | `specs/mechanics/recipes/` | Recipes binding nodes to engines, per world (on hold) |

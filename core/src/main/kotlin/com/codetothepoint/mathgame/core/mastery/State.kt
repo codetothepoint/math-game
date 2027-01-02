@@ -2,7 +2,7 @@ package com.codetothepoint.mathgame.core.mastery
 
 import com.codetothepoint.mathgame.core.curriculum.Representation
 
-/** One pass or fail of a revisit set, kept so the portal can count recent passes. */
+/** One pass or fail of a revisit set. */
 data class RevisitOutcome(val at: Long, val passed: Boolean)
 
 /** Progress of spaced revisits for a node that reached two stars (specs/mastery.md §2, §7). */

@@ -1,20 +1,20 @@
 # World Map and Player Flow
 
-> **Superseded in structure (Dec 19, 2026, ADR 0007).** Worlds are now maps of towns, stalls and roads: see `specs/towns-and-stalls.md`. Sites, regions, flags, the site sheet and jobs-per-engine below no longer describe the game. The rules in §8 (what the map never does) still hold. Kept for reference, not deleted. How the player moves between worlds, towns and stalls (star chart, spaceport, rides, walking) is in `specs/towns-and-stalls.md` §3 (ADR 0008). §1's "There is no main menu. The map is home." no longer holds: the game opens on a start menu with New, Resume and Explore (`specs/game-flow.md`, Dec 25), and leaving a stall never asks (GF-21).
+> **Superseded in structure (Dec 19, 2026, ADR 0007).** Worlds are now maps of towns, stalls and roads: see `specs/towns-and-stalls.md`. Sites, regions, flags, the site sheet and jobs-per-engine below no longer describe the game. The rules in §8 (what the map never does) still hold. Kept for reference, not deleted. How the player moves between worlds, towns and stalls (star chart, spaceport, rides, walking) is in `specs/towns-and-stalls.md` §3 (ADR 0008). §1's "There is no main menu. The map is home." no longer holds: the game opens on a start menu with New, Resume and Explore (`specs/game-flow.md`, Dec 25), and leaving a stall never asks (GF-21). The parent's area, its rewards and the profiles are out of the game (ADR 0010), and out of this text.
 
 Status: **v1** — every screen the player sees outside a level, and how the mastery model's states appear without ever looking like a test. Platform-neutral. Appearance per tier comes from the tier spec; this document is mechanics and content.
 
 ## 1. Flow
 
 ```
-Launch ─▶ Profile picker (only if more than one profile) ─▶ World map (the profile's current world)
-                                                                 │
-                                           ┌─────────────────────┼──────────────────────┐
-                                           ▼                     ▼                      ▼
-                                      Site sheet            World overview         Grown-ups (PIN) ─▶ Parent Portal
-                                           │
-                                           ▼
-                                        Level ─▶ Level end ─▶ back to the map (the site updated)
+Launch ─▶ World map (the player's current world)
+                    │
+         ┌──────────┴──────────┐
+         ▼                     ▼
+    Site sheet            World overview
+         │
+         ▼
+      Level ─▶ Level end ─▶ back to the map (the site updated)
 ```
 
 - The player's **current world** is the one they last played in; the map opens there.
@@ -44,26 +44,13 @@ Derived from `specs/mastery.md` §11. Each state has a distinct shape, not only 
 ### 2.2 What the map accumulates
 The identity's `rewards` slot says what a finished job becomes (planks join a footbridge, flags appear on a cliff). The map shows all of it: a world the player has worked in looks worked in. This is the reward loop that does not need stars.
 
-### 2.3 Chests
-Parent rewards (`specs/parent-portal.md` §5) appear on the map as **chests** placed at the milestone:
-- `node_stars` — at that site
-- `world_stars`, `world_complete`, `secret_goals(world)`, `mastered` — at the camp (the world's central landmark)
-
-| Chest state | Looks like | Tap shows |
-|-------------|-----------|-----------|
-| **locked** | A closed chest with the parent's label on a tag ("Movie night") | The label and the milestone in kid terms: "Three flags at the Mill" |
-| **unlocked** | Open, glowing | "You earned it. Ask your grown-up." |
-| **claimed** | Open, empty, the tag kept | The label, as a memory |
-
-Unlocking happens at level end (§5). The portal is told (`specs/parent-portal.md` §5.3).
-
 ## 3. World overview
 
 A pull-back from any map shows all twelve worlds as destinations along a route. Each is one of:
 - **visited** — the player has played there; tap to travel
 - **open** — at least one node is available or reach; tap to travel
 - **ahead** — nothing available yet; drawn in the distance; tap shows "The trail to [world] starts at [site]" naming the nearest reach-state site in an earlier world
-- **behind the start** — worlds before the parent-set starting world; all assumed; tap to travel (they are playable)
+- **behind the start** — worlds before the starting world; all assumed; tap to travel (they are playable)
 
 Travel is free in every direction the states allow. A player can always go back.
 
@@ -93,23 +80,19 @@ In order, with the motion and sound from the tier spec:
 1. **The work lands.** The construction or setting from the last item becomes part of the place (the identity's `rewards` slot). One line from the crew lead about the work. No "Level complete".
 2. **Flags.** If a star was earned this level, it rises on the site's pole on the sheet. Nothing is shown if none was earned; the sheet simply updates.
 3. **Secrets.** Each secret goal achieved this level turns over as a card: its `text`. Unachieved ones stay as face-down counts.
-4. **Chest.** If a milestone was met, the chest unlocks here, before returning to the map.
-5. **Next.** Two buttons: "Another job here" and "Back to the map".
+4. **Next.** Two buttons: "Another job here" and "Back to the map".
 
 Revisit items are never mentioned at level end. If a revisit set passed and a third star rose on *another* site, the map shows it when the player returns; the lantern at that site goes out.
 
 ## 6. Entering a world for the first time
 - A world becomes **open** the moment any node in it is available or reach (as prerequisites in earlier worlds are met).
 - First arrival plays a short establishing moment: the map draws itself, the crew lead names the place in two lines, the first available sites get their flagpoles.
-- For the parent-set starting world this is the player's first screen after the profile picker.
-
-## 7. Profile picker
-Shown only when the device has more than one profile. Each profile: name, avatar (chosen in the portal), current world name. Tapping opens that profile's map. A small "Grown-ups" button leads to the PIN screen (`specs/parent-portal.md` §2); on a single-profile device the same button sits in the map's corner.
+- For the starting world this is the player's first screen.
 
 ## 8. What the map never does
 - Never shows a test, placement, or quiz.
 - Never locks a site the player has already played (`specs/mastery.md` §6.1).
-- Never nags: no streak counters, no daily goals, no notifications to the player. (Notifications go to the parent, for chests only.)
+- Never nags: no streak counters, no daily goals, no notifications to the player.
 - Never shows mastery scores, hint counts, or times.
 
 ## 9. Acceptance criteria

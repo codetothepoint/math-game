@@ -1,4 +1,4 @@
-// ui: shared tier chrome. Tokens, type, map, site sheet, level frame, portal screens.
+// ui: shared tier chrome. Tokens, type, map, site sheet, level frame.
 // Depends on core only. Android library, Compose.
 plugins {
     alias(libs.plugins.android.library)

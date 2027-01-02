@@ -19,8 +19,8 @@ Finishing a level proves nothing. Stars and progression reflect understanding th
 ## 5. Grades are worlds.
 1st through 12th grade are twelve worlds. Each world contains skills that build on skills from earlier worlds. Within a world, skills form a graph, not a line.
 
-## 6. Self-paced. Parent or teacher sets the starting world.
-A parent or teacher chooses where the player begins. From there the player moves at their own pace in whatever direction the skill graph allows. The game never gates the player with an exam.
+## 6. Self-paced. The player picks the starting grade.
+A new game asks the player which grade they are in, and starts at that grade's world. (Owner, Jan 1, 2027.) From there the player moves at their own pace in whatever direction the skill graph allows. The game never gates the player with an exam.
 
 ## 7. Common Core is the backbone, not the boundary.
 The curriculum graph starts from the Common Core State Standards for Mathematics domains and progressions because they are a published, well-structured K–12 sequence. Skills, connections, and ideas outside Common Core are welcome when they make the game better or the math deeper.
@@ -28,8 +28,8 @@ The curriculum graph starts from the Common Core State Standards for Mathematics
 ## 8. Specs are the source of truth.
 `specs/` drives the build. The curriculum is data, not prose, so levels and games are generated from it. Code that disagrees with a spec is a bug in one or the other, and the spec is fixed first.
 
-## 9. The parent/teacher layer is a real feature.
-Parents and teachers set the starting world, see progress, and attach real-world rewards to in-game milestones. This layer is PIN-gated and designed with the same care as the player experience.
+## 9. Getting good at the math opens the world.
+A game the player keeps is one they earn their way through: new areas open "as the player builds proficiency with skills" (owner, Jan 1, 2027). Beyond the grade they picked, only playing well opens a place, never a wait, a payment or an exam. What opens it is always near it, in the same world or the one before, and is said where the player meets it. What was earned stays open. Whoever would rather roam has Explore, where everything is open. There are no parent settings, and no prizes that someone else hands out.
 
 ## 10. Understanding over memorization.
 Representations are mixed (symbolic, visual, verbal, physical). Strategy matters, not just answers. A skill is not mastered until it transfers to a representation the player did not drill.

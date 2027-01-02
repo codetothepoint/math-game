@@ -9,7 +9,7 @@ The specs describe the curriculum, the mastery model, the scheduler, level gener
 - The app is built as a **core** module and a **UI** layer.
 - **core** is pure Kotlin with no Android dependencies: curriculum loading and validation, the mastery model, availability and map state, the revisit scheduler, difficulty bands, level generators per recipe, engine satisfaction and strategy-detection logic, milestones, and the data model. It is unit-tested against the same scenarios as `tools/test_mastery.py`, and the engine-logic test cases in each engine spec, with identical expected numbers.
 - **UI** is Jetpack Compose: screens, gestures, rendering of kits and instruments, identities, sound, haptics, persistence adapters, notifications. The UI calls core; core never calls the UI.
-- The boundary is the signals in `specs/mastery.md` §3 going in (`ItemResult`, `LevelResult`) and generated levels, map state, and stats coming out.
+- The boundary is the signals in `specs/mastery.md` §3 going in (`ItemResult`, `LevelResult`) and generated levels and map state coming out.
 
 ## Consequences
 - An iOS build would reuse core as a Kotlin Multiplatform module or re-implement it from the same specs and tests; either way the UI is the only port.
