@@ -140,6 +140,7 @@
   will-change: transform;
 }
 .say {
+  text-wrap: balance;
   width: max-content;
   max-width: min(250px, calc(100vw - 24px));
   background: #fffdf6;
