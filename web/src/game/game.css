@@ -593,7 +593,7 @@ input::-moz-range-thumb {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(max(9%, 56px) + var(--st)); /* under the menu button */
+  top: max(9%, 56px + var(--st)); /* under the menu button */
   margin: 0;
   text-align: center;
   font-weight: 700;
@@ -907,25 +907,30 @@ input::-moz-range-thumb {
   touch-action: none;
 }
 
-/* narrow windows: the title in two lines, which end above the ship */
+/* narrow windows: the title in two lines, which end where the ship's dome begins, about a quarter of the way down */
 @media (max-aspect-ratio: 4/5) {
   #title h1 {
     left: calc(50% - 3.5em);
     right: auto;
     width: 7em;
-    font-size: min(17vw, 7.8vh);
+    font-size: min(17vw, (24.4vh - max(9vh, 56px + var(--st))) / 2);
   }
 }
 
 /* wide windows: the title beside AST-3R, and cards to the side */
 @media (min-aspect-ratio: 27/20) {
   #title h1 {
-    /* two lines over the buttons, ending before the menu button */
+    /* two lines, ending before the menu button and, in a low window, above the three buttons, Resume with its place on it */
     left: calc(72% - 3.5em);
     right: auto;
     width: 7em;
     top: calc(6% + var(--st));
-    font-size: min(11.5vw - 25px - 0.4 * var(--sr), 16vh, 130px);
+    font-size: min(
+      11.5vw - 25px - 0.4 * var(--sr),
+      44vh - 95px - (var(--st) + var(--sb)) / 2,
+      16vh,
+      130px
+    );
   }
   #choices {
     left: 72%;

@@ -166,44 +166,60 @@ const noErrors = (page: Page): void => {
 
 test('GF-03, DB-02: the whole name is in the window, clear of the buttons, in both builds', async ({
   page,
-}) => {
+}, info) => {
+  test.skip(info.project.name.endsWith('landscape'), 'it sets its own windows')
   test.setTimeout(180_000)
   await page.emulateMedia({ reducedMotion: 'reduce' }) // no intro, and nothing on its way in
-  const SIZES = [
-    ...Object.values(FOLDS),
-    { width: 320, height: 568 },
-    { width: 568, height: 320 },
-    { width: 360, height: 740 },
-    { width: 740, height: 360 },
-    { width: 719, height: 900 }, // either side of where the name goes from two lines to one
-    { width: 721, height: 900 },
-    { width: 800, height: 1280 },
-    { width: 1280, height: 800 },
+  await withSave(page, BAKERY) // Resume is highest with its place on it
+  // width, height, and how much of the top, the sides and the bottom a camera or a gesture bar takes
+  const WINDOWS: readonly (readonly [number, number, number?, number?, number?])[] = [
+    ...Object.values(FOLDS).map((f) => [f.width, f.height] as const),
+    [320, 568],
+    [360, 740],
+    [360, 560, 24],
+    [393, 852, 59, 0, 34],
+    [719, 900], // either side of where the name goes from two lines to one
+    [721, 900],
+    [800, 1280],
+    [1280, 800],
+    [740, 360],
+    [740, 310],
+    [568, 320],
+    [844, 390, 0, 47, 21],
+    [844, 340, 0, 47, 21],
+    [923, 331, 0, 0, 24],
+    [892, 360, 24, 0, 24],
   ]
   for (const at of ['./', './dev/']) {
     await page.goto(at)
-    await expect(button(page, 'New')).toBeVisible()
+    await expect(button(page, 'Resume')).toContainText('Bakery')
     const name = page.getByRole('heading', { level: 1 })
     await name.evaluate(() => document.fonts.ready)
-    for (const size of SIZES) {
-      await page.setViewportSize(size)
-      const lines = await name.evaluate((h1) => {
-        const words = document.createRange()
-        words.selectNodeContents(h1)
-        const em = parseFloat(getComputedStyle(h1).fontSize)
-        // a line's box is higher than its letters: what is drawn is 0.9 of an em, with the outline
-        return [...words.getClientRects()].map((r) => ({
-          left: r.left - em * 0.08,
-          right: r.right + em * 0.08,
-          top: (r.top + r.bottom) / 2 - em * 0.45,
-          bottom: (r.top + r.bottom) / 2 + em * 0.45,
-        }))
-      })
-      const what = `${at} ${String(size.width)} x ${String(size.height)}`
-      expect(lines.length, what).toBe(
-        size.width / size.height > 0.8 && size.width / size.height < 1.35 ? 1 : 2,
+    for (const [width, height, top = 0, side = 0, bottom = 0] of WINDOWS) {
+      await page.setViewportSize({ width, height })
+      const lines = await name.evaluate(
+        (h1, [t, s, b]) => {
+          const host = (h1.getRootNode() as ShadowRoot).host as HTMLElement
+          for (const [edge, px] of Object.entries({ st: t, sl: s, sr: s, sb: b }))
+            host.style.setProperty(`--${edge}`, `${String(px)}px`)
+          const words = document.createRange()
+          words.selectNodeContents(h1)
+          const em = parseFloat(getComputedStyle(h1).fontSize)
+          // a line's box is higher than its letters: what is drawn is 0.9 of an em, with the outline
+          return [...words.getClientRects()].map((r) => ({
+            left: r.left - em * 0.08,
+            right: r.right + em * 0.08,
+            top: (r.top + r.bottom) / 2 - em * 0.45,
+            bottom: (r.top + r.bottom) / 2 + em * 0.45,
+            em,
+          }))
+        },
+        [top, side, bottom] as const,
       )
-      const others = await Promise.all(
+      const what = `${at} ${[width, height, top, side, bottom].join(' ')}`
+      const shape = width / height
+      expect(lines.length, what).toBe(shape > 0.8 && shape < 1.35 ? 1 : 2)
+      const buttons = await Promise.all(
         ['New', 'Menu'].map(async (b) => {
           const box = await button(page, b).boundingBox()
           if (!box) throw new Error(`${b} isn't there`)
@@ -211,12 +227,13 @@ test('GF-03, DB-02: the whole name is in the window, clear of the buttons, in bo
         }),
       )
       for (const l of lines) {
+        expect(l.em, `${what}: the name is big`).toBeGreaterThan(25)
         expect(l.left, what).toBeGreaterThanOrEqual(0)
-        expect(l.right, what).toBeLessThanOrEqual(size.width)
-        expect(l.top, what).toBeGreaterThanOrEqual(0)
-        for (const o of others)
+        expect(l.right, what).toBeLessThanOrEqual(width)
+        expect(l.top, what).toBeGreaterThanOrEqual(top)
+        for (const b of buttons)
           expect(
-            l.right <= o.x || l.left >= o.x + o.width || l.bottom <= o.y || l.top >= o.y + o.height,
+            l.right <= b.x || l.left >= b.x + b.width || l.bottom <= b.y || l.top >= b.y + b.height,
             `${what}: the name is over a button`,
           ).toBe(true)
       }

@@ -8,6 +8,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".app.DevLauncherActivity"
+            android:label="Countless"
             android:exported="true"
             android:screenOrientation="sensorLandscape">
             <intent-filter>
