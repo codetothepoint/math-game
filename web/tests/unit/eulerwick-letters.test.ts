@@ -11,9 +11,12 @@ import { PICTURES } from '../../src/town-games/fold-and-snip/pictures.ts'
 import * as lanes from '../../src/town-games/lamplighter/lanes.ts'
 import { MAPS } from '../../src/town-games/lamplighter/maps.ts'
 import * as green from '../../src/town-games/lamplighter/open.ts'
+import * as cart from '../../src/town-games/right-turns/cart.ts'
+import * as rights from '../../src/town-games/right-turns/open.ts'
+import { ORDERS } from '../../src/town-games/right-turns/orders.ts'
 import type { TownGameModule } from '../../src/town-games/types.ts'
 import { wideOf } from '../shop-stand.ts'
-import { lit, made, walkedFrom } from './eulerwick-solve.ts'
+import { delivered, lit, made, walkedFrom } from './eulerwick-solve.ts'
 import { EACH, type Game } from './fourfair-hand.ts'
 import { open, screen } from './up-close.ts'
 
@@ -129,6 +132,15 @@ describe.each(EACH)('in a window of %s', (size) => {
         for (const w of legible(table, paper.write(play), `picture ${String(i)}`)) said.add(w)
     })
     for (const w of ['2', '3', 'Tap again to put back', 'No snips left.', 'the red squares']) expect([...said], w).toContain(w) // prettier-ignore
+  })
+
+  it('CO-901, CO-903, CO-904: what Right turns only says can be read', () => {
+    screen.size = [...size]
+    const said = ORDERS.flatMap(
+      (_, i) =>
+      [cart.fresh(i), delivered(i), ...(i === 2 ? [cart.go(cart.fresh(2), 'right')] : [])].flatMap((t) => legible(rights, cart.write(t), `order ${String(i)}`)), // prettier-ignore
+    )
+    expect(said.join(' ')).toMatch(/Right turns only.*Ice cream.*for Inge.*Delivered!.*No way on\.\s+Take a step back\./) // prettier-ignore
   })
 
   it('CO-201: Hasan, turban and all, is clear of the tray of every hollow', () => {

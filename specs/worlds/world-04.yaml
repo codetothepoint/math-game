@@ -431,7 +431,7 @@ towns:
       - id: which-way
         name: Which way to the sea?
         kind: prank
-        dare: "Psst! Give that signpost a little push."
+        dare: "Psst! Give the signpost that says “Sea” a little push."
         echoes: surveyors-tent
       - id: right-turns
         name: Right turns only

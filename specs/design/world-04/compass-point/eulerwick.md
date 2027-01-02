@@ -45,9 +45,11 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 | **The landing** | a stage from the beach into the sea, from (39.2, 33.6) to (52.4, 33.6) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way says "Eulerwick" on both sides |
 | The way down | from Skate Ramp's apron to the beach | One smooth curve, 1 in 14 or less, as wide as a lane, with a low wall on its sea side. AST-3R uses it every time it comes or goes |
 | Homes | five cottages, whitewashed, with slate roofs, at the edges, well clear | Not stalls |
+| The signpost to the sea | (10.5, -4.2) | In the corner of the lawn where two lanes part, at the edge of the middle floor's shell. It points east |
+| The ice cream cart | (17.7, -1.5) | On the green beside Road Crew |
 | Roads out | north-west, and south | To Fourfair and to Port Myriad. A signpost stands where each leaves the town |
 
-**Room** (TS-45). It is the largest town of the world, and the emptiest for its size. From any shop's door the shops it has a short lane to are 25 to 35 away; in Octus Valley the nearest is 13 to 25, and in Fourfair 17 to 30. At least twelve units are clear between any two buildings, and at least two and a half between a building and any lane that isn't its own. The green between the lanes stays open grass, with a tree, a bench or one small game to each field, never two. **Long walks don't drag:** on a way of more than twelve units AST-3R gets up to twice its usual speed, and slows down before it arrives, so that the next shop is five or six seconds away and the farthest twelve. From the landing it is ten seconds to Skate Ramp, the nearest, and 22 to Slide Repair, the farthest.
+**Room** (TS-45). It is the largest town of the world, and the emptiest for its size. From any shop's door the shops it has a short lane to are 25 to 35 away; in Octus Valley the nearest is 13 to 25, and in Fourfair 17 to 30. At least twelve units are clear between any two buildings, and at least two and a half between a building and any lane that isn't its own. The green between the lanes stays open grass, with a tree, a bench or one small game to each field, never two (the signpost to the sea, in a corner between two lanes, goes with those, and Road Crew stands across the middle of its field, with a tree at the one end and the ice cream cart at the other). **Long walks don't drag:** on a way of more than twelve units AST-3R gets up to twice its usual speed, and slows down before it arrives, so that the next shop is five or six seconds away and the farthest twelve. From the landing it is ten seconds to Skate Ramp, the nearest, and 22 to Slide Repair, the farthest.
 
 **All level** but for the way down to the beach. There is no step anywhere.
 
@@ -88,9 +90,13 @@ Named as TS-42 says, cast as AD-08 says.
 | | Mileva | Mileva Marić, physicist | A white woman in a long grey coat, who walks with a cane and looks at the sea |
 | | Inge | Inge Lehmann, who found the Earth's inner core | A white girl with two fair braids and a bucket, on the beach |
 | | Thabit | Thabit ibn Qurra, mathematician | A Syrian man in a brown coat, pushing a pram |
+| | Tadataka | Inō Tadataka, who walked round all of Japan to draw its first true map | An old Japanese visitor off the steamer, in a straw hat and a striped jacket, with a walking stick |
+| | Hertha | Hertha Ayrton, engineer and mathematician, who found how the sea makes ripples in the sand | A white visitor off the steamer, with dark curls, blue glasses and a yellow shawl |
+
+Tadataka and Hertha stay round the middle floor and look at everything there, so that somebody is always near the signpost to the sea (CO-802).
 
 ## 6. Small games
-Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
+Four puzzles, four surprises and a prank: `specs/games/w04-compass-point.md`.
 
 | | Game | Where (x, z) | What it belongs to, and what of it is seen from the town |
 |---|------|--------------|--------------------|
@@ -101,5 +107,7 @@ Three puzzles and four surprises: `specs/games/w04-compass-point.md`.
 | 5 | Square crab | on the beach, (42.6, 19.1) | A square of smooth sand, 2.1 to a side and straight to the usual view, with a pebble outside each corner. The sand inside is its own: nobody rolls there |
 | 6 | Cartwheeling starfish | on the beach, (46.4, 24.3) | The rock pool, whose water is level and covers the sand all over its floor. From it a strip between two rows of six shells goes along the beach, in the usual view to the right and a little down, 2.6 long. That is the starfish's own as well |
 | 7 | Weathervane gulls | on the Surveyor's Tent, (-30.4, -13.5) | Its weathervane, a red arrow on a brass pole, with N, E, S and W under it. The four sit in a row along the arrow |
+| 8 | Which way to the sea? | (10.5, -4.2) | The signpost to the sea: a white post with coral bands, like those at the roads out, which turns on a foot of chalk by a brass ring with four knobs. AST-3R pushes it from (9.2, -4.7), on the lawn. Its arm is sea blue with waves and "Sea" on both sides, higher than anybody's head. On its foot, in a brass holder, a blue flag is rolled up |
+| 9 | Right turns only | (17.7, -1.5) | The ice cream cart, pink and cream: three tubs under a striped awning, a big cone on its roof, and one red wheel with a white cloth tied round it. Beside it stands its sign, a white arrow on blue that bends to the right |
 
-The cart and the table are in sight from at least half of the way round, and the cave, which is let into its knoll, from where its mouth looks (TG-17). All seven together add 4 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).
+The cart and the table are in sight from at least half of the way round, and the cave, which is let into its knoll, from where its mouth looks (TG-17). The signpost and the ice cream cart are in sight from the usual view and well to either side of it. All nine together add 5 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).

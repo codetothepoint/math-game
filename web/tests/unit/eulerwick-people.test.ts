@@ -14,7 +14,7 @@ it('Eulerwick’s people are the ones its plan names, each once', () => {
   const planned = [...table.matchAll(/^\|[^|]*\| ([A-Z]\w+) \|/gm)]
     .map((m) => m[1])
     .filter((name) => name !== 'Name')
-  expect(planned).toHaveLength(13)
+  expect(planned).toHaveLength(15)
   expect(
     Object.values(CAST)
       .map((p) => p.name)

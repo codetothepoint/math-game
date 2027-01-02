@@ -82,13 +82,14 @@ export const BAY = 3
 const ROUND = 11
 /**
  * Lanes of crushed shell, all in one shape: round its outside, and nowhere in it, goes one row of white stones. Each lamp has a bay of
- * its lane to stand on.
+ * its lane to stand on. `look`: its colors, where it isn't dusk.
  */
 export function lanes(
   lines: readonly (readonly Spot[])[],
   rounds: readonly Spot[],
   r: number,
   lamps: readonly Spot[],
+  look: { readonly edge: string; readonly stone: string; readonly lane: string } = DUSK,
 ): string {
   // prettier-ignore
   const all = lines.map(d).join('')
@@ -105,11 +106,11 @@ export function lanes(
   ])
     if (!inside(...p) && !stones.some(([a, b]) => Math.hypot(a - p[0], b - p[1]) < 8.5)) stones.push(p) // prettier-ignore
   return (
-    path(all, { ink: DUSK.edge, w: 2 * WIDE + 15 }) +
-    discs(7.5, DUSK.edge) +
-    path(stones.map(([x, y]) => `M${n(x)} ${n(y)}h.1`).join(''), { ink: DUSK.stone, w: 7 }) +
-    path(all, { ink: DUSK.lane, w: 2 * WIDE - 4 }) +
-    discs(-3, DUSK.lane)
+    path(all, { ink: look.edge, w: 2 * WIDE + 15 }) +
+    discs(7.5, look.edge) +
+    path(stones.map(([x, y]) => `M${n(x)} ${n(y)}h.1`).join(''), { ink: look.stone, w: 7 }) +
+    path(all, { ink: look.lane, w: 2 * WIDE - 4 }) +
+    discs(-3, look.lane)
   )
 }
 /** Flat stones from a circle to the door of the shop beside it, where no lane is. */
