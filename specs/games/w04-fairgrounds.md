@@ -1,6 +1,6 @@
 # Fourfair's Town Games
 
-Status: **v1** — Dec 31, 2026. Three puzzles and four surprises around Fourfair (World 4). The owner chose them on Dec 30 ("These ideas are great! Let's add them to the plan as-is") and played all seven in a rough build that evening: Four colors "is great! No notes"; Pig pens "is excellent!... It's simple, elegant, and the objective is clear. No notes"; Three sticks "is great. I really like this one. We just need to ensure the mechanics of dragging the sticks is easy"; "The easter eggs are all great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/fairgrounds/fourfair.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v2** — Jan 1, 2027: a prank and a puzzle (8 and 9). v1 Dec 31, 2026. Three puzzles and four surprises around Fourfair (World 4). The owner chose them on Dec 30 ("These ideas are great! Let's add them to the plan as-is") and played all seven in a rough build that evening: Four colors "is great! No notes"; Pig pens "is excellent!... It's simple, elegant, and the objective is clear. No notes"; Three sticks "is great. I really like this one. We just need to ensure the mechanics of dragging the sticks is easy"; "The easter eggs are all great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/fairgrounds/fourfair.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -11,6 +11,8 @@ Status: **v1** — Dec 31, 2026. Three puzzles and four surprises around Fourfai
 | 5 | Funhouse mirrors | touch | The mirror tent, on the lane between Paddock Builder and Rope and Tailor | None. Twice, half, and upside down |
 | 6 | High striker | touch | The middle of the fair, by the bandstand | None. A quarter, a half, three quarters, and all the way |
 | 7 | Ribbon goose | touch | The prize table, on the lane between the Science Fair and Rope and Tailor | None |
+| 8 | How many in there? | prank | The acrobats' wagon: the caravan nearest the middle, with a striped curtain for a door | None. One, three, six, ten |
+| 9 | Goat in the garden | puzzle | A lawn with a rose bed, by Paddock Builder | Paddock Builder, lightly: measuring out a place for an animal. The hidden idea is that a circle is everything one lead can reach |
 
 What each number and thing on a puzzle's screen is called is said with it (TG-29). Festival Planner has none that echoes it: no game was found that honestly fits (TG-05).
 
@@ -72,9 +74,30 @@ Four prize winners on a table, each with a blue ribbon: a pumpkin, a pie, a jar 
 - FF-701: At each tap she takes one more ribbon in her beak, from beside its prize, so that she can be seen doing it, looks round, and puts it on. When she has all four, the next tap has her walk off down the lane, wearing the lot, with the small dog who minds the table, and has been asleep beside it, running behind her. After a while she is back, and so are the ribbons. She has the strip before the table to herself: nobody can stand or roll there.
 - FF-702: Kept: how many she has.
 
+## 8. How many in there?
+Tap the acrobats' little wagon and one of them comes out through the curtain. Then two more, then three, then four, and they stand on each other's shoulders. Hisako's dare: "Psst! How many acrobats are behind that curtain?" **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- FF-801: The wagon is one of the four caravans, turned into a small stage: a red and white curtain in its doorway, a yellow pelmet over it, and a plank down to the grass. Behind it is open grass, where they come and go. It is a stage door, and nobody is shut in (constitution §13).
+- FF-802: The first tap brings out one acrobat, who bows. The next brings two, who stand side by side with the first one up on their shoulders. Then three, with those three on top; then four. So there are 1, 3, 6 and 10, always a triangle with its point up. They wear red and yellow stripes by turns, and no two look alike.
+- FF-803: Each time they are up they throw their arms out and somebody says "Ta-da!" With ten, whoever is out and about near by claps, and AST-3R lifts its ears.
+- FF-804: The fifth tap is their bow. They hop down and go off behind the wagon one after another, and the last pops back: "That's everybody!" Left alone for a minute they do so by themselves.
+
+## 9. Goat in the garden
+A goat wants its lunch. Put its peg in the right spot, so that it can reach every weed and none of the roses. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+
+Opening line (TG-27): "Reach every weed, but none of the roses".
+- FF-901: The lawn is seen from above, 10 squares by 6, a foot to a square. The goat wears a red harness round its middle with a lead clipped to it, never anything round its neck, and the other end is on a wooden peg. Weeds and rose bushes stand on corners of the squares. The circle it can reach is pale on the grass, and a weed in it stands up bigger.
+- FF-902: The peg is dragged, or a tap puts it on the nearest corner. **Shorter** and **Longer** change the lead a foot at a time, from 1 to 6, and a label says "Lead: 3 feet". A rose that is inside the circle has a "!" over it.
+- FF-903: **Let it graze**: the goat trots to everything it can reach and eats it, one after another. Every weed and no rose, and it lies down pleased, and **Next lawn** comes up. A rose eaten, it looks sorry: "Not the roses. Try another spot." A weed left: "Some weeds are out of reach." Then all is as it was before, to try again.
+- FF-904: Exactly on the circle is in reach. No weed or rose is nearer to being on it than a tenth of a foot without being on it, for any right answer.
+- FF-905: There are eight lawns, each with fewer right answers than the one before or as many, the last with one, and after the last the first comes round again.
+- FF-906: With a keyboard the arrow keys move the peg, and the buttons do the rest. A screen reader is told where the peg is, how long the lead, and how many weeds and roses are in reach.
+- FF-907: Kept: which lawn, where the peg is, and how long the lead.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Four colors: for every field, what touches what is worked out from the tents' own edges, a way to finish from what is painted already is found by trying, and every field but the first has none with three colors.
 2. Three sticks: every length from 1 to 13 is reached by some way of laying sticks that never passes the start, found by trying them all; and from any way of laying them, taking them back gets to none.
 3. Pig pens: for every ring a way is found by trying, with room to spare for a finger; every ring starts as FF-301 says; no two are alike; round after round, asked for by touch as well as with a key, the pigs that are drawn are the ones that are kept, and another number than before; and three straight ropes across a round ring make seven pieces at most, counted.
-4. High striker and Ribbon goose: after so many taps, whose turn it is and how many ribbons are left are as said here.
+4. How many in there?: after one to four taps there are 1, 3, 6 and 10, each row one shorter than the one below it, and nobody stands on nothing.
+5. Goat in the garden: for every lawn all the right answers are found by trying every corner and every lead; there is one at least, never more than on the lawn before, and FF-904 holds.
+6. High striker and Ribbon goose: after so many taps, whose turn it is and how many ribbons are left are as said here.

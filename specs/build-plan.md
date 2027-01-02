@@ -307,6 +307,22 @@ The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've
 
 How a closed shop looks is settled and drawn here, but no stall is closed yet: the first one that needs to be says so in its own spec (TS-53).
 
+## W15 — More fun in every town
+The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, more easter eggs, and more "messing with" the town's people". He read 36 ideas, six to a town, and liked all but two, which are out with anything like them (constitution §13). They are built in batches, each with something for every town. What he was shown is the page "More fun in every town"; an idea is a spec only once it is in a town's file.
+
+**Specs, in order:** `constitution.md` §13 → `town-games.md` TG-01, TG-27, §3.1 → the towns' files in `games/` → each town's design file, for where each stands.
+
+**Scope, first batch:**
+- [ ] AST-3R's beep, in every town (TG-32), and what pranks stand on: speech, dares, borrowing people, ending by themselves (TG-33 to TG-39)
+- [ ] Octus Valley: Bubble trouble, Copycat door, Winking cottage
+- [ ] Port Myriad: Lost count. Evenwheel: Thirteen o'clock. Halflife Hollow: The fish story
+- [ ] Fourfair: How many in there?, Goat in the garden
+- [ ] Eulerwick: Which way to the sea?, Right turns only
+
+Later batches are chosen from the rest of the page.
+
+**Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); a test that each prank ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); a browser test that plays each to its end; the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).

@@ -697,6 +697,7 @@
         "name": "Dock ropes",
         "kind": "puzzle",
         "opening": "Rope boxes. Each number says how many slabs",
+        "dare": null,
         "echoes": "warehouse-floor"
        },
        {
@@ -704,6 +705,7 @@
         "name": "Leftovers for the cat",
         "kind": "puzzle",
         "opening": "Gulls share evenly. Leave the cat its fish",
+        "dare": null,
         "echoes": "loading-dock"
        },
        {
@@ -711,6 +713,7 @@
         "name": "Free the cat",
         "kind": "puzzle",
         "opening": "Slide the crates to let the cat out",
+        "dare": null,
         "echoes": null
        },
        {
@@ -718,6 +721,7 @@
         "name": "Crate octopus",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -725,6 +729,7 @@
         "name": "Ringing buoys",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -732,6 +737,7 @@
         "name": "Napier's rooster",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -739,7 +745,16 @@
         "name": "Fussy gulls",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "loading-dock"
+       },
+       {
+        "id": "lost-count",
+        "name": "Lost count",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! Beep while Zu is counting. Just once.",
+        "echoes": "counting-house"
        }
       ]
      },
@@ -814,6 +829,7 @@
         "name": "Cog bench",
         "kind": "puzzle",
         "opening": "Make the dancer dance",
+        "dare": null,
         "echoes": "clock-tower"
        },
        {
@@ -821,6 +837,7 @@
         "name": "Busy bee",
         "kind": "puzzle",
         "opening": "Visit every flower once, then fly home",
+        "dare": null,
         "echoes": null
        },
        {
@@ -828,6 +845,7 @@
         "name": "Dove rows",
         "kind": "puzzle",
         "opening": "Fit every flock in, each in one row",
+        "dare": null,
         "echoes": "garden-plots"
        },
        {
@@ -835,6 +853,7 @@
         "name": "Mouse and clock",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -842,6 +861,7 @@
         "name": "Counting sheep",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "clock-tower"
        },
        {
@@ -849,6 +869,7 @@
         "name": "Cabbage caterpillar",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -856,6 +877,7 @@
         "name": "Musical cats",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "town-hall-errands"
        },
        {
@@ -863,6 +885,7 @@
         "name": "Party tables",
         "kind": "puzzle",
         "opening": "Push all the tables together. No empty chairs",
+        "dare": null,
         "echoes": "town-hall-errands"
        },
        {
@@ -870,6 +893,7 @@
         "name": "Pump",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "garden-plots"
        },
        {
@@ -877,7 +901,16 @@
         "name": "Number wall",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "garden-plots"
+       },
+       {
+        "id": "thirteen-oclock",
+        "name": "Thirteen o'clock",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! Wait for twelve bongs. Then beep!",
+        "echoes": "clock-tower"
        }
       ]
      },
@@ -1023,6 +1056,7 @@
         "name": "Ringing stones",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "bakery"
        },
        {
@@ -1030,6 +1064,7 @@
         "name": "Duck shuffle",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1037,6 +1072,7 @@
         "name": "Orange pyramid",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1044,6 +1080,7 @@
         "name": "One-sided belt",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1051,6 +1088,7 @@
         "name": "Counting flowers",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1058,6 +1096,7 @@
         "name": "Cart 1729",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1065,6 +1104,7 @@
         "name": "Pigeon pizza",
         "kind": "toy",
         "opening": "Swipe to slice for every pigeon, then ring",
+        "dare": null,
         "echoes": "pizza-counter"
        },
        {
@@ -1072,6 +1112,7 @@
         "name": "Drawing machine",
         "kind": "toy",
         "opening": "Turn the crank to draw a star",
+        "dare": null,
         "echoes": "bakery"
        },
        {
@@ -1079,6 +1120,7 @@
         "name": "Penny frog",
         "kind": "toy",
         "opening": "Feed pennies to the frog",
+        "dare": null,
         "echoes": "coin-counter"
        },
        {
@@ -1086,6 +1128,7 @@
         "name": "Bottle band",
         "kind": "toy",
         "opening": "Tap the bottles to play a song",
+        "dare": null,
         "echoes": "juice-stand"
        },
        {
@@ -1093,6 +1136,7 @@
         "name": "Pea drop",
         "kind": "toy",
         "opening": "Tap the sack. See where the peas land",
+        "dare": null,
         "echoes": null
        },
        {
@@ -1100,6 +1144,7 @@
         "name": "Cake tower",
         "kind": "puzzle",
         "opening": "Move all the layers to another stand",
+        "dare": null,
         "echoes": null
        },
        {
@@ -1107,6 +1152,7 @@
         "name": "Quilt animals",
         "kind": "puzzle",
         "opening": "Fill the chalk shape. Tap twice to turn",
+        "dare": null,
         "echoes": "fabric-shop"
        },
        {
@@ -1114,6 +1160,7 @@
         "name": "Thirsty pots",
         "kind": "puzzle",
         "opening": "Fill the pot exactly to the line",
+        "dare": null,
         "echoes": "juice-stand"
        },
        {
@@ -1121,6 +1168,7 @@
         "name": "Silly seesaw",
         "kind": "puzzle",
         "opening": "Put friends on to balance the seesaw",
+        "dare": null,
         "echoes": "produce-scale"
        },
        {
@@ -1128,6 +1176,31 @@
         "name": "Sliding picture",
         "kind": "puzzle",
         "opening": "Slide the tiles to fix the picture",
+        "dare": null,
+        "echoes": null
+       },
+       {
+        "id": "bubble-trouble",
+        "name": "Bubble trouble",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! Bet you can't fill the whole square with bubbles.",
+        "echoes": "bakery"
+       },
+       {
+        "id": "copycat-door",
+        "name": "Copycat door",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": null
+       },
+       {
+        "id": "winking-cottage",
+        "name": "Winking cottage",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
         "echoes": null
        }
       ]
@@ -1211,6 +1284,7 @@
         "name": "Four colors",
         "kind": "puzzle",
         "opening": "Paint every tent. Touching ones can’t match",
+        "dare": null,
         "echoes": null
        },
        {
@@ -1218,6 +1292,7 @@
         "name": "Three sticks",
         "kind": "puzzle",
         "opening": "Lay sticks to reach the tip exactly",
+        "dare": null,
         "echoes": "rope-and-tailor"
        },
        {
@@ -1225,6 +1300,7 @@
         "name": "Pig pens",
         "kind": "puzzle",
         "opening": "Move the ropes. One pig in each pen",
+        "dare": null,
         "echoes": "paddock-builder"
        },
        {
@@ -1232,6 +1308,7 @@
         "name": "Inchworm",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "science-fair"
        },
        {
@@ -1239,6 +1316,7 @@
         "name": "Funhouse mirrors",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1246,6 +1324,7 @@
         "name": "High striker",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1253,7 +1332,24 @@
         "name": "Ribbon goose",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
+       },
+       {
+        "id": "how-many",
+        "name": "How many in there?",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! How many acrobats are behind that curtain?",
+        "echoes": null
+       },
+       {
+        "id": "goat-garden",
+        "name": "Goat in the garden",
+        "kind": "puzzle",
+        "opening": "Reach every weed, but none of the roses",
+        "dare": null,
+        "echoes": "paddock-builder"
        }
       ]
      },
@@ -1379,6 +1475,7 @@
         "name": "Lamplighter",
         "kind": "puzzle",
         "opening": "Light every lamp. Walk each lane only once",
+        "dare": null,
         "echoes": null
        },
        {
@@ -1386,6 +1483,7 @@
         "name": "Bouncing light",
         "kind": "puzzle",
         "opening": "Drag in mirrors to light up the cave",
+        "dare": null,
         "echoes": "lighthouse"
        },
        {
@@ -1393,6 +1491,7 @@
         "name": "Fold and snip",
         "kind": "puzzle",
         "opening": "Snip the folded paper to make the picture",
+        "dare": null,
         "echoes": "stained-glass"
        },
        {
@@ -1400,6 +1499,7 @@
         "name": "Cat and the light",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "lighthouse"
        },
        {
@@ -1407,6 +1507,7 @@
         "name": "Square crab",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1414,6 +1515,7 @@
         "name": "Cartwheeling starfish",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -1421,7 +1523,24 @@
         "name": "Weathervane gulls",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "surveyors-tent"
+       },
+       {
+        "id": "which-way",
+        "name": "Which way to the sea?",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! Give that signpost a little push.",
+        "echoes": "surveyors-tent"
+       },
+       {
+        "id": "right-turns",
+        "name": "Right turns only",
+        "kind": "puzzle",
+        "opening": "Deliver the ice cream with right turns only",
+        "dare": null,
+        "echoes": "road-crew"
        }
       ]
      }
@@ -2844,6 +2963,7 @@
         "name": "Amoeba dish",
         "kind": "puzzle",
         "opening": "Grow exactly the number on the card",
+        "dare": null,
         "echoes": "culture-room"
        },
        {
@@ -2851,6 +2971,7 @@
         "name": "Ring the bell",
         "kind": "puzzle",
         "opening": "Drop the ball so it taps the bell",
+        "dare": null,
         "echoes": "timber-lab"
        },
        {
@@ -2858,6 +2979,7 @@
         "name": "Doubling pond",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "culture-room"
        },
        {
@@ -2865,6 +2987,7 @@
         "name": "Echo mouse",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "timber-lab"
        },
        {
@@ -2872,6 +2995,7 @@
         "name": "The almost frog",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "timber-lab"
        },
        {
@@ -2879,6 +3003,7 @@
         "name": "Folding paper",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": null
        },
        {
@@ -2886,7 +3011,16 @@
         "name": "Glowing mushrooms",
         "kind": "touch",
         "opening": null,
+        "dare": null,
         "echoes": "timber-lab"
+       },
+       {
+        "id": "fish-story",
+        "name": "The fish story",
+        "kind": "prank",
+        "opening": null,
+        "dare": "Psst! Seen the fish in the basin? Go and tell someone.",
+        "echoes": "rumor-mill"
        }
       ]
      },

@@ -55,10 +55,12 @@ From `specs/town-games.md` (Dec 25, 2026).
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
-| **Town game** | Anything to play with in a town outside its stalls: a touch, a toy or a puzzle (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
+| **Town game** | Anything to play with in a town outside its stalls: a touch, a toy, a puzzle or a prank (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
 | **Tiny touch** | A town game that is one thing reacting to a tap or to being rolled over, in the town itself; one with very many small parts leans in (TG-20) | | |
 | **Toy** | A town game to fiddle with, with no end to reach. The view leans in | | |
 | **Puzzle** | A town game with an end to reach, which can always be reached. The view leans in | | "problem", "test" |
+| **Prank** | A town game that is a small, kind story set off among the townspeople, played in the town itself (TG-32 to TG-39) | mischief | |
+| **Dare** | The one line with which a town's child tells the player of a prank (TG-33) | | "quest", "mission" |
 | **Echo** | The honest link between a town game's math and a stall's. Never stated in the game (TG-05) | | "teaches" |
 | **Shape** | The famous graph or other form a town's lanes make (TS-50) | layout | |
 
