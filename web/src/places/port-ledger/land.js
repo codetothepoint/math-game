@@ -22,6 +22,9 @@ export const RAMP = { x0: 15.1, x1: 18.6, z0: 2.4, z1: 9 }
 export const HALL = { x: 14.4, z: 30, w: 9.4, d: 6.6, porch: 1.35 }
 /** Harbor Board, on the north end: the middle of its door, which faces the water. The tower stands on a round room of radius r. */
 export const TOWER = { x: 14.2, z: -29, r: 2.75 }
+/** How big one crate of the cargo that can be counted is, and where the thousand stand that Zu is counting. */
+export const CRATE = 0.27
+export const THOUSAND = { x: 8.4, z: 23.2 }
 /** Weigh Station, on the north side of the road out: the middle of its front, which faces the road. */
 export const SCALE = { x: 32, z: -10.2, w: 10.4, d: 4.6 }
 /** Its scale, a plate let into the road: whoever is on it is weighed. */

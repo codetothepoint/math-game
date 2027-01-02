@@ -75,12 +75,12 @@ Clap, and the gulls land in perfect rows. The one left over sulks on a post. **(
 - PG-704: Kept: the rows they are in.
 
 ## 8. Lost count
-Zu is counting the thousand crates. Beep, and the count is gone. Euphemia's dare: "Psst! Beep while Zu is counting. Just once." **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
-- PG-801: When AST-3R is near the crates Zu counts out loud, a number about every second and a half, in figures: "643", "644". It starts somewhere from 641 to 658. Away from there Zu counts under their breath, and nothing shows.
-- PG-802: AST-3R's beep (TG-32) within about nine units of Zu, or a tap on the crates, makes them lose it. The first time: "Six hundred and… bother!", and the count goes on from the last ten. The second time it goes on from the last hundred: "Six hundred. Again."
-- PG-803: The third time Zu laughs: "You count, then! Ring in the hundreds." A brass bell stands on a post by the crates all along, as a dock has one. From now each beep, or tap on the bell or the crates, rings it and is a hundred more: "700!", "800!", "900!", and a row of the crates lights up each time. Everyone near comes to look.
-- PG-804: The fourth ring is "One THOUSAND!" Zu and everyone near cheer, and Zu says "Best helper I've had all day." Then Zu starts on the next thousand.
-- PG-805: On its own, a tap on the bell rings it and no more.
+A thousand crates came this morning and stand before Counting House, and Zu is counting them. Beep, and the count is gone. Euphemia's dare: "Psst! Beep while Zu is counting. Just once." **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- PG-801: When AST-3R is near, within about nine units of Zu or five and a half of the crates, Zu counts out loud, a number about every second and a half, in figures: "643", "644". It starts somewhere from 641 to 658. Away from there Zu counts under their breath, and nothing shows. Zu never gets to seven hundred alone: after 699 they aren't sure of the last few, and go on from 690. A screen reader is told the first number Zu says, and not each one after it.
+- PG-802: AST-3R's beep (TG-32) from where Zu can be heard, or a tap on the crates, makes them lose it. The first time: "Six hundred and… bother!", and the count goes on from the last ten. The second time it goes on from the last hundred: "Six hundred. Again." In the second after either, while Zu is only just saying so, another does nothing more.
+- PG-803: The third time Zu laughs: "You count, then! Ring in the hundreds." A brass bell stands on a post by the crates all along, as a dock has one. From now each beep, or tap on the bell or the crates, rings it and is a hundred more: "700!", "800!", "900!", and the crates light up by the layer, a hundred to each: six as Zu hands over, and one more with every ring. Up to three people who are near come to look. Until it is rung the bell rocks a little now and then, and after a while Zu asks once more: "Go on, ring it!"
+- PG-804: The fourth ring is "One THOUSAND!" Zu and everyone near cheer, and Zu says "Best helper I've had all day." Then the lights go out from the top down and Zu starts on the next thousand: "1", "2", "3". A while later Zu is well into that one, and it can all be done again. Until then a beep is only a beep.
+- PG-805: On its own, before Zu asks for it and while they cheer, the bell only rings when it is tapped.
 - PG-806: Nobody and nothing is ever counted but crates (constitution §13).
 
 ## Proofs

@@ -45,6 +45,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...port, game: 'ringing-buoys' },
   { ...port, game: 'napiers-rooster' },
   { ...port, game: 'fussy-gulls' },
+  { ...port, game: 'lost-count' },
   { ...wheel, game: 'cog-bench', load: () => import('./cog-bench/open.ts') },
   { ...wheel, game: 'busy-bee', load: () => import('./busy-bee/open.ts') },
   { ...wheel, game: 'dove-rows', load: () => import('./dove-rows/open.ts') },
