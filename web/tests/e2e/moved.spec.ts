@@ -35,9 +35,9 @@ test.beforeAll(async () => {
   server = createServer((req, res) => {
     void (async () => {
       const path = new URL(req.url ?? '/', 'http://x').pathname
-      const file = path.replace(/^\/math-game(-app)?\//, '') || 'index.html'
+      const file = path.replace(/^\/(?:math-game|countless-worlds)\//, '') || 'index.html'
       let body: string | Buffer | undefined
-      if (path === '/math-game-app/') body = '<title>New game</title>'
+      if (path === '/countless-worlds/') body = '<title>New game</title>'
       else if (path.startsWith('/math-game/') && served === 'old game') body = OLD_GAME[file]
       else if (path.startsWith('/math-game/') && served === 'moved')
         body = await readFile(`moved/${file}`).catch(() => undefined)
@@ -82,11 +82,11 @@ async function played(page: Page) {
     await navigator.serviceWorker.ready
     localStorage.setItem('mg-game', save)
     const music = await caches.open('mg-music')
-    for (const url of ['/math-game/assets/tune-a.mp3', '/math-game-app/assets/tune-a.mp3'])
+    for (const url of ['/math-game/assets/tune-a.mp3', '/countless-worlds/assets/tune-a.mp3'])
       await music.put(url, new Response('tune'))
     await (
-      await caches.open(`mg-harness-precache-v2-${location.origin}/math-game-app/`)
-    ).put('/math-game-app/index.html', new Response('new'))
+      await caches.open(`mg-harness-precache-v2-${location.origin}/countless-worlds/`)
+    ).put('/countless-worlds/index.html', new Response('new'))
   }, SAVE)
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
@@ -99,7 +99,7 @@ test('an installed copy says so, also once nothing is served, and touches only w
   await installed(page)
   await played(page)
   served = 'moved'
-  expect(await open(page)).toBe('AST-3R has moved')
+  expect(await open(page)).toBe('The game has moved')
   await expect
     .poll(async () =>
       (await cached(page)).filter((c) => /precache.*\/math-game\/|music \/math-game\//.test(c)),
@@ -107,14 +107,14 @@ test('an installed copy says so, also once nothing is served, and touches only w
     .toEqual([])
   expect(await cached(page)).toEqual(
     expect.arrayContaining([
-      expect.stringContaining('/math-game-app/index.html'),
-      'mg-music /math-game-app/assets/tune-a.mp3',
+      expect.stringContaining('/countless-worlds/index.html'),
+      'mg-music /countless-worlds/assets/tune-a.mp3',
     ]),
   )
   served = 'nothing'
-  for (let i = 0; i < 2; i++) expect(await open(page)).toBe('AST-3R has moved')
+  for (let i = 0; i < 2; i++) expect(await open(page)).toBe('The game has moved')
   expect(await page.evaluate(() => localStorage.getItem('mg-game'))).toBe(SAVE)
-  await page.getByRole('link', { name: 'Open AST-3R' }).click()
+  await page.getByRole('link', { name: 'Open Countless Worlds' }).click()
   await expect(page).toHaveTitle('New game')
 })
 
@@ -123,7 +123,7 @@ test('a tab goes on to the new address by itself, with the saved game', async ({
   served = 'moved'
   await page.goto('about:blank')
   await page.goto(`${origin}/math-game/#/about`)
-  await expect(page).toHaveURL(`${origin}/math-game-app/#/about`)
+  await expect(page).toHaveURL(`${origin}/countless-worlds/#/about`)
   expect(await page.evaluate(() => localStorage.getItem('mg-game'))).toBe(SAVE)
 })
 
@@ -145,5 +145,5 @@ test('updated behind its back, a copy opened offline is still the old game, and 
   expect(await open(page)).toBe('Old game')
   await expect(page.locator('html')).toHaveAttribute('data-old', 'on')
   await context.setOffline(false)
-  expect(await open(page)).toBe('AST-3R has moved')
+  expect(await open(page)).toBe('The game has moved')
 })
