@@ -64,11 +64,25 @@ export function leaping(_, dt, agents) {
         : 0,
       want = LEAP * Math.min(1, far / 1.5) * 4 * u * (1 - u),
       was = w.yOff ?? 0,
-      y = was + Math.max(-3 * dt, Math.min(3 * dt, want - was))
+      // a hop of joy is somebody else's (../town/pranks.js), and her shadow stays down in that as well
+      y = w.hopT === undefined ? was + Math.max(-3 * dt, Math.min(3 * dt, want - was)) : was,
+      shadow = w.fig.children[0].position
+    w.low ??= shadow.y
     w.yOff = y
     w.fig.position.y = y
-    w.fig.children[0].position.y -= y - was
+    shadow.y = w.low - y
   }
+}
+/** Evelyn has been somewhere else: on from the tooth that is nearest, and there on foot if it is more than a jump away. */
+export function backToTheCogs(w) {
+  const [near] = COGS.flatMap((c, cog) =>
+    Array.from({ length: c.teeth }, (_, tooth) => {
+      const at = onTooth(c, tooth)
+      return { cog, tooth, at, far: Math.hypot(at[0] - w.x, at[1] - w.z) }
+    }),
+  ).sort((a, b) => a.far - b.far)
+  w.at0 = { cog: near.cog, tooth: near.tooth, left: 8 }
+  if (near.far > 1) w.go([...near.at])
 }
 
 /** Abbas likes the middle, from where all four can be seen. */
