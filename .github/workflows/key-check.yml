@@ -1,0 +1,17 @@
+name: key-check
+# One-off: does the publishing key exist under its name, and may it write? Changes nothing.
+on: { push: { branches: [key-check] } }
+permissions: {}
+jobs:
+  key:
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    steps:
+      - env:
+          KEY: ${{ secrets.APP_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEY" ] || { echo "::error::no secret named APP_DEPLOY_TOKEN"; exit 1; }
+          mkdir t && cd t && git init -q -b main
+          git -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
+          git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$KEY"; }; f' push --dry-run https://github.com/codetothepoint/math-game-app.git main
