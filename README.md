@@ -50,3 +50,6 @@ npm run check    # lint, format, types, unit tests, build, build check
 npm run e2e      # browser tests against the build
 ```
 See `specs/platform/web/README.md` and `docs/phone-check.md`.
+
+## License
+Copyright © 2026–2027 Scott Flesher. All rights reserved. This is not open source: you may look at it here and play the game. Anything more needs written permission, apart from what GitHub's terms and the law already allow. See [LICENSE.md](LICENSE.md).
