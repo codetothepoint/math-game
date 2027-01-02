@@ -20,6 +20,7 @@ const WATER = 0.14,
   SHOPS = 24, // how near a shop is whose keeper hears of it
   FAR = 15, // who is further off than this hears it on the way, and goes straight to the basin
   ROOM = 1.15, // how far they stand from each other
+  WIDE = 3.4, // and how far to the side, as the view sees it, those who picture it at the same time
   RINGS = [2.65, 3.3, 4], // and from the basin's middle
   KIYOSHI = 'kiyoshi',
   // everybody else, for a tap on them
@@ -74,8 +75,8 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       return me.z
     },
   }
-  /** In a narrow window there is less room over their heads. */
-  const small = () => Math.min(1, Math.max(0.75, innerWidth / 640))
+  /** In a small window there is less room over their heads. */
+  const small = () => Math.min(1, Math.max(0.75, Math.min(innerWidth, innerHeight) / 640))
   const think = (who, size, secs) => act.think(who, picture(size, small()), secs)
   const hop = () => {
     leap = 0
@@ -109,20 +110,31 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       [5.7, 0.4],
     ],
   ]
-  /** The open place nearest to that one. */
-  const placeBy = (o, [u, v], taken) => {
+  /** How far to the side a place is from the nearest of some others, as the view sees it, up to as far as it has to be. */
+  const aside = ([x, z], others) => {
+    const [c, s] = [Math.cos(crew.yaw()), Math.sin(crew.yaw())]
+    return Math.min(WIDE, ...others.map(([a, b]) => Math.abs((a - x) * c - (b - z) * s)))
+  }
+  /** The open place nearest to that one, and with room beside the others of its round if there is such a place. */
+  const placeBy = (o, [u, v], taken, others, wide = WIDE) => {
     const yaw = crew.yaw(),
       [c, s] = [Math.cos(yaw), Math.sin(yaw)]
     for (let r = 0; r < 4; r += 0.7)
       for (let i = 0; i < (r ? 8 : 1); i++) {
         const [a, b] = [u + Math.cos((i / 8) * TAU) * r, v + Math.sin((i / 8) * TAU) * r],
           p = [o.x + a * c + b * s, o.z - a * s + b * c]
-        if (clear(p, o.y) && Math.hypot(a, b) > ROOM && taken.every((q) => apart(p, q) > ROOM)) {
+        if (
+          clear(p, o.y) &&
+          Math.hypot(a, b) > ROOM &&
+          taken.every((q) => apart(p, q) > ROOM) &&
+          aside(p, others) >= wide
+        ) {
           taken.push(p)
+          others.push(p)
           return p
         }
       }
-    return null
+    return wide ? placeBy(o, [u, v], taken, others, 0) : null
   }
   /** What the water and its channel hide, as the view sees it: places on the ground, behind what is so high over them. */
   const behind = () => {
@@ -197,24 +209,38 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
     for (const { who } of told.flat()) act.take(who)
     think(aster, 1, 2.4)
     const o = { x: me.x, y: me.y, z: me.z },
-      near = []
+      near = [],
+      sides = told.map(() => []) // where those of each round stand
     late = told
       .flat()
       .map(({ who }) => who)
       .filter((w) => w !== first && !keeps(w) && apart([w.x, w.z], [o.x, o.z]) > FAR)
     told.forEach((some, n) => {
-      const places = PLACES[n].map((p) => placeBy(o, p, near)).filter(Boolean)
-      for (const { who, by } of some) {
-        if (keeps(who) || late.includes(who)) continue
+      const here = some.filter(({ who }) => !keeps(who) && !late.includes(who)),
+        places = PLACES[n]
+          .slice(0, here.length)
+          .map((p) => placeBy(o, p, near, sides[n]))
+          .filter(Boolean)
+      for (const { who, by } of here) {
         const to = nearest(places, who)
         if (to) act.send(who, to, () => face(who, by ?? o), { v: 3.3 })
       }
     })
     basin = round(told.flat().length + 1)
-    // those from far off first, one on this side and one on that, so that there is room over their heads
-    for (const w of late) come(w, true)
+    // those from far off first, where there is room over their heads
+    told.forEach((some, n) => {
+      for (const { who } of some) if (late.includes(who)) come(who, sides[n])
+    })
     pass(0)
     return true
+  }
+  /** What a round has in mind, for whoever can't see the bubbles. */
+  const pictured = (now, n) => {
+    const names = now.map(({ who }) => who.spec.name),
+      last = names.pop(),
+      all = names.length ? `${names.join(', ')} and ${last} picture` : `${last} pictures`
+    if (big(n) >= WHALE) return `${all} a whale.`
+    return `${all} the fish twice as big${n ? ' again' : ''}.`
   }
   /** One round tells the next (GG-803). */
   const pass = (n) => {
@@ -229,6 +255,7 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       }
       act.after(n ? 0.9 : 0.2, () => {
         play('pop')
+        act.tell(pictured(now, n))
         for (const { who, by } of now) {
           if (here.includes(who)) face(who, by ?? me)
           please(who)
@@ -240,11 +267,12 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
     })
   }
   /** Somebody goes to the basin to see. */
-  const come = (w, wide = false) => {
+  const come = (w, others) => {
     const lone = (p) => Math.min(9, ...taken.map((q) => apart(p, q)))
-    if (wide) basin.sort((p, q) => lone(q) - lone(p))
-    const to = wide ? basin.shift() : nearest(basin, w)
+    if (others) basin.sort((p, q) => aside(q, others) - aside(p, others) || lone(q) - lone(p))
+    const to = others ? basin.shift() : nearest(basin, w)
     if (!to) return act.give(w)
+    others?.push(to)
     taken.push(to)
     act.send(w, to, () => arrive(w), { v: 3.6 })
   }
@@ -403,7 +431,7 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       // what it thinks, once Kiyoshi has said what to do with it
       if (part === 'seen' && !thinks && leap > 0.7 && !crew.said().includes(dare)) {
         thinks = true
-        think(aster, 1, 90)
+        think(aster, 1, Infinity) // until it is told, or the prank is over
       }
       const t = leap / LEAP.secs
       tiny.visible = t < 1

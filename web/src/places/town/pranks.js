@@ -15,6 +15,7 @@
 //   act.take(w)  borrows somebody: they stop where they are until they are given back. act.give(w)
 //   act.send(w, [x, z], then, { v, face })   sends somebody it has borrowed
 //   act.say(who, text, secs), act.think(who, picture, secs), act.noise(text, [x, y, z], big)   (TG-35). who: somebody, or a place
+//   act.tell(text)   tells a screen reader what only a picture shows
 //   act.hop(w, high)
 //   act.someone(spec, { x, y, z, phi })   one more person, who belongs to the act: { x, y, z, phi, mood, wave, walking, shown, gone() }
 //   act.roll([x, z], then)   sends AST-3R there, and does that once it is there
@@ -97,6 +98,22 @@ export function makeCrew(env) {
     w.act = own
     return w
   }
+  /** The place nearest to x, y where a bubble of that size covers none of those that are up: above one of them, or beside it. */
+  const room = (x, y, [w, h], placed) => {
+    const by = (o) => o.w + w - 12,
+      open = ([a, b]) =>
+        placed.every((o) => Math.abs(o.x - a) > by(o) - 0.5 || b <= o.y - o.h || b - h >= o.y),
+      far = ([a, b]) => Math.hypot(a - x, b - y)
+    if (open([x, y])) return [x, y]
+    // or above one and beside another
+    const xs = [x, ...placed.flatMap((o) => [o.x - by(o), o.x + by(o)])],
+      ys = [y, ...placed.map((o) => o.y - o.h)]
+    const some = xs
+      .filter((a) => a === x || (a >= w && a <= V.W - w))
+      .flatMap((a) => ys.filter((b) => b === y || b - h > 8).map((b) => [a, b]))
+      .filter(open)
+    return some.sort((p, q) => far(p) - far(q))[0] ?? [x, y]
+  }
   function wordStep(dt) {
     const placed = []
     for (const w of [...words]) {
@@ -114,17 +131,8 @@ export function makeCrew(env) {
         w.e.style.visibility = off ? 'hidden' : ''
         x = clamp(x, w.size[0], Math.max(w.size[0], V.W - w.size[0]))
         y = clamp(y, w.size[1] + 64, V.H - 12)
-        // one that would cover another goes above it, or beside it where there is no room
-        for (const o of off ? [] : placed) {
-          if (Math.abs(o.x - x) >= o.w + w.size[0] - 12 || y <= o.y - o.h || y - w.size[1] >= o.y)
-            continue
-          if (o.y - o.h - w.size[1] > 8) y = o.y - o.h
-          else {
-            const by = o.w + w.size[0] - 12,
-              side = (x < o.x && o.x - by > w.size[0]) || o.x + by > V.W - w.size[0] ? -1 : 1
-            x = clamp(o.x + side * by, w.size[0], Math.max(w.size[0], V.W - w.size[0]))
-          }
-        }
+        // one that would cover another goes above it or beside it, whichever is nearer
+        if (!off) [x, y] = room(x, y, w.size, placed)
         if (!off) placed.push({ x, y, w: w.size[0], h: w.size[1] })
       } else w.e.style.opacity = Math.min(1, w.left * 4)
       w.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`
@@ -297,6 +305,7 @@ export function makeCrew(env) {
       say: (who, text, secs) => say(who, text, secs, self),
       think: (who, picture, secs = 4) => think(who, picture, secs, self),
       noise: (text, at, big) => noise(text, at, big, self),
+      tell: (text) => tell(text),
       hop,
       someone(spec, at = {}) {
         const fig = F.person(spec),

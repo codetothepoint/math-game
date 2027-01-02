@@ -2,7 +2,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeCogsworth } from '../../src/places/cogsworth/cogsworth.js'
 import { onTooth } from '../../src/places/cogsworth/days.js'
-import { inSight, SEATS, SPOT, TOOTH } from '../../src/places/cogsworth/games/thirteen-oclock.js'
+import {
+  at,
+  inSight,
+  SEATS,
+  SPOT,
+  TOOTH,
+} from '../../src/places/cogsworth/games/thirteen-oclock.js'
 import { COG, COGS, SPOTS } from '../../src/places/cogsworth/land.js'
 import { beep, begin, CAUGHT, LAST, later, leave, NEW, RING, STROKE, struck, TURN, TWELVE, WINDOW } from '../../src/town-games/thirteen-oclock/noon.ts' // prettier-ignore
 import { prankStands } from '../prank-stand.js'
@@ -235,6 +241,147 @@ prankStands(
       await g.run(6)
       expect(Math.hypot(elsie.x - stood.x, elsie.z - stood.z)).toBeLessThan(0.05)
       expect(elsie.face).toBe(stood.face)
+    }, 30_000)
+    /** Who pictures or wonders: everybody whose head one of these is over, in the order they are in the town. */
+    const under = (g, kind, up) => {
+      const { onScreen } = g.probe
+      const marks = [...document.getElementById('host').shadowRoot.querySelectorAll(kind)]
+        .filter((e) => kind !== '.noise' || e.textContent === '?')
+        .map((e) => e.style.transform.match(/-?[\d.]+(?=px)/g).map(Number))
+      const whose = marks.map(([x, y]) => {
+        const far = g.folk
+          .filter((w) => w.fig.visible)
+          .map((w) => {
+            const p = onScreen(w.x, w.y + up * (w.spec.size ?? 1), w.z)
+            return [w.id, Math.hypot(p.x - x, p.y - y)]
+          })
+        return far.sort((a, b) => a[1] - b[1])[0]
+      })
+      for (const [id, far] of whose) expect(far, id).toBeLessThan(25)
+      return whose.map(([id]) => id).sort()
+    }
+    it('CG-1103: each who came gets a "?", and the second time their own watch, Elsie too, and Evelyn neither', async () => {
+      vi.stubGlobal('innerWidth', 1600)
+      vi.stubGlobal('innerHeight', 1600)
+      const g = await begin({ calm: true })
+      g.tap('evelyn')
+      for (const time of [1, 2]) {
+        await twelve(g)
+        const came = g.folk.filter((w) => w.lent && w.id !== 'evelyn').map((w) => w.id).sort() // prettier-ignore
+        expect(came).toContain('clock')
+        expect(came.length).toBeGreaterThan(2)
+        g.beep()
+        await g.run(1.8)
+        expect(under(g, '.noise', 2.3)).toEqual(came)
+        await g.run(1)
+        expect(under(g, '.think', 2.45)).toEqual(time > 1 ? came : [])
+        await g.run(3)
+      }
+    }, 30_000)
+    it('CG-1103: whoever was still on the way at the thirteenth stroke comes the rest of it at the next noon', async () => {
+      const g = await begin()
+      g.tap('evelyn')
+      await g.run(2.5)
+      const off = (w) => Math.min(...SEATS.map((s) => Math.hypot(s[0] - w.x, s[1] - w.z)))
+      const [w] = g.folk
+        .filter((f) => f.lent && f.path.length && f.id !== 'evelyn')
+        .sort((a, b) => off(b) - off(a)) // who has furthest to go
+      w.v = 0.05 // held up
+      await twelve(g)
+      g.beep()
+      await g.run(5)
+      expect(w.path).toEqual([])
+      expect(off(w)).toBeGreaterThan(1)
+      await twelve(g)
+      expect(off(w)).toBeLessThan(0.3)
+    }, 30_000)
+    it('CG-1102: from beyond fifteen units or so nobody takes a beep for the clock’s', async () => {
+      for (const [away, counts] of [
+        [13.5, true],
+        [16.5, false],
+      ]) {
+        const g = await begin()
+        const go = (d) => Object.assign(g.me, { x: at.x, z: at.z + d, path: [] })
+        g.tap('evelyn')
+        await g.run(6)
+        go(away)
+        g.beep()
+        await g.run(1)
+        expect(g.words.includes('Not yet!'), `${away}`).toBe(counts)
+        await twelve(g)
+        go(away)
+        g.beep()
+        await g.run(1)
+        expect(g.crew.said().includes('13') || g.words.includes('13'), `${away}`).toBe(counts)
+        await g.run(3.5)
+        expect(g.words.includes('Next time, beep after twelve.'), `${away}`).toBe(!counts)
+        g.crew.close()
+      }
+    }, 30_000)
+    /** On to where AST-3R has the bell. */
+    const bell = async (g) => {
+      for (let i = 0; i < 3; i++) {
+        g.tap('evelyn')
+        await twelve(g)
+        g.beep()
+        await g.run(1)
+        if (i < 2) g.crew.close()
+      }
+    }
+    it.each([
+      [844, 390],
+      [390, 844],
+    ])(
+      'CG-1104: at %i by %i a tap on the clock’s face is then a stroke as a beep is, clear of what Elsie is saying, and before and after it is none',
+      async (w, h) => {
+        // prettier-ignore
+        vi.stubGlobal('innerWidth', w)
+        vi.stubGlobal('innerHeight', h)
+        const g = await begin({ calm: true })
+        const strikes = () => g.heard.filter((s) => s === '(strike)').length
+        const bong = () => {
+          const e = [...document.getElementById('host').shadowRoot.querySelectorAll('.noise')].find((e) => e.textContent === 'BONG') // prettier-ignore
+          return e.style.transform.match(/-?[\d.]+(?=px)/g).map(Number)
+        }
+        const middle = () => g.probe.onScreen(at.x, 2.4, at.z)
+        g.tap('evelyn')
+        await g.run(2.5)
+        g.touch('mouse-and-clock')
+        await g.run(0.1)
+        expect(g.crew.said()).not.toContain('BONG')
+        g.crew.close()
+        await bell(g)
+        for (const talking of [true, false]) {
+          const before = strikes()
+          g.touch('mouse-and-clock')
+          await g.run(0.1)
+          expect(g.crew.said()).toContain('BONG')
+          expect(g.crew.said().some((s) => s.startsWith('So it’s YOU!'))).toBe(talking)
+          expect(strikes()).toBe(before + 1)
+          const [x, y] = bong()
+          expect(x).toBeLessThan(innerWidth - 40)
+          expect(y).toBeGreaterThan(40)
+          // clear of a bubble as wide as they get, or over it
+          const off = Math.max(Math.abs(x - middle().x) - 125, middle().y - y - 60)
+          if (talking) expect(off).toBeGreaterThan(20)
+          else expect(off).toBeLessThan(20)
+          await g.run(5)
+        }
+        await g.run(20)
+        expect(g.crew.busy()).toEqual([])
+        expect(g.probe.games.claims('mouse-and-clock')).toBe(false)
+      },
+      30_000,
+    )
+    it('CG-1105: found once the quarter of a minute is over, also for who goes off while Elsie is saying so', async () => {
+      const g = await begin()
+      await bell(g)
+      for (let i = 0; i < 300 && !g.crew.said().includes('Ha! Same time tomorrow?'); i++) {
+        expect(g.kept['thirteen-oclock']).toBeUndefined()
+        await g.run(0.1)
+      }
+      g.crew.close()
+      expect(g.kept['thirteen-oclock']).toBe('1')
     }, 30_000)
     it('AD-12: Evelyn is back on the cogs afterwards, and her shadow was on the ground all along', async () => {
       const g = await begin()

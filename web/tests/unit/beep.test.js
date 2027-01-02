@@ -107,6 +107,48 @@ describe('the beep', () => {
     expect(text().trim()).toBe('Sophie: Where would you find some soap?')
   }, 30_000)
 
+  it.each([
+    [844, 390],
+    [390, 844],
+  ])(
+    'TG-35: at %i by %i no bubble covers another, however close together people stand who speak at once',
+    async (w, h) => {
+      // prettier-ignore
+      vi.stubGlobal('innerWidth', w)
+      vi.stubGlobal('innerHeight', h)
+      // as wide and as high as they are drawn
+      const spy = (key, of) => vi.spyOn(HTMLElement.prototype, key, 'get').mockImplementation(of)
+      spy('offsetWidth', function () {
+        return this.textContent.length * 10 + 32
+      })
+      spy('offsetHeight', () => 43)
+      const { root, crew, folk, me } = await begin()
+      const act = crew.act({ id: 'test' })
+      const some = folk.filter((f) => !f.at && f.fig.visible).slice(0, 7)
+      expect(some).toHaveLength(7)
+      // three in a row, and the rest between them and in front
+      const spots = [[-3, 0], [0, 0], [3, 0], [-1.5, 0.3], [1.6, 0.2], [0.4, 1], [-0.6, 2]] // prettier-ignore
+      some.forEach((f, i) => {
+        const [x, z] = [me.x + spots[i][0], me.z - 1 + spots[i][1]]
+        Object.assign(f, { x, z, path: [], plan: null, lent: act, then: null })
+        act.say(f, ['A WHALE?', 'Oh!', 'Where is the whale?'][i % 3], 9)
+      })
+      await run(0.5)
+      const up = [...root.querySelectorAll('.say')].map((e) => {
+        const [x, y] = e.style.transform.match(/-?[\d.]+(?=px)/g).map(Number)
+        return { says: e.textContent, x, y, w: e.offsetWidth, h: e.offsetHeight }
+      })
+      expect(up).toHaveLength(7)
+      for (const [i, p] of up.entries()) {
+        expect([p.x - p.w / 2 >= 0, p.x + p.w / 2 <= w, p.y - p.h >= 0, p.y <= h]).not.toContain(false) // prettier-ignore
+        for (const q of up.slice(i + 1))
+          expect(
+            Math.abs(p.x - q.x) >= (p.w + q.w) / 2 || p.y <= q.y - q.h || q.y <= p.y - p.h,
+            JSON.stringify([p, q]),
+          ).toBe(true)
+      }
+    },
+  )
   it('TG-35: what happens at one go is read out together, and the last of it doesn’t take the place of the rest', async () => {
     const { crew, beside, text } = await begin()
     const w = beside(2)

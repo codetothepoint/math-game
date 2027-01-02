@@ -93,6 +93,8 @@ export function prankStands(
       for (let i = 0; i < ends && !g.kept[prank]; i++) await g.run(1)
       expect(g.kept[prank]).toBe('1')
       await g.run(2)
+      // somebody may still be saying the last of it
+      for (let i = 0; i < 4 && g.crew.busy().length; i++) await g.run(1)
       g.over()
       await g.run(20)
       g.home()
