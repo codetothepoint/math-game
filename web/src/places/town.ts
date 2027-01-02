@@ -43,7 +43,7 @@ export interface TownEnv {
   openStall(stall: string, box: HTMLElement, leave: () => void): Promise<StallGame>
   /** The town's own games that are built (specs/town-games.md). */
   readonly games: {
-    readonly list: readonly { id: string; name: string; kind: string }[]
+    readonly list: readonly { id: string; name: string; kind: string; dare?: string | null }[]
     /** What a game keeps, for showing it in the town as it was left. */
     state(game: string): string | null
     keep(game: string, text: string): void
