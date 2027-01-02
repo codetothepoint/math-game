@@ -125,6 +125,7 @@ export function makeDock(host, env) {
     board,
     counter,
     end = null,
+    unseen = false, // the end has begun, and the job hasn't got its answer yet
     dayTurned = false
   let phase = 'set', // then 'lift', while the crane works, and once loading is finished 'show'
     began = 0, // when the last lift, or the end, began, by the round's own clock
@@ -456,6 +457,7 @@ export function makeDock(host, env) {
     const E = beats(),
       t = clock() - began,
       telling = phase === 'show' && t < Math.max(over(board.load.trucks, E), JOY) + 80
+    if (phase === 'show' && (calm || t >= E.answer)) allOut()
     if (waitsForLeft() && t >= leftAt()) showLeft()
     const more =
       telling ||
@@ -646,6 +648,7 @@ export function makeDock(host, env) {
     cancel()
     end = finishJob(st, job, board)
     st = end.state
+    unseen = true
     begin()
     ending = line = count = null
     soon = []
@@ -744,10 +747,17 @@ export function makeDock(host, env) {
     return true
   }
 
+  /** TS-64: the whole result is there once the job has its answer, or has been cut short. */
+  function allOut() {
+    if (!unseen) return
+    unseen = false
+    env.shown()
+  }
   /** LD-09: the next load, or this one again. What was still to come is cut short. */
   function goOn(same) {
     const byKey = ['go', 'again'].includes(focused())
     play('press')
+    allOut()
     const next = same && !dayTurned ? end.again : nextJob(st, env.random)
     dayTurned = false
     open(next)

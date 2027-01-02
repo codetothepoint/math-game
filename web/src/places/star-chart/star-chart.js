@@ -4,7 +4,8 @@ import { Kit, disc, hex, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
 import { dress9, paint9 } from './world-09.js'
-import { ARM, HOP, UNDER, along, arrange } from './galaxy.js'
+import { SKY, makeField, makeFog } from './fog.js'
+import { UNDER, along, arrange, course, onLine } from './galaxy.js'
 // Space: the opening, the menu's sky and the star chart are one place. The camera only moves about in it.
 // The worlds lie in a galaxy, seen aslant (galaxy.js says where; specs/design/universe.md).
 // Each globe's own colour and size. Names, and what each world is about, are data (specs/worlds/worlds.yaml).
@@ -12,20 +13,22 @@ const LOOKS = [
   { hue: '#ef7c5a', size: 0.86 },
   { hue: '#f2a13c', size: 0.9 },
   { hue: '#e8c23c', size: 0.94 },
-  { hue: '#6fc56a', size: 1.2, built: true, glow: '#54c6e6', turn: -0.25 },
+  { hue: '#6fc56a', size: 0.96, built: true, glow: '#54c6e6', turn: -0.25 },
   { hue: '#3fb58c', size: 0.95 },
   { hue: '#3db3b9', size: 1.0 },
   { hue: '#4aa3dd', size: 0.92 },
   { hue: '#5d86e6', size: 1.02 },
-  { hue: '#7d74e8', size: 1.1, built: true, glow: '#f0b070', turn: 0.35 },
+  { hue: '#7d74e8', size: 1, built: true, glow: '#f0b070', turn: 0.35 },
   { hue: '#a26be0', size: 1.04 },
   { hue: '#d05fc4', size: 0.98 },
   { hue: '#e65f92', size: 1.08 },
 ]
+// how big the globes are in the galaxy, for a globe's step in the kit: small, so that the galaxy comes first
+const SMALL = 0.44
 export const WORLDS = LOOKS.map((look, i) => {
   const n = i + 1,
     { name, about } = findWorld(DATA, n)
-  return { n, name, line: about, ...look }
+  return { n, name, line: about, ...look, size: look.size * SMALL }
 })
 const mixHex = (a, b, t) =>
   '#' +
@@ -39,15 +42,35 @@ const mixHex = (a, b, t) =>
 
 export function makeStarChart(
   host,
-  { calm = false, start = 'menu', at = 4, onPick, onReady, onLost } = {},
+  {
+    calm = false,
+    start = 'menu',
+    at = 4,
+    isOpen = () => true,
+    onPick,
+    onTrip,
+    onReady,
+    onLost,
+  } = {},
 ) {
   const ended = new AbortController()
+  // how long the ship takes from world to world, in milliseconds
+  const TRIP = { start: 900, hop: 620, most: 4000 }
   const PI = Math.PI,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t,
     ease = (t) => t * t * (3 - 2 * t),
-    CHALK = '#e6ecdf',
-    SLATE = '#223247'
+    // at one speed, but for a soft start and a soft end
+    steady = (k) => {
+      const a = 0.16,
+        soft = (t) => (t * t) / (2 * a * (1 - a))
+      return k < a ? soft(k) : k > 1 - a ? 1 - soft(1 - k) : (k - a / 2) / (1 - a)
+    },
+    SLATE = '#223247',
+    DUSK = '#4a4672',
+    gray = (c, k = 0.4) => mixHex(c, DUSK, k * (1 - shine))
+  let shine = 0,
+    CHALK = ''
   const cv = document.createElement('canvas')
   cv.className = 'space'
   host.append(cv)
@@ -68,9 +91,12 @@ export function makeStarChart(
     dead = false
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200),
     TILT = 0.26,
+    FOG = -4, // how far back the fog lies
+    DEEP = -8, // and the worlds that are still in it
     V = { x: 0, y: 0, ppu: 60, ox: 0, oy: 0 }
 
   /* the sky itself: flat bands of night and small sharp stars, drawn behind everything */
+  const field = makeField(gl)
   const skyU = {
     res: { value: new THREE.Vector2() },
     off: { value: new THREE.Vector2() },
@@ -82,6 +108,7 @@ export function makeStarChart(
     unit: { value: new THREE.Vector2(1, 1) },
     turn: { value: 0 },
     near: { value: 1 },
+    ...field.uniforms,
   }
   {
     const g = new THREE.BufferGeometry()
@@ -96,37 +123,13 @@ export function makeStarChart(
         depthWrite: false,
         uniforms: skyU,
         vertexShader: 'void main(){gl_Position=vec4(position.xy,1.,1.);}',
-        // The sky in flat bands, and the galaxy (from `vec2 g`) in flat bands too: its two arms follow the route's own curve, one
-        // with the worlds and one across from it, then the bright middle (`w0`), then a dust of small stars, thick in the arms.
-        // Nothing is explained inside a shader: its text ships as it is (specs/platform/web/README.md "Deploy").
-        fragmentShader: `
-    uniform vec2 res,off,mid,unit;uniform float t,px,warp,turn,near;
-    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-    vec3 stars(vec2 p,float cell,float size,float k){vec2 q=p/cell,i=floor(q),f=fract(q)-.5;float r=h(i);if(r>k)return vec3(0.);vec2 o=(vec2(h(i+7.1),h(i+3.7))-.5)*.7;vec2 d=(f-o)*cell;d.y/=1.+warp*9.;float s=size*(.55+.9*h(i+1.3));float tw=.72+.28*sin(t*(1.+2.*h(i+5.))+r*60.);
-      float a=smoothstep(s+.6,s-.6,length(d));if(h(i+9.)>.86){vec2 e=abs(d);float w=s*2.6;a=max(a,smoothstep(.6,-.4,e.x*e.y*1.1/s+(e.x+e.y)-w));}
-      vec3 c=mix(vec3(1.,.95,.8),mix(vec3(.72,.88,1.),vec3(1.,.78,.6),step(.5,h(i+2.2))),.55);return c*a*tw;}
-    void main(){vec2 p=gl_FragCoord.xy/px;float s=min(res.x,res.y);vec2 q=(p+off*.12)/420.;float v=n(q*1.3)*.62+n(q*2.9+7.)*.38;float w=fwidth(v)+.001;
-      vec3 c=vec3(.075,.10,.205);c=mix(c,vec3(.098,.13,.262),smoothstep(.42-w,.42+w,v));c=mix(c,vec3(.135,.165,.33),smoothstep(.60-w,.60+w,v));c=mix(c,vec3(.185,.19,.39),smoothstep(.74-w,.74+w,v));
-      vec2 g=(p-mid)/unit;float R=length(g);
-      if(R<5.4){float a=atan(-g.y,g.x)-turn,m=n(g*1.7+3.)*.6+n(g*4.3)*.4;
-        float phase=a-(FAST*R+BEND/max(R,.35)+FROM)+(m-.5)*1.15;
-        float arm=(.5+.5*cos(2.*phase))*.86+.14*cos(phase);
-        float fade=1.-smoothstep(2.7,4.9,R+(m-.5)*1.1),D=(arm*.78+.24)*fade+exp(-R*1.5)*.9,e=fwidth(D)+.002;if(e>.3)e=.02;
-        c=mix(c,vec3(.150,.155,.345),smoothstep(.20-e,.20+e,D));c=mix(c,vec3(.205,.185,.435),smoothstep(.42-e,.42+e,D));
-        c=mix(c,vec3(.275,.225,.530),smoothstep(.66-e,.66+e,D));c=mix(c,vec3(.375,.275,.610),smoothstep(.88-e,.88+e,D));
-        float w0=fwidth(R)+.001,q0=R+(m-.5)*.10;c=mix(c,vec3(.62,.42,.66),smoothstep(.62+w0,.62-w0,q0));c=mix(c,vec3(.93,.64,.58),smoothstep(.44+w0,.44-w0,q0));c=mix(c,vec3(1.,.86,.64),smoothstep(.27+w0,.27-w0,q0));c=mix(c,vec3(1.,.97,.86),smoothstep(.13+w0,.13-w0,q0));
-        vec2 d=(p-mid)/near;c+=stars(d,9./1.,.62/near,D*.42)*.8;c+=stars(d+50.,23.,1.05/near,D*.34)*.9;
-      }
-      c+=stars(p+off*.16,46.,.85,.42)*.75;c+=stars(p+off*.3+31.,92.,1.35,.42);c+=stars(p+off*.5+77.,190.,2.1,.45);gl_FragColor=vec4(min(c,1.),1.);}`
-          .replace('FAST', (2 * HOP).toFixed(1))
-          .replace('BEND', ARM.bend.toFixed(4))
-          .replace('FROM', ARM.from.toFixed(4)),
+        fragmentShader: SKY,
       }),
     )
     m.frustumCulled = false
     m.renderOrder = -10
     scene.add(m)
+    scene.add(makeFog(skyU, FOG))
   }
 
   /* one ball with a picture wrapped round it, lit like everything else, and a dark or chalk line round it */
@@ -179,7 +182,7 @@ export function makeStarChart(
       side: THREE.BackSide,
       uniforms: {
         c: { value: new THREE.Vector3(...hex(c).map((v) => v / 255)) },
-        g: { value: 0.035 },
+        g: { value: 0.035 * SMALL },
       },
       vertexShader:
         'uniform float g;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xy+=n.xy*g;gl_Position=projectionMatrix*p;}',
@@ -196,7 +199,7 @@ export function makeStarChart(
       vertexShader:
         'varying vec2 v;void main(){v=uv*2.-1.;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=v*length(modelMatrix[0].xyz)*position.z;p.z-=1.6*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*p;}',
       fragmentShader:
-        'uniform vec3 c;uniform float k;varying vec2 v;void main(){float r=length(v);float a=0.;a+=.10*step(r,.98);a+=.13*step(r,.86);gl_FragColor=vec4(c*a*k*1.5,a*.5);}',
+        'uniform vec3 c;uniform float k;varying vec2 v;void main(){float r=length(v);float a=0.;a=.26*pow(1.-smoothstep(.62,1.,r),1.4);gl_FragColor=vec4(c*a*k*1.5,a*.5);}',
     })
   const plane = (s) => {
     const g = new THREE.PlaneGeometry(1, 1),
@@ -229,7 +232,7 @@ export function makeStarChart(
             Math.sin((x / 1024) * 2 * PI * f * 2 + p * 2) * a * 0.35,
         )
     }
-    if (w.n === 9) paint9(c, wave)
+    if (w.n === 9 && w.built) paint9(c, wave)
     else if (w.built) {
       c.fillStyle = '#8fd07a'
       c.fillRect(0, 0, 1024, 512)
@@ -321,10 +324,10 @@ export function makeStarChart(
         c.stroke()
       }
     } else {
-      const base = mixHex(SLATE, w.hue, 0.42)
+      const base = gray(mixHex(SLATE, w.hue, 0.42))
       c.fillStyle = base
       c.fillRect(0, 0, 1024, 512)
-      c.fillStyle = mixHex(SLATE, w.hue, 0.55)
+      c.fillStyle = gray(mixHex(SLATE, w.hue, 0.55))
       for (let i = 0; i < 6; i++) {
         c.beginPath()
         c.ellipse(q() * 1024, 90 + q() * 330, 70 + q() * 70, 22 + q() * 26, q() - 0.5, 0, 7)
@@ -374,6 +377,10 @@ export function makeStarChart(
               c.arc(-60 + i * 30, -30 + j * 30, 9, 0, 7)
               c.stroke()
             }
+        },
+        4: () => {
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 3; j++) c.strokeRect(-60 + i * 30, -45 + j * 30, 26, 26)
         },
         5: () => {
           for (let i = 0; i <= 5; i++) {
@@ -478,8 +485,8 @@ export function makeStarChart(
       w.built
         ? { c, ink: '#13212c', ...m, w: (m.w ?? 1) * 0.55, edge: m.edge ? 0.35 : m.edge }
         : {
-            c: mixHex(SLATE, w.hue, 0.62),
-            tc: mixHex(SLATE, w.hue, 0.8),
+            c: gray(mixHex(SLATE, w.hue, 0.62)),
+            tc: gray(mixHex(SLATE, w.hue, 0.8)),
             ink: CHALK,
             edgeInk: CHALK,
             w: 0.62,
@@ -822,72 +829,108 @@ export function makeStarChart(
     D[w.n]()
   }
 
-  const spots = WORLDS.map((w, i) => {
-    const g = new THREE.Group(),
-      spin = new THREE.Group(),
-      ink = w.built ? '#0c1424' : CHALK
-    scene.add(g)
-    g.add(spin)
-    const tex = paintBall(w),
-      b = new THREE.Mesh(ballGeo, ballMat(tex)),
-      rim = new THREE.Mesh(ballGeo, rimMat(ink))
-    if (!w.built) rim.material.uniforms.g.value = 0.022
+  /** A globe as it is for whoever is playing: in full colour where it can be gone to, and else a plan in chalk (TS-67). */
+  function raise(s) {
+    const w = { ...WORLDS[s.i], built: !!WORLDS[s.i].built && isOpen(s.i + 1) },
+      { g, spin } = s
+    shine = w.built ? 1 : 0
+    CHALK = gray('#aab0cf', 0.5)
+    s.out = shine
+    for (const q of [...g.children])
+      if (q !== spin) {
+        g.remove(q)
+        clearAway(q)
+      }
+    clearAway(spin)
+    spin.clear()
+    s.w = w
+    const b = new THREE.Mesh(ballGeo, ballMat(paintBall(w))),
+      rim = new THREE.Mesh(ballGeo, rimMat(w.built ? '#0c1424' : CHALK))
+    if (!w.built) rim.material.uniforms.g.value = 0.022 * SMALL
+    b.own = rim.own = true
     spin.add(b, rim)
     const k = new Kit()
     dress(k, w)
-    spin.add(R.build(k, { cast: false, receive: false }))
-    let halo = null,
-      puffs = null
-    if (w.built) {
-      halo = new THREE.Mesh(plane(1.62), glowMat(w.glow, 1))
-      halo.frustumCulled = false
-      g.add(halo)
-      puffs = new THREE.Group()
-      g.add(puffs)
-      for (let j = 0; j < 5; j++) {
-        const c = new Kit(),
-          a = j * 1.31
-        c.push()
-          .ry(a)
-          .rx(PI / 2 - [0.35, -0.25, 0.62, 0.05, -0.45][j])
-          .move(0, 1.24, 0)
-        for (const [x, z, r] of [
-          [0, 0, 0.13],
-          [0.14, 0.02, 0.1],
-          [-0.14, 0.03, 0.09],
-        ])
-          c.ball(x, 0, z, r, { c: '#ffffff', ink: '#6f86a8', n: 10, m: 6, sy: 0.6, w: 0.55 })
-        c.pop()
-        puffs.add(R.build(c, { cast: false, receive: false }))
-      }
+    const stood = R.build(k, { cast: false, receive: false })
+    // ink lines are as wide as they say whatever the size of what they are on: these are on something small
+    stood.traverse((q) => {
+      const wide = q.geometry?.attributes.wd
+      if (wide) for (let i = 0; i < wide.count; i++) wide.setX(i, wide.getX(i) * SMALL)
+    })
+    spin.add(stood)
+    s.halo = s.puffs = null
+    if (!w.built) return
+    s.halo = new THREE.Mesh(plane(1.5), glowMat(w.glow, 1))
+    s.halo.own = true
+    s.halo.frustumCulled = false
+    g.add(s.halo)
+    s.puffs = new THREE.Group()
+    g.add(s.puffs)
+    for (let j = 0; j < 5; j++) {
+      const c = new Kit(),
+        a = j * 1.31
+      c.push()
+        .ry(a)
+        .rx(PI / 2 - [0.35, -0.25, 0.62, 0.05, -0.45][j])
+        .move(0, 1.24, 0)
+      for (const [x, z, r] of [
+        [0, 0, 0.13],
+        [0.14, 0.02, 0.1],
+        [-0.14, 0.03, 0.09],
+      ])
+        c.ball(x, 0, z, r, { c: '#ffffff', ink: '#6f86a8', n: 10, m: 6, sy: 0.6, w: 0.55 })
+      c.pop()
+      s.puffs.add(R.build(c, { cast: false, receive: false }))
     }
+  }
+  /** How far out of the fog a world has come: none of the way behind it, and all of the way in front of it. */
+  const stand = (s) => {
+    const z = (DEEP * (1 - ease(s.out))) / s.w.size
+    for (const q of [s.spin, s.puffs, s.halo]) q?.position.set(0, z * Math.tan(TILT), z)
+  }
+  /** Frees what a drawing holds. What is built from a kit shares its colors with the ship. */
+  function clearAway(what) {
+    what.traverse((q) => {
+      if (q.geometry !== ballGeo) q.geometry?.dispose?.()
+      if (q.own) {
+        q.material.uniforms.map?.value.dispose()
+        q.material.dispose()
+      }
+    })
+  }
+  const spots = WORLDS.map((w, i) => {
+    const g = new THREE.Group(),
+      spin = new THREE.Group(),
+      s = { i, g, spin, w, halo: null, puffs: null, vel: 0, hop: 0, out: 0 }
+    scene.add(g)
+    g.add(spin)
+    raise(s)
+    stand(s)
     g.scale.setScalar(w.size)
     spin.rotation.set(0.12, w.turn ?? i * 1.1, 0) // built: the side with most to see
-    return { w, i, g, spin, halo, puffs, rim, vel: 0, hop: 0 }
+    return s
   })
 
   /* names: buttons under each world, so a thumb, a keyboard or a reader can use them */
   const tags = document.createElement('div')
   tags.className = 'tags chart'
   host.append(tags)
+  /** A world has a name once it is out of the fog (TS-67). */
+  function name(b, { n, name, built }) {
+    b.className = 'tag ' + (built ? 'built' : 'lost')
+    b.textContent = built ? name : ''
+    b.setAttribute(
+      'aria-label',
+      built ? `World ${n}, ${name}, grade ${n}` : `A world lost in the fog, grade ${n}`,
+    )
+  }
   const tagEls = spots.map((s) => {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'tag' + (s.w.built ? ' built' : '')
-    b.textContent = s.w.name
-    b.setAttribute(
-      'aria-label',
-      'World ' +
-        s.w.n +
-        ', ' +
-        s.w.name +
-        ', grade ' +
-        s.w.n +
-        (s.w.built ? '' : ', not built yet'),
-    )
+    name(b, s.w)
     b.onclick = () => pick(s)
     b.onfocus = () => {
-      if (view === 'stars' && !near && b.matches(':focus-visible')) aim(s)
+      if (view === 'stars' && !near && !trip && b.matches(':focus-visible')) aim(s)
     }
     tags.append(b)
     return b
@@ -900,12 +943,17 @@ export function makeStarChart(
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { t: { value: 0 }, dash: { value: 0.4 }, thick: { value: 0.06 } },
+      uniforms: {
+        t: { value: 0 },
+        dash: { value: 0.4 },
+        thick: { value: 0.06 },
+        seen: { value: 1 },
+      },
       vertexShader:
         'attribute vec2 path;varying vec2 v;void main(){v=path;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // a dash with round ends: far is how far from its middle line
       fragmentShader:
-        'uniform float t,dash,thick;varying vec2 v;void main(){float x=(fract(v.x/dash-t)-.5)*dash,l=dash*.27,far=length(vec2(max(abs(x)-l,0.),v.y*thick*1.9)),w=fwidth(v.y)*thick*1.9;float a=1.-smoothstep(thick-w,thick+w,far),b=1.-smoothstep(thick*1.75-w,thick*1.75+w,far);if(b<.01)discard;gl_FragColor=vec4(mix(vec3(.075,.10,.205),vec3(.80,.87,1.),a),b*mix(.7,1.,a));}',
+        'uniform float t,dash,thick,seen;varying vec2 v;void main(){float x=(fract(v.x/dash-t)-.5)*dash,l=dash*.27,far=length(vec2(max(abs(x)-l,0.),v.y*thick*1.9)),w=fwidth(v.y)*thick*1.9;float a=1.-smoothstep(thick-w,thick+w,far),b=1.-smoothstep(thick*1.75-w,thick*1.75+w,far);if(b<.01)discard;gl_FragColor=vec4(mix(vec3(.075,.10,.205),vec3(.80,.87,1.),a),b*mix(.0,.40,a)*seen);}',
     }),
   )
   way.frustumCulled = false
@@ -918,11 +966,11 @@ export function makeStarChart(
       ix = []
     let far = 0,
       was = null
-    const at = (t) => {
+    const at = (L.line = (t) => {
       const [r, a] = along(t)
       return [r * Math.cos(a + turn) * ax, -r * Math.sin(a + turn) * ay]
-    }
-    way.material.uniforms.thick.value = 2.1 / L.ppu
+    })
+    way.material.uniforms.thick.value = 1.5 / L.ppu
     const h = way.material.uniforms.thick.value * 1.9
     for (let i = 0; i <= N; i++) {
       const t = 1 + (i / N) * 11,
@@ -933,7 +981,11 @@ export function makeStarChart(
       if (was) far += Math.hypot(x - was[0], y - was[1])
       was = [x, y]
       for (const s of [-1, 1]) {
-        p.push(x - (s * h * (y1 - y0)) / l, y + (s * h * (x1 - x0)) / l, -1.6)
+        p.push(
+          x - (s * h * (y1 - y0)) / l,
+          y + (s * h * (x1 - x0)) / l + (DEEP - 2) * Math.tan(TILT),
+          DEEP - 2,
+        )
         path.push(far, s)
       }
       if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
@@ -953,8 +1005,11 @@ export function makeStarChart(
     L.wide = W > H * 1.35
     // One line for a name where the window is wider than it is tall, and two for a long one where it is not.
     tags.classList.toggle('long', W > H * 1.35)
-    const names = tagEls.map((b) => ({ w: b.offsetWidth, h: b.offsetHeight })),
-      css = getComputedStyle(tags),
+    // Every name has its room, so that the galaxy stays as it is when a world comes out of the fog.
+    spots.forEach((s, i) => name(tagEls[i], { ...s.w, built: true }))
+    const names = (L.names = tagEls.map((b) => ({ w: b.offsetWidth, h: b.offsetHeight })))
+    spots.forEach((s, i) => name(tagEls[i], s.w))
+    const css = getComputedStyle(tags),
       [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(
         (k) => parseFloat(css[`padding${k}`]) || 0,
       ),
@@ -963,6 +1018,8 @@ export function makeStarChart(
         H,
         names,
         sizes: spots.map((s) => s.w.size),
+        ...(W < H * 0.8 ? { least: 32 } : {}),
+        most: clamp(Math.min(H * 0.15, W * 0.11), 44, 120),
         // the chevron and the menu button
         corners: [
           [0, 0, 62 + left, 62 + top],
@@ -991,12 +1048,12 @@ export function makeStarChart(
   }
   /** Beside each world, the side where the ship is clearest of everything else. */
   function berths() {
-    const names = tagEls.map((b) => [b.offsetWidth / L.ppu, b.offsetHeight / L.ppu])
+    const names = L.names.map(({ w, h }) => [w / L.ppu, h / L.ppu])
     for (const s of spots) {
       const p = s.g.position
       let best = -Infinity
       for (const a of [0.8, PI - 0.8, 0.35, PI - 0.35, PI / 2, -0.2, PI + 0.2]) {
-        const d = s.w.size * 1.2 + 0.6,
+        const d = s.w.size * 1.3 + 0.75 * SMALL,
           x = p.x + Math.cos(a) * d,
           y = p.y + Math.sin(a) * d
         let room = a > 0 && a < PI ? 0.15 : 0
@@ -1088,8 +1145,11 @@ export function makeStarChart(
       wide = W > H * 1.35
     return {
       x: p.x,
-      y: p.y + 0.12,
-      ppu: clamp(Math.min(W / 3.3, H / (wide ? 3.4 : 4.6)), 70, 210) / Math.sqrt(s.w.size),
+      y: p.y + 0.12 * SMALL,
+      ppu:
+        clamp(Math.min(W / 3.3, H / (wide ? 3.8 : 4.6)), 70, 210) /
+        Math.sqrt(s.w.size / SMALL) /
+        SMALL,
       ox: wide ? -W * 0.17 : 0,
       oy: wide ? 0 : H * 0.1,
     }
@@ -1129,16 +1189,17 @@ export function makeStarChart(
 
   function shipHome() {
     if (view === 'menu') return { x: MENU.x, y: MENU.y, s: 1 }
-    const s = near || spots[at - 1],
+    const s = spots[at - 1],
       p = s.g.position,
       r = s.w.size
-    if (near)
+    // a world that is only looked at from here isn't one the ship is beside (TS-66)
+    if (near === s)
       return {
-        x: p.x + r * (W > H * 1.35 ? 1.32 : 1.02),
-        y: p.y + r * (W > H * 1.35 ? 0.75 : 1.12),
-        s: 0.26,
+        x: p.x + r * (W > H * 1.35 ? -1.25 : 1.02),
+        y: p.y + r * (W > H * 1.35 ? -0.5 : 1.12),
+        s: 0.26 * SMALL,
       }
-    return { x: s.berth[0], y: s.berth[1], s: 0.33 }
+    return { x: s.berth[0], y: s.berth[1], s: 0.33 * SMALL }
   }
 
   const aim = (s) => {
@@ -1148,6 +1209,10 @@ export function makeStarChart(
 
   function pick(s) {
     if (view !== 'stars' || near === s || fly || (carry && move)) return
+    if (s.w.built && s.w.n !== at && onTrip) {
+      onTrip(s.w)
+      return
+    }
     near = s
     s.hop = 1
     vel = goal = null
@@ -1198,8 +1263,8 @@ export function makeStarChart(
     at0.y -= (qy / from - (qy + dy) / to) / c
   }
   on('pointerdown', (e) => {
-    if (view !== 'stars' || (move && move.lock)) return
-    const name = e.target.closest?.('.tag')
+    if (view !== 'stars' || trip || (move && move.lock)) return
+    const name = e.target.closest?.('.tag.built')
     if (!name) keep(e.pointerId)
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
     pinch = grip()
@@ -1286,10 +1351,8 @@ export function makeStarChart(
       }
     }
     if (near) {
-      if (best === near) {
-        near.hop = 1
-        if (near.w.built) onPick?.(near.w, near, true)
-      } else unpick()
+      if (best === near) near.hop = 1
+      else unpick()
       return
     }
     if (best) pick(best)
@@ -1314,6 +1377,7 @@ export function makeStarChart(
     ended.signal,
     () => onLost?.(),
     () => {
+      field.draw()
       lost = false
     },
   )
@@ -1323,6 +1387,7 @@ export function makeStarChart(
     slow = 0,
     haste = 1,
     fly = null,
+    trip = false, // on the way from one world to another
     carry = null
   const step = (dt) => {
     t += dt
@@ -1380,7 +1445,12 @@ export function makeStarChart(
       s.hop = Math.max(0, s.hop - dt * 1.9)
       const j = 1 + (calm ? 0 : 0.09 * Math.sin((1 - s.hop) * PI * 3) * s.hop)
       s.g.scale.setScalar(s.w.size * j)
-      if (s.halo) s.halo.material.uniforms.k.value = 1 + (calm ? 0 : 0.16 * Math.sin(t * 1.7))
+      if (s.out < 1 && s.w.built && s.rising) {
+        s.out = Math.min(1, s.out + (dt * haste) / 2)
+        stand(s)
+        if (s.out >= 1) s.rising()
+      }
+      if (s.halo) s.halo.material.uniforms.k.value = s.out + (calm ? 0 : 0.16 * Math.sin(t * 1.7))
     }
     const h = shipHome()
     if (!fly && carry && move) {
@@ -1405,7 +1475,7 @@ export function makeStarChart(
       sh.vy = lerp(sh.vy, (sh.y - oy) / Math.max(dt, 0.001), 0.2)
     } else fly(dt)
     const bob = calm ? 0 : Math.sin(t * 1.5) * 0.09 * sh.s
-    ship.position.set(sh.x, sh.y + bob, sh.z ?? 3)
+    ship.position.set(sh.x, sh.y + bob, sh.z ?? 3 * SMALL)
     ship.scale.setScalar(sh.s)
     const lean = clamp(-sh.vx * 0.05, -0.4, 0.4)
     ship.rotation.set(
@@ -1425,19 +1495,21 @@ export function makeStarChart(
       skyU.near.value = V.ppu / L.ppu
     }
     if (!calm) way.material.uniforms.t.value = (t * 0.45) % 1
-    const show = view === 'stars' && !near && !fly && !(carry && move)
+    // close to a world its dashes would be big and say nothing
+    way.material.uniforms.seen.value = clamp(2 - V.ppu / L.ppu, 0, 1)
+    const show = view === 'stars' && !near && (!fly || trip) && !(carry && move)
     tags.classList.toggle('on', show)
     if (show || tags.was) {
       tags.was = show
       spots.forEach((s, i) => {
         const p = s.g.position,
           q = onScreen(p.x, p.y, 0)
-        q.y += UNDER * s.w.size * V.ppu
+        if (s.w.built) q.y += UNDER * s.w.size * V.ppu
         const off = q.y < -40 || q.y > H + 60 || q.x < -80 || q.x > W + 80
         tagEls[i].style.transform =
-          `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,0)`
+          `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,${s.w.built ? '0' : '-50%'})`
         // One off the screen can still be reached by keyboard or screen reader, and comes into view then (GF-31).
-        tagEls[i].classList.toggle('off', off)
+        tagEls[i].classList.toggle('off', off || (s.w.built && s.out < 0.8))
       })
     }
   }
@@ -1485,6 +1557,7 @@ export function makeStarChart(
     W = Math.max(1, innerWidth)
     H = Math.max(1, innerHeight)
     sharpen()
+    if (trip) haste = 1e6 // its way was drawn for the window as it was: the ship is there
     // the same part of the galaxy stays in view, also after a turn that showed all of it (GF-30)
     const kept = place0 ? keeping() : [spots[at - 1]]
     place()
@@ -1504,6 +1577,7 @@ export function makeStarChart(
         m.dispose?.()
       }
     })
+    field.dispose()
     gl.dispose()
     gl.forceContextLoss()
     cv.remove()
@@ -1582,6 +1656,82 @@ export function makeStarChart(
       centre(spots[at - 1])
       await go(calm ? 1 : 1500)
     },
+    /** Draws again what has opened, or closed, since it was last drawn. show: one that opened comes out of the fog, one at a time. */
+    async refresh(show = false) {
+      const changed = spots.filter((s) => s.w.built !== (!!WORLDS[s.i].built && isOpen(s.i + 1)))
+      haste = 1
+      for (const s of changed) {
+        raise(s)
+        const opens = show && !calm && s.w.built
+        if (opens) s.out = 0
+        stand(s)
+        name(tagEls[s.i], s.w)
+        if (!opens) continue
+        aim(s)
+        await new Promise((ok) => {
+          s.rising = ok
+        })
+        s.rising = null
+        s.hop = 1
+      }
+    },
+    /** TS-66: the ship goes to another world along the route, and then that world is the picked one. */
+    async travel(n) {
+      const from = spots[at - 1],
+        s = spots[n - 1]
+      haste = 1
+      if (near) centre(near)
+      if (near || move) go(520)
+      near = null
+      vel = goal = null
+      if (at !== n) {
+        const start = [sh.x, sh.y],
+          way = onLine(
+            course({
+              line: L.line,
+              sizes: spots.map((q) => q.w.size),
+              from: from.i + 1,
+              to: n,
+              start,
+              end: s.berth,
+            }),
+          ),
+          ms = Math.min(TRIP.most, TRIP.start + TRIP.hop * Math.abs(n - at)),
+          s0 = sh.s
+        let a = 0
+        if (!calm)
+          await new Promise((ok) => {
+            trip = true
+            fly = (dt) => {
+              a = Math.min(1, a + (dt * 1000 * haste) / ms)
+              const ox = sh.x,
+                oy = sh.y
+              ;[sh.x, sh.y] = way(steady(a))
+              sh.s = lerp(s0, 0.33 * SMALL, Math.min(1, a * 4))
+              sh.vx = lerp(sh.vx, (sh.x - ox) / Math.max(dt, 0.001), 0.3)
+              sh.vy = lerp(sh.vy, (sh.y - oy) / Math.max(dt, 0.001), 0.3)
+              // the view goes along where it doesn't show it all
+              const [x, y] = held(sh.x, sh.y),
+                k = 1 - Math.exp(-dt * 5 * haste)
+              at0.x = lerp(at0.x, x, k)
+              at0.y = lerp(at0.y, y, k)
+              if (a >= 1) {
+                at = n
+                trip = false
+                fly = null
+                ok()
+              }
+            }
+          })
+        else [sh.x, sh.y] = s.berth
+      }
+      at = n
+      centre(s)
+      near = s
+      s.hop = 1
+      go(620)
+      onPick?.(s.w, s)
+    },
     // down to a world: the ship dives at it and it fills the view
     land(n) {
       haste = 1
@@ -1589,7 +1739,7 @@ export function makeStarChart(
       near = s
       const from = { x: sh.x, y: sh.y, s: sh.s }
       let a = 0
-      sh.z = 4
+      sh.z = 4 * SMALL
       return new Promise((ok) => {
         const ms = calm ? 0.05 : 1.5,
           v0 = { ...V }
@@ -1601,8 +1751,8 @@ export function makeStarChart(
           const p = s.g.position,
             k = ease(a)
           sh.x = lerp(from.x, p.x, k) + Math.sin(k * PI) * s.w.size * 0.9
-          sh.y = lerp(from.y, p.y + s.w.size * 0.2, k) + Math.sin(k * PI) * 0.7
-          sh.s = lerp(from.s, 0.07, ease(clamp(a * 1.25 - 0.25, 0, 1)))
+          sh.y = lerp(from.y, p.y + s.w.size * 0.2, k) + Math.sin(k * PI) * 0.7 * SMALL
+          sh.s = lerp(from.s, 0.07 * SMALL, ease(clamp(a * 1.25 - 0.25, 0, 1)))
           sh.vx = lerp(9, 0, a)
           s.vel = lerp(s.vel, 0.8, 0.1)
           if (a >= 1 && !done) {

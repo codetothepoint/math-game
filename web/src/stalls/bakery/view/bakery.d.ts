@@ -31,6 +31,8 @@ export function makeBakery(
     day(): string
     save(state: BakeryState): void
     play(effect: Effect, step?: number): void
+    /** A submitted round's result has played out, and the player can go on. */
+    shown(): void
     topBar(bar: TopBar): void
   },
 ): Bakery

@@ -2,6 +2,7 @@
 // specs/game-flow.md GF-07, GF-28), and which towns there are to go into.
 import type { Effect } from '../sound/clips.ts'
 import type { StallGame } from '../stalls/types.ts'
+import type { ClosedRoad } from './world-map/world-map.js'
 
 /** The towns that are built, by id (specs/worlds/): Octus Valley, Port Myriad, Evenwheel, Fourfair, Eulerwick and Halflife Hollow. */
 export const BUILT_TOWNS = [
@@ -29,6 +30,9 @@ export const FIRST_WORLD = WORLD_OF[FIRST_TOWN]
 export const isBuiltTown = (id: unknown): id is TownId =>
   (BUILT_TOWNS as readonly unknown[]).includes(id)
 
+/** What a sign in the town is about: the road to a town that is closed, or a closed stall. */
+export type Sign = { readonly road: string } | { readonly shop: string }
+
 export interface TownEnv {
   readonly calm: boolean
   /** What the town is called now (specs/worlds/). */
@@ -48,11 +52,21 @@ export interface TownEnv {
     state(game: string): string | null
     keep(game: string, text: string): void
     setAside(game: string, text: string): void
+    /** In Explore they sleep, and so does all else that answers a tap for fun (TG-09). */
+    readonly asleep?: boolean
     play(effect: Effect, step?: number): void
   }
   /** A toy, a puzzle or a touch that leans in (TG-20), once the view has. */
   openGame(game: string, box: HTMLElement): Promise<StallGame>
   onRoom(stall: string | null): void
+  /** The roads out of this town that are closed just now (TS-63). */
+  roads?(): readonly ClosedRoad[]
+  /** What the town at the end of such a road is called. */
+  townName?(town: string): string
+  /** The stall that a closed one waits on, or null where it is open (TS-53). */
+  waitsOn?(stall: string): string | null
+  /** The sign at a closed road or a closed stall was tapped. at: where it is on the screen, from 0 at the left and the top to 1. */
+  onSign?(sign: Sign, at: { readonly x: number; readonly y: number }): void
   /** AST-3R has gone aboard the town's ride: to the world map (TS-55). */
   onBoard(): void
   onReady(): void

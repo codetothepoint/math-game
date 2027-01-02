@@ -1,8 +1,9 @@
 // What the town games keep (specs/town-games.md TG-30, TG-31): on the device under `mg-towns`, apart from the saved game, so a new
 // game doesn't clear it. Explore has a store of its own that is never written down. Each game's state is text only it reads.
+import { APP } from '../app.ts'
 
-export const TOWNS_KEY = 'mg-towns'
-export const TOWNS_BACKUP_KEY = 'mg-towns-backup'
+export const TOWNS_KEY = `${APP.storagePrefix}towns`
+export const TOWNS_BACKUP_KEY = `${APP.storagePrefix}towns-backup`
 const VERSION = 1
 
 type Towns = Record<string, Record<string, string>>

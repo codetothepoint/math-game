@@ -1,7 +1,10 @@
-// specs/harness.md §7 acceptance, run against the production build on a phone-sized Chromium.
+// specs/harness.md §7 acceptance, run against the production builds on a phone-sized Chromium: the harness itself is the
+// developer build's, and §5 (install, offline, updates) is checked on the players'.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { APP } from '../../src/app.ts'
+import { APP, APPS } from '../../src/app.ts'
 import { town, world } from '../names.ts'
+
+const DEV = APPS.developer.basePath
 
 // tests/e2e/serve.mjs publishes dist ("first") or dist-next ("next", commit e2e-next).
 async function publish(request: APIRequestContext, build: 'first' | 'next'): Promise<void> {
@@ -9,7 +12,7 @@ async function publish(request: APIRequestContext, build: 'first' | 'next'): Pro
 }
 
 async function installServiceWorker(page: Page): Promise<void> {
-  await page.goto('./#/build')
+  await page.goto('./')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
@@ -17,6 +20,15 @@ async function installServiceWorker(page: Page): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true)
+}
+/** The version that the page is, from its menu. */
+async function version(page: Page): Promise<string> {
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await expect(page.getByRole('button', { name: 'Explore' })).toBeVisible({ timeout: 30_000 })
+  await menu.tap()
+  const about = (await page.getByRole('region', { name: 'About' }).textContent()) ?? ''
+  await menu.tap()
+  return about
 }
 
 async function delayPages(request: APIRequestContext, ms: number): Promise<void> {
@@ -50,7 +62,7 @@ async function tapTargetsAreBigEnough(page: Page): Promise<void> {
 test('Home opens with its four entries, no Menu control, and the boot message gone', async ({
   page,
 }) => {
-  await page.goto('./#/build')
+  await page.goto(`${DEV}#/build`)
   await expect(heading(page)).toHaveText('Build harness')
   await expect(page.locator('#boot')).toHaveCount(0)
   await expect(page.getByTestId('menu')).toHaveCount(0)
@@ -62,7 +74,7 @@ test('Home opens with its four entries, no Menu control, and the boot message go
 test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back', async ({
   page,
 }) => {
-  await page.goto('./#/build')
+  await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
@@ -95,14 +107,14 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
 test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bakery', async ({
   page,
 }) => {
-  await page.goto('./#/worlds/4')
+  await page.goto(`${DEV}#/worlds/4`)
   await expect(page.getByText('5 towns · 29 stalls · 9 open on arrival')).toBeVisible()
   await expect(page.locator('.roads li')).toHaveCount(4)
   await tapTargetsAreBigEnough(page)
-  await page.goto('./#/worlds/3')
+  await page.goto(`${DEV}#/worlds/3`)
   await expect(page.getByText('No map drafted yet.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '28 skills' })).toBeVisible()
-  await page.goto('./#/built')
+  await page.goto(`${DEV}#/built`)
   await expect(page.getByRole('heading', { name: `World 4: ${world(4).name}` })).toBeVisible()
   await expect(page.getByRole('link', { name: /Bakery/ })).toBeVisible()
   await expect(page.getByText('No stalls built yet.')).toHaveCount(0)
@@ -111,11 +123,11 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bake
 test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found', async ({
   page,
 }) => {
-  await page.goto('./#/worlds/4/towns/compass-point/stalls/stained-glass')
+  await page.goto(`${DEV}#/worlds/4/towns/compass-point/stalls/stained-glass`)
   await expect(heading(page)).toHaveText('Stained Glass')
   await page.reload()
   await expect(heading(page)).toHaveText('Stained Glass')
-  await page.goto('./#/worlds/4/towns/compass-point/stalls/bakery')
+  await page.goto(`${DEV}#/worlds/4/towns/compass-point/stalls/bakery`)
   await expect(heading(page)).toHaveText('Not found')
   await expect(page.getByTestId('menu')).toBeVisible()
 })
@@ -125,16 +137,34 @@ test('acceptance 6: after one visit, the app works offline, including a fresh lo
   context,
 }) => {
   await installServiceWorker(page)
-  await page.goto('./#/about')
-  await expect(page.getByText('Ready to work offline')).toBeVisible()
   const cacheNames = await page.evaluate(() => caches.keys())
   expect(cacheNames.length).toBeGreaterThan(0)
   for (const name of cacheNames) expect(name).toMatch(/^mg-/) // the Pages origin is shared
 
   await context.setOffline(true)
   try {
-    await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
     await page.reload() // a real page load with no network: the service worker must serve it
+    await expect(page.getByRole('button', { name: 'Explore' })).toBeVisible({ timeout: 30_000 })
+  } finally {
+    await context.setOffline(false)
+  }
+})
+
+test('H-07, H-41: the harness says when it is ready to work offline, and then does', async ({
+  page,
+  context,
+}) => {
+  await page.goto(DEV)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.goto(`${DEV}#/about`)
+  await expect(page.getByText('Ready to work offline')).toBeVisible()
+  await context.setOffline(true)
+  try {
+    await page.goto(`${DEV}#/worlds/4/towns/port-ledger/stalls/warehouse-floor`)
+    await page.reload()
     await expect(heading(page)).toHaveText('Warehouse Floor')
     await page.getByTestId('menu').click()
     await page.getByRole('link', { name: 'Worlds' }).click()
@@ -149,19 +179,18 @@ test('acceptance 7: a newly published version shows on the next open (page is ne
   request,
 }) => {
   await installServiceWorker(page)
-  await page.goto('./#/about')
-  await expect(page.getByText('e2e-next')).toHaveCount(0)
+  expect(await version(page)).not.toContain('e2e-next')
   await publish(request, 'next')
   // Open the app afresh, as from its icon: a normal navigation (not a reload, which would skip
   // the HTTP cache by itself). The old worker still controls the page, and the server says
   // max-age=600, so only a network-first, no-cache page fetch shows the new version.
+  await page.goto('about:blank')
   await page.goto('./')
-  await page.goto('./#/build')
-  await page.getByRole('link', { name: 'About this build' }).click()
-  await expect(page.getByText('e2e-next')).toBeVisible()
+  expect(await version(page)).toContain('e2e-next')
   // Not even an address that names index.html may come from the precache.
-  await page.goto('./index.html#/about')
-  await expect(page.getByText('e2e-next')).toBeVisible()
+  await page.goto('about:blank')
+  await page.goto('./index.html')
+  expect(await version(page)).toContain('e2e-next')
 })
 
 test('H-42: with no answer within 4 seconds, the installed app opens its offline copy', async ({
@@ -173,15 +202,13 @@ test('H-42: with no answer within 4 seconds, the installed app opens its offline
   await delayPages(request, 8000)
   await page.goto('about:blank') // so that the next one is a page load, not a step within the page
   const started = Date.now()
-  await page.goto('./#/about')
-  await expect(heading(page)).toHaveText('About this build', { timeout: 7000 })
+  await page.goto('./')
   expect(Date.now() - started).toBeLessThan(7000)
-  await expect(page.getByText('e2e-next')).toHaveCount(0) // the precached (first) version
+  expect(await version(page)).not.toContain('e2e-next') // the precached (first) version
 })
 
 test('H-43: an update taking over never reloads the open page', async ({ page, request }) => {
   await installServiceWorker(page)
-  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery')
   await page.evaluate(() => {
     ;(window as unknown as { mgMarker: string }).mgMarker = 'still here'
   })
@@ -200,11 +227,10 @@ test('H-43: an update taking over never reloads the open page', async ({ page, r
   expect(await page.evaluate(() => (window as unknown as { mgMarker?: string }).mgMarker)).toBe(
     'still here',
   )
-  await expect(heading(page)).toHaveText('Bakery')
 })
 
 test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) => {
-  await page.goto('./#/build')
+  await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
@@ -220,7 +246,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
 test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', async ({
   page,
 }) => {
-  await page.goto('./#/worlds/4/towns/cogsworth')
+  await page.goto(`${DEV}#/worlds/4/towns/cogsworth`)
   await page.getByRole('link', { name: /Feed Barn/ }).click()
   await expect(heading(page)).toHaveText('Feed Barn')
   await page.getByTestId('menu').click()
@@ -230,7 +256,7 @@ test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', 
 })
 
 test('H-11: the Home crumb also goes back home', async ({ page }) => {
-  await page.goto('./#/build')
+  await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 2/ }).click()
   await page.getByRole('navigation', { name: 'Path' }).getByRole('link', { name: 'Home' }).click()
@@ -240,7 +266,7 @@ test('H-11: the Home crumb also goes back home', async ({ page }) => {
 })
 
 test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page }) => {
-  await page.goto('./#/worlds/4/towns/hearthbake')
+  await page.goto(`${DEV}#/worlds/4/towns/hearthbake`)
   await page.getByRole('link', { name: /Bakery/ }).click()
   await page.reload()
   await expect(heading(page)).toHaveText('Bakery')
@@ -251,7 +277,7 @@ test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page })
 })
 
 test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
-  await page.goto('./#/build')
+  await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page.getByTestId('menu').evaluate((menu) => {

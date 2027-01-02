@@ -1,15 +1,8 @@
 // specs/stalls/w04-warehouse-floor.md §3 and WF-50: which round comes next, and what a result moves. The climb, the fall, the
-// day and a repeated round are the Bakery's (BK-80, BK-81, BK-141), in ../../shared/ladder.ts. Stars and the hint wait (§10).
-import {
-  afterRound,
-  countsAgain,
-  meeting,
-  openOn,
-  startAt,
-  type Climbing,
-  type Counts,
-} from '../../shared/ladder.ts'
+// stars, the day and a repeated round are the Bakery's (BK-80 to BK-85a, BK-141), in ../../shop/climb.ts. The hint waits (§10).
+import { meeting, type Counts } from '../../shared/ladder.ts'
 import { pick, type RandomSource } from '../../shared/random.ts'
+import { FRESH, metBelow, onDay, settle, toLevel, type Climb } from '../../shop/climb.ts'
 import { boardFrom, newBoard, written, type Board, type Kept, type Written } from './board.ts'
 import { judge, type Result } from './result.ts'
 import { drawRound, FIXED, LEVELS, nameOf, WHEELS, type Level, type Round } from './rounds.ts'
@@ -34,7 +27,9 @@ export interface Unfinished extends Job {
   readonly written: Written
 }
 
-export interface FloorState extends Climbing<Level> {
+export interface FloorState extends Climb<Level> {
+  /** The levels whose fixed first round has been submitted (TS-29). */
+  readonly met: readonly Level[]
   readonly lastBay: string | null
   readonly lastPicture: Picture | null
   readonly unfinished: Unfinished | null
@@ -42,10 +37,7 @@ export interface FloorState extends Climbing<Level> {
 
 export function freshState(): FloorState {
   return Object.freeze({
-    level: 1,
-    climb: 0,
-    fall: 0,
-    lastVisitDay: null,
+    ...FRESH,
     met: Object.freeze([]),
     lastBay: null,
     lastPicture: null,
@@ -53,9 +45,11 @@ export function freshState(): FloorState {
   })
 }
 
-/** BK-81. */
-export const startVisit = (state: FloorState, day: string): { state: FloorState; later: boolean } =>
-  openOn(LEVELS, state, day)
+/** BK-81: a later day puts an unfinished round away. */
+export function startVisit(state: FloorState, day: string): { state: FloorState; later: boolean } {
+  const { state: s, laterDay: later } = onDay<Level, FloorState>(LEVELS, state, day)
+  return { state: Object.freeze(later ? { ...s, unfinished: null } : s), later }
+}
 
 /** WF-16: the levels whose first round shows a small hand making the first move. */
 export const handShows = (level: Level): boolean => level <= 2
@@ -88,14 +82,10 @@ export function finishJob(state: FloorState, job: Job, board: Board, random: Ran
     random,
     PICTURES.filter((p) => p !== state.lastPicture),
   )
-  const rung = counts === 'all' ? afterRound(LEVELS, state, right) : state
-  const { level, climb, fall } = rung
+  const moved = settle<Level, FloorState>(LEVELS, state, round.level, right, counts)
   return {
     state: Object.freeze({
-      ...state,
-      level,
-      climb,
-      fall,
+      ...moved.state,
       met: job.first ? meeting(state.met, round.level) : state.met,
       lastBay: nameOf(round.bay),
       lastPicture: picture,
@@ -107,7 +97,7 @@ export function finishJob(state: FloorState, job: Job, board: Board, random: Ran
     again: {
       round,
       first: false,
-      counts: countsAgain(counts, right, level < state.level),
+      counts: moved.again,
       ...(result.outcome === 'total'
         ? { kept: { lines: board.lines, numbers: board.numbers } }
         : {}),
@@ -136,6 +126,11 @@ export function started(job: Job, board: Board): boolean {
   return JSON.stringify(written(board)) !== JSON.stringify(written(boardFor(job)))
 }
 
-/** H-25. */
-export const startAtLevel = (state: FloorState, level: Level, day: string): FloorState =>
-  startAt(LEVELS, state, level, day)
+/** H-25: the builder starts at a level, with its fixed round next and the levels below it met. */
+export function startAtLevel(state: FloorState, level: Level, day: string): FloorState {
+  return Object.freeze({
+    ...toLevel<Level, FloorState>(state, level, day),
+    met: metBelow(LEVELS, state.met, level),
+    unfinished: null,
+  })
+}

@@ -3,6 +3,8 @@ import { makeAster } from '../../drawing/aster.js'
 import { SUN, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
+import { makeClosure } from '../fog/closure.js'
+import { makeFog } from '../fog/fog.js'
 // What every world's map does (specs/towns-and-stalls.md §3.2): the ship lands, the player moves the map about and picks a town, and
 // the world's own transport takes AST-3R there. A world gives its land, its towns' places and its ride.
 
@@ -13,7 +15,8 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 
 /**
  * A world's map. Of the world it takes:
- *   towns, homes (where AST-3R waits at each stop, [x, z]), faces (which way), nameAt (where a town's name stands), pins
+ *   towns, homes (where AST-3R waits at each stop, [x, z]), faces (which way), nameAt (where a town's name stands), pins (where the
+ *   pin over each built town points, by its id)
  *   port: its place and turn, y the pad's height, size and shade the ship's, door how far out and how high, foot of its ramp, walk
  *   from there to its stop
  *   sky, sun, wash, light(R), shadow, pitch, high (whether heights count in where the view looks)
@@ -23,11 +26,24 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
  *   build({ scene, R, S, calm, moving }): draws the world and gives its ride: name, park(spot), go(from, to), its legs, each
  *   with the ways on and off, what each moment of it does and what the ride does first (before), if anything, seat() where
  *   AST-3R is in it, and step(t, dt, { rush, busy })
+ *   fog: for each town that can be closed, the line of points round the land that the fog lies on with it. gates: for each road that can
+ *   be closed, by 'from>to', its bar and its board (../fog/closure.js). fogLift(x, z): how high the land under the fog is as a whole.
+ *   ground(x, z): how high it is at a place
  * A town may say how high it lies (y) and how close the view comes to it (close).
  */
 export function makeWorldMap(
   host,
-  { calm = false, spot = 'spaceport', onPick, onReady, onLost } = {},
+  {
+    calm = false,
+    spot = 'spaceport',
+    isOpen = () => true,
+    roads = () => [],
+    lit: litOn = () => 0,
+    onPick,
+    onReady,
+    onLost,
+    onStep,
+  } = {},
   world,
 ) {
   const { towns: TOWNS, port: PORT, homes: HOME, land: LAND, edge: EDGE, floorAt } = world
@@ -183,7 +199,23 @@ export function makeWorldMap(
       z: side(S.hz, LAND.z0, LAND.z1, H / ppu / tilt / 2, 0.13),
     })
   }
+  /** A closed town is looked at from where its road is closed: there is nothing to see of it but fog. */
+  const gateShot = (way, n) => {
+    const [x, , z] = way.middle,
+      to = [n.x - x, n.z - z],
+      far = Math.hypot(...to),
+      on = Math.min(1, 2.2 / far)
+    return {
+      x: x + to[0] * on,
+      z: z + to[1] * on,
+      ppu: clamp(Math.min(W / (wide() ? 15 : 9), H / (wide() ? 9 : 15)), 26, 90),
+      oy: wide() ? 0 : H * 0.14,
+      ox: wide() ? -W * 0.17 : 0,
+    }
+  }
   const nearShot = (n) => {
+    const way = n.id && !open(n) && doorTo(n.id)
+    if (way) return gateShot(way, n)
     const [across, down, upright, least] = n.close ?? [6.4, 6.2, 9, 44],
       p = clamp(Math.min(W / across, H / (wide() ? down : upright)), least, 120)
     return {
@@ -373,12 +405,15 @@ export function makeWorldMap(
     tags = document.createElement('div')
   tags.className = 'tags'
   host.append(tags)
+  /** Whether the player can go there: it is built, and open to them (TS-62). */
+  const open = (n) => !!n.built && isOpen(n.id)
   for (const n of TOWNS) {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'tag day' + (n.built ? ' built' : '')
+    b.className = 'tag day' + (open(n) ? ' built' : '')
     b.textContent = n.name
-    b.setAttribute('aria-label', n.name + (n.built ? '' : ', not built yet'))
+    const closed = open(n) ? '' : n.built ? ', in the fog' : ', not built yet'
+    b.setAttribute('aria-label', n.name + closed)
     b.onclick = () => pick(n)
     tags.append(b)
     tag[n.id] = b
@@ -386,14 +421,128 @@ export function makeWorldMap(
   /** The edges of the screen that a camera or a rounded corner takes. */
   const safe = { t: 0, r: 0, b: 0, l: 0 }
   /** Over each town that can be gone into. */
-  const pins = world.pins.map((at, i) => {
+  const pin = ({ id }, i) => {
     const el = document.createElement('div')
     el.className = 'pin'
     el.innerHTML =
       '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 45C8 30 3 24 3 17a17 17 0 0 1 34 0c0 7-5 13-17 28z" fill="#fbc84a" stroke="#4a2318" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="17.500" r="6.500" fill="#fff" stroke="#4a2318" stroke-width="3"/></svg>'
     tags.append(el)
-    return { el, at, i }
-  })
+    return { el, at: world.pins[id], i }
+  }
+  const pins = TOWNS.filter(open).map(pin)
+
+  /* what is closed: fog over its land, and a bar over the road there, with a lantern for every stall it takes (TS-63) */
+  const shut = TOWNS.filter((n) => n.built && !open(n)),
+    round = (n) =>
+      Array.from({ length: 20 }, (_, i) => {
+        const a = (i / 20) * 2 * PI
+        return [n.x + Math.cos(a) * 4.6, n.z + Math.sin(a) * 3.8]
+      }),
+    lift = world.fogLift ?? (() => 0),
+    fog =
+      shut.length > 0 &&
+      makeFog(
+        shut.map((n) => ({ id: n.id, line: world.fog?.[n.id] ?? round(n) })),
+        { lift, calm },
+      ),
+    doors = new Map()
+  if (fog) {
+    scene.add(fog.mesh)
+    for (const n of shut) fog.set(n.id, 0)
+  }
+  /** The road to a closed town that the player has come furthest along, if it can be seen. */
+  const doorTo = (id) =>
+    [...doors.values()]
+      .filter((d) => d.to === id && d.root.visible)
+      .sort((a, b) => b.lit / b.lanterns - a.lit / a.lanterns)[0]
+  const tell = (d) =>
+    d.b.setAttribute(
+      'aria-label',
+      `The road to ${TOWNS.find((n) => n.id === d.to).name}: too foggy. Lanterns lit: ${d.lit} of ${d.lanterns}`,
+    )
+  /** The bar on a road, once it is where the player can come to it. */
+  function door({ from, to, takes, lit }) {
+    const key = `${from}>${to}`,
+      place = world.gates?.[key]
+    if (!place || doors.has(key)) return doors.get(key)
+    const d = makeClosure(R, {
+        ...place,
+        lanterns: takes,
+        size: 0.95,
+        back: 0.42,
+        lift: world.ground,
+        calm,
+      }),
+      b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'sign'
+    b.onclick = () => pick(TOWNS.find((n) => n.id === to))
+    tags.append(b)
+    d.light(lit, true)
+    scene.add(d.root)
+    Object.assign(d, { b, from, to })
+    tell(d)
+    doors.set(key, d)
+    gl.shadowMap.needsUpdate = true
+    return d
+  }
+  for (const r of roads()) door(r)
+  /** What the player has earned since the map was drawn: lanterns are lit, and where that was the last one the fog goes (TS-64). */
+  async function refresh() {
+    const now = roads(),
+      opened = shut.filter((n) => open(n) && fog.gone(n.id) < 1),
+      all = [...doors.values()]
+    /** The view goes to a road, and its lanterns are lit one at a time. */
+    const light = async (d, lit) => {
+      await turnTo(d)
+      while (d.lit < lit) {
+        d.light(d.lit + 1)
+        onStep?.('lantern', d.lit)
+        await run(650, () => {})
+      }
+      tell(d)
+      await run(350, () => {})
+    }
+    const turnTo = async (d, n = TOWNS.find(({ id }) => id === d.to)) => {
+      busyNow = true
+      rush = 1
+      near = view = null
+      const shot = { ...(d ? gateShot(d, n) : nearShot(n)), ox: 0, oy: 0 }
+      follow = () => shot
+      await glide(700)
+    }
+    // one that only came a step nearer, and then each that opens, by the road that opened it where there is one
+    for (const d of all) {
+      const r = now.find(({ from, to }) => doors.get(`${from}>${to}`) === d)
+      if (r && r.lit > d.lit) await light(d, r.lit)
+    }
+    for (const n of opened) {
+      const mine = all.filter((d) => d.to === n.id),
+        by = mine.find((d) => litOn(d.from, d.to) >= d.lanterns)
+      if (by && by.lit < by.lanterns) await light(by, by.lanterns)
+      else await turnTo(by ?? mine[0], n)
+      onStep?.('open')
+      await run(700, (k) => {
+        for (const d of mine) d.raise(ease(k))
+      })
+      await run(2600, (k) => fog.set(n.id, k))
+      for (const d of mine) {
+        d.root.visible = false
+        d.b.remove()
+      }
+      tag[n.id].classList.add('built')
+      tag[n.id].setAttribute('aria-label', n.name)
+      tag[n.id].hw = tag[n.id].hh = undefined
+      pins.push(pin(n, pins.length))
+      gl.shadowMap.needsUpdate = true
+    }
+    for (const r of now) door(r)
+    if (follow) {
+      follow = null
+      await glide(700)
+    }
+    busyNow = false
+  }
   function pick(n) {
     if (busyNow || near === n) return
     near = n
@@ -486,7 +635,7 @@ export function makeWorldMap(
       }
     }
     if (near) {
-      if (best === near && near.built) onPick?.(near, true)
+      if (best === near && open(near)) onPick?.(near, true)
       else if (best !== near) unpick()
       return
     }
@@ -571,6 +720,17 @@ export function makeWorldMap(
     })
     heroShade.visible = hero.visible
     heroShade.position.set(S.hx, S.hy + 0.01, S.hz)
+    fog?.step?.(t)
+    for (const d of doors.values()) {
+      if (!d.root.visible) continue
+      d.step(t, dt)
+      const p = onScreen(...d.middle),
+        w = Math.max(48, d.across * V.ppu + 8),
+        h = Math.max(48, 2.5 * V.ppu)
+      d.b.style.width = `${w.toFixed(1)}px`
+      d.b.style.height = `${h.toFixed(1)}px`
+      d.b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`
+    }
     const show = !near && !busyNow
     tags.classList.toggle('on', show)
     const taken = pins.map(({ el, at, i }) => {
@@ -673,6 +833,7 @@ export function makeWorldMap(
     })
     sun.shadow.map?.dispose()
     carrier.dispose?.()
+    if (fog) fog.dispose()
     gl.dispose()
     gl.forceContextLoss()
     cv.remove()
@@ -690,6 +851,7 @@ export function makeWorldMap(
     leave,
     pick: (id) => pick(TOWNS.find((n) => n.id === id)),
     unpick,
+    refresh,
     dispose,
     hero,
     ship,

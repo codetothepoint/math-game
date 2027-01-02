@@ -1,6 +1,9 @@
 // The worlds that are built (specs/worlds/): how each one's map and towns are loaded, and where AST-3R stands as it comes in.
 import type { MakeWorldMap } from '../places/world-map/world-map.js'
-import { BUILT_TOWNS, WORLD_OF, type MakeTown, type TownId } from '../places/town.ts'
+import type { WorldsData } from '../data/worlds.ts'
+import { BUILT_TOWNS, isBuiltTown, WORLD_OF, type MakeTown, type TownId } from '../places/town.ts'
+import { isBuilt, type BuiltStall } from '../stalls/registry.ts'
+import { makeRules, type Rules } from './open.ts'
 import type { Stand } from './save.ts'
 
 export interface BuiltTown {
@@ -64,3 +67,10 @@ export function loadMap(world: number): Promise<MakeWorldMap> {
 export const isBuiltWorld = (world: number): boolean => world in MAPS
 export const townsOf = (world: number): readonly TownId[] =>
   BUILT_TOWNS.filter((id) => WORLD_OF[id] === world)
+/** What opens what, among all that is built (TS-62). */
+export const rulesFor = (data: WorldsData, registry: readonly BuiltStall[]): Rules =>
+  makeRules(data, {
+    world: isBuiltWorld,
+    town: isBuiltTown,
+    stall: (world, id) => isBuilt(registry, world, id),
+  })

@@ -3,6 +3,7 @@
 import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { curve, mouth, sides } from '../town/curves.js'
 import { BLUFF, SHELL, fromRound, offTop } from './bluff.js'
+import { GATES } from './fog.js'
 
 const lerp = (a, b, t) => a + (b - a) * t,
   ease = (t) => t * t * (3 - 2 * t),
@@ -760,6 +761,10 @@ const inRound = (l, m) => (x, z) =>
   ),
   inMeadow = inRound(MEADOWS, 0)
 const busy = (x, z, m) =>
+  // a closed road's board is seen whole
+  Object.values(GATES).some(
+    ({ board: [a, b] }) => Math.abs(a - x) < 1.7 + m && Math.abs(b + 0.3 - z) < 1.3 + m,
+  ) ||
   (x > QUAYSIDE[0] - m && x < QUAYSIDE[2] + m && z > QUAYSIDE[1] - m && z < QUAYSIDE[3] + m) ||
   offWater(x, z) < 0.35 + m ||
   TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < (t.clear ?? 2.35) + m) ||

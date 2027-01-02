@@ -4,9 +4,14 @@
 # from the doc for that reason only. Warehouse Floor's and Loading Dock's lines follow their designs in specs/stalls/.
 # Town games (specs/town-games.md TG-60) were added Dec 25 2026.
 # Every world-4 skill in specs/curriculum/worlds/world-04.yaml is one stall here, and one of them two (`shares`, TS-01).
-# Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the
-# curriculum prerequisites, so this file cannot drift from the skill graph.
+# What builds on what, and "open on arrival", are NOT written here: tools/worlds.py derives them from the
+# curriculum prerequisites, so this file cannot drift from the skill graph. The roads are the ones the world map draws.
 world: 4
+roads: # the ring road, from its two ends (specs/design/world-04/places.md §2)
+  - { from: hearthbake, to: cogsworth }
+  - { from: port-ledger, to: compass-point }
+  - { from: cogsworth, to: fairgrounds }
+  - { from: compass-point, to: fairgrounds }
 towns:
   - id: port-ledger
     name: Port Myriad

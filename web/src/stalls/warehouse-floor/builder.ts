@@ -1,5 +1,5 @@
 // specs/harness.md H-25: Warehouse Floor's builder controls on its Stall screen, on the saved game's own state.
-import type { StallState } from '../registry.ts'
+import type { StallState } from '../types.ts'
 import { builderControls } from '../shared/builder.ts'
 import { localDay } from '../shared/day.ts'
 import { loadState } from '../shared/state.ts'

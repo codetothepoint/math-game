@@ -20,13 +20,17 @@ Checks, for every world that has a town map:
   * every stall names a skill that exists in the curriculum and lives in that world
   * every skill of that world is one stall (no skill missing), and a second stall of the same skill says whose it shares
     (`shares`: the first one's id, in the same town)
+  * a stall that is closed until the player has done well at another names it (`after`: an open stall of the same town)
+  * a town's `opens_after` (optional), how many stalls of the town before it open it, is a whole number from 1 to 9
+  * `roads` are the map's own (specs/towns-and-stalls.md TS-05): each joins two different towns of the world, no two towns
+    twice, and every town is at the start of one or can be come to along them
   * a town's `games` (optional, specs/town-games.md TG-60) have exactly the documented keys, ids
     unique in the town, a known kind, and echo a stall of the same town or `none`
 Derives (never hand-written, so the map cannot drift from the skill graph):
   * per stall: `needs` (in-world prerequisite stalls), `leads_to` (in-world dependent stalls),
     `earlier_needs` (prerequisite skills in earlier worlds)
   * `open_on_arrival`: stalls with no in-world prerequisite
-  * roads: town A -> town B when a stall in B needs a stall in A, with each stall pair listed
+  * links: town A -> town B when a stall in B needs a stall in A, with each stall pair listed
 Worlds without a town map are still listed with their skills, so the harness can show them.
 """
 from __future__ import annotations
@@ -47,15 +51,17 @@ SLUG_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 FILE_RE = re.compile(r"world-(\d\d)\.yaml")
 NAMES = "worlds.yaml"
 NAME_KEYS = {"world", "name", "about"}
-WORLD_KEYS = {"world", "towns"}
+WORLD_KEYS = {"world", "roads", "towns"}
+ROAD_KEYS = {"from", "to"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
-STALL_EXTRA = {"shares"}  # may be left out
+STALL_EXTRA = {"shares", "after"}  # may be left out
 GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
 GAME_KINDS = ("touch", "toy", "puzzle")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
 QUIET_KIND = "touch"  # the kind that says nothing (TG-27)
 NO_ECHO = "none"
+OPENS_AFTER = 3  # how many stalls of the town before it open a town (TS-05, TS-62), where the town says nothing else
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -112,7 +118,7 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
     """Structure only. True when the map is sound enough to cross-check and derive from."""
     before = len(errors)
     if not isinstance(data, dict):
-        errors.append(f"{where}: must be a mapping with world, towns")
+        errors.append(f"{where}: must be a mapping with world, roads, towns")
         return False
     check_keys(where, data, WORLD_KEYS, errors)
     towns = data.get("towns")
@@ -124,7 +130,10 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
         if not isinstance(t, dict):
             errors.append(f"{tw}: must be a mapping")
             continue
-        check_keys(tw, t, TOWN_KEYS, errors, frozenset({"games"}))
+        check_keys(tw, t, TOWN_KEYS, errors, frozenset({"games", "opens_after"}))
+        n = t.get("opens_after", OPENS_AFTER)
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 9:
+            errors.append(f"{tw}: `opens_after` must be a whole number from 1 to 9")
         if "games" in t:
             check_games(tw, t["games"], errors)
         if not is_slug(t.get("id")):
@@ -149,7 +158,41 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
             for key in ("name", "skill", "job", "decision", *(STALL_EXTRA & s.keys())):
                 if not is_text(s.get(key)):
                     errors.append(f"{sw}: `{key}` must be a non-empty one-line string")
-    return len(errors) == before
+    sound = len(errors) == before
+    if sound:
+        check_roads(where, data.get("roads"), [t["id"] for t in towns], errors)
+    return sound
+
+
+def check_roads(where: str, roads: object, towns: list, errors: list[str]) -> None:
+    if not isinstance(roads, list) or not roads:
+        errors.append(f"{where}: `roads` must be a non-empty list")
+        return
+    ways: set[tuple[str, str]] = set()
+    for i, r in enumerate(roads):
+        rw = f"{where}: road #{i + 1}"
+        if not isinstance(r, dict):
+            errors.append(f"{rw}: must be a mapping")
+            continue
+        check_keys(rw, r, ROAD_KEYS, errors)
+        a, b = r.get("from"), r.get("to")
+        for end in (a, b):
+            if end not in towns:
+                errors.append(f"{rw}: {end!r} is no town of this world")
+                return
+        if a == b:
+            errors.append(f"{rw}: goes nowhere")
+        if (a, b) in ways or (b, a) in ways:
+            errors.append(f"{rw}: {a} and {b} have a road already")
+        ways.add((a, b))
+    reached = {t for t in towns if not any(b == t for _, b in ways)}
+    while more := {b for a, b in ways if a in reached} - reached:
+        reached |= more
+    for t in towns:
+        if len(towns) > 1 and not any(t in way for way in ways):
+            errors.append(f"{where}: {t} is on no road")
+        elif t not in reached:
+            errors.append(f"{where}: no road comes to {t} from a town that is open at the start")
 
 
 def check_games(where: str, games: object, errors: list[str]) -> None:
@@ -276,7 +319,8 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
             "grade_name": w["name"],
             "tier": w["tier"],
             "skills": [
-                {"id": s["id"], "title": s["title"], "domain": s["domain_name"]} for s in skills
+                {"id": s["id"], "title": s["title"], "domain": s["domain_name"], "needs": s.get("prerequisites", [])}
+                for s in skills
             ],
             "map": None,
         }
@@ -310,6 +354,8 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
             if sid in town_of:
                 errors.append(f"{where}: duplicate stall id {sid}")
             town_of[sid] = tid
+            if "after" in s and s["after"] not in {o["id"] for o in t["stalls"] if o is not s and "after" not in o}:
+                errors.append(f"{where}: stall {sid}: after names no stall of its town that is open from the start")
             if skill not in nodes:
                 errors.append(f"{where}: stall {sid}: unknown skill {skill}")
             elif skill not in world_skills:
@@ -325,7 +371,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
         errors.append(f"{where}: skill {skill} has no stall")
 
     out_towns = []
-    roads: dict[tuple[str, str], list[dict]] = {}
+    links: dict[tuple[str, str], list[dict]] = {}
     for t in towns:
         out_stalls = []
         for s in t["stalls"]:
@@ -337,7 +383,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
             leads = [] if "shares" in s else [stall_of_skill[d] for d in node.get("dependents", []) if d in stall_of_skill]
             for need in needs:
                 if town_of[need] != t["id"]:
-                    roads.setdefault((town_of[need], t["id"]), []).append(
+                    links.setdefault((town_of[need], t["id"]), []).append(
                         {"from_stall": need, "to_stall": s["id"]}
                     )
             out_stalls.append(
@@ -348,7 +394,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                     "skill_title": node.get("title", ""),
                     "job": s["job"],
                     "decision": s["decision"],
-                    **({"shares": s["shares"]} if "shares" in s else {}),
+                    **{key: s[key] for key in ("shares", "after") if key in s},
                     "needs": needs,
                     "leads_to": leads,
                     "earlier_needs": earlier,
@@ -370,6 +416,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                 "name": t["name"],
                 "subject": t["subject"],
                 "blurb": t["blurb"],
+                "opens_after": t.get("opens_after", OPENS_AFTER),
                 "stalls": out_stalls,
                 "games": [
                     {
@@ -383,10 +430,15 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                 ],
             }
         )
-    out_roads = [
-        {"from_town": a, "to_town": b, "via": via} for (a, b), via in sorted(roads.items())
-    ]
-    return {"towns": out_towns, "roads": out_roads}
+    return {
+        "towns": out_towns,
+        "roads": [
+            {"from_town": r.get("from"), "to_town": r.get("to")}
+            for r in (data.get("roads") if isinstance(data.get("roads"), list) else [])
+            if isinstance(r, dict)  # what isn't sound has been said
+        ],
+        "links": [{"from_town": a, "to_town": b, "via": via} for (a, b), via in sorted(links.items())],
+    }
 
 
 def render(out: dict) -> str:
