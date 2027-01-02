@@ -838,6 +838,7 @@ export const makeTown = (place) => (host, env) => {
     create: (tag) => page.createElement(tag),
     yaw: () => YAW + V.yaw,
     tell: (said) => tell(said),
+    silent: () => quiet,
     play: env.games.play,
     asleep: !!env.games.asleep,
     /** AST-3R goes somewhere for a prank, unless it is sent somewhere else first. */
@@ -1045,13 +1046,15 @@ export const makeTown = (place) => (host, env) => {
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   /** Tells a screen reader what happened. The same words again are said again: to it they are new. */
-  let telling = false
+  let telling = false,
+    quiet = 9 // for how many seconds nothing has been told
   function tell(said) {
     const heard = $('heard'),
       was = heard.textContent
     // what is told at one go is read out together, so that the last of it doesn't take the place of the rest
     heard.textContent = telling ? `${was} ${said}` : was === said ? `${said}\u00a0` : said
     telling = true
+    quiet = 0
     queueMicrotask(() => (telling = false))
   }
   /** What stands there and is no game answers a tap in a small way of its own (town.answers), wherever AST-3R is. */
@@ -2057,6 +2060,7 @@ export const makeTown = (place) => (host, env) => {
     }
     for (const f of town.moving) f(now, dt, agents)
     games.step(now, dt, asleep ? AWAY : me, me)
+    quiet += dt
     crew.step(dt, !busy && !room)
     dozeStep(dt)
     closed.step(now, dt)

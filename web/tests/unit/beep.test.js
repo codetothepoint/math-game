@@ -161,6 +161,17 @@ describe('the beep', () => {
   }, 30_000)
 })
 
+it('TG-33: a dare nobody asked for waits until nothing has been told for three seconds', async () => {
+  const { crew, folk, me, text } = await begin()
+  const sophie = folk.find((w) => w.spec.name === 'Sophie')
+  Object.assign(sophie, { x: me.x + 2, z: me.z, path: [], plan: null, hold: 0 })
+  crew.tell('A duck quacks.')
+  await run(2.5)
+  expect(text()).toBe('A duck quacks.')
+  await run(1.5)
+  expect(text()).toContain('Sophie: ')
+})
+
 describe('TG-09: in Explore', () => {
   it('AST-3R doesn’t beep, and the children dare nobody: a tap shows their name, as on anyone else', async () => {
     const heard = []

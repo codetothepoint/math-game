@@ -23,7 +23,7 @@
 //   crew.beeped(f)   f({ x, z }) at every beep: answering true keeps people from taking the beep as one for them
 //   crew.asked(id, f)   f(w) when that person is tapped: answering true takes the place of showing their name
 const HEARD = 4.6, // how far a beep is heard
-  DARE = { near: 5.5, secs: 5 },
+  DARE = { near: 5.5, secs: 5, after: 3 }, // after: seconds since anything was last told, so that it talks over nothing
   CHEER = ['Oh!', 'Ha!', 'Oh, hello!', 'Well, hello!'],
   BACK = 'Beep!'
 
@@ -50,6 +50,7 @@ export function makeCrew(env) {
     feel,
     play,
     go,
+    silent = () => 9, // for how many seconds nothing has been told
     asleep = false, // in Explore, where nobody dares anybody and AST-3R doesn't beep (TG-09)
   } = env
   const acts = [],
@@ -389,7 +390,13 @@ export function makeCrew(env) {
         return true
       })
       self.watch = () => {
-        if (!told && !on && out(kid) && Math.hypot(kid.x - me.x, kid.z - me.z) < DARE.near)
+        if (
+          !told &&
+          !on &&
+          silent() > DARE.after &&
+          out(kid) &&
+          Math.hypot(kid.x - me.x, kid.z - me.z) < DARE.near
+        )
           self.dare()
       }
     }
