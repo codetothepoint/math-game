@@ -55,6 +55,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...wheel, game: 'party-tables', load: () => import('./party-tables/open.ts') },
   { ...wheel, game: 'pump' },
   { ...wheel, game: 'number-wall', load: () => import('./number-wall/open.ts') },
+  { ...wheel, game: 'thirteen-oclock' },
   { ...fair, game: 'four-colors', load: () => import('./four-colors/open.ts') },
   { ...fair, game: 'three-sticks', load: () => import('./three-sticks/open.ts') },
   { ...fair, game: 'pig-pens', load: () => import('./pig-pens/open.ts') },
