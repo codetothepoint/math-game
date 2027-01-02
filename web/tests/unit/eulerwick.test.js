@@ -214,14 +214,16 @@ describe('room (TS-45; eulerwick.md §3)', () => {
     const size = (p) => Math.abs(p.reduce((s, [a, b], i) => s + a * p.at(i - 1)[1] - p.at(i - 1)[0] * b, 0)) // prettier-ignore
     const fields = lay().map(({ line }) => line).sort((a, b) => size(b) - size(a)).slice(1) // prettier-ignore
     expect(fields).toHaveLength(7)
-    const games = ['cart', 'paper', 'cat'].map((id) => [SPOTS[id].x, SPOTS[id].z])
+    const games = ['cart', 'paper', 'cat', 'ices'].map((id) => [SPOTS[id].x, SPOTS[id].z])
     for (const f of fields) {
       const trees = TREES.filter(([r, u]) => inside(f, seen(r, u))),
         benches = BENCHES.filter(([r, u]) => inside(f, seen(r, u))),
         play = games.filter((p) => inside(f, p))
       // a bench may stand in the shade of its field's tree
       const shared = trees.length && benches.length ? Math.hypot(trees[0][0] - benches[0][0], trees[0][1] - benches[0][1]) < 5 : false // prettier-ignore
-      expect(trees.length + benches.length + play.length - (shared ? 1 : 0)).toBeLessThanOrEqual(1)
+      // Road Crew stands across the middle of its field: a tree at the one end of it, the ice cream cart at the other
+      const ends = trees.length && play.length ? Math.hypot(seen(...trees[0])[0] - play[0][0], seen(...trees[0])[1] - play[0][1]) > 18 : false // prettier-ignore
+      expect(trees.length + benches.length + play.length - (shared || ends ? 1 : 0)).toBeLessThanOrEqual(1) // prettier-ignore
     }
   })
 })
