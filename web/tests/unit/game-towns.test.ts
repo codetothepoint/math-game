@@ -25,6 +25,7 @@ interface ChartEnv {
   onReady(): void
   onPick(world: unknown, globe?: unknown, again?: boolean): void
   onTrip(world: unknown): void
+  onLost(): void
   isOpen(world: number): boolean
 }
 const seen = vi.hoisted(() => ({
@@ -850,6 +851,11 @@ describe('a game to earn your way through', () => {
     }
     expect(await miss(false)).toBe(false)
     expect(await miss(true)).toBe(true)
+    // a lesson over the stall covers it, and no more than that
+    host.topBar({ menuRight: 0, menuBottom: 0, hidden: true })
+    expect($('offer').hidden).toBe(true)
+    host.topBar({ menuRight: 0, menuBottom: 0, hidden: false })
+    expect($('offer').hidden).toBe(false)
     expect($('offer').querySelector('p')!.textContent).toBe(
       'Warehouse Floor is good practice for this. It’s in this town, and the arrow brings you straight back.',
     )
@@ -986,6 +992,7 @@ describe('a game to earn your way through', () => {
     expect($('up').getAttribute('aria-label')).toBe('Back to the star chart')
     grade(4).click() // the same one changes nothing
     expect([$('grades').hidden, seen.trips]).toEqual([true, []])
+    expect(root().activeElement).toBe($('menu'))
     change()
     history.back()
     await vi.waitFor(() => {
@@ -1001,5 +1008,26 @@ describe('a game to earn your way through', () => {
       progress: { grade: 9 },
     })
     expect(section.textContent).toContain('Grade 9 - Equilibria')
+  })
+
+  it('GF-16, GF-34: the picture is lost while the grades are open: they go, and the menu works as ever', async () => {
+    start(newSave(4))
+    await atMenu()
+    $('resume').click()
+    await at('Back to the start menu')
+    $('menu').click()
+    $('panel').querySelector<HTMLElement>('[aria-label=Grade] button')!.click()
+    chart().onLost()
+    expect([$('grades').hidden, $('sorry').hidden]).toEqual([true, false])
+    $('out').click()
+    await vi.waitFor(() => {
+      expect($('title').hidden).toBe(false)
+    })
+    expect([$('grades').hidden, $('title').inert]).toEqual([true, false])
+    $('new').click()
+    $('start').click()
+    grade(9).click()
+    await at('Back to the start menu')
+    expect(store.load()?.progress.grade).toBe(9)
   })
 })

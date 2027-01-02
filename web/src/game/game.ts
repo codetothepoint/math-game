@@ -312,7 +312,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       grade: p && at === 'stars' ? gradeName(p.grade) : null,
     })
     $('card').hidden = busy || !card || asking !== null
-    if (!inStall() || stallBar?.hidden) $('offer').hidden = true
+    if (!inStall()) offerUp = false
+    $('offer').hidden = !offerUp || covered
     if (opening !== null && (opening === MAP.id ? at !== 'valley' : town?.where().game !== opening))
       sayOpening(null)
   }
@@ -473,6 +474,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   const lost = (): void => {
     if (signal.aborted) return
+    if (asking) {
+      asking = null
+      quiet(false)
+    }
     clear()
     const going = session
     trouble(
@@ -679,10 +684,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   /** The stall that an offer led away from: the way out of the other one leads back to it. */
   let cameFrom: Place | null = null
   let offering: Place | null = null
+  let offerUp = false // a lesson or a tool only covers it
   let offerTimer = 0
   function offer(to: Place | null, made?: () => void): void {
     scope.clearTimeout(offerTimer)
     offering = to
+    offerUp = false
     $('offer').hidden = true
     if (!to) return
     const name = stallName(to)
@@ -696,6 +703,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     // once the player has had a look at the result
     offerTimer = scope.setTimeout(() => {
       if (busy || !inStall() || stallBar?.hidden) return
+      offerUp = true
       $('offer').hidden = false
       made?.()
     }, 1400)
@@ -1167,6 +1175,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     b.addEventListener('click', () => {
       play('press')
       const why = asking
+      if (why === 'change' && n === progress()?.grade) {
+        stopAsking()
+        return
+      }
       // A step back from the grades is one from where the pick leads, so nothing of it is taken away and put back.
       asking = null
       quiet(false)
@@ -1200,7 +1212,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   /** What is open follows the new grade, and the ship goes to its world. */
   function changeGrade(grade: number): void {
-    if (grade === progress()?.grade) return
     grow((p) => ({ ...p, grade }))
     arrive(onChart(grade))
     sky?.refresh()

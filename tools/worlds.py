@@ -188,7 +188,9 @@ def check_roads(where: str, roads: object, towns: list, errors: list[str]) -> No
     while more := {b for a, b in ways if a in reached} - reached:
         reached |= more
     for t in towns:
-        if t not in reached:
+        if len(towns) > 1 and not any(t in way for way in ways):
+            errors.append(f"{where}: {t} is on no road")
+        elif t not in reached:
             errors.append(f"{where}: no road comes to {t} from a town that is open at the start")
 
 

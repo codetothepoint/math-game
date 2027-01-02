@@ -2192,6 +2192,8 @@ test('GF-34, TS-66: another grade, from the star chart’s menu, sends the ship 
   await menu.getByRole('button', { name: 'Change' }).tap()
   await expect(grade(page, 4)).toHaveAttribute('aria-current', 'true')
   await grade(page, 9).tap()
+  // the phone is unfolded on the way: the ship is there, and nothing waits for it
+  await page.setViewportSize({ width: 924, height: 891 })
   await expect(page.locator('#card')).toContainText(world(9).name, { timeout: 30_000 })
   await expect(button(page, 'Land here')).toBeVisible()
   await expect

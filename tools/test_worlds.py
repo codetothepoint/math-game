@@ -103,6 +103,7 @@ def main() -> None:
     expect_error("a road to a town that isn't there", real(way, "  - { from: hearthbake, to: nowhere }\n"), "'nowhere' is no town of this world")
     expect_error("a road to where it starts", real(way, "  - { from: hearthbake, to: hearthbake }\n"), "goes nowhere")
     expect_error("a road twice, the other way", real(way, way + "  - { from: cogsworth, to: hearthbake }\n"), "have a road already")
+    expect_error("a town on no road", real("  - { from: cogsworth, to: fairgrounds }\n  - { from: compass-point, to: fairgrounds }\n", ""), "fairgrounds is on no road")
     expect_error("roads that only go round", real(way, way + "  - { from: fairgrounds, to: hearthbake }\n").copy() | {"world-04.yaml": REAL.replace(way, way + "  - { from: fairgrounds, to: hearthbake }\n  - { from: fairgrounds, to: port-ledger }\n", 1)}, "no road comes to hearthbake")
     expect_error("unknown world key", real("world: 4\n", "world: 4\ncolour: blue\n"), "unknown keys ['colour']")
     expect_error("a map names its world", real("world: 4\n", "world: 4\nname: X\n"), "unknown keys ['name']")

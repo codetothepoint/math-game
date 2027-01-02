@@ -135,6 +135,12 @@ describe('what stays open (TS-62)', () => {
     expect(openIn(back, 4)).toEqual(['port-ledger', 'cogsworth', 'hearthbake'])
     expect(rules.isOpenWorld(back, 9)).toBe(true)
     expect(openIn(back, 9)).toEqual(['growth'])
+    // a town they only came to by the keeper's offer keeps its world too
+    const visited = { ...rules.entered(grade(9), 4, 'cogsworth'), grade: 1 }
+    expect([rules.isOpenWorld(visited, 4), rules.isOpenTown(visited, 4, 'cogsworth')]).toEqual([
+      true,
+      true,
+    ])
     // what only the grade had opened closes again
     expect(rules.isOpenWorld({ ...grade(9), grade: 4 }, 9)).toBe(false)
     const earned = well(grade(4), 4, PORT.slice(0, 3))

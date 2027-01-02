@@ -217,9 +217,9 @@ function progress(x: unknown, at: Where, stalls: Save['stalls']): Progress {
   if (typeof x !== 'object' || x === null) return old
   const { grade, well, opened, news } = x as Obj
   if (typeof grade !== 'number' || !Number.isInteger(grade) || grade < 1 || grade > 12) return old
-  const ids = (list: unknown): string[] =>
-    Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string'))] : []
-  return { grade, well: ids(well), opened: ids(opened), news: ids(news) }
+  const ids = (list: unknown, or: readonly string[] = []): readonly string[] =>
+    Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string'))] : or
+  return { grade, well: ids(well, old.well), opened: ids(opened, old.opened), news: ids(news) }
 }
 
 /** They are worth less than the game they are in: what can't be read is dropped (HS-22b). */

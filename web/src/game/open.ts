@@ -159,7 +159,8 @@ export function makeRules(data: WorldsData, built: Built): Rules {
           .map((t) => t.id),
       ])
     },
-    entered: (p, n, id) => (findTown(findWorld(data, n) ?? NOWHERE, id) ? keep(p, [id]) : p),
+    entered: (p, n, id) =>
+      findTown(findWorld(data, n) ?? NOWHERE, id) ? keep(p, [worldKey(n), id]) : p,
     didWell(p, n, stall) {
       if (p.well.includes(stall)) return { progress: p, opens: [], nearer: [] }
       const now: Progress = { ...p, well: [...p.well, stall] },

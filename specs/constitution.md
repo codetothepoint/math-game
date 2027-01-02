@@ -20,7 +20,7 @@ Finishing a level proves nothing. Stars and progression reflect understanding th
 1st through 12th grade are twelve worlds. Each world contains skills that build on skills from earlier worlds. Within a world, skills form a graph, not a line.
 
 ## 6. Self-paced. The player picks the starting grade.
-A new game asks the player which grade they are in, and starts at that grade's world. (Owner, Jan 1, 2027.) From there the player moves at their own pace in whatever direction the skill graph allows. The game never gates the player with an exam.
+A new game asks the player which grade they are in, and starts at that grade's world. (Owner, Jan 1, 2027.) From there the player moves at their own pace along whichever open road they like. The game never gates the player with an exam.
 
 ## 7. Common Core is the backbone, not the boundary.
 The curriculum graph starts from the Common Core State Standards for Mathematics domains and progressions because they are a published, well-structured K–12 sequence. Skills, connections, and ideas outside Common Core are welcome when they make the game better or the math deeper.

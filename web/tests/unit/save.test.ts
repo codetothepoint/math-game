@@ -314,4 +314,12 @@ describe('sessions', () => {
     harnessSession(store, 'functions').stall('drum-machine').write('third')
     expect(store.load()?.where).toEqual({ place: 'town', town: 'hearthbake', stall: null })
   })
+
+  it('GF-09: a part of what is open that can’t be read closes nothing', () => {
+    const text = JSON.parse(writeSave({ ...newSave(4) })) as { progress: object }
+    const read = (more: object) =>
+      readSave(JSON.stringify({ ...text, progress: { ...text.progress, ...more } }))?.progress
+    expect(read({ opened: 'x', news: 3 })).toEqual({ ...before(4), well: [] })
+    expect(read({ well: null })).toEqual({ grade: 4, well: [], opened: [], news: [] })
+  })
 })

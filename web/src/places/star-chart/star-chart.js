@@ -926,7 +926,7 @@ export function makeStarChart(
     name(b, s.w)
     b.onclick = () => pick(s)
     b.onfocus = () => {
-      if (view === 'stars' && !near && b.matches(':focus-visible')) aim(s)
+      if (view === 'stars' && !near && !trip && b.matches(':focus-visible')) aim(s)
     }
     tags.append(b)
     return b
