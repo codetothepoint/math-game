@@ -1,9 +1,12 @@
 // specs/town-games.md TG-32 to TG-39: what holds for every prank, whichever town it is in, tried in the town itself with no picture
 // drawn (./town-stand.js). Each test file that uses this says vi.mock('three', noGraphics) itself.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it as always } from 'vitest'
 import { WORLDS } from '../src/data/worlds.ts'
 import { BUILT_GAMES, gamesOf } from '../src/town-games/registry.ts'
 import { open, probe, run } from './town-stand.js'
+
+/** The long ones are for the full run, which is asked for: MG_TESTS=full. Every change has each prank played to its end, once. */
+export const inFull = always.runIf(process.env.MG_TESTS === 'full')
 
 /**
  * make: the town. world, town: where it is. prank: its id. at: where AST-3R starts. wait: seconds to let the town run first.
@@ -84,65 +87,81 @@ export function prankStands(
     return g
   }
   describe(name, () => {
-    it('TG-38, TG-39: plays to its end, and is found then and not before', async () => {
-      const g = await begin()
-      for (const step of steps) {
-        expect(g.kept[prank]).toBeUndefined()
-        await step(g)
-      }
-      for (let i = 0; i < ends && !g.kept[prank]; i++) await g.run(1)
-      expect(g.kept[prank]).toBe('1')
-      await g.run(2)
-      // somebody may still be saying the last of it
-      for (let i = 0; i < 4 && g.crew.busy().length; i++) await g.run(1)
-      g.over()
-      await g.run(20)
-      g.home()
-      let from = 0
-      for (const s of says) {
-        const i = g.words.findIndex((w, n) => n >= from && (s instanceof RegExp ? s.test(w) : w === s)) // prettier-ignore
-        expect(i, `${s} after ${g.words.slice(0, from).join(' | ')}`).toBeGreaterThanOrEqual(0)
-        from = i + 1
-      }
-      // and it can be played again
-      await steps[0](g)
-    }, 60_000)
-
-    it('TG-36, TG-37: left alone after any step it ends by itself, AST-3R can go anywhere meanwhile, and everybody is given back', async () => {
-      const g = await begin()
-      for (let n = 1; n <= steps.length; n++) {
-        for (const step of steps.slice(0, n)) await step(g)
-        const { stand } = g.probe.town.stalls[stall]
-        g.me.go([...stand])
-        await g.run(quiet + 25)
-        expect(Math.hypot(g.me.x - stand[0], g.me.z - stand[1]), `after step ${n}`).toBeLessThan(
-          1.6,
-        )
+    always(
+      'TG-38, TG-39: plays to its end, and is found then and not before',
+      async () => {
+        const g = await begin()
+        for (const step of steps) {
+          expect(g.kept[prank]).toBeUndefined()
+          await step(g)
+        }
+        for (let i = 0; i < ends && !g.kept[prank]; i++) await g.run(1)
+        expect(g.kept[prank]).toBe('1')
+        await g.run(2)
+        // somebody may still be saying the last of it
+        for (let i = 0; i < 4 && g.crew.busy().length; i++) await g.run(1)
         g.over()
+        await g.run(20)
         g.home()
-        g.me.x = at[0]
-        g.me.z = at[1]
-        g.me.path = []
-      }
-    }, 120_000)
+        let from = 0
+        for (const s of says) {
+          const i = g.words.findIndex((w, n) => n >= from && (s instanceof RegExp ? s.test(w) : w === s)) // prettier-ignore
+          expect(i, `${s} after ${g.words.slice(0, from).join(' | ')}`).toBeGreaterThanOrEqual(0)
+          from = i + 1
+        }
+        // and it can be played again
+        await steps[0](g)
+      },
+      60_000,
+    )
 
-    it('TG-36: going into a stall ends it at once, whatever it has come to', async () => {
-      const g = await begin()
-      for (let n = 1; n <= steps.length; n++) {
-        for (const step of steps.slice(0, n)) await step(g)
-        g.crew.close()
-        g.over()
-        expect(g.crew.said()).toEqual([])
-        await g.run(3)
-      }
-    }, 120_000)
+    inFull(
+      'TG-36, TG-37: left alone after any step it ends by itself, AST-3R can go anywhere meanwhile, and everybody is given back',
+      async () => {
+        const g = await begin()
+        for (let n = 1; n <= steps.length; n++) {
+          for (const step of steps.slice(0, n)) await step(g)
+          const { stand } = g.probe.town.stalls[stall]
+          g.me.go([...stand])
+          await g.run(quiet + 25)
+          expect(Math.hypot(g.me.x - stand[0], g.me.z - stand[1]), `after step ${n}`).toBeLessThan(
+            1.6,
+          )
+          g.over()
+          g.home()
+          g.me.x = at[0]
+          g.me.z = at[1]
+          g.me.path = []
+        }
+      },
+      120_000,
+    )
 
-    it('TS-25: with less movement asked for, it plays to its end all the same', async () => {
-      const g = await begin({ calm: true })
-      for (const step of steps) await step(g)
-      for (let i = 0; i < ends && !g.kept[prank]; i++) await g.run(1)
-      expect(g.kept[prank]).toBe('1')
-    }, 60_000)
+    inFull(
+      'TG-36: going into a stall ends it at once, whatever it has come to',
+      async () => {
+        const g = await begin()
+        for (let n = 1; n <= steps.length; n++) {
+          for (const step of steps.slice(0, n)) await step(g)
+          g.crew.close()
+          g.over()
+          expect(g.crew.said()).toEqual([])
+          await g.run(3)
+        }
+      },
+      120_000,
+    )
+
+    inFull(
+      'TS-25: with less movement asked for, it plays to its end all the same',
+      async () => {
+        const g = await begin({ calm: true })
+        for (const step of steps) await step(g)
+        for (let i = 0; i < ends && !g.kept[prank]; i++) await g.run(1)
+        expect(g.kept[prank]).toBe('1')
+      },
+      60_000,
+    )
     more?.(begin)
   })
 }

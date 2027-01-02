@@ -11,7 +11,7 @@ import {
 } from '../../src/places/cogsworth/games/thirteen-oclock.js'
 import { COG, COGS, SPOTS } from '../../src/places/cogsworth/land.js'
 import { beep, begin, CAUGHT, LAST, later, leave, NEW, RING, STROKE, struck, TURN, TWELVE, WINDOW } from '../../src/town-games/thirteen-oclock/noon.ts' // prettier-ignore
-import { prankStands } from '../prank-stand.js'
+import { inFull, prankStands } from '../prank-stand.js'
 import { open, probe, run } from '../town-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 
@@ -151,97 +151,117 @@ prankStands(
     ends: 40,
   },
   (begin) => {
-    it('CG-1102: a beep too early is only a beep, and with none in time everybody goes on with their day', async () => {
-      const g = await begin()
-      g.tap('evelyn')
-      await g.run(6)
-      const borrowed = g.folk.filter((w) => w.lent).length
-      expect(borrowed).toBeGreaterThan(2)
-      g.beep()
-      await g.run(1)
-      expect(g.words).toContain('Not yet!')
-      await twelve(g)
-      await g.run(4)
-      expect(g.words).toContain('Next time, beep after twelve.')
-      expect(g.words).not.toContain('13')
-      await g.run(4)
-      g.over()
-      // that one is over: a beep is only a beep, and a tap on Evelyn brings noon again
-      g.beep()
-      await g.run(20)
-      expect(g.crew.busy()).toEqual([])
-      g.tap('evelyn')
-      await g.run(4)
-      expect(g.crew.busy()).toEqual(['thirteen-oclock'])
-    }, 30_000)
-    it('CG-1101: dared somewhere else, it waits until the clock can be seen, and a tap tells where to come', async () => {
-      const g = await begin()
-      const [x, z] = [COG.garden.x + 3, COG.garden.z + 3]
-      Object.assign(g.me, { x, z, path: [] })
-      g.tap('evelyn')
-      expect(g.crew.said()).toEqual(['Psst! Wait for twelve bongs. Then beep!'])
-      await g.run(12)
-      expect(g.crew.busy()).toEqual([])
-      g.tap('evelyn')
-      expect(g.crew.said()).toEqual(['Come to the clock! It’s nearly noon.'])
-      g.me.go(SPOT)
-      await g.run(16)
-      expect(g.crew.busy()).toEqual(['thirteen-oclock'])
-    }, 30_000)
-    it('CG-1101: the mouse and noon leave each other alone', async () => {
-      const g = await begin()
-      const { clock } = g.probe.town
-      // out already: noon waits for it
-      g.touch('mouse-and-clock')
-      await g.run(0.2)
-      expect(clock.mouse).toBe(true)
-      g.tap('evelyn')
-      await g.run(3.5)
-      expect(g.crew.busy()).toEqual([])
-      await g.run(6)
-      expect(clock.mouse).toBe(false)
-      expect(g.crew.busy()).toEqual(['thirteen-oclock'])
-      // and at noon a tap on the clock leaves it at home, and its count alone
-      g.kept['mouse-and-clock'] = 'as it was'
-      g.touch('mouse-and-clock')
-      await g.run(1)
-      expect(clock.mouse).toBe(false)
-      expect(g.kept['mouse-and-clock']).toBe('as it was')
-      g.crew.close()
-      expect(g.probe.games.claims('mouse-and-clock')).toBe(false)
-    }, 30_000)
-    it('CG-1101: the hands are at noon while it strikes, and back in their own time afterwards', async () => {
-      const g = await begin()
-      const { clock } = g.probe.town
-      const shows = () =>
-        [clock.hour, clock.minute].map((h) => Math.abs(Math.sin(h.rotation.z / 2)))
-      g.tap('evelyn')
-      await g.run(5)
-      for (const off of shows()) expect(off).toBeLessThan(1e-6)
-      g.crew.close()
-      await g.run(3)
-      const hours = (-clock.hour.rotation.z * 6) / Math.PI
-      expect(hours).toBeGreaterThan(10.1)
-      expect(hours).toBeLessThan(10.4)
-      expect(-clock.minute.rotation.z / (2 * Math.PI)).toBeCloseTo(hours, 6)
-    }, 30_000)
-    it('CG-1104: Elsie comes forward, and is back by her door afterwards, looking the same way', async () => {
-      const g = await begin()
-      const elsie = g.folk.find((w) => w.id === 'clock')
-      const stood = { x: elsie.x, z: elsie.z, face: elsie.face }
-      for (let i = 0; i < 3; i++) {
+    inFull(
+      'CG-1102: a beep too early is only a beep, and with none in time everybody goes on with their day',
+      async () => {
+        const g = await begin()
         g.tap('evelyn')
-        await twelve(g)
+        await g.run(6)
+        const borrowed = g.folk.filter((w) => w.lent).length
+        expect(borrowed).toBeGreaterThan(2)
         g.beep()
-        await g.run(i < 2 ? 1 : 5)
-        if (i < 2) g.crew.close()
-      }
-      expect(Math.hypot(elsie.x - stood.x, elsie.z - stood.z)).toBeGreaterThan(1)
-      g.crew.close()
-      await g.run(6)
-      expect(Math.hypot(elsie.x - stood.x, elsie.z - stood.z)).toBeLessThan(0.05)
-      expect(elsie.face).toBe(stood.face)
-    }, 30_000)
+        await g.run(1)
+        expect(g.words).toContain('Not yet!')
+        await twelve(g)
+        await g.run(4)
+        expect(g.words).toContain('Next time, beep after twelve.')
+        expect(g.words).not.toContain('13')
+        await g.run(4)
+        g.over()
+        // that one is over: a beep is only a beep, and a tap on Evelyn brings noon again
+        g.beep()
+        await g.run(20)
+        expect(g.crew.busy()).toEqual([])
+        g.tap('evelyn')
+        await g.run(4)
+        expect(g.crew.busy()).toEqual(['thirteen-oclock'])
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1101: dared somewhere else, it waits until the clock can be seen, and a tap tells where to come',
+      async () => {
+        const g = await begin()
+        const [x, z] = [COG.garden.x + 3, COG.garden.z + 3]
+        Object.assign(g.me, { x, z, path: [] })
+        g.tap('evelyn')
+        expect(g.crew.said()).toEqual(['Psst! Wait for twelve bongs. Then beep!'])
+        await g.run(12)
+        expect(g.crew.busy()).toEqual([])
+        g.tap('evelyn')
+        expect(g.crew.said()).toEqual(['Come to the clock! It’s nearly noon.'])
+        g.me.go(SPOT)
+        await g.run(16)
+        expect(g.crew.busy()).toEqual(['thirteen-oclock'])
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1101: the mouse and noon leave each other alone',
+      async () => {
+        const g = await begin()
+        const { clock } = g.probe.town
+        // out already: noon waits for it
+        g.touch('mouse-and-clock')
+        await g.run(0.2)
+        expect(clock.mouse).toBe(true)
+        g.tap('evelyn')
+        await g.run(3.5)
+        expect(g.crew.busy()).toEqual([])
+        await g.run(6)
+        expect(clock.mouse).toBe(false)
+        expect(g.crew.busy()).toEqual(['thirteen-oclock'])
+        // and at noon a tap on the clock leaves it at home, and its count alone
+        g.kept['mouse-and-clock'] = 'as it was'
+        g.touch('mouse-and-clock')
+        await g.run(1)
+        expect(clock.mouse).toBe(false)
+        expect(g.kept['mouse-and-clock']).toBe('as it was')
+        g.crew.close()
+        expect(g.probe.games.claims('mouse-and-clock')).toBe(false)
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1101: the hands are at noon while it strikes, and back in their own time afterwards',
+      async () => {
+        const g = await begin()
+        const { clock } = g.probe.town
+        const shows = () =>
+          [clock.hour, clock.minute].map((h) => Math.abs(Math.sin(h.rotation.z / 2)))
+        g.tap('evelyn')
+        await g.run(5)
+        for (const off of shows()) expect(off).toBeLessThan(1e-6)
+        g.crew.close()
+        await g.run(3)
+        const hours = (-clock.hour.rotation.z * 6) / Math.PI
+        expect(hours).toBeGreaterThan(10.1)
+        expect(hours).toBeLessThan(10.4)
+        expect(-clock.minute.rotation.z / (2 * Math.PI)).toBeCloseTo(hours, 6)
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1104: Elsie comes forward, and is back by her door afterwards, looking the same way',
+      async () => {
+        const g = await begin()
+        const elsie = g.folk.find((w) => w.id === 'clock')
+        const stood = { x: elsie.x, z: elsie.z, face: elsie.face }
+        for (let i = 0; i < 3; i++) {
+          g.tap('evelyn')
+          await twelve(g)
+          g.beep()
+          await g.run(i < 2 ? 1 : 5)
+          if (i < 2) g.crew.close()
+        }
+        expect(Math.hypot(elsie.x - stood.x, elsie.z - stood.z)).toBeGreaterThan(1)
+        g.crew.close()
+        await g.run(6)
+        expect(Math.hypot(elsie.x - stood.x, elsie.z - stood.z)).toBeLessThan(0.05)
+        expect(elsie.face).toBe(stood.face)
+      },
+      30_000,
+    )
     /** Who pictures or wonders: everybody whose head one of these is over, in the order they are in the town. */
     const under = (g, kind, up) => {
       const { onScreen } = g.probe
@@ -260,64 +280,76 @@ prankStands(
       for (const [id, far] of whose) expect(far, id).toBeLessThan(25)
       return whose.map(([id]) => id).sort()
     }
-    it('CG-1103: each who came gets a "?", and the second time their own watch, Elsie too, and Evelyn neither', async () => {
-      vi.stubGlobal('innerWidth', 1600)
-      vi.stubGlobal('innerHeight', 1600)
-      const g = await begin({ calm: true })
-      g.tap('evelyn')
-      for (const time of [1, 2]) {
-        await twelve(g)
-        const came = g.folk.filter((w) => w.lent && w.id !== 'evelyn').map((w) => w.id).sort() // prettier-ignore
-        expect(came).toContain('clock')
-        expect(came.length).toBeGreaterThan(2)
-        g.beep()
-        await g.run(1.8)
-        expect(under(g, '.noise', 2.3)).toEqual(came)
-        await g.run(1)
-        expect(under(g, '.think', 2.45)).toEqual(time > 1 ? came : [])
-        await g.run(3)
-      }
-    }, 30_000)
-    it('CG-1103: whoever was still on the way at the thirteenth stroke comes the rest of it at the next noon', async () => {
-      const g = await begin()
-      g.tap('evelyn')
-      await g.run(2.5)
-      const off = (w) => Math.min(...SEATS.map((s) => Math.hypot(s[0] - w.x, s[1] - w.z)))
-      const [w] = g.folk
-        .filter((f) => f.lent && f.path.length && f.id !== 'evelyn')
-        .sort((a, b) => off(b) - off(a)) // who has furthest to go
-      w.v = 0.05 // held up
-      await twelve(g)
-      g.beep()
-      await g.run(5)
-      expect(w.path).toEqual([])
-      expect(off(w)).toBeGreaterThan(1)
-      await twelve(g)
-      expect(off(w)).toBeLessThan(0.3)
-    }, 30_000)
-    it('CG-1102: from beyond fifteen units or so nobody takes a beep for the clock’s', async () => {
-      for (const [away, counts] of [
-        [13.5, true],
-        [16.5, false],
-      ]) {
-        const g = await begin()
-        const go = (d) => Object.assign(g.me, { x: at.x, z: at.z + d, path: [] })
+    inFull(
+      'CG-1103: each who came gets a "?", and the second time their own watch, Elsie too, and Evelyn neither',
+      async () => {
+        vi.stubGlobal('innerWidth', 1600)
+        vi.stubGlobal('innerHeight', 1600)
+        const g = await begin({ calm: true })
         g.tap('evelyn')
-        await g.run(6)
-        go(away)
-        g.beep()
-        await g.run(1)
-        expect(g.words.includes('Not yet!'), `${away}`).toBe(counts)
+        for (const time of [1, 2]) {
+          await twelve(g)
+          const came = g.folk.filter((w) => w.lent && w.id !== 'evelyn').map((w) => w.id).sort() // prettier-ignore
+          expect(came).toContain('clock')
+          expect(came.length).toBeGreaterThan(2)
+          g.beep()
+          await g.run(1.8)
+          expect(under(g, '.noise', 2.3)).toEqual(came)
+          await g.run(1)
+          expect(under(g, '.think', 2.45)).toEqual(time > 1 ? came : [])
+          await g.run(3)
+        }
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1103: whoever was still on the way at the thirteenth stroke comes the rest of it at the next noon',
+      async () => {
+        const g = await begin()
+        g.tap('evelyn')
+        await g.run(2.5)
+        const off = (w) => Math.min(...SEATS.map((s) => Math.hypot(s[0] - w.x, s[1] - w.z)))
+        const [w] = g.folk
+          .filter((f) => f.lent && f.path.length && f.id !== 'evelyn')
+          .sort((a, b) => off(b) - off(a)) // who has furthest to go
+        w.v = 0.05 // held up
         await twelve(g)
-        go(away)
         g.beep()
-        await g.run(1)
-        expect(g.crew.said().includes('13') || g.words.includes('13'), `${away}`).toBe(counts)
-        await g.run(3.5)
-        expect(g.words.includes('Next time, beep after twelve.'), `${away}`).toBe(!counts)
-        g.crew.close()
-      }
-    }, 30_000)
+        await g.run(5)
+        expect(w.path).toEqual([])
+        expect(off(w)).toBeGreaterThan(1)
+        await twelve(g)
+        expect(off(w)).toBeLessThan(0.3)
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1102: from beyond fifteen units or so nobody takes a beep for the clock’s',
+      async () => {
+        for (const [away, counts] of [
+          [13.5, true],
+          [16.5, false],
+        ]) {
+          const g = await begin()
+          const go = (d) => Object.assign(g.me, { x: at.x, z: at.z + d, path: [] })
+          g.tap('evelyn')
+          await g.run(6)
+          go(away)
+          g.beep()
+          await g.run(1)
+          expect(g.words.includes('Not yet!'), `${away}`).toBe(counts)
+          await twelve(g)
+          go(away)
+          g.beep()
+          await g.run(1)
+          expect(g.crew.said().includes('13') || g.words.includes('13'), `${away}`).toBe(counts)
+          await g.run(3.5)
+          expect(g.words.includes('Next time, beep after twelve.'), `${away}`).toBe(!counts)
+          g.crew.close()
+        }
+      },
+      30_000,
+    )
     /** On to where AST-3R has the bell. */
     const bell = async (g) => {
       for (let i = 0; i < 3; i++) {
@@ -328,7 +360,7 @@ prankStands(
         if (i < 2) g.crew.close()
       }
     }
-    it.each([
+    inFull.each([
       [844, 390],
       [390, 844],
     ])(
@@ -373,29 +405,37 @@ prankStands(
       },
       30_000,
     )
-    it('CG-1105: found once the quarter of a minute is over, also for who goes off while Elsie is saying so', async () => {
-      const g = await begin()
-      await bell(g)
-      for (let i = 0; i < 300 && !g.crew.said().includes('Ha! Same time tomorrow?'); i++) {
-        expect(g.kept['thirteen-oclock']).toBeUndefined()
-        await g.run(0.1)
-      }
-      g.crew.close()
-      expect(g.kept['thirteen-oclock']).toBe('1')
-    }, 30_000)
-    it('AD-12: Evelyn is back on the cogs afterwards, and her shadow was on the ground all along', async () => {
-      const g = await begin()
-      const evelyn = g.folk.find((w) => w.id === 'evelyn')
-      const low = () =>
-        expect(evelyn.fig.position.y + evelyn.fig.children[0].position.y).toBeCloseTo(0.012, 6)
-      g.tap('evelyn')
-      await g.run(6, low)
-      g.beep()
-      await g.run(1, low)
-      g.crew.close()
-      await g.run(12, low)
-      expect(Math.min(...COGS.map((c) => Math.abs(Math.hypot(evelyn.x - c.x, evelyn.z - c.z) - c.r)))).toBeLessThan(0.6) // prettier-ignore
-    }, 30_000)
+    inFull(
+      'CG-1105: found once the quarter of a minute is over, also for who goes off while Elsie is saying so',
+      async () => {
+        const g = await begin()
+        await bell(g)
+        for (let i = 0; i < 300 && !g.crew.said().includes('Ha! Same time tomorrow?'); i++) {
+          expect(g.kept['thirteen-oclock']).toBeUndefined()
+          await g.run(0.1)
+        }
+        g.crew.close()
+        expect(g.kept['thirteen-oclock']).toBe('1')
+      },
+      30_000,
+    )
+    inFull(
+      'AD-12: Evelyn is back on the cogs afterwards, and her shadow was on the ground all along',
+      async () => {
+        const g = await begin()
+        const evelyn = g.folk.find((w) => w.id === 'evelyn')
+        const low = () =>
+          expect(evelyn.fig.position.y + evelyn.fig.children[0].position.y).toBeCloseTo(0.012, 6)
+        g.tap('evelyn')
+        await g.run(6, low)
+        g.beep()
+        await g.run(1, low)
+        g.crew.close()
+        await g.run(12, low)
+        expect(Math.min(...COGS.map((c) => Math.abs(Math.hypot(evelyn.x - c.x, evelyn.z - c.z) - c.r)))).toBeLessThan(0.6) // prettier-ignore
+      },
+      30_000,
+    )
   },
 )
 it('TG-15: by its name, AST-3R goes to where the clock can be seen, and it gets to be noon', async () => {

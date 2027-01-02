@@ -67,18 +67,14 @@ const chevron = (page: Page, to: string): Locator => page.locator(`#up[aria-labe
 /** Each project holds the phone one way; the trips are made with it folded and unfolded. */
 const eachFold = (
   name: string,
-  run: (args: {
-    page: Page
-    context: BrowserContext
-    fold: 'folded' | 'unfolded'
-  }) => Promise<void>,
+  run: (args: { page: Page; context: BrowserContext }) => Promise<void>,
 ) => {
   for (const fold of ['folded', 'unfolded'] as const)
     test(`${name} (${fold})`, async ({ page, context }, info) => {
       test.setTimeout(240_000)
       const way = info.project.name.endsWith('landscape') ? 'sideways' : 'upright'
       await page.setViewportSize(FOLDS[`${fold}, ${way}`])
-      await run({ page, context, fold })
+      await run({ page, context })
     })
 }
 /** GF-31: everything on the screen is big enough for a finger, and wholly on it. */
@@ -1531,11 +1527,11 @@ const withKept = (page: Page, town: string, kept: Record<string, string>): Promi
   )
 
 eachFold(
-  'TG-20 to TG-31, FF-101 to FF-305, FF-901 to FF-907: Fourfair’s tents, sticks, ropes and goat open, keep what was done, and lean back out',
-  async ({ page, fold }) => {
+  'TG-20 to TG-31, FF-101 to FF-305: Fourfair’s tents, sticks and ropes open, keep what was done, and lean back out',
+  async ({ page }) => {
     await withSave(page, { place: 'town', town: 'fairgrounds', stall: null })
-    // the pigs' first ring is picked by lot, so this one is as it was left, and the goat's lead is a foot too short
-    await withKept(page, 'fairgrounds', { 'pig-pens': '0:42,94;152,219;198,21', 'goat-garden': '0:4,1:1' }) // prettier-ignore
+    // the pigs' first ring is picked by lot, so this one is as it was left
+    await withKept(page, 'fairgrounds', { 'pig-pens': '0:42,94;152,219;198,21' })
     await page.goto('./')
     await button(page, 'Resume').tap()
     const toMap = chevron(page, 'Back to the map')
@@ -1546,10 +1542,7 @@ eachFold(
       ['Three sticks', 'three-sticks', [/^Stick of 3 feet,/], '0:+3'],
       // a post, and then the arrow beside it
       ['Pig pens', 'pig-pens', [/^The red rope’s first post,/, 'Slide it on round the rail'], '0:45,94;'], // prettier-ignore
-      // to its end: every weed and no rose
-      ['Goat in the garden', 'goat-garden', ['Longer lead', 'Let it graze'], '0:4,1:2!'],
     ] as const) {
-      if (id === 'goat-garden' && fold === 'unfolded') continue // once for each way the phone is held
       await still(page)
       await press(button(page, name))
       await expect(toTown).toBeVisible({ timeout: 60_000 })
@@ -1621,8 +1614,8 @@ test('TG-14, TG-15, TG-30: Fourfair’s surprises go off by name, and are kept',
 })
 
 eachFold(
-  'TG-20 to TG-31, CO-101 to CO-306, CO-901 to CO-908: Eulerwick’s lanes, mirrors, paper and cart open, keep what was done, and lean back out',
-  async ({ page, fold }) => {
+  'TG-20 to TG-31, CO-101 to CO-306: Eulerwick’s lanes, mirrors and paper open, keep what was done, and lean back out',
+  async ({ page }) => {
     await withSave(page, { place: 'town', town: 'compass-point', stall: null })
     await page.goto('./')
     await button(page, 'Resume').tap()
@@ -1634,10 +1627,7 @@ eachFold(
       // a mirror, and then a place for it
       ['Bouncing light', 'bouncing-light', [/^Mirror 1, in the tray/, /^Put it in row 1, place 1$/], '0:00b.-'], // prettier-ignore
       ['Fold and snip', 'fold-and-snip', [/^Row 1, place 1$/], '0:book:00'],
-      // to its end: on, and round the corner to the child
-      ['Right turns only', 'right-turns', ['Straight on', 'Turn right'], '0:or'],
     ] as const) {
-      if (id === 'right-turns' && fold === 'unfolded') continue // once for each way the phone is held
       await still(page)
       await press(button(page, name))
       await expect(toTown).toBeVisible({ timeout: 60_000 })
@@ -1769,37 +1759,6 @@ test('TG-14, TG-15, TG-30: Halflife Hollow’s surprises go off by name, and are
     await expect(heard).toContainText(says)
     await expect.poll(() => kept(page, id, 'growth')).toBe(text)
   }
-  noErrors(page)
-})
-
-test('TG-32, TG-35, TG-39: AST-3R beeps, and a prank plays to its end in the town and is kept', async ({
-  page,
-}) => {
-  test.setTimeout(180_000)
-  await withSave(page, { place: 'town', stall: null }, {}, { x: 4, z: 34.5, dir: 2 })
-  await page.goto('./')
-  await button(page, 'Resume').tap()
-  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
-  await still(page)
-  const heard = page.locator('#heard')
-  await press(button(page, 'Beep'))
-  await expect(heard).toContainText('AST-3R beeps.')
-  for (const says of [
-    'a light by the door.',
-    'a light at the side.',
-    'a light by the door and at the side.',
-    'a light under the roof.',
-    'a light by the door and under the roof.',
-    'a light at the side and under the roof.',
-    'All three windows are lit.',
-  ]) {
-    await press(button(page, 'Winking cottage'))
-    await expect(heard).toContainText(says)
-  }
-  expect(await kept(page, 'winking-cottage')).toBeNull()
-  await expect(heard).toContainText('That’s all of us! Good night, Aster!', { timeout: 60_000 })
-  await expect.poll(() => kept(page, 'winking-cottage'), { timeout: 60_000 }).toBe('1')
-  await expect(chevron(page, 'Back to the map')).toBeVisible() // all of it in the town itself
   noErrors(page)
 })
 

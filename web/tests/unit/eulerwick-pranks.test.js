@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeCompassPoint } from '../../src/places/compass-point/compass-point.js'
 import { height, inland, SPOTS } from '../../src/places/compass-point/land.js'
 import { ends, ENOUGH, hand, LONGEST, NEW, OFF, push, THERE, way, WAYS } from '../../src/town-games/which-way/sign.ts' // prettier-ignore
-import { prankStands } from '../prank-stand.js'
+import { inFull, prankStands } from '../prank-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 
 describe('Which way to the sea?: its rules', () => {
@@ -84,31 +84,35 @@ prankStands(
     quiet: LONGEST + 9,
   },
   (begin) => {
-    it('CO-802: two to four of them come along each time, to where it points and never off the level ground', async () => {
-      const g = await begin()
-      for (const [dx, dz] of [
-        [0, 1],
-        [-1, 0],
-        [0, -1],
-      ]) {
-        g.touch()
-        let [most, far] = [0, 0]
-        await g.run(12, () => {
-          const all = crowd(g)
-          most = Math.max(most, all.length)
-          for (const w of all) {
-            far = Math.max(far, (w.x - SPOTS.sea.x) * dx + (w.z - SPOTS.sea.z) * dz)
-            expect(height(w.x, w.z), w.id).toBe(0)
-            expect(inland(w.x, w.z), w.id).toBeGreaterThan(1)
-          }
-        })
-        expect(most).toBeGreaterThanOrEqual(2)
-        expect(most).toBeLessThanOrEqual(4)
-        expect(far).toBeGreaterThan(3)
-      }
-    }, 30_000)
+    inFull(
+      'CO-802: two to four of them come along each time, to where it points and never off the level ground',
+      async () => {
+        const g = await begin()
+        for (const [dx, dz] of [
+          [0, 1],
+          [-1, 0],
+          [0, -1],
+        ]) {
+          g.touch()
+          let [most, far] = [0, 0]
+          await g.run(12, () => {
+            const all = crowd(g)
+            most = Math.max(most, all.length)
+            for (const w of all) {
+              far = Math.max(far, (w.x - SPOTS.sea.x) * dx + (w.z - SPOTS.sea.z) * dz)
+              expect(height(w.x, w.z), w.id).toBe(0)
+              expect(inland(w.x, w.z), w.id).toBeGreaterThan(1)
+            }
+          })
+          expect(most).toBeGreaterThanOrEqual(2)
+          expect(most).toBeLessThanOrEqual(4)
+          expect(far).toBeGreaterThan(3)
+        }
+      },
+      30_000,
+    )
 
-    it.each([5, 9])('CO-802, CO-803: pushed every %i seconds, nobody tells of where it pointed before, and Elijah waits for the cat', async (apart) => {
+    inFull.each([5, 9])('CO-802, CO-803: pushed every %i seconds, nobody tells of where it pointed before, and Elijah waits for the cat', async (apart) => {
       const g = await begin()
       for (let i = 0; i < 3; i++) {
         g.touch()
@@ -129,7 +133,7 @@ prankStands(
       expect(g.words).toContain('Follow that flag!')
     }, 30_000) // prettier-ignore
 
-    it.each([false, true])('CO-803, CO-805: the flag is in its holder, then at AST-3R’s back wherever it goes, and then in its holder again (calm: %s)', async (calm) => {
+    inFull.each([false, true])('CO-803, CO-805: the flag is in its holder, then at AST-3R’s back wherever it goes, and then in its holder again (calm: %s)', async (calm) => {
       const g = await begin({ calm })
       const flag = stick(g)
       const at = () => flag.position.toArray()
@@ -168,56 +172,74 @@ prankStands(
       home()
     }, 60_000) // prettier-ignore
 
-    it('CO-804: they follow in a line, each behind the one before, and stop where AST-3R stops', async () => {
-      const g = await begin()
-      for (let i = 0; i < 3; i++) await shove(g)
-      await g.run(4)
-      // along the lane to Stained Glass, and there it waits
-      g.me.go([-9, -9])
-      await g.run(14)
-      const all = crowd(g)
-        .map((w) => Math.hypot(w.x - g.me.x, w.z - g.me.z))
-        .sort((a, b) => a - b)
-      expect(all.length).toBeGreaterThanOrEqual(2)
-      all.forEach((d, i) => expect(d, `${i}`).toBeLessThan(1.6 * (i + 1) + 1.5))
-      for (const [i, d] of all.entries()) if (i) expect(d - all[i - 1]).toBeGreaterThan(0.6)
-      const still = crowd(g).map((w) => [w.x, w.z])
-      await g.run(3)
-      crowd(g).forEach((w, i) => expect(Math.hypot(w.x - still[i][0], w.z - still[i][1])).toBeLessThan(0.5)) // prettier-ignore
-      // the signpost isn't turned meanwhile
-      const words = g.words.length
-      g.touch()
-      await g.run(3)
-      expect(g.words).toHaveLength(words)
-    }, 40_000)
+    inFull(
+      'CO-804: they follow in a line, each behind the one before, and stop where AST-3R stops',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 3; i++) await shove(g)
+        await g.run(4)
+        // along the lane to Stained Glass, and there it waits
+        g.me.go([-9, -9])
+        await g.run(14)
+        const all = crowd(g)
+          .map((w) => Math.hypot(w.x - g.me.x, w.z - g.me.z))
+          .sort((a, b) => a - b)
+        expect(all.length).toBeGreaterThanOrEqual(2)
+        all.forEach((d, i) => expect(d, `${i}`).toBeLessThan(1.6 * (i + 1) + 1.5))
+        for (const [i, d] of all.entries()) if (i) expect(d - all[i - 1]).toBeGreaterThan(0.6)
+        const still = crowd(g).map((w) => [w.x, w.z])
+        await g.run(3)
+        crowd(g).forEach((w, i) => expect(Math.hypot(w.x - still[i][0], w.z - still[i][1])).toBeLessThan(0.5)) // prettier-ignore
+        // the signpost isn't turned meanwhile
+        const words = g.words.length
+        g.touch()
+        await g.run(3)
+        expect(g.words).toHaveLength(words)
+      },
+      40_000,
+    )
 
-    it('CO-805: nowhere near the sea it is over after a minute and a half all the same, and has been a lovely walk', async () => {
-      const g = await begin()
-      for (let i = 0; i < 3; i++) await shove(g)
-      await g.run(LONGEST + 12)
-      expect(g.words.at(-1)).toBe('What a lovely walk.')
-      expect(g.kept['which-way']).toBe('1')
-      g.over()
-    }, 40_000)
+    inFull(
+      'CO-805: nowhere near the sea it is over after a minute and a half all the same, and has been a lovely walk',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 3; i++) await shove(g)
+        await g.run(LONGEST + 12)
+        expect(g.words.at(-1)).toBe('What a lovely walk.')
+        expect(g.kept['which-way']).toBe('1')
+        g.over()
+      },
+      40_000,
+    )
 
-    it('TG-33: Chandra dares the player', async () => {
-      const g = await begin()
-      g.tap('chandra')
-      expect(g.crew.said()).toEqual(['Psst! Give the signpost that says “Sea” a little push.'])
-    }, 30_000)
+    inFull(
+      'TG-33: Chandra dares the player',
+      async () => {
+        const g = await begin()
+        g.tap('chandra')
+        expect(g.crew.said()).toEqual(['Psst! Give the signpost that says “Sea” a little push.'])
+      },
+      30_000,
+    )
 
-    it('CO-801: a tap while it is turning is no more, and pushes one after another are enough', async () => {
-      const g = await begin()
-      g.touch()
-      await g.run(4)
-      for (let i = 0; i < 6; i++) g.touch()
-      await g.run(1.5)
-      g.touch()
-      await g.run(0.1)
-      // that was the second and the third
-      expect(g.words.filter((w) => Object.values(OFF).includes(w)).length).toBeGreaterThanOrEqual(3)
-      await g.run(14)
-      expect(g.words).toContain('Follow that flag!')
-    }, 30_000)
+    inFull(
+      'CO-801: a tap while it is turning is no more, and pushes one after another are enough',
+      async () => {
+        const g = await begin()
+        g.touch()
+        await g.run(4)
+        for (let i = 0; i < 6; i++) g.touch()
+        await g.run(1.5)
+        g.touch()
+        await g.run(0.1)
+        // that was the second and the third
+        expect(g.words.filter((w) => Object.values(OFF).includes(w)).length).toBeGreaterThanOrEqual(
+          3,
+        )
+        await g.run(14)
+        expect(g.words).toContain('Follow that flag!')
+      },
+      30_000,
+    )
   },
 )

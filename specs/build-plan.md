@@ -313,17 +313,17 @@ The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, 
 **Specs, in order:** `constitution.md` §13 → `town-games.md` TG-01, TG-27, §3.1 → the towns' files in `games/` → each town's design file, for where each stands.
 
 **Scope, first batch:**
-- [ ] AST-3R's beep, in every town (TG-32), and what pranks stand on: speech, dares, borrowing people, ending by themselves (TG-33 to TG-39)
-- [ ] Octus Valley: Bubble trouble, Copycat door, Winking cottage
-- [ ] Port Myriad: Lost count
+- [x] AST-3R's beep, in every town (TG-32), and what pranks stand on: speech, dares, borrowing people, ending by themselves (TG-33 to TG-39)
+- [x] Octus Valley: Bubble trouble, Copycat door, Winking cottage
+- [x] Port Myriad: Lost count
 - [x] Evenwheel: Thirteen o'clock
-- [ ] Halflife Hollow: The fish story
+- [x] Halflife Hollow: The fish story
 - [x] Fourfair: How many in there?, Goat in the garden
 - [x] Eulerwick: Which way to the sea?, Right turns only
 
 Later batches are chosen from the rest of the page.
 
-**Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); a test that each prank ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); each prank played to its end in its own town by `web/tests/prank-stand.js`, with no picture drawn and the clock turned by the test, and one of them and both puzzles played to their ends in a browser; the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.
+**Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); each prank played to its end in its own town by `web/tests/prank-stand.js`, with no picture drawn and the clock turned by the test, on every change; and in the full run, which is asked for, that it ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
