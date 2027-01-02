@@ -94,7 +94,7 @@ async function played(page: Page) {
     .toBe(true)
 }
 
-test('an installed copy says so, also once nothing is served, and touches only what was its own', async ({
+test('an installed copy says so, also once nothing is served, and touches only what was its own @moved', async ({
   page,
 }) => {
   await installed(page)
@@ -119,7 +119,7 @@ test('an installed copy says so, also once nothing is served, and touches only w
   await expect(page).toHaveTitle('New game')
 })
 
-test('a tab goes on to the new address by itself, with the saved game', async ({ page }) => {
+test('a tab goes on to the new address by itself, with the saved game @moved', async ({ page }) => {
   await played(page)
   served = 'moved'
   await page.goto('about:blank')
@@ -128,7 +128,7 @@ test('a tab goes on to the new address by itself, with the saved game', async ({
   expect(await page.evaluate(() => localStorage.getItem('mg-game'))).toBe(SAVE)
 })
 
-test('the developer build’s old address leads to its new one, and stays there when nothing is served', async ({
+test('the developer build’s old address leads to its new one, and stays there when nothing is served @moved', async ({
   page,
 }) => {
   await installed(page)
@@ -145,7 +145,7 @@ test('the developer build’s old address leads to its new one, and stays there 
   await expect(page.locator('#go')).toHaveAttribute('href', '/countless-worlds/dev/')
 })
 
-test('a network that never answers still shows something within a few seconds', async ({
+test('a network that never answers still shows something within a few seconds @moved', async ({
   page,
 }) => {
   await installed(page)
@@ -162,7 +162,7 @@ test('a network that never answers still shows something within a few seconds', 
   expect(await open(page)).toBe('Old game')
 })
 
-test('updated behind its back, a copy opened offline is still the old game, and online says it moved', async ({
+test('updated behind its back, a copy opened offline is still the old game, and online says it moved @moved', async ({
   page,
   context,
 }) => {
