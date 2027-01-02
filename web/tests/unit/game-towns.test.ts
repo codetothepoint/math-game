@@ -348,6 +348,7 @@ describe('the game with two towns', () => {
       'ringing-buoys',
       'napiers-rooster',
       'fussy-gulls',
+      'lost-count',
     ]) // its own, and none of Octus Valley's
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({
