@@ -109,7 +109,7 @@ describe('screens', () => {
     expect(items).toContain('Pigeon pizza · toy · echoes Pizza Counter · Built')
     expect(items).toContain('Quilt animals · puzzle · echoes Fabric Shop · Built')
     const fair = show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')
-    expect(fair?.children).toHaveLength(7)
+    expect(fair?.children).toHaveLength(9)
     expect(show('#/worlds/9/towns/functions').querySelector('[data-testid="games"]')).toBeNull()
   })
 

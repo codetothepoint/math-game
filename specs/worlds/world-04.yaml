@@ -348,7 +348,7 @@ towns:
       - id: how-many
         name: How many in there?
         kind: prank
-        dare: "Psst! How many acrobats are behind that curtain?"
+        dare: "Psst! How many acrobats are in the wagon with the curtain?"
         echoes: none
       - id: goat-garden
         name: Goat in the garden
