@@ -105,7 +105,8 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
         $('sorry').hidden = false
       })
       .finally(() => {
-        $('wheel').setAttribute('hidden', '')
+        // Left before it was there: nothing is on the page any more.
+        if (!scope.signal.aborted) $('wheel').setAttribute('hidden', '')
       })
   }
   $('again').addEventListener('click', () => {

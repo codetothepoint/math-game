@@ -1155,6 +1155,9 @@ test('TS-59, TS-60: World 4’s stalls have the notepad and no calculator, and i
     await roomForAFinger(page, `${stall} under the notepad`)
     await pad.tap()
     await expect(notes).toBeHidden()
+    // Putting it away takes a step back in the browser too (GF-24), which comes a moment later: it is this stall's, not the next one's.
+    await page.waitForFunction(() => !(history.state as { mgIn?: number } | null)?.mgIn)
+    expect(page.url()).toContain(`/stalls/${stall}/play`)
   }
   noErrors(page)
 })
