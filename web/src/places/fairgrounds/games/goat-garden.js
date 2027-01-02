@@ -1,26 +1,18 @@
-import {
-  free,
-  lawnOf,
-  LAWNS,
-  NEW,
-  read,
-  SIZE,
-  within,
-} from '../../../town-games/goat-garden/garden.ts'
+import { lawnOf, LAWNS, NEW, read, SIZE, within } from '../../../town-games/goat-garden/garden.ts'
 import { put, span } from '../../town/copies.js'
 import { goatHead, goatLeg, goatTrunk, HIPS } from '../beasts.js'
 import { before, LAWN_EDGE as EDGE, SPOTS } from '../land.js'
 import { FAIR } from '../parts.js'
-// The weeds and roses on the lawn (../sights.js), and the goat on its lead, as the player left them (specs/games/w04-fairgrounds.md FF-901, FF-907).
-// The goat grazes about within its lead. It wears a harness round its middle, and nothing round its neck.
+// The weeds and roses on the lawn (../sights.js), and the goat on its leash, as the player left them (specs/games/w04-fairgrounds.md FF-901, FF-907).
+// The goat grazes about within its leash. It wears a harness round its middle, and nothing round its neck.
 const S = SPOTS.lawn,
   FOOT = S.size,
   [W, D] = [(SIZE.w * FOOT) / 2, (SIZE.h * FOOT) / 2],
   COAT = 5,
   BIG = 0.9,
   FEW = 0.68,
-  /** How high the lead is on the peg, and on the harness. */
-  TIED = 0.3,
+  /** How high the leash is on the post, and on the harness. */
+  TIED = 0.24,
   CLIP = 0.8 * BIG,
   BITS = 5,
   most = (what) => Math.max(...LAWNS.map((l) => l[what].length))
@@ -56,9 +48,11 @@ const rose = (k) => {
   k.ball(0.03, 0.29, 0.02, 0.078, { ...bloom, c: '#ee5585' })
   k.ball(-0.06, 0.21, -0.12, 0.065, { ...bloom, c: '#f79ab6' })
 }
-const peg = (k) => {
-  k.cyl(0, 0, 0, 0.03, 0.045, 0.34, 6, { c: '#c98a4a', ink: '#4a2510', w: 0.6, rim: 0 })
-  k.cyl(0, 0.33, 0, 0.075, 0.075, 0.06, 8, { c: '#e2b074', ink: '#4a2510', w: 0.6 })
+/** Its top is round, as it is up close. */
+const post = (k) => {
+  const wood = { ink: '#4a2510', w: 0.6 }
+  k.cyl(0, 0, 0, 0.065, 0.065, 0.32, 8, { ...wood, c: '#c98a4a', rim: 0 })
+  k.ball(0, 0.32, 0, 0.068, { ...wood, c: '#e2b074', n: 8, m: 4 })
 }
 /** Two bands of red webbing round its body, one behind its front legs and one before its chest, with a brass ring on its back. */
 const harness = (k) => {
@@ -85,10 +79,10 @@ export function make({ add, many, calm, play }) {
       return leg
     }),
     head = add((k) => goatHead(k, COAT, 1, FEW)),
-    stake = add(peg),
+    stake = add(post),
     weeds = many(weed, most('weeds')),
     roses = many(rose, most('roses')),
-    lead = many((k) => k.cyl(0, 0, 0, 0.022, 0.022, 1, 5, { c: '#5aa7e6', ink: '#1d4a73', w: 0.45, rim: 0 }), BITS) // prettier-ignore
+    leash = many((k) => k.cyl(0, 0, 0, 0.022, 0.022, 1, 5, { c: '#5aa7e6', ink: '#1d4a73', w: 0.45, rim: 0 }), BITS) // prettier-ignore
   head.position.set(0, 0.66, 0.34)
   body.add(head)
   body.scale.setScalar(BIG)
@@ -103,29 +97,29 @@ export function make({ add, many, calm, play }) {
     const { weeds: w, roses: r } = lawnOf(now)
     return [...(now.fed ? [] : w), ...r]
   }
-  /** How near a walk from a to b comes to anything that grows, or to the peg. */
+  /** How near a walk from a to b comes to anything that grows, or to the post. */
   const room = (a, b) =>
     Math.min(
-      ...[...grown(), now.peg].map(([x, y]) => {
+      ...[...grown(), now.post].map(([x, y]) => {
         const [u, v] = [b[0] - a[0], b[1] - a[1]],
           t = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1)))
         return Math.hypot(a[0] + u * t - x, a[1] + v * t - y)
       }),
     )
-  /** The places it can be: on the lawn, a little in from its border, within its lead, and clear of what grows. */
+  /** The places it can be: on the lawn, a little in from its border, within its leash, and clear of what grows. */
   const places = () => {
     const all = []
     for (let x = 1; x < SIZE.w; x += 0.5)
       for (let y = 1; y < SIZE.h; y += 0.5) {
         const p = [x, y]
-        if (within(p, now.peg, now.lead) && free(lawnOf(now), p)) all.push([p, room(p, p)])
+        if (within(p, now.post, now.leash)) all.push([p, room(p, p)])
       }
     return all.sort((a, b) => b[1] - a[1])
   }
   const settle = () => {
     // a whole foot from everything, or as far as it can be
     const all = places()
-    me.p = all[0]?.[0] ?? [Math.max(1, Math.min(SIZE.w - 1, now.peg[0])), Math.max(1, Math.min(SIZE.h - 1, now.peg[1]))] // prettier-ignore
+    me.p = all[0]?.[0] ?? [Math.max(1, Math.min(SIZE.w - 1, now.post[0])), Math.max(1, Math.min(SIZE.h - 1, now.post[1]))] // prettier-ignore
     me.a = S.a + 0.9
     to = null
   }
@@ -139,7 +133,7 @@ export function make({ add, many, calm, play }) {
       }
     set(weeds, now.fed ? [] : w, most('weeds'))
     set(roses, r, most('roses'))
-    const [px, pz] = spot(now.peg),
+    const [px, pz] = spot(now.post),
       [x, z] = spot(me.p),
       lies = now.fed
     stake.position.set(px, at.y + 0.01, pz)
@@ -153,19 +147,19 @@ export function make({ add, many, calm, play }) {
     const eats = lies || to ? 0 : 1 - lifted
     head.rotation.x = 1.45 * eats + (calm ? 0 : Math.sin(t * 5.5) * 0.06 * eats) - 0.18 * lifted
     head.rotation.y = calm ? 0 : Math.sin(t * 0.7) * 0.3 * (1 - eats)
-    // the lead hangs down to the grass between them, by as much as isn't needed
+    // the leash hangs down to the grass between them, by as much as isn't needed
     const a = [px, at.y + TIED, pz],
       c = Math.cos(me.a),
       s = Math.sin(me.a),
       b = [x + s * 0.07 * BIG, at.y + CLIP - (lies ? 0.3 : 0), z + c * 0.07 * BIG],
       far = Math.hypot(b[0] - a[0], b[2] - a[2]),
-      low = Math.min(0.5, Math.max(0.04, (now.lead * FOOT - far) * 0.7)),
+      low = Math.min(0.5, Math.max(0.04, (now.leash * FOOT - far) * 0.7)),
       point = (u) => [
         a[0] + (b[0] - a[0]) * u,
         Math.max(at.y + 0.04, a[1] + (b[1] - a[1]) * u - 4 * low * u * (1 - u)),
         a[2] + (b[2] - a[2]) * u,
       ]
-    for (let i = 0; i < BITS; i++) lead.put(i, span(point(i / BITS), point((i + 1) / BITS)))
+    for (let i = 0; i < BITS; i++) leash.put(i, span(point(i / BITS), point((i + 1) / BITS)))
   }
   return {
     show(text) {

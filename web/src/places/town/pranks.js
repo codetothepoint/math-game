@@ -18,6 +18,7 @@
 //   act.hop(w, high)
 //   act.someone(spec, { x, y, z, phi })   one more person, who belongs to the act: { x, y, z, phi, mood, wave, walking, shown, gone() }
 //   act.roll([x, z], then)   sends AST-3R there, and does that once it is there
+//   crew.tell(text)   tells a screen reader what comes of something by itself, or of a tap that was kept until it could count
 //   crew.beeped(f)   f({ x, z }) at every beep: answering true keeps people from taking the beep as one for them
 //   crew.asked(id, f)   f(w) when that person is tapped: answering true takes the place of showing their name
 const HEARD = 4.6, // how far a beep is heard
@@ -389,6 +390,7 @@ export function makeCrew(env) {
     act,
     beep,
     calm,
+    tell,
     beeped: (f) => beeps.push(f),
     asked: (id, f) => asks.set(id, f),
     /** Somebody who lives here, by their short name, if they are out and about. */

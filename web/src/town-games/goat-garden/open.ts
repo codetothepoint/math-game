@@ -1,17 +1,21 @@
-// The goat in the garden up close (specs/games/w04-fairgrounds.md FF-901 to FF-907): its lawn seen from above, the peg that the player
-// moves about it, and the lead that is made shorter and longer.
+// The goat in the garden up close (specs/games/w04-fairgrounds.md FF-901 to FF-907): its lawn seen from above, the post that the player
+// moves about it, and the leash that is made shorter and longer.
 import { CAST } from '../../places/fairgrounds/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { INK, oval } from '../draw.ts'
-import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, legible, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { lerp, makeStage, near, type Point, type Step, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import * as rules from './garden.ts'
-import { bed, behind, CLIP, CLIP_LOW, goat, heart, lead, mind, peg, type Pose, rose, type Spot, square, weed } from './pieces.ts' // prettier-ignore
+import { arrow, bed, behind, CLIP, CLIP_LOW, goat, heart, leash, mind, no, piece, post, type Pose, rose, smile, type Spot, weed, yes } from './pieces.ts' // prettier-ignore
 
-/** How near the peg a finger may be to take hold of it, in dp. Anywhere else on the lawn the peg comes to the finger. */
+/** How big the goat is drawn: so much of one of its own units to a unit of what grows. */
+const BIG = 0.92
+/** How far from the post an arrow is, and how near one a tap on it may be, in feet. */
+const ARROW = { far: 0.9, near: 0.32 } as const
+/** How near the post a finger may be to take hold of it, in dp. Anywhere else on the lawn the post comes to the finger. */
 const GRAB = 44
 /** How many squares the goat trots in a second, and how long a mouthful takes. */
 const PACE = 5.2
@@ -24,10 +28,12 @@ const WAYS = {
   ArrowDown: [0, 1],
 } as const
 const feet = (many: number): string => `${String(many)} ${many === 1 ? 'foot' : 'feet'}`
+/** About how long words are, in the height of their letters. */
+const LONG = (text: string): number => text.length * 0.53
 const WORDS = {
   rose: ['Not the roses.', 'Try another spot.'],
   left: ['Some weeds are', 'out of reach.'],
-  all: ['Yum! All the weeds,', 'and no roses.'],
+  all: ['Yum!', 'All the weeds,', 'and no roses.'],
 } as const
 
 export function open(box: HTMLElement, host: GameHost): StallGame {
@@ -41,7 +47,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** The lawn's corner, and its squares in the drawing's units. */
   let at = { x: 0, y: 0, u: 60 }
   let size = { x: 0, y: 0, w: 1, h: 1 }
+  /** Where the key to what grows is; what is said after a try, which may take its place; and the happy card for a goat that is fed. */
+  let key = { x: 0, y: 0, w: 1, h: 1 }
   let note = { x: 0, y: 0, w: 1, h: 1 }
+  let happy = { x: 0, y: 0, w: 1, h: 1 }
 
   const stage = makeStage(box, host, {
     name: 'Goat in the garden',
@@ -65,9 +74,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const over = stage.group()
   const side = stage.group()
   const wangari = makeOnlooker(stage, host, CAST.wangari)
-  const shorter = makeSign(stage, 'Shorter', 'Shorter lead', () => lengthen(-1))
+  const shorter = makeSign(stage, 'Shorter', 'Shorter leash', () => lengthen(-1))
   // a hair's breadth more, so that its letters are as big as those of the other
-  const longer = makeSign(stage, 'Longer\u200a', 'Longer lead', () => lengthen(1))
+  const longer = makeSign(stage, 'Longer\u200a', 'Longer leash', () => lengthen(1))
   const go = makeSign(stage, 'Let it graze', 'Let it graze', () => graze(), { fill: '#7ccf6b' })
   const sign = makeSign(stage, 'Next lawn', 'Next lawn', onward, { fill: '#7ccf6b' })
 
@@ -100,22 +109,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       size = { x, y: 64, w: wide, h: 106 }
       shorter.at(x, 182, wide / 2 - 5, 66)
       longer.at(x + wide / 2 + 5, 182, wide / 2 - 5, 66)
-      note = { x, y: 262, w: wide, h: 104 }
+      note = { x, y: 260, w: wide, h: 118 }
+      happy = { x, y: 182, w: wide, h: 196 }
       for (const s of [go, sign]) s.at(x, h - 84, wide, 76)
       wangari.at(40 + spare / 4, h - 12, 1.5, 0.5)
+      // over Wangari, and under the button in the corner
+      const room = Math.min(150, left + spare / 2 + 38)
+      const top = Math.max(64, view.top + (view.safe.top + 62) * view.dp)
+      key = { x: left + spare / 2 - 8 - room, y: top, w: room, h: 256 - top }
     } else if (shape === 'roomy') {
       const u = Math.min((w - 2 * EDGE) / 10, (h - 256) / 6)
       at = { x: (w - 10 * u) / 2, y: 22 + EDGE, u }
       const y = at.y + 6 * u + EDGE + 24
-      const [left, right] = [at.x - EDGE + 138, at.x + 10 * u + EDGE]
+      const [left, right] = [at.x - EDGE + 126, at.x + 10 * u + EDGE]
       const high = Math.min(84, (h - y - 20) / 2)
       const wide = right - left
-      size = { x: left, y, w: wide * 0.44, h: high }
-      shorter.at(left + wide * 0.46, y, wide * 0.26, high)
-      longer.at(left + wide * 0.74, y, wide * 0.26, high)
-      note = { x: left, y: y + high + 14, w: wide * 0.44, h: high }
-      for (const s of [go, sign]) s.at(left + wide * 0.46, y + high + 14, wide * 0.54, high)
-      wangari.at(left - 76, h - 10, Math.min(1.9, (h - y) / 92), 0.5)
+      size = { x: left, y, w: wide * 0.52, h: high }
+      shorter.at(left + wide * 0.54, y, wide * 0.22, high)
+      longer.at(left + wide * 0.78, y, wide * 0.22, high)
+      key = note = { x: left, y: y + high + 14, w: wide * 0.52, h: high }
+      happy = { x: left, y, w: wide, h: high }
+      for (const s of [go, sign]) s.at(left + wide * 0.54, y + high + 14, wide * 0.46, high)
+      wangari.at(left - 68, h - 10, Math.min(1.9, (h - y) / 92), 0.5)
     } else {
       const u = Math.min((w - 2 * EDGE) / 6, (h - 424) / 10)
       at = { x: (w - 6 * u) / 2, y: 12 + EDGE, u }
@@ -127,7 +142,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       shorter.at(168, row(1), wide / 2 - 7, high)
       longer.at(168 + wide / 2 + 7, row(1), wide / 2 - 7, high)
       for (const s of [go, sign]) s.at(168, row(2), wide, high)
-      note = { x: 168, y: row(3), w: wide, h: high }
+      key = note = { x: 168, y: row(3), w: wide, h: high }
+      happy = { x: 168, y, w: wide, h: 2 * high + 14 }
       wangari.at(84, h - 12, Math.min(2.1, (h - y) / 92), 0.5)
     }
     const { x, y, u } = at
@@ -145,8 +161,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const ids = (): number => rules.lawnOf(now).weeds.length
   let eaten = new Set<number>(now.fed ? rules.lawnOf(now).weeds.keys() : [])
   let held = false
-  /** Where the peg and the end of its circle are seen: they catch up with where they are. */
-  let seen = { x: now.peg[0], y: now.peg[1], lead: now.lead }
+  /** Where the post and the end of its circle are seen: they catch up with where they are. */
+  let seen = { x: now.post[0], y: now.post[1], leash: now.leash }
   let nudge = 0
   let said: rules.Meal | null = now.fed ? 'all' : null
   /** The goat: where it is, which way it looks, what it does, and how far through that. */
@@ -154,38 +170,64 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     ...{ x: 0, y: 0, way: 1, beat: 0 },
     pose: now.fed ? 'lie' : 'stand',
   }
-  /** Where it stands while it waits: by the peg, clear of all that grows, and on the lawn. */
+  /** What is left on the lawn, and where it is drawn (FF-904): each goes to its side of the line, and is there in a moment. */
+  const grown = (): rules.P2[] => [...rules.lawnOf(now).weeds, ...rules.lawnOf(now).roses]
+  const aims = (): rules.P2[] => grown().map((p) => rules.leaning(p, now.post, now.leash))
+  let drawn = aims()
+  /** Where it stands while it waits: clear of all that grows and of the post with its arrows, as far as its leash lets it. */
+  let waits: { for: string; at: rules.P2 } | null = null
   function home(): rules.P2 {
-    const { weeds, roses } = rules.lawnOf(now)
-    const far = Math.min(1.7, now.lead)
-    let [best, most]: [rules.P2, number] = [now.peg, -Infinity]
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2
-      const p: rules.P2 = [now.peg[0] + Math.cos(a) * far, now.peg[1] + Math.sin(a) * far]
-      const room = Math.min(...[...weeds, ...roses].map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])), 1.9) // prettier-ignore
-      // all of it is over the lawn, up to its horns
-      const head = (spot(p)[1] - at.y) / at.u - 1.2
-      const off = Math.min(0, head, p[0] - 0.7, p[1] - 0.7, rules.SIZE.w - 0.7 - p[0], rules.SIZE.h - 0.6 - p[1]) // prettier-ignore
-      // rather beside the peg than over or under it, where it would be in front of it
-      const [u, v] = [spot(p), spot(now.peg)]
-      const score = room + off * 9 + (Math.abs(u[0] - v[0]) / at.u) * 0.35
-      if (score > most + 1e-6) [best, most] = [p, score]
-    }
+    const what = `${rules.write(now)} ${sheet.shape}`
+    if (waits?.for === what) return waits.at
+    const g = BIG / 62
+    const turn = ([x, y]: rules.P2): rules.P2 => (upright() ? [rules.SIZE.h - y, x] : [x, y])
+    const [across, down] = upright() ? [rules.SIZE.h, rules.SIZE.w] : [rules.SIZE.w, rules.SIZE.h]
+    const { roses } = rules.reachOf(now)
+    const plants = aims().flatMap((p, i): rules.P2[] => {
+      if (now.fed && i < ids()) return []
+      const [x, y] = turn(p)
+      // a rose in reach has its "!" over it
+      return roses[i - ids()] ? [[x, y], [x, y - 0.55]] : [[x, y]] // prettier-ignore
+    })
+    const [px, py] = turn(now.post)
+    const far = Math.min(now.leash, 3)
+    let [best, least]: [rules.P2, number] = [now.post, Infinity]
+    for (let i = -far; i <= far; i += 0.25)
+      for (let j = -far; j <= far; j += 0.25) {
+        const long = Math.hypot(i, j)
+        if (long > far) continue
+        const p: rules.P2 = [now.post[0] + i, now.post[1] + j]
+        const [x, y] = turn(p)
+        // as far as it reaches on the drawing: it looks toward the post
+        const way = toward(p, now.post)
+        const [l, r] = way > 0 ? [x - 38 * g, x + 60 * g] : [x - 60 * g, x + 38 * g]
+        const [t, b] = [y - 82 * g, y + 9 * g]
+        /** How much too near it is to something round. */
+        const over = ([u, v]: rules.P2, room: number): number => {
+          const [dx, dy] = [Math.max(l - u, u - r), Math.max(t - v, v - b)]
+          return Math.max(0, room - (dx > 0 || dy > 0 ? Math.hypot(Math.max(0, dx), Math.max(0, dy)) : Math.max(dx, dy))) // prettier-ignore
+        }
+        const off = Math.max(0, -l, r - across) + Math.max(0, -t - 0.1, b - down)
+        const score = plants.reduce((sum, q) => sum + 10 * over(q, 0.36), 0) + 3 * over([px, py - 0.1], 1.1) + 7 * off + 0.15 * Math.abs(long - 1.8) + 0.1 * Math.abs(y - py) // prettier-ignore
+        if (score < least - 1e-6) [best, least] = [p, score]
+      }
+    waits = { for: what, at: best }
     return best
   }
   const settleGoat = (): void => {
     const [x, y] = home()
-    it = { ...it, x, y, way: toward([x, y], now.peg), pose: now.fed ? 'lie' : 'stand', beat: 0 }
+    it = { ...it, x, y, way: toward([x, y], now.post), pose: now.fed ? 'lie' : 'stand', beat: 0 }
   }
+  /** The ways the post can go from where it is, on the lawn. */
+  const ways = (): rules.P2[] => Object.values(WAYS).filter((w) => rules.push(now, w) !== now)
   const toward = (a: rules.P2, b: rules.P2): 1 | -1 => (spot(b)[0] >= spot(a)[0] - 1 ? 1 : -1)
   const put = redrawn()
   function draw(): void {
     if (!view) return
-    const lawn = rules.lawnOf(now)
     const k = at.u / 62
     const foot: rules.P2 = [seen.x + nudge, seen.y]
     const [px, py] = spot(foot)
-    const r = seen.lead * at.u
+    const r = seen.leash * at.u
     const quiet = now.fed && !stage.reacting()
     put(
       ground,
@@ -193,80 +235,134 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         ? ''
         : `<g clip-path="url(#lawn)">${oval(px, py, r, r, { fill: 'rgba(255,250,205,.62)', w: 0 })}${oval(px, py, r, r, { w: 4.5, ink: '#4f7a3a', more: 'stroke-dasharray="2 11"' })}</g>`, // prettier-ignore
     )
-    const within = (p: rules.P2): boolean => Math.hypot(p[0] - foot[0], p[1] - foot[1]) <= seen.lead + 1e-6 // prettier-ignore
+    const within = (p: rules.P2): boolean => Math.hypot(p[0] - foot[0], p[1] - foot[1]) <= seen.leash + 1e-6 // prettier-ignore
     const things: { y: number; art: string }[] = []
     const marks: string[] = []
-    const add = (p: Spot, art: string, scale: number, name: string, mirror = 1): void => {
+    /** `y`: what is further down the drawing is in front. */
+    const add = (p: Spot, art: string, scale: number, name: string, mirror = 1, y = p[1]): void => {
       things.push({
-        y: p[1],
+        y,
         art: `<g data-it="${name}" transform="translate(${n(p[0])} ${n(p[1])}) scale(${(scale * mirror).toFixed(3)} ${scale.toFixed(3)})">${art}</g>`,
       })
     }
-    lawn.weeds.forEach((p, i) => {
+    grown().forEach((p, i) => {
       if (eaten.has(i)) return
-      const on = within(p)
-      add(spot(p), weed(on), k * (on ? 1.3 : 0.95), on ? 'weed near' : 'weed')
-    })
-    lawn.roses.forEach((p, i) => {
-      if (eaten.has(ids() + i)) return
-      const [x, y] = spot(p)
-      add([x, y], rose(), k * 1.16, within(p) ? 'rose near' : 'rose')
-      if (within(p) && !stage.reacting()) marks.push(`<g data-it="mind" transform="translate(${n(x)} ${n(y - 50 * k)}) scale(${Math.max(1.1 * k, 0.9 * dp()).toFixed(3)})">${mind()}</g>`) // prettier-ignore
+      const [on, to] = [within(p), spot(drawn[i] ?? p)]
+      if (i < ids()) return add(to, weed(on), k * (on ? 0.76 : 0.64), on ? 'weed near' : 'weed', 1, to[1] + 15 * k) // prettier-ignore
+      add(to, rose(), k * 0.78, on ? 'rose near' : 'rose', 1, to[1] + 15 * k)
+      if (on && !stage.reacting()) marks.push(`<g data-it="mind" transform="translate(${n(to[0])} ${n(to[1] - 23 * k)}) scale(${Math.max(k, 0.9 * dp()).toFixed(3)})">${mind()}</g>`) // prettier-ignore
     })
     const beast = spot([it.x, it.y])
-    const gk = k * 1.08
-    add([beast[0], beast[1] + 8 * k], oval(0, 1, 32, 7, { fill: 'rgba(50,80,35,.28)', w: 0 }) + goat(it.pose, it.beat), gk, `goat ${it.pose}`, it.way) // prettier-ignore
-    const canGo = (way: rules.P2): boolean => rules.push(now, turned(way)) !== now
-    const arrows = stage.reacting() || now.fed ? [] : Object.values(WAYS).filter((w) => canGo(w))
+    const gk = k * BIG
+    // while it waits all that grows is in front of it, so that it never hides any
+    add([beast[0], beast[1] + 8 * k], oval(0, 1, 32, 7, { fill: 'rgba(50,80,35,.28)', w: 0 }) + goat(it.pose, it.beat), gk, `goat ${it.pose}`, it.way, stage.reacting() ? beast[1] + 8 * k : -Infinity) // prettier-ignore
+    if (!stage.reacting() && !now.fed)
+      for (const way of ways()) {
+        const [x, y] = spot([foot[0] + way[0] * ARROW.far, foot[1] + way[1] * ARROW.far])
+        marks.push(`<g data-it="arrow" transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(3)})">${arrow([x - px, y - py])}</g>`) // prettier-ignore
+      }
     things.push({
       y: py,
-      art: `<g data-it="peg" transform="translate(${n(px)} ${n(py)}) scale(${k.toFixed(3)})">${peg(held, arrows)}</g>`,
+      art: `<g data-it="post" transform="translate(${n(px)} ${n(py)}) scale(${k.toFixed(3)})">${post(held)}</g>`,
     })
     const clip = it.pose === 'lie' ? CLIP_LOW : CLIP
     const end: Spot = [beast[0] + clip[0] * gk * it.way, beast[1] + 8 * k + clip[1] * gk]
     const spare = r - Math.hypot(it.x - foot[0], it.y - foot[1]) * at.u
-    put(low, lead([px, py - (held ? 32 : 20) * k], end, Math.max(0, spare)))
+    put(low, leash([px, py - (held ? 30 : 18) * k], end, Math.max(0, spare)))
     put(all, things.sort((a, b) => a.y - b.y).map((t) => t.art).join('')) // prettier-ignore
     if (it.pose === 'lie') marks.push(`<g transform="translate(${n(end[0] + 34 * k * it.way)} ${n(end[1] - 50 * k)}) scale(${k.toFixed(3)})">${heart()}</g>`) // prettier-ignore
     put(over, marks.join(''))
   }
-  /** The card with the length of the lead, and what came of the last try. */
+  /** What is said about a try, a line under another or all in one, beside its picture or under it. */
+  function words(one: rules.Meal, { x, y, w, h }: typeof note): string {
+    // the picture is beside the words where there is room for it, and over them where there isn't
+    const aside = w > h * 2
+    const pic = aside ? Math.min(h * 0.72, w * 0.24) : h * (one === 'all' ? 0.42 : 0.4)
+    const [left, top] = aside ? [x + pic * 1.16 + 6, y + 6] : [x, y + pic + 6]
+    const [wide, high] = [x + w - left - 10, y + h - top - 6]
+    // in one line or in more, whichever has the bigger letters
+    const fits = (lines: readonly string[]): number =>
+      Math.min(high / (lines.length * 1.14), wide / Math.max(...lines.map(LONG)), 44)
+    const all: readonly string[] = WORDS[one]
+    const lines = fits(all) < fits([all.join(' ')]) ? [all.join(' ')] : all
+    const s = fits(lines)
+    const [cx, cy] = aside ? [x + 8 + pic / 2, y + h / 2] : [x + w / 2, y + 10 + pic / 2]
+    const art =
+      one === 'all' ? smile() : one === 'rose' ? rose() + `<g transform="translate(16 14)">${no()}</g>` : weed(true) // prettier-ignore
+    return (
+      card(x, y, w, h) +
+      `<g data-it="says ${one}" transform="translate(${n(cx)} ${n(cy)}) scale(${(pic / 62).toFixed(3)})">${art}</g>` +
+      lines.map((l, i) => text(left + wide / 2, top + high / 2 + (i - (lines.length - 1) / 2) * s * 1.1 + s * 0.34, s, l, one === 'all' ? '#2f6b2c' : INK)).join('') // prettier-ignore
+    )
+  }
+  /** FF-902: which of the two that grow here the goat may have, and which it may not. */
+  function toKnow({ x, y, w, h }: typeof key): string {
+    const over = h > w
+    const [cw, ch] = over ? [w, h / 2] : [w / 2, h]
+    const pic = Math.min(ch * 0.78, cw * 0.38)
+    const s = Math.min(30, ch * 0.42, (cw - pic - 30) / 2.8)
+    return (
+      card(x, y, w, h) +
+      (['Weeds', 'Roses'] as const)
+        .map((name, i) => {
+          const [cx, cy] = [x + (over ? 0 : i * cw), y + (over ? i * ch : 0) + ch / 2 + (over ? 4 - i * 6 : 2)] // prettier-ignore
+          const from = cx + (cw - pic - s * 2.75 - 8) / 2
+          return `<g data-it="key ${name}" transform="translate(${n(from + pic / 2)} ${n(cy)}) scale(${(pic / 62).toFixed(3)})">${i ? rose() : weed(true)}<g transform="translate(17 15)">${i ? no() : yes()}</g></g>${text(from + pic + 8, cy + s * 0.36, s, name, INK, 'start')}` // prettier-ignore
+        })
+        .join('')
+    )
+  }
+  /** The card with the length of the leash and a piece of the lawn, the key, and what came of the last try. */
   function beside(): void {
     const { x, y, w, h } = size
     const slim = w < 260
-    const long = `Lead: ${feet(now.lead)}`
-    const big = slim ? 30 : Math.min(36, w / 9)
-    // a low card has it in one line
-    const words = said && (note.h < note.w / 3 ? [WORDS[said].join(' ')] : WORDS[said])
-    const written = (words ?? []).map((one, i, every) => {
-      const s = every.length > 1 ? Math.min(note.h * 0.3, note.w / 10) : Math.min(note.h * 0.4, note.w / 15.5) // prettier-ignore
-      return text(note.x + note.w / 2, note.y + note.h / 2 + (i - (every.length - 1) / 2) * s * 1.2 + s * 0.36, s, one, said === 'all' ? '#2f6b2c' : INK) // prettier-ignore
-    })
+    const long = `Leash: ${feet(now.leash)}`
+    const least = slim ? 23 : Math.min(30, Math.max(legible(dp()), w / 18))
+    const a = slim ? 40 : Math.min(46, h * 0.56)
+    const big = slim
+      ? 29
+      : Math.min(36, h * 0.44, (w - a - least * LONG('1 foot') - 72) / LONG(long))
+    const foot = (px: number, cy: number, s: number): string =>
+      piece(px, cy - a / 2, a) + text(px + a + 20, cy + s * 0.36, s, '1 foot', INK, 'start')
+    // both of them together are in the middle
+    const row = big * LONG(long)
+    const from = x + (w - row - 20 - a - 20 - least * LONG('1 foot')) / 2
+    const fed = said === 'all'
+    const apart = note !== key
     put(
       side,
-      card(x, y, w, h) +
-        (slim
-          ? text(x + w / 2, y + 46, big, long) +
-            square(x + w / 2 - 52, y + 63, 26) +
-            text(x + w / 2 - 16, y + 84, 23, '1 foot', INK, 'start')
-          : text(x + w * 0.35, y + h / 2 + big * 0.36, big, long) +
-            square(x + w * 0.7, y + h / 2 - 16, 32) +
-            text(x + w * 0.7 + 42, y + h / 2 + 9, Math.min(26, w / 15), '1 foot', INK, 'start')) + // prettier-ignore
-        (words ? card(note.x, note.y, note.w, note.h) + written.join('') : ''),
+      (fed ? words('all', happy) : said ? words(said, note) : '') +
+        (fed && !apart
+          ? ''
+          : card(x, y, w, h) +
+            (slim
+              ? text(x + w / 2, y + 41, big, long) + foot(x + w / 2 - 66, y + 76, least)
+              : text(from, y + h / 2 + big * 0.36, big, long, INK, 'start') +
+                foot(from + row + 20, y + h / 2, least))) + // prettier-ignore
+        (said && !fed && !apart ? '' : toKnow(key)),
     )
-    shorter.rest(now.fed || now.lead <= rules.LEADS.least)
-    longer.rest(now.fed || now.lead >= rules.LEADS.most)
+    for (const s of [shorter, longer]) s.show(!fed)
+    shorter.rest(now.fed || now.leash <= rules.LEASH.least)
+    longer.rest(now.fed || now.leash >= rules.LEASH.most)
   }
 
   // ── names ──
   const many = (some: readonly boolean[]): string => `${String(some.filter(Boolean).length)} of ${String(some.length)}` // prettier-ignore
-  const where = (): string => `${String(now.peg[0])} from the left and ${String(now.peg[1])} from the top` // prettier-ignore
+  /** FF-906: a place as it is drawn, from the left and from the top: in a tall window the lawn lies on its side. */
+  const told = ([x, y]: rules.P2): [left: string, top: string] => {
+    const say = (v: number): string => (v % 1 ? `${Math.floor(v) ? String(Math.floor(v)) : ''}½` : String(v)) // prettier-ignore
+    return upright() ? [say(rules.SIZE.h - y), say(x)] : [say(x), say(y)]
+  }
+  const where = (): string => {
+    const [left, top] = told(now.post)
+    return `${left} from the left and ${top} from the top`
+  }
   const tells = (): string => {
     const r = rules.reachOf(now)
-    return `The peg is ${where()}. Lead: ${feet(now.lead)}. Weeds in reach: ${many(r.weeds)}. Roses in reach: ${many(r.roses)}.` // prettier-ignore
+    return `The post is ${where()}. Leash: ${feet(now.leash)}. Weeds in reach: ${many(r.weeds)}. Roses in reach: ${many(r.roses)}.` // prettier-ignore
   }
   const handle = stage.key('', () => stage.say(tells()))
-  /** With a keyboard the arrows move the peg, wherever in the game the focus is (FF-906). */
+  /** With a keyboard the arrows move the post, wherever in the game the focus is (FF-906). */
   box.shadowRoot?.addEventListener(
     'keydown',
     (e) => {
@@ -283,10 +379,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     { signal: stage.scope.signal },
   )
   function label(): void {
-    const [x, y] = spot(now.peg)
+    const [x, y] = spot(now.post)
     handle.at(x - 30, y - 30, 60, 60)
     handle.on(!now.fed)
-    handle.name(`The peg, ${where()}. Arrow keys move it`)
+    handle.name(`The post, ${where()}. Arrow keys move it`)
     const busy = stage.reacting()
     for (const s of [shorter, longer]) s.key.on(!now.fed)
     // while it grazes the button stays, and waits
@@ -302,7 +398,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (words !== saved) host.write(words)
     saved = words
   }
-  /** The peg was put down, or the lead is another length: what is so now counts. */
+  /** The post was put down, or the leash is another length: what is so now counts. */
   function moved(sound: Parameters<GameHost['play']>[0]): void {
     played = true
     nudge = 0
@@ -318,7 +414,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     stage.wake()
   }
   const catchUp = (): void => {
-    seen = { x: now.peg[0], y: now.peg[1], lead: now.lead }
+    seen = { x: now.post[0], y: now.post[1], leash: now.leash }
+    drawn = aims()
     settleGoat()
     draw()
   }
@@ -345,7 +442,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** What grows where, for a screen reader. */
   const grows = (): string => {
     const { weeds, roses } = rules.lawnOf(now)
-    const list = (some: readonly rules.P2[]): string => some.map(([x, y]) => `${String(x)} and ${String(y)}`).join('; ') // prettier-ignore
+    const list = (some: readonly rules.P2[]): string => some.map((p) => told(p).join(' and ')).join('; ') // prettier-ignore
     return `From the left and from the top, the weeds are at ${list(weeds)}. The roses are at ${list(roses)}.`
   }
 
@@ -357,19 +454,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     nudge = 0
     said = null
     host.begun()
-    const lawn = rules.lawnOf(now)
     const r = rules.reachOf(now)
     const what = rules.meal(r)
-    seen = { x: now.peg[0], y: now.peg[1], lead: now.lead }
+    seen = { x: now.post[0], y: now.post[1], leash: now.leash }
+    drawn = aims()
     settleGoat()
     now = rules.graze(now)
     keep()
     // what is nearest to where it is comes next
-    const left = [...lawn.weeds, ...lawn.roses].map((p, i) => ({ p, i })).filter(({ i }) => (i < ids() ? r.weeds[i] : r.roses[i - ids()])) // prettier-ignore
+    const left = drawn.map((p, i) => ({ p, i })).filter(({ i }) => (i < ids() ? r.weeds[i] : r.roses[i - ids()])) // prettier-ignore
     const steps: Step[] = []
     let from: rules.P2 = [it.x, it.y]
     let t = 0.15
-    /** It stops a little short of what it eats, which is before its mouth, and never goes further than its lead. */
+    /** It stops a little short of what it eats, which is before its mouth, and never goes further than its leash. */
     const trot = (to: rules.P2, then: Pose): void => {
       const a = from
       const long = Math.hypot(to[0] - a[0], to[1] - a[1]) / PACE
@@ -441,12 +538,18 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function beforeIt(from: rules.P2, p: rules.P2): rules.P2 {
     const way = toward(from, p)
     const [x, y] = spot(p)
-    return unspot({ x: x - way * at.u * 0.62, y: y + 1 })
+    return unspot({ x: x - way * at.u * 0.55, y: y + at.u * 0.2 })
   }
 
   // ── by hand ──
-  let grip: { dx: number; dy: number; before: rules.Garden; lawn: boolean } | null = null
-  /** On the lawn, or so near that the peg is meant. */
+  let grip: {
+    dx: number
+    dy: number
+    before: rules.Garden
+    lawn: boolean
+    way: rules.P2 | null
+  } | null = null
+  /** On the lawn, or so near that the post is meant. */
   const onLawn = (p: Point): boolean => {
     const [x, y] = unspot(p)
     const m = (24 * dp()) / at.u
@@ -455,7 +558,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function bring(p: Point): void {
     const g = grip
     if (!g) return
-    const to = rules.put(now, rules.corner(rules.lawnOf(now), unspot({ x: p.x - g.dx, y: p.y - g.dy }))) // prettier-ignore
+    const to = rules.put(now, rules.corner(unspot({ x: p.x - g.dx, y: p.y - g.dy }))) // prettier-ignore
     if (to === now) return
     now = to
     played = true
@@ -470,10 +573,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     down(p) {
       grip = null
       if ([shorter, longer, go, sign].some((s) => s.hit(p)) || now.fed) return
-      const [x, y] = spot(now.peg)
+      const [x, y] = spot(now.post)
       const near = Math.hypot(p.x - x, p.y - y) < GRAB * dp()
+      const [u, v] = unspot(p)
+      const way = ways().find(([i, j]) => Math.hypot(now.post[0] + i * ARROW.far - u, now.post[1] + j * ARROW.far - v) < ARROW.near) ?? null // prettier-ignore
       if (!near && !onLawn(p)) return
-      grip = { dx: near ? p.x - x : 0, dy: near ? p.y - y : 0, before: now, lawn: !near }
+      grip = { dx: near ? p.x - x : 0, dy: near ? p.y - y : 0, before: now, lawn: !near, way }
       held = near
       if (near) host.play('lift')
       draw()
@@ -487,8 +592,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     up(p, far) {
       const g = grip
       if (!g) return
-      // a tap on the peg itself leaves it where it is, and one on the grass puts it there
-      if (far || g.lawn) bring(p)
+      // a tap on the post itself leaves it where it is, one on an arrow moves it that way, and one on the grass puts it there
+      if (!far && g.way) now = rules.push(g.before, g.way)
+      else if (far || g.lawn) bring(p)
       else now = g.before
       grip = null
       held = false
@@ -521,19 +627,21 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       draw()
       return true
     }
-    // the peg, its circle and the goat catch up with where they are
+    // the post, its circle and the goat catch up with where they are
     const go = (a: number, b: number, speed: number): number => (Math.abs(b - a) < 0.004 || host.calm ? b : near(a, b, dt, speed)) // prettier-ignore
-    seen = { x: go(seen.x, now.peg[0], 22), y: go(seen.y, now.peg[1], 22), lead: go(seen.lead, now.lead, 12) } // prettier-ignore
+    seen = { x: go(seen.x, now.post[0], 22), y: go(seen.y, now.post[1], 22), leash: go(seen.leash, now.leash, 12) } // prettier-ignore
+    const aim = aims()
+    drawn = aim.map((p, i): rules.P2 => [go(drawn[i]?.[0] ?? p[0], p[0], 16), go(drawn[i]?.[1] ?? p[1], p[1], 16)]) // prettier-ignore
     const to = home()
     const gap = Math.hypot(to[0] - it.x, to[1] - it.y)
     if (!now.fed) {
       const step = host.calm ? gap : Math.min(gap, dt * (3.5 + gap * 3))
       if (gap > 0.01)
         it = { x: it.x + ((to[0] - it.x) * step) / gap, y: it.y + ((to[1] - it.y) * step) / gap, way: toward([it.x, it.y], to), pose: 'trot', beat: it.beat + dt * 2.6 } // prettier-ignore
-      else it = { x: to[0], y: to[1], way: toward(to, now.peg), pose: 'stand', beat: 0, } // prettier-ignore
+      else it = { x: to[0], y: to[1], way: toward(to, now.post), pose: 'stand', beat: 0, } // prettier-ignore
     }
     draw()
-    const still = gap <= 0.01 && seen.x === now.peg[0] && seen.y === now.peg[1] && seen.lead === now.lead // prettier-ignore
+    const still = gap <= 0.01 && seen.x === now.post[0] && seen.y === now.post[1] && seen.leash === now.leash && aim.every((p, i) => p[0] === drawn[i]?.[0] && p[1] === drawn[i][1]) // prettier-ignore
     return !still || shows || held
   })
   settleGoat()
