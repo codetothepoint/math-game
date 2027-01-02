@@ -53,7 +53,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its landing stage instead;
   - each stall's own state, as that stall's spec lists it (the Bakery: BK-90), its unfinished round included (GF-10).
 
-  A game saved before there was a grade question, or begun outside New (GF-13, `specs/harness.md` H-24), says no grade. The first time it is read it gets the grade of the world the player is in (on the star chart, grade 4), and everything that was built when the question came is open in it for good, so nobody loses a place they could reach: Worlds 4 and 9, World 4's five towns and Halflife Hollow.
+  A game saved before there was a grade question, or begun outside New (GF-13, `specs/harness.md` H-24), says no grade. The first time it is read it gets the grade of the world the player is in (on the star chart, grade 4), and everything that was built when the question came is open in it for good, so nobody loses a place they could reach: Worlds 4 and 9, World 4's five towns and Halflife Hollow. A stall that already has its second star counts as done well, and nothing is announced.
 
   A game saved when Octus Valley was the only town says no town: it is there. One that names no world on a map is on World 4's. A world, a town or a spot that this version of the game hasn't got is never a reason to set a saved game aside: the player starts at the nearest place there is, at that world's spaceport where the world is built, and every stall's state is kept.
 
@@ -81,7 +81,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 - GF-28: **A stall and the game around it** **(proposal)**. The top bar, the menu, the notepad and the calculator (TS-59), the sounds and the saved game belong to the game; the round belongs to the stall.
   - The game opens a stall with its stored state (or none) and its unfinished round (or none).
   - The game tells an open stall when the menu opens and closes (which pauses nothing, GF-24), when the game goes out of front and comes back to the front, and when it is about to be left (so that a lifted piece goes back first, EQ-08).
-  - The stall tells the game when its state or round has changed, which sounds to play, where the top bar's pieces go on its layout, what **Learn how** opens, and whether a lesson is open (so that back closes it first, GF-22).
+  - The stall tells the game when its state or round has changed, which sounds to play, that the player has met its threshold (TS-14), that a result has played out (TS-64), where the top bar's pieces go on its layout, what **Learn how** opens, and whether a lesson is open (so that back closes it first, GF-22).
   - The game hands a stall its tools, and the stall says how high Submit is, the colors of its town, and when they are there: not beside a result. Nothing in the stall changes for one that is open. It never sees what is in them.
   - A town game that leans in passes the same things, without a round, a lesson or Learn how (`specs/town-games.md` TG-62).
   - Nothing else passes between them. So a stall opens the same way from the town, from Explore and from the build harness (H-24), and a new stall needs only its registry entry (H-20) to stand behind its own door.
