@@ -22,7 +22,6 @@ describe('the words round the places', () => {
       'New',
       'Resume',
       'Explore',
-      'Not built yet',
       'Start a new game?',
       'Your saved game will be gone.',
       'Keep my game',
@@ -121,7 +120,10 @@ describe('the top bar and the menu', () => {
     expect(heads()).toEqual(['Sound'])
     bar.show({ up: null, menu: true, about: true })
     expect(heads()).toEqual(['Sound', 'About'])
-    expect($('#panel a').getAttribute('href')).toBe('#/build')
+    expect($('.about:not([hidden])').textContent).toMatch(
+      /Version .*© 2026–2027 Scott Flesher\. All rights reserved\.$/,
+    )
+    expect(scope.root.querySelector('#panel a')).toBeNull() // nothing of it leads out of the game (ADR 0011)
     expect($('#panel').textContent).not.toMatch(/Learn|hint|Next|Submit|three/i)
   })
 

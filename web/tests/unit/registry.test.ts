@@ -54,7 +54,6 @@ describe('stall registry', () => {
     ])
     for (const b of BUILT_STALLS) {
       expect(typeof b.load).toBe('function')
-      expect(typeof b.builder).toBe('function') // H-25, BK-92, SH-14
     }
   })
 

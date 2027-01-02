@@ -1,8 +1,8 @@
-# Math Game
+# Countless Worlds
 
 A math game that carries a player from 1st grade through 12th grade at their own pace. Every step is a game worth playing; progression reflects real understanding. No tests, no quizzes, no worksheets with a skin.
 
-Working title. Branding comes later.
+The name is the owner's (`specs/game-flow.md` GF-03). The player's robot is AST-3R, said "Aster".
 
 ## Specs
 This project is spec-driven. `specs/` is the source of truth.
@@ -17,7 +17,8 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/game-flow.md` | The opening, start menu, grade question, saved game, top bar and menu, and moving between places |
 | `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic, 3D places with drawn people |
 | `specs/worlds/` | World town maps as data (worlds 4 and 9 so far), built by `tools/worlds.py` |
-| `specs/harness.md` | The build harness behind the game: screens, install, offline |
+| `specs/developer-build.md` | The developer build: everything open, its switches, and how it is kept out of the players' build |
+| `specs/harness.md` | The build harness, in the developer build: screens, install, offline |
 | `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
 | `specs/game-design.md` | Game design document (under review, see its banner) |
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |
@@ -36,7 +37,7 @@ This project is spec-driven. `specs/` is the source of truth.
 Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py`
 
 ## Status
-Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Octus Valley. Dec 25, 2026 (ADR 0009): the page is the game itself (milestone W2), from the home screen icon through the start menu, the star chart, World 4's map and Octus Valley to the Bakery and back, with the build harness behind it at `#/build`. Next (milestone W3): sixteen small games to find around Octus Valley.
+Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages, today at https://codetothepoint.github.io/countless-worlds/ (`docs/publishing.md`). Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Octus Valley. Dec 25, 2026 (ADR 0009): the page is the game itself (milestone W2), from the home screen icon through the start menu, the star chart, World 4's map and Octus Valley to the Bakery and back, with the build harness behind it at `#/build`. Next (milestone W3): sixteen small games to find around Octus Valley.
 
 The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Android modules stay in the repo and in CI; native Android and iOS come later from the same specs.
 
@@ -49,3 +50,6 @@ npm run check    # lint, format, types, unit tests, build, build check
 npm run e2e      # browser tests against the build
 ```
 See `specs/platform/web/README.md` and `docs/phone-check.md`.
+
+## License
+Copyright © 2026–2027 Scott Flesher. All rights reserved. This is not open source: you may look at it here and play the game. Anything more needs written permission, apart from what GitHub's terms and the law already allow. See [LICENSE.md](LICENSE.md).

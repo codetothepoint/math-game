@@ -29,7 +29,8 @@ A **galaxy** is a family of related worlds, drawn together on the star chart. It
 | **Spaceport** | Where the player lands on a world. The world map opens from here | landing field, dock | |
 | **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
-| **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens once the player has done well at enough stalls of the town it starts from (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Road** | Joins two towns that are next to each other on the world map (`specs/towns-and-stalls.md` TS-07). Opens once the player has done well at enough stalls of the town it starts from (TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Link** | A prerequisite between two stalls in different towns of a world (`specs/towns-and-stalls.md` TS-03). It opens nothing; the keeper's offer goes by it (TS-68) | | "road" |
 | **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53) | street | "road"; "lane", which is the ground, not the link |
 | **Lane** | A way on the ground between places in a town. Where a town has a shape (TS-50), its main lanes make it. Every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
@@ -48,7 +49,10 @@ From `specs/game-flow.md` and `specs/towns-and-stalls.md` §1.2 (Dec 25, 2026).
 | **Top bar** | The chevron, Learn how (in a stall) and the menu button (GF-20) | | |
 | **Chevron** | The back button at the top left: one place out (GF-21) | back | "Leave", "exit" |
 | **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" |
-| **Explore** | Visiting anything built from the star chart, with nothing saved (GF-06) | | |
+| **Explore** | A look round the math: visiting any town and trying any stall that is built, with nothing saved and the puzzles and surprises asleep (GF-06, TG-09) | | |
+| **Asleep** | In Explore, a touch, toy or puzzle that waits for the player's own game (TG-09) | locked, closed, disabled | "closed" (a place in the fog, or a shop with its sign out) |
+| **Earned** | Of a town or a world: open for good because of how well the player has played, whatever their grade (TS-62) | unlocked | the grade's start, which goes with the grade |
+| **Developer build** | The second build of the game, with everything open, its switches and the build harness (`specs/developer-build.md`, ADR 0011) | developer mode, debug | the players' build |
 
 ## Around a town
 From `specs/town-games.md` (Dec 25, 2026).
@@ -117,7 +121,9 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
 | **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is one stall, now and then two (TS-01) | node | "lesson" |
 | **Grade** | What New asks the player for (GF-33). It says which world the ship waits beside and which places are open | | "starting level" |
-| **Dust** | What lies over every world out of reach on the star chart (TS-67) | | "fog" |
+| **Fog** | What lies over every place the player can't go to yet: the land round a town (TS-63), and a world on the star chart (TS-67). It stands for what isn't known yet, and learning clears it (TS-69) | | "mist", "dust" |
+| **Lantern** | One of the lights at a closed road, a place for every stall that it takes, lit by doing well at one (TS-63). It stands for understanding | | "star", "counter" |
+| **Beacon** | On a closed world's card, one light for each town of the world before it, lit by doing well at a stall there; a younger world has a single one, for any stall further on (TS-65). The card calls the row of them **hyperspace beacons** | | "lantern" for these |
 
 ## Words to keep out of specs
 - **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.

@@ -3,11 +3,12 @@
     <!-- No network permission: the game is local-first (ADR 0004). -->
     <application
         android:allowBackup="true"
-        android:label="Math Game"
+        android:label="Countless Worlds"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".app.DevLauncherActivity"
+            android:label="Countless"
             android:exported="true"
             android:screenOrientation="sensorLandscape">
             <intent-filter>

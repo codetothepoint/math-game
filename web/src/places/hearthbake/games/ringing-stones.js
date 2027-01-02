@@ -8,6 +8,7 @@ const INNER = 1.3,
   // one colour for each note of the scale, so stones an octave apart share it
   COLOURS = ['#ff7a5c', '#f7b52c', '#5cc46a', '#3fa9dd', '#a57be0']
 
+// A stone that rings is pressed in, which shows as a dark edge that closes again (`down`).
 const FLOOR = `
 uniform float age[${STONES}];uniform vec3 tint[${STONES}];uniform float still;varying vec2 at;
 void main(){
@@ -16,7 +17,7 @@ void main(){
   float t=age[i];if(t<0.)discard;
   float k=1.-t;
   float side=min((.5-abs(fract(turn)-.5))*6.2831853/${STONES}.*r,min(r-${INNER.toFixed(2)},${PLAZA.r.toFixed(2)}-r));
-  float down=k*k*.13;                                     // pressed in: a dark edge that closes again
+  float down=k*k*.13;
   float edge=1.-smoothstep(down-.03,down,side);
   float wave=still>.5?0.:1.-smoothstep(.07,.13,abs(r-mix(1.25,3.9,t)));
   vec3 c=mix(tint[i],vec3(1.,.99,.94),wave*.8);
@@ -100,11 +101,11 @@ export function make({ scene, calm, play, keep }) {
   }
   const stone = (x, z) => stoneAt(x - PLAZA.x, z - PLAZA.z, INNER, PLAZA.r)
   return {
-    /** A tap on the floor. True where a stone took it. */
-    tapped(x, z) {
+    /** A tap on the floor. True where it was on a stone, which rings unless it is asleep. */
+    tapped(x, z, asleep) {
       const i = stone(x, z)
       if (i === null) return false
-      ring(i)
+      if (!asleep) ring(i)
       return true
     },
     show(text) {

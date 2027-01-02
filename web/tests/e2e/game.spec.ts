@@ -9,10 +9,13 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
+import { APP } from '../../src/app.ts'
+import { freshState, serializeState } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { opening, town, world } from '../names.ts'
 
 const expect = plainExpect.configure({ timeout: 25_000 })
 const SAVE = 'mg-game'
+const DEV_SAVE = 'mgdev-game'
 const TOWN = town('hearthbake')
 const PORT_TOWN = town('port-ledger')
 const HOLLOW = town('growth', 9)
@@ -32,8 +35,12 @@ interface Saved {
   /** What is in the notepad and the calculator, for the stall the player is in. */
   tools?: { stall: string; text: string }
 }
+/** The saved game of the build that the page is: a stall is played on its own from the harness, which is the developer build's. */
 const saved = (page: Page): Promise<Saved | null> =>
-  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null, SAVE)
+  page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null,
+    page.url().includes('/dev/') ? DEV_SAVE : SAVE,
+  )
 /** What is written on the Bakery's board in the saved game, as the names of its measures. */
 async function board(page: Page): Promise<(string | null)[] | undefined> {
   const text = (await saved(page))?.stalls['bakery']
@@ -50,19 +57,26 @@ async function withSave(
   where: object,
   stalls: Record<string, string> = {},
   stand = { x: 2.7, z: 3.4, dir: -0.4 },
+  /** The grade and what is open. Without it the game is one from before there were grades, with everything open. */
+  progress?: object,
 ) {
   await page.addInitScript(
-    ([key, text]) => {
+    ([text, ...keys]) => {
       if (localStorage.getItem('e2e-set')) return
       localStorage.setItem('e2e-set', '1')
-      localStorage.setItem(key as string, text as string)
+      for (const key of keys) localStorage.setItem(key, text as string)
     },
-    [SAVE, JSON.stringify({ v: 1, where, stand, stalls, aside: {} })],
+    [JSON.stringify({ v: 1, where, stand, stalls, aside: {}, progress }), SAVE, DEV_SAVE],
   )
 }
 const BAKERY = { place: 'town', stall: 'bakery' }
 
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name })
+/** GF-33: one of the twelve that New asks about. */
+const grade = (page: Page, n: number): Locator =>
+  page.getByRole('dialog', { name: 'What grade are you in?' }).getByRole('button', {
+    name: `Grade ${String(n)} - ${world(n).name}`,
+  })
 const chevron = (page: Page, to: string): Locator => page.locator(`#up[aria-label="${to}"]`)
 /** Each project holds the phone one way; the trips are made with it folded and unfolded. */
 const eachFold = (
@@ -85,9 +99,10 @@ async function roomForAFinger(page: Page, what: string): Promise<void> {
       for (const node of root.querySelectorAll('*')) {
         if (node.shadowRoot) look(node.shadowRoot)
         // A name on a map is thinner than a finger, but its touch area is not, and the place it names can be touched too.
+        // So can a closed road's board, and the map may end in the middle of one.
         // The list of the town's doors is for the keyboard.
         if (
-          node.matches('button:not(.tag, #doors *), a, input') &&
+          node.matches('button:not(.tag, .sign, #doors *), a, input') &&
           node.checkVisibility({ visibilityProperty: true })
         )
           all.push(node)
@@ -150,6 +165,83 @@ const noErrors = (page: Page): void => {
   expect((page as unknown as { errors: string[] }).errors).toEqual([])
 }
 
+test('GF-03, DB-02: the whole name is in the window, clear of the buttons, in both builds', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('landscape'), 'it sets its own windows')
+  test.setTimeout(180_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no intro, and nothing on its way in
+  await withSave(page, BAKERY) // Resume is highest with its place on it
+  // width, height, and how much of the top, the sides and the bottom a camera or a gesture bar takes
+  const WINDOWS: readonly (readonly [number, number, number?, number?, number?])[] = [
+    ...Object.values(FOLDS).map((f) => [f.width, f.height] as const),
+    [320, 568],
+    [360, 740],
+    [360, 560, 24],
+    [393, 852, 59, 0, 34],
+    [719, 900], // either side of where the name goes from two lines to one
+    [721, 900],
+    [800, 1280],
+    [1280, 800],
+    [740, 360],
+    [740, 310],
+    [568, 320],
+    [844, 390, 0, 47, 21],
+    [844, 340, 0, 47, 21],
+    [923, 331, 0, 0, 24],
+    [892, 360, 24, 0, 24],
+  ]
+  for (const at of ['./', './dev/']) {
+    await page.goto(at)
+    await expect(button(page, 'Resume')).toContainText('Bakery')
+    const name = page.getByRole('heading', { level: 1 })
+    await name.evaluate(() => document.fonts.ready)
+    for (const [width, height, top = 0, side = 0, bottom = 0] of WINDOWS) {
+      await page.setViewportSize({ width, height })
+      const lines = await name.evaluate(
+        (h1, [t, s, b]) => {
+          const host = (h1.getRootNode() as ShadowRoot).host as HTMLElement
+          for (const [edge, px] of Object.entries({ st: t, sl: s, sr: s, sb: b }))
+            host.style.setProperty(`--${edge}`, `${String(px)}px`)
+          const words = document.createRange()
+          words.selectNodeContents(h1)
+          const em = parseFloat(getComputedStyle(h1).fontSize)
+          // a line's box is higher than its letters: what is drawn is 0.9 of an em, with the outline
+          return [...words.getClientRects()].map((r) => ({
+            left: r.left - em * 0.08,
+            right: r.right + em * 0.08,
+            top: (r.top + r.bottom) / 2 - em * 0.45,
+            bottom: (r.top + r.bottom) / 2 + em * 0.45,
+            em,
+          }))
+        },
+        [top, side, bottom] as const,
+      )
+      const what = `${at} ${[width, height, top, side, bottom].join(' ')}`
+      const shape = width / height
+      expect(lines.length, what).toBe(shape > 0.8 && shape < 1.35 ? 1 : 2)
+      const buttons = await Promise.all(
+        ['New', 'Menu'].map(async (b) => {
+          const box = await button(page, b).boundingBox()
+          if (!box) throw new Error(`${b} isn't there`)
+          return box
+        }),
+      )
+      for (const l of lines) {
+        expect(l.em, `${what}: the name is big`).toBeGreaterThan(25)
+        expect(l.left, what).toBeGreaterThanOrEqual(0)
+        expect(l.right, what).toBeLessThanOrEqual(width)
+        expect(l.top, what).toBeGreaterThanOrEqual(top)
+        for (const b of buttons)
+          expect(
+            l.right <= b.x || l.left >= b.x + b.width || l.bottom <= b.y || l.top >= b.y + b.height,
+            `${what}: the name is over a button`,
+          ).toBe(true)
+      }
+    }
+  }
+})
+
 eachFold(
   'GF-01 to GF-04, GF-21: the whole trip, from the icon to the Bakery and back out',
   async ({ page }) => {
@@ -159,16 +251,20 @@ eachFold(
     await page.waitForTimeout(700)
     await page.touchscreen.tap(200, 200)
     await expect(button(page, 'New')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Countless Worlds')
     await expect(button(page, 'Resume')).toBeDisabled()
 
-    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, at the star chart. Nothing goes on
-    // from there until a world is picked.
+    // GF-04, GF-33: with nothing saved New only asks for the grade, and the game is saved as one is picked, at the star chart.
+    // Nothing goes on from there until a world is picked.
     const [chart, port] = [
       { where: { place: 'stars' } },
       { where: { place: 'valley', spot: 'spaceport' } },
     ]
     await button(page, 'New').tap()
+    await expect(grade(page, 5)).toBeDisabled()
+    await roomForAFinger(page, 'the grades')
+    expect(await saved(page)).toBeNull()
+    await grade(page, 4).tap()
     await expect.poll(() => saved(page)).toMatchObject(chart)
     await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
     await page.waitForTimeout(1500)
@@ -209,7 +305,7 @@ eachFold(
     // GF-21: the last step leaves the game.
     await page.waitForTimeout(300)
     await page.goBack()
-    expect(page.url()).not.toContain('/math-game/')
+    expect(page.url()).not.toContain(APP.basePath)
   },
 )
 
@@ -240,7 +336,7 @@ test('BK §16: a round by touch: a card tapped into place, a card dragged, Submi
   context,
 }) => {
   test.setTimeout(180_000)
-  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery/play')
+  await page.goto('./dev/#/worlds/4/towns/hearthbake/stalls/bakery/play')
   const card = button(page, 'Card: one eighth of a cup')
   await expect(card).toBeVisible({ timeout: 30_000 })
   await expect(button(page, 'Submit')).toBeDisabled()
@@ -279,7 +375,7 @@ test('EQ-03, EQ-08, BK-36: a plus dragged in opens the equation, and Next batch 
   context,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery')
+  await page.goto('./dev/#/worlds/4/towns/hearthbake/stalls/bakery')
   await page.getByTestId('builder-level-2').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   const plus = button(page, 'Card: plus')
@@ -330,7 +426,7 @@ test('WF-51: the first round at Warehouse Floor by taps: the wheels, Submit, and
   page,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor/play')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/warehouse-floor/play')
   await expect(button(page, 'Part 3 × 4: blank')).toBeVisible({ timeout: 30_000 })
   await expect(button(page, 'Submit')).toBeDisabled()
   await page.waitForTimeout(500)
@@ -360,7 +456,7 @@ test('WF-51: the first round at Warehouse Floor by taps: the wheels, Submit, and
 
 test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
   await page.getByTestId('builder-level-2').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   await expect(button(page, 'Part 24 × 6: blank')).toBeVisible({ timeout: 30_000 })
@@ -396,7 +492,7 @@ test('WF-12: a level 4 round at Warehouse Floor: the parts by keyboard, then the
   page,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
   await page.getByTestId('builder-level-4').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   await expect(button(page, 'Part 36 × 25: blank')).toBeVisible({ timeout: 30_000 })
@@ -448,7 +544,7 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheel that
   context,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock/play')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/loading-dock/play')
   await expect(button(page, 'Lift 10 each')).toBeEnabled({ timeout: 30_000 })
   await page.touchscreen.tap(...(await middle(button(page, 'Lift 10 each'))))
   await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0, over: 0 })
@@ -491,7 +587,7 @@ test('LD-03, LD-05, LD-07: a level 3 round at Loading Dock by keyboard alone, wi
   page,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/loading-dock')
   await page.getByTestId('builder-level-3').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   const tens = button(page, /^tens, rows/)
@@ -538,7 +634,7 @@ test('LD-15, LD-20: a level 4 round at Loading Dock by touch: the lifts, the pla
   page,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/loading-dock')
   await page.getByTestId('builder-level-4').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   /** One more on a wheel: above its middle. */
@@ -595,12 +691,17 @@ test('LD-15, LD-20: a level 4 round at Loading Dock by touch: the lifts, the pla
 })
 
 /** TS-48: all twelve worlds' names on the star chart are on the screen, and none covers another. */
-async function everyName(page: Page): Promise<void> {
-  const names = Array.from({ length: 12 }, (_, i) => world(i + 1).name)
+/** A world on the star chart: by its name, or as one that is still lost in the fog (TS-67). */
+const globe = (page: Page, n: number): Locator =>
+  button(page, new RegExp(`^(World ${String(n)}, |A world lost in the fog, grade ${String(n)}$)`))
+async function everyName(page: Page, open: readonly number[]): Promise<void> {
   const tags = page.locator('.chart .tag:not(.off)')
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   // An upright window shows a part of the galaxy at a time, and the rest is to either side.
   const all = width > height * 0.8
+  const names = Array.from({ length: 12 }, (_, i) =>
+    open.includes(i + 1) ? world(i + 1).name : '',
+  )
   if (all) await expect(tags).toHaveText(names)
   else await expect(tags.filter({ hasText: world(4).name })).toBeInViewport({ ratio: 1 })
   const boxes = await tags.evaluateAll((shown) =>
@@ -609,12 +710,19 @@ async function everyName(page: Page): Promise<void> {
       return { l, t, r, b, name: tag.textContent }
     }),
   )
-  for (const [i, { l, t, r, b, name }] of boxes.entries()) {
+  for (const { l, t, r, b, name } of boxes) {
+    if (!name) {
+      // Its middle is on the screen, and a finger that misses it by a little still finds it.
+      if (all) expect(Math.min(l + r, t + b) / 2).toBeGreaterThan(0)
+      expect(Math.min(r - l, b - t)).toBeGreaterThanOrEqual(67)
+      continue
+    }
     expect(all ? Math.min(l, t) : t, name).toBeGreaterThanOrEqual(0)
     if (all) expect(r, name).toBeLessThanOrEqual(width)
     expect(b, name).toBeLessThanOrEqual(height)
-    for (const o of boxes.slice(i + 1))
-      expect(l < o.r && o.l < r && t < o.b && o.t < b, `${name} is clear`).toBe(false)
+    for (const o of boxes)
+      if (o.name && o.name !== name)
+        expect(l < o.r && o.l < r && t < o.b && o.t < b, `${name} is clear`).toBe(false)
   }
 }
 
@@ -634,7 +742,7 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
     })
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
   }
-  const name = (n: number) => middle(button(page, new RegExp(`^World ${String(n)},`)))
+  const name = (n: number) => middle(globe(page, n))
   // two that are in view as it opens, in every window
   const apart = async () => {
     const [a, b] = [await name(3), await name(4)]
@@ -666,15 +774,15 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
   await page.waitForTimeout(1500)
   // a world off the screen comes into view by keyboard, and its name stays with it (GF-31)
   for (const n of [11, 8]) {
-    await button(page, new RegExp(`^World ${String(n)},`)).focus()
+    await globe(page, n).focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
-    await expect(button(page, new RegExp(`^World ${String(n)},`))).toBeInViewport({ ratio: 1 })
+    await expect(globe(page, n)).toBeInViewport({ ratio: 0.5 })
   }
   await page.waitForTimeout(1500)
   expect(await page.locator('.chart').evaluate((t) => [t.scrollLeft, t.scrollTop])).toEqual([0, 0])
   await page.touchscreen.tap(...(await name(8)))
-  await expect(page.locator('#card')).toContainText(world(8).name)
+  await expect(page.locator('#card')).toContainText('Lost in the fog')
   noErrors(page)
 })
 
@@ -686,10 +794,11 @@ test('TS-48, GF-30: held upright, a finger slides along the galaxy to both ends,
   await page.goto('./')
   await button(page, 'Explore').tap()
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
-  const globe = (n: number) => button(page, new RegExp(`^World ${String(n)},`))
   const inView = async (...all: number[]) => {
     // All of it, but for the browser's own rounding: a name that is wholly in view can come out as 0.99999994.
-    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 0.999 })
+    // What a finger can touch of a world with no name is bigger than the world, and may reach over the edge.
+    for (const n of all)
+      await expect(globe(page, n)).toBeInViewport({ ratio: [4, 9].includes(n) ? 0.999 : 0.5 })
   }
   const turned = async () => {
     await page.setViewportSize(FOLDS['folded, sideways'])
@@ -732,18 +841,18 @@ eachFold(
     const before = await page.evaluate((key) => localStorage.getItem(key), SAVE)
     await button(page, 'Explore').tap()
     await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
-    await everyName(page)
+    await everyName(page, [4, 9])
     // GF-07: a world that isn't built yet says so, and has no way in.
-    await press(button(page, /^World 3/))
+    await press(globe(page, 3))
     await expect(page.locator('#card').getByText('Not built yet')).toBeVisible()
-    for (const words of [world(3).name, `World 3. ${world(3).about}`])
-      // TS-48
-      await expect(page.locator('#card')).toContainText(words)
+    await expect(page.locator('#card')).toContainText('Lost in the fog')
+    await expect(page.locator('#card')).not.toContainText(world(3).name) // TS-67
     await expect(page.locator('#card').getByRole('button')).toHaveCount(0)
     await page.goBack() // closes the card, and goes nowhere
     await expect(page.locator('#card')).toBeHidden()
     await press(button(page, `World 4, ${world(4).name}, grade 4`))
-    await expect(page.locator('#card')).toContainText(world(4).name)
+    for (const words of ['Grade 4', world(4).name, world(4).about, `${TOWN}8 shops`])
+      await expect(page.locator('#card')).toContainText(words) // TS-48
     await roomForAFinger(page, 'the star chart')
     await button(page, 'Land here').tap()
     await hurryUntil(page, chevron(page, 'Back to the star chart'))
@@ -896,7 +1005,7 @@ test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the fla
   context,
 }) => {
   test.setTimeout(150_000)
-  await page.goto('./#/worlds/9/towns/growth/stalls/culture-room/play')
+  await page.goto('./dev/#/worlds/9/towns/growth/stalls/culture-room/play')
   const flask = page.getByRole('slider', { name: 'The flask' })
   await expect(flask).toHaveCount(1, { timeout: 30_000 })
   await page.waitForTimeout(500)
@@ -976,7 +1085,7 @@ for (const [id, play] of Object.entries(HOLLOW_SHOPS))
     page,
   }) => {
     test.setTimeout(120_000)
-    await page.goto(`./#/worlds/9/towns/growth/stalls/${id}/play`)
+    await page.goto(`./dev/#/worlds/9/towns/growth/stalls/${id}/play`)
     const own = OWN[id]
     const submit = button(page, own?.submit ?? 'Submit')
     await expect(submit).toBeVisible({ timeout: 30_000 })
@@ -1133,7 +1242,7 @@ test('TS-59, TS-60: World 4’s stalls have the notepad and no calculator, and i
     ['cogsworth', 'feed-barn'],
   ] as const
   for (const [town, stall] of stalls) {
-    await page.goto(`./#/worlds/4/towns/${town}/stalls/${stall}/play`)
+    await page.goto(`./dev/#/worlds/4/towns/${town}/stalls/${stall}/play`)
     const pad = button(page, /^Notepad$/)
     const notes = page.getByRole('textbox', { name: 'Notes' })
     await expect(pad).toBeVisible({ timeout: 60_000 })
@@ -1157,8 +1266,8 @@ test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ 
   // Over the start menu: the menu, and the question New asks.
   await button(page, 'Menu').tap()
   const menu = page.getByRole('dialog', { name: 'Menu' })
-  const harness = page.getByRole('link', { name: 'Build harness' })
-  await expect(harness).toBeVisible()
+  const about = page.getByRole('region', { name: 'About' })
+  await expect(about).toBeVisible()
   await page.goBack()
   await expect(menu).toBeHidden()
   await button(page, 'New').tap()
@@ -1174,7 +1283,7 @@ test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ 
   await expect(out).toBeVisible({ timeout: 60_000 })
   await button(page, 'Menu').tap()
   await expect(menu).toBeVisible()
-  await expect(harness).toBeHidden() // GF-24: on the start menu only
+  await expect(about).toBeHidden() // GF-24: on the start menu only
   await page.goBack()
   await expect(menu).toBeHidden()
   await button(page, 'Menu').tap()
@@ -1762,7 +1871,7 @@ test('TG-14, TG-15, TG-30: Halflife Hollow’s surprises go off by name, and are
   noErrors(page)
 })
 
-test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore does, and keeps nothing', async ({
+test('TG-09, TG-31: in Explore a town’s games are asleep, say so, and are left as they were', async ({
   page,
 }) => {
   test.setTimeout(240_000)
@@ -1786,17 +1895,14 @@ test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore doe
   const toMap = chevron(page, 'Back to the map')
   await hurryUntil(page, toMap)
   await still(page)
-  await press(button(page, 'Cake tower'))
-  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
-  await finger(page, 'Left stand: smallest, middle, biggest, from the top down')
-  await finger(page, 'Right stand: empty')
-  const moved = button(page, 'Right stand: smallest, from the top down')
-  await expect(moved).toBeVisible()
-  await page.goBack()
-  await expect(toMap).toBeVisible({ timeout: 60_000 })
-  await still(page)
-  await press(button(page, 'Cake tower'))
-  await expect(moved).toBeVisible({ timeout: 60_000 })
+  // one that AST-3R would lean into, and one that goes off where it stands
+  for (const name of ['Cake tower, asleep', 'Duck shuffle, asleep']) {
+    await press(button(page, name))
+    await expect(page.locator('#doze')).toHaveText(/Fast asleep! It wakes up in your own game\.$/)
+    await expect(page.locator('#doze')).not.toHaveClass('gone')
+    await expect(toMap).toBeVisible()
+    await expect(page.locator('#doze')).toHaveClass('gone')
+  }
   expect(await page.evaluate(() => localStorage.getItem('mg-towns'))).toBe(mine)
   expect(await saved(page)).toMatchObject({ where: BAKERY })
   noErrors(page)
@@ -1815,7 +1921,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
       })
       await page.waitForTimeout(150)
     }
-    expect(page.url()).toContain('/math-game/')
+    expect(page.url()).toContain(APP.basePath)
   }
   // Into the Bakery: the steps come to one, back out to its door.
   await button(page, 'Resume').tap()
@@ -1829,6 +1935,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
   // New, over a saved game: the steps come to one, and the new game is there to go back to.
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
+  await grade(page, 4).tap()
   await page.evaluate(async () => {
     for (let i = 0; i < 3; i++) {
       history.back()
@@ -1836,13 +1943,15 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
     }
   })
   await expect(button(page, 'Resume')).toContainText('Star chart', { timeout: 30_000 })
-  expect(page.url()).toContain('/math-game/')
+  expect(page.url()).toContain(APP.basePath)
   await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   noErrors(page)
 })
 
-test('GF-04: New over a saved game replaces it only on Start new', async ({ page }) => {
+test('GF-04, GF-33: New over a saved game replaces it only once a grade is picked', async ({
+  page,
+}) => {
   test.setTimeout(90_000)
   await withSave(page, BAKERY, { bakery: 'whatever was there' })
   await page.goto('./')
@@ -1851,7 +1960,16 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
   expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
-  await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'stars' }, stalls: {} })
+  await expect(grade(page, 4)).toBeFocused()
+  await page.goBack() // from the grades to the start menu, with the old game still there
+  await expect(grade(page, 4)).toBeHidden()
+  expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
+  await button(page, 'New').tap()
+  await button(page, 'Start new').tap()
+  await grade(page, 9).tap()
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({ where: { place: 'stars', world: 9 }, stalls: {}, progress: { grade: 9 } })
   // GF-02: the phone puts the page away and brings it back, and the player is still there.
   const out = chevron(page, 'Back to the start menu')
   await expect(out).toBeVisible({ timeout: 30_000 })
@@ -2093,8 +2211,8 @@ test('GF-13: what was played before the start menu becomes the saved game', asyn
   await page.addInitScript(() => {
     localStorage.setItem('mg-stall-w04-bakery', '{"v":3,"level":4,"stars":2}')
   })
-  await page.goto('./#/about') // whatever the app opens on
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About this build')
+  await page.goto('./')
+  await expect(button(page, 'Explore')).toBeVisible()
   expect(await saved(page)).toMatchObject({
     where: { place: 'town', stall: null },
     stalls: { bakery: '{"v":3,"level":4,"stars":2}' },
@@ -2102,6 +2220,108 @@ test('GF-13: what was played before the start menu becomes the saved game', asyn
   await page.goto('./')
   await expect(button(page, 'Resume')).toBeEnabled()
   await expect(button(page, 'Resume')).toContainText(TOWN)
+})
+
+eachFold(
+  'TS-05, TS-62 to TS-64: a town that is closed says what opens it, and opens once three shops next door go well',
+  async ({ page }) => {
+    const done = serializeState({ ...freshState(), stars: 2 })
+    await withSave(
+      page,
+      { place: 'valley', spot: 'port-ledger' },
+      { 'warehouse-floor': done },
+      undefined,
+      { grade: 4, well: ['loading-dock', 'harbor-board'], opened: ['world-4'], news: [] },
+    )
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const [card, toChart] = [page.locator('section#card'), chevron(page, 'Back to the star chart')]
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    const [next, far] = [town('compass-point'), town('fairgrounds')]
+    await press(button(page, `${far}, in the fog`))
+    await expect(card).toContainText(`Open ${town('cogsworth')} or ${next} first.`)
+    await page.goBack()
+    const closed = button(page, new RegExp(`^${next}`))
+    await expect(closed).toHaveAccessibleName(`${next}, in the fog`)
+    const sign = button(page, new RegExp(`^The road to ${next}`))
+    await expect(sign).toHaveAccessibleName(`The road to ${next}: too foggy. Lanterns lit: 2 of 3`)
+    await press(sign)
+    for (const words of [
+      `The road to ${next}`,
+      '2 of 3 lanterns lit',
+      'Harbor Board',
+      'Loading Dock',
+    ])
+      await expect(card).toContainText(words)
+    await roomForAFinger(page, 'the closed road')
+    await expect(card.getByRole('button')).toHaveText([`Go in to ${PORT_TOWN}`])
+    await page.goBack()
+    await press(button(page, new RegExp(`^${PORT_TOWN}`)))
+    await button(page, 'Go in').tap()
+    await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+    // The same road is closed at the town's edge, and its sign says the same (TS-63).
+    await press(button(page, new RegExp(`^The road to ${next}`)))
+    await expect(card).toContainText('2 of 3 lanterns lit')
+    await roomForAFinger(page, 'the sign in the town')
+    await page.goBack()
+    await expect(card).toBeHidden()
+    await expect(chevron(page, 'Back to the map')).toBeVisible()
+    // The third: that shop has its second star already, and says so as it opens.
+    await press(button(page, 'Warehouse Floor'))
+    await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+    await expect
+      .poll(async () => ((await saved(page)) as unknown as { progress: object }).progress)
+      .toMatchObject({ opened: expect.arrayContaining(['compass-point']) as unknown })
+    await chevron(page, 'Back to town').tap()
+    await expect(page.locator('#news')).toContainText(`${next} is open!`)
+    await expect(page.locator('#news')).toBeVisible()
+    await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+    await chevron(page, 'Back to the map').tap()
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    await expect(closed).toHaveAccessibleName(next)
+    await expect(sign).toHaveCount(0) // the fog has gone, before their eyes (TS-64)
+    await press(closed)
+    await expect(button(page, 'Ride there')).toBeVisible()
+    noErrors(page)
+  },
+)
+
+test('GF-34, TS-66: another grade, from the star chart’s menu, sends the ship to its world along the route', async ({
+  page,
+}) => {
+  test.setTimeout(150_000)
+  await withSave(page, { place: 'stars' }, {}, undefined, {
+    ...{ grade: 4, well: [], opened: [], news: [] },
+  })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  const nine = globe(page, 9)
+  await expect(nine).toHaveAccessibleName('A world lost in the fog, grade 9')
+  await page.locator('#menu').tap()
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  await expect(menu).toContainText(`Grade 4 - ${world(4).name}`)
+  await roomForAFinger(page, 'the menu')
+  await menu.getByRole('button', { name: 'Change' }).tap()
+  await expect(grade(page, 4)).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByText('all you’ve earned stays open')).toBeVisible()
+  await grade(page, 9).tap()
+  // the phone is unfolded on the way: the ship is there, and nothing waits for it
+  await page.setViewportSize({ width: 924, height: 891 })
+  await expect(page.locator('#card')).toContainText(world(9).name, { timeout: 30_000 })
+  await expect(button(page, 'Land here')).toBeVisible()
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({ where: { place: 'stars', world: 9 }, progress: { grade: 9 } })
+  await page.goBack()
+  await expect(nine).toHaveAccessibleName(`World 9, ${world(9).name}, grade 9`)
+  // what only the grade had opened has gone back into the fog, and its card says what opens it (TS-65)
+  const four = globe(page, 4)
+  await expect(four).toHaveAccessibleName('A world lost in the fog, grade 4')
+  await press(four)
+  await expect(page.locator('#card')).toContainText(`Any shop on ${world(9).name}`)
+  await roomForAFinger(page, 'a younger world’s card')
+  noErrors(page)
 })
 
 test('GF-05: Resume names the world for a game left on its map', async ({ page }) => {
@@ -2189,7 +2409,7 @@ test('GF-32: offline after one visit, the game opens and goes all the way in', a
 }) => {
   test.setTimeout(120_000)
   await withSave(page, BAKERY)
-  await page.goto('./#/build')
+  await page.goto('./')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
@@ -2221,15 +2441,18 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await button(page, 'Menu').tap()
     await roomForAFinger(page, `the menu, ${name}`)
     await button(page, 'Menu').tap()
+    await button(page, 'New').tap()
+    await roomForAFinger(page, `the grades, ${name}`)
+    await chevron(page, 'Back to the start menu').tap()
   }
-  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery/play')
+  await page.goto('./dev/#/worlds/4/towns/hearthbake/stalls/bakery/play')
   await expect(button(page, 'Card: one eighth of a cup')).toBeVisible()
   for (const [name, size] of Object.entries(FOLDS)) {
     await page.setViewportSize(size)
     await page.waitForTimeout(400)
     await roomForAFinger(page, `the Bakery, ${name}`)
   }
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
   await page.getByTestId('builder-level-3').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   await press(button(page, 'Add a chalk line: 23 across'))
@@ -2239,7 +2462,7 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await page.waitForTimeout(400)
     await roomForAFinger(page, `Warehouse Floor, ${name}`)
   }
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/loading-dock')
   await page.getByTestId('builder-level-3').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   await button(page, /^tens, rows/).press('3')
@@ -2250,7 +2473,7 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await roomForAFinger(page, `Loading Dock, ${name}`)
   }
   // Level 5 has four wheels, and on the narrowest phone they have a row to themselves.
-  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.goto('./dev/#/worlds/4/towns/port-ledger/stalls/loading-dock')
   await page.getByTestId('builder-level-5').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   await expect(button(page, 'thousands, blocks: shut')).toBeVisible()
@@ -2265,7 +2488,7 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
   page,
 }) => {
   test.setTimeout(120_000)
-  await page.goto('./')
+  await page.goto('./dev/')
   await button(page, 'Menu').tap()
   await page.getByRole('link', { name: 'Build harness' }).tap()
   const heading = page.getByRole('heading', { level: 1 })
@@ -2297,7 +2520,7 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
   await expect(button(page, 'Resume')).toContainText(TOWN)
   await page.waitForTimeout(300)
   await page.goBack()
-  expect(page.url()).not.toContain('/math-game/')
+  expect(page.url()).not.toContain(APP.basePath)
   noErrors(page)
 })
 
@@ -2573,7 +2796,7 @@ const SHOPS: readonly {
 ]
 for (const { id, town = 'hearthbake', submit: big = 'Submit', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
-    await page.goto(`./#/worlds/4/towns/${town}/stalls/${id}/play`)
+    await page.goto(`./dev/#/worlds/4/towns/${town}/stalls/${id}/play`)
     const submit = button(page, big)
     // By its whole name: a place in a tag can be the next to stamp.
     const next = page.getByRole('button', { name: 'Next', exact: true })

@@ -49,7 +49,7 @@ describe('screens', () => {
   it('H-01: Home has three entries, the way back to the game, and no Menu control', () => {
     const page = show('#/build')
     expect(page.querySelector('h1')?.textContent).toBe('Build harness')
-    expect(text(page)).toContain('AST-3R')
+    expect(text(page)).toContain('Countless Worlds')
     expect(links(page)).toEqual(['#/worlds', '#/built', '#/about', '#/'])
     expect(page.querySelector('a[data-game]')?.textContent).toBe('Back to the game')
     expect(page.querySelector('[data-testid="menu"]')).toBeNull()
@@ -84,7 +84,10 @@ describe('screens', () => {
     expect(text(w4)).toContain('5 towns · 29 stalls · 9 open on arrival')
     expect(w4.querySelectorAll('.cards li')).toHaveLength(5)
     expect(w4.querySelectorAll('.roads li')).toHaveLength(4)
-    expect(text(w4)).toContain('Juice Stand opens Science Fair; Juice Stand opens Festival Planner')
+    expect(w4.querySelectorAll('.links li')).toHaveLength(4)
+    expect(text(w4)).toContain(
+      'Juice Stand helps with Science Fair; Juice Stand helps with Festival Planner',
+    )
     const w3 = show('#/worlds/3')
     expect(w3.querySelector('h1')?.textContent).toBe(`World 3: ${world(3).name}`)
     expect(text(w3)).toContain('Grade 3. No map drafted yet.')
@@ -99,7 +102,7 @@ describe('screens', () => {
     expect(text(show('#/worlds/4/towns/hearthbake', ctx([])))).toContain(
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )
-    expect(links(page)).toContain('#/worlds/4/towns/fairgrounds')
+    expect(links(page)).toContain('#/worlds/4/towns/cogsworth')
   })
 
   it('H-04: a town lists its games, each with its kind, its stall and whether it is built', () => {

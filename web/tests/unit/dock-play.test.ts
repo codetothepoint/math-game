@@ -46,6 +46,29 @@ function setup(level: Level | null = null, text: string | null = null, calm = fa
 }
 onStand()
 
+/** What the stall says to the game, and when it stores something, in turn (GF-28). */
+function listen(text: string, calm = false) {
+  const log: string[] = []
+  const s = openOn(
+    {
+      open: (box, host) =>
+        open(box, {
+          ...host,
+          write: (kept) => {
+            log.push('write')
+            host.write(kept)
+          },
+          doneWell: () => log.push('well'),
+          shown: () => log.push('shown'),
+        }),
+    },
+    text,
+    calm,
+  )
+  const count = (what: string): number => log.filter((l) => l === what).length
+  return { s: { ...s, state: () => readState(s.text()!)! }, log, count }
+}
+
 /** What is kept of the round on the dock. */
 const board = (s: Setup) => {
   const kept = s.state().unfinished?.written
@@ -73,6 +96,48 @@ const live = (s: Setup, name: string | RegExp): boolean => {
   return !b.disabled && b.getAttribute('aria-disabled') !== 'true'
 }
 const over = (s: Setup): boolean => s.names().includes('Next load')
+
+describe('Loading Dock and the game around it', () => {
+  const at = (stars: DockState['stars'], run = 0): string =>
+    serializeState({ ...startAtLevel(freshState(), 3, DAY), stars, run })
+
+  it('TS-14: says that the player does well here on opening with the second star, and not with the first', () => {
+    expect(listen(at(2)).log[0]).toBe('well')
+    expect(listen(at(1, 4)).log).not.toContain('well')
+  })
+
+  it.each([false, true])(
+    'TS-64: says once that the result is there, after the star it earned (reduce motion: %s)',
+    (calm) => {
+      const { s, log, count } = listen(at(1, 4), calm)
+      lift(s, 30)
+      expect(count('well') + count('shown')).toBe(0)
+      lift(s, 4, 1000)
+      expect(over(s)).toBe(true)
+      expect(s.state()).toMatchObject({ stars: 2, run: 5 })
+      // The job gets its answer a while after the trucks have begun to toot.
+      expect(count('shown')).toBe(calm ? 1 : 0)
+      vi.advanceTimersByTime(END.answer)
+      expect(log.slice(log.indexOf('well'))).toEqual(['well', 'write', 'shown'])
+      vi.advanceTimersByTime(8000)
+      s.click('Next load')
+      vi.advanceTimersByTime(3000)
+      expect(count('shown')).toBe(1)
+    },
+  )
+
+  it('TS-64: cut short by Next load, the end still counts as shown, before the next round opens', () => {
+    const { s, log, count } = listen(at(0))
+    lift(s, 30)
+    lift(s, 4, 1500)
+    expect(count('shown')).toBe(0)
+    log.length = 0
+    s.click('Next load')
+    expect(log[0]).toBe('shown')
+    vi.advanceTimersByTime(8000)
+    expect(count('shown')).toBe(1)
+  })
+})
 
 /** Every number that shows on the dock, frame by frame: on the signs, and on the trucks' plates. */
 function watch(trucks: number): { read(): { signs: number[]; plates: number[] } } {

@@ -3,7 +3,7 @@
 // and start over, after a second tap. They act on the saved game's state. The star meter shows beside them (BK-86); the level
 // only in the line confirming a control.
 import { el } from '../../dom.ts'
-import type { StallState } from '../registry.ts'
+import type { StallState } from '../types.ts'
 import { builderControls } from '../shared/builder.ts'
 import { localDay } from '../shared/day.ts'
 import { loadState } from '../shared/state.ts'

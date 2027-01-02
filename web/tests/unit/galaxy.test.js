@@ -1,7 +1,16 @@
 // Where the worlds are on the star chart (specs/design/universe.md, for TS-48).
 import { describe, expect, it } from 'vitest'
 import { findWorld, WORLDS } from '../../src/data/worlds.ts'
-import { ARM, HOP, ROUND, along, apart, arrange } from '../../src/places/star-chart/galaxy.js'
+import {
+  ARM,
+  HOP,
+  ROUND,
+  along,
+  apart,
+  arrange,
+  course,
+  onLine,
+} from '../../src/places/star-chart/galaxy.js'
 
 const at = (t) => {
   const [r, a] = along(t)
@@ -97,5 +106,60 @@ describe('the galaxy', () => {
   ])('TS-48: there is a layout for any window at all: %i by %i', (W, H) => {
     const g = arrange({ W, H, names, sizes })
     expect(apart(g.at, g.globe, names, sizes)).toBe(true)
+  })
+
+  it.each([
+    ['folded, sideways', 927, 400],
+    ['unfolded, upright', 891, 924],
+    ['folded, upright', 400, 927],
+    ['a wide window', 1600, 900],
+    ['a small, nearly square window', 620, 700],
+  ])('TS-66: %s: the ship follows the route, and never flies through a world', (_, W, H) => {
+    const g = arrange({ W, H, names: sized(W > H * 1.35), sizes }),
+      line = (t) => {
+        const [r, a] = along(t)
+        return [
+          (r * Math.cos(a + g.turn) * g.ax) / g.globe,
+          (r * Math.sin(a + g.turn) * g.ay) / g.globe,
+        ]
+      },
+      // the clearest places beside a world, as the chart picks one (star-chart.js)
+      berths = sizes.map((size, i) =>
+        [0.8, Math.PI - 0.8, 0.35, Math.PI - 0.35, Math.PI / 2, -0.2, Math.PI + 0.2]
+          .map((a) => {
+            const [x, y] = line(i + 1),
+              p = [x + Math.cos(a) * (size * 1.2 + 0.6), y - Math.sin(a) * (size * 1.2 + 0.6)]
+            return [p, Math.min(...sizes.map((r, j) => between(p, line(j + 1)) / r))]
+          })
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([p]) => p),
+      )
+    let least = Infinity,
+      jump = 0,
+      off = 0
+    for (let from = 1; from <= 12; from++)
+      for (let to = 1; to <= 12; to++)
+        for (const i of [0, 1]) {
+          if (from === to) continue
+          const start = berths[from - 1][i],
+            end = berths[to - 1][1 - i],
+            way = course({ line, sizes, from, to, start, end }),
+            at = onLine(way)
+          expect(between(at(0), start) + between(at(1), end)).toBeLessThan(1e-6)
+          let was = start
+          for (let k = 0; k <= 1.0001; k += 0.002) {
+            const p = at(Math.min(1, k))
+            sizes.forEach((r, i) => (least = Math.min(least, between(p, line(i + 1)) / r)))
+            jump = Math.max(jump, between(p, was))
+            was = p
+          }
+          // half way between two worlds it is at the line
+          for (let n = Math.min(from, to); n < Math.max(from, to); n++)
+            off = Math.max(off, Math.min(...way.map((p) => between(p, line(n + 0.5)))))
+        }
+    expect(least).toBeGreaterThan(1.05)
+    expect(off).toBeLessThan(0.4)
+    expect(jump).toBeLessThan(0.5)
   })
 })

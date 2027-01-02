@@ -1,15 +1,8 @@
-// specs/stalls/w04-loading-dock.md §3 and LD-50: which round comes next, and what a result moves. The climb, the fall, the day
-// and a repeated round are the Bakery's (BK-80, BK-81, BK-141), in ../../shared/ladder.ts. Stars and the hint wait (§10).
-import {
-  afterRound,
-  countsAgain,
-  meeting,
-  openOn,
-  startAt,
-  type Climbing,
-  type Counts,
-} from '../../shared/ladder.ts'
+// specs/stalls/w04-loading-dock.md §3 and LD-50: which round comes next, and what a result moves. The climb, the fall, the
+// stars, the day and a repeated round are the Bakery's (BK-80 to BK-85a, BK-141), in ../../shop/climb.ts. The hint waits (§10).
+import { meeting, type Counts } from '../../shared/ladder.ts'
 import type { RandomSource } from '../../shared/random.ts'
+import { FRESH, metBelow, onDay, settle, toLevel, type Climb } from '../../shop/climb.ts'
 import { boardFrom, newBoard, written, type Board, type Written } from './board.ts'
 import { judge, type Result } from './result.ts'
 import { drawRound, FIXED, LEVELS, nameOf, type Level, type Round } from './rounds.ts'
@@ -24,26 +17,27 @@ export interface Job {
 export interface Unfinished extends Job {
   readonly written: Written
 }
-export interface DockState extends Climbing<Level> {
+export interface DockState extends Climb<Level> {
+  /** The levels whose fixed first round has been submitted (TS-29). */
+  readonly met: readonly Level[]
   readonly lastLoad: string | null
   readonly unfinished: Unfinished | null
 }
 
 export function freshState(): DockState {
   return Object.freeze({
-    level: 1,
-    climb: 0,
-    fall: 0,
-    lastVisitDay: null,
+    ...FRESH,
     met: Object.freeze([]),
     lastLoad: null,
     unfinished: null,
   })
 }
 
-/** BK-81. */
-export const startVisit = (state: DockState, day: string): { state: DockState; later: boolean } =>
-  openOn(LEVELS, state, day)
+/** BK-81: a later day puts an unfinished round away. */
+export function startVisit(state: DockState, day: string): { state: DockState; later: boolean } {
+  const { state: s, laterDay: later } = onDay<Level, DockState>(LEVELS, state, day)
+  return { state: Object.freeze(later ? { ...s, unfinished: null } : s), later }
+}
 
 /** LD-16: the first round ever has a small hand that gives its first moves away, so it counts toward nothing. */
 export const teaches = ({ round, first }: Pick<Job, 'round' | 'first'>): boolean =>
@@ -73,20 +67,17 @@ export interface JobEnd {
 export function finishJob(state: DockState, job: Job, board: Board): JobEnd {
   const result = judge(board)
   const { round, counts } = job
-  const { level, climb, fall } = counts === 'all' ? afterRound(LEVELS, state, result.right) : state
+  const moved = settle<Level, DockState>(LEVELS, state, round.level, result.right, counts)
   return {
     state: Object.freeze({
-      ...state,
-      level,
-      climb,
-      fall,
+      ...moved.state,
       met: job.first ? meeting(state.met, round.level) : state.met,
       lastLoad: nameOf(round.load),
       unfinished: null,
     }),
     result,
     // A teaching round still counts toward nothing when it is loaded again (LD-16).
-    again: { round, first: false, counts: countsAgain(counts, result.right, level < state.level) },
+    again: { round, first: false, counts: moved.again },
   }
 }
 
@@ -100,6 +91,11 @@ export const boardOf = (u: Unfinished): Board | null => boardFrom(u.round, u.wri
 export const started = (job: Job, board: Board): boolean =>
   board.lifts.length > 0 || board.over > 0 || board.set !== newBoard(job.round).set
 
-/** H-25. */
-export const startAtLevel = (state: DockState, level: Level, day: string): DockState =>
-  startAt(LEVELS, state, level, day)
+/** H-25: the builder starts at a level, with its fixed round next and the levels below it met. */
+export function startAtLevel(state: DockState, level: Level, day: string): DockState {
+  return Object.freeze({
+    ...toLevel<Level, DockState>(state, level, day),
+    met: metBelow(LEVELS, state.met, level),
+    unfinished: null,
+  })
+}

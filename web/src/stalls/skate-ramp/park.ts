@@ -204,11 +204,13 @@ export function building(which: Spot, r: Rect, deck = 12): string {
     s =
       box(x, y + 6, w, h - 6, 4, { fill: '#ef9880', ink: '#7c2d1a', w: 4 }) +
       path(bricks, { ink: '#d97c63', w: 2.6 })
-    if (!bare) {
-      const [ax, aw, ah] = [inner.x, inner.w, clamp(h * 0.17, 14, 34)]
+    const [ax, aw, ah] = [inner.x, inner.w, clamp(h * 0.17, 14, 34)]
+    // The hatch is under an awning and over a counter, and where the sign leaves it no room there is none of the three.
+    const hatch = low - under - ah * 0.6 - h * 0.1
+    if (!bare && hatch > 6) {
       const stripes = Math.max(4, Math.round(aw / 20))
       s +=
-        box(ax + 6, under + ah * 0.6, aw - 12, low - under - ah * 0.6 - h * 0.1, 3, {
+        box(ax + 6, under + ah * 0.6, aw - 12, hatch, 3, {
           fill: '#5a2c1c',
           ink: '#7c2d1a',
           w: 3.4,

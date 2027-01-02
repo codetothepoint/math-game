@@ -415,6 +415,7 @@ export function makeWarehouse(host, env) {
     if (D?.hit.press === 'go') D = null
     page.relayout()
     if (keyed && !focused()) focusOn('go')
+    env.shown()
   }
   /** WF-11: the next floor, or this one again. What was still to come is cut short. */
   function goOn(same) {
