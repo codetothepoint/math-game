@@ -45,7 +45,13 @@ export interface Town {
   readonly games: readonly TownGame[]
 }
 
+/** One way along the map's roads: the first town opens the second (TS-05). */
 export interface Road {
+  readonly from_town: string
+  readonly to_town: string
+}
+/** A stall of one town that builds on one of another, by the curriculum. */
+export interface Link {
   readonly from_town: string
   readonly to_town: string
   readonly via: readonly { readonly from_stall: string; readonly to_stall: string }[]
@@ -54,6 +60,7 @@ export interface Road {
 export interface WorldMap {
   readonly towns: readonly Town[]
   readonly roads: readonly Road[]
+  readonly links: readonly Link[]
 }
 
 export interface World {

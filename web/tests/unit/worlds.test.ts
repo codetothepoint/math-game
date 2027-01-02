@@ -12,12 +12,13 @@ describe('world data', () => {
     expect(WORLDS.worlds.reduce((n, w) => n + w.skills.length, 0)).toBe(344)
   })
 
-  it('world 4: 5 towns, 29 stalls, 9 open on arrival, 4 roads', () => {
+  it('world 4: 5 towns, 29 stalls, 9 open on arrival, 4 roads and 4 links between towns', () => {
     const w4 = findWorld(WORLDS, 4)
     expect(w4?.map?.towns).toHaveLength(5)
     expect(w4 && allStalls(w4)).toHaveLength(29)
     expect(w4 && allStalls(w4).filter((s) => s.open_on_arrival)).toHaveLength(9)
     expect(w4?.map?.roads).toHaveLength(4)
+    expect(w4?.map?.links).toHaveLength(4)
   })
 
   it('TS-01: world 4 has one stall per skill, and a second that shares the Surveyor’s Tent’s', () => {
@@ -36,7 +37,7 @@ describe('world data', () => {
         // Each of the two says so: a second stall of a skill leads nowhere, as its `needs` go to the first.
         for (const id of s.leads_to) expect(findStall(w, id)?.stall.needs).toContain(s.id)
       }
-      for (const r of w.map?.roads ?? []) {
+      for (const r of [...(w.map?.roads ?? []), ...(w.map?.links ?? [])]) {
         expect(findTown(w, r.from_town)).toBeDefined()
         expect(findTown(w, r.to_town)).toBeDefined()
       }

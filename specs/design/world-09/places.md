@@ -32,7 +32,7 @@ Each town stands in the land its name says (TS-23).
 - At Vertex Falls a short road goes to the platform, and another to the fountain's court.
 - Outlier Butte is too small and too steep for a ramp. It has a glass lift at its east side, with a gold weight that comes down as the cabin goes up.
 
-They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
+Of these, the ones that open a town from the one before it (`specs/towns-and-stalls.md` TS-05, TS-07) go round the lake from Balance Bluff to Vertex Falls, Domain Mesa and Halflife Hollow, and along the south shore to Outlier Butte **(proposal)**. They are in `specs/worlds/world-09.yaml`.
 
 **How much of it shows.** In a wide window all of it does. In a phone held upright it opens on the part round AST-3R and is moved about, as Tessera's is (`specs/design/world-04/places.md` §1).
 

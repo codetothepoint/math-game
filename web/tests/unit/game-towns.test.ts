@@ -764,19 +764,16 @@ describe('a game to earn your way through', () => {
     pick('cogsworth')
     expect([go().hidden, ...notes()]).toEqual([
       true,
-      'Do well at any 3 shops in Port Myriad to open it.',
+      'Do well at any 3 shops in Octus Valley to open it.',
       null,
     ])
     pick('cogsworth', true)
     expect(seen.rides).toEqual([])
     pick('fairgrounds')
-    expect(notes()[0]).toBe(
-      'Do well at any 3 shops in Port Myriad, or any 3 in Octus Valley, to open it.',
-    )
+    expect(notes()[0]).toBe('Open Evenwheel or Eulerwick first.')
   })
 
-  it('TS-14, TS-64: doing well is said once, after the result, and the third one opens the towns', async () => {
-    const all = 'Evenwheel, Fourfair and Eulerwick'
+  it('TS-14, TS-64: doing well is said once, after the result, and the third one opens the town', async () => {
     start({ ...newSave(4), where: { place: 'town', town: 'port-ledger', stall: null } }, registry)
     await atMenu()
     $('resume').click()
@@ -793,7 +790,7 @@ describe('a game to earn your way through', () => {
       expect(news()).toBeNull() // not before the result is over
       host.shown?.()
       vi.advanceTimersByTime(1300)
-      expect(news()).toBe(`You do well at this!${all} are a step nearer.`)
+      expect(news()).toBe('You do well at Loading Dock!Eulerwick is a step nearer.')
       vi.advanceTimersByTime(6000)
       expect(news()).toBeNull()
       expect(store.load()?.progress).toMatchObject({
@@ -807,7 +804,7 @@ describe('a game to earn your way through', () => {
         vi.advanceTimersByTime(1300)
         if (stall === 'warehouse-floor') vi.advanceTimersByTime(6000)
       }
-      expect(news()).toBe(`${all} are open!Find them on the map.`)
+      expect(news()).toBe('Eulerwick is open!Find it on the map.')
       vi.advanceTimersByTime(6000)
     } finally {
       vi.useRealTimers()
@@ -815,8 +812,9 @@ describe('a game to earn your way through', () => {
     $('up').click()
     await at('Back to the star chart')
     expect(store.load()?.progress.news).toEqual([])
-    expect(map().isOpen('cogsworth')).toBe(true)
-    pick('cogsworth')
+    expect(news()).toBeNull() // it has been said
+    expect(map().isOpen('compass-point')).toBe(true)
+    pick('compass-point')
     expect(go().hidden).toBe(false)
   })
 
@@ -828,11 +826,11 @@ describe('a game to earn your way through', () => {
     ;(await play('loading-dock')).doneWell?.()
     town().onRoom(null)
     await vi.waitFor(() => {
-      expect(news()).toContain('You do well at this!')
+      expect(news()).toContain('You do well at Loading Dock!')
     }, 3000)
     $('up').click()
     await at('Back to the star chart')
-    pick('cogsworth')
+    pick('compass-point')
     expect(notes()[1]).toBe('So far in Port Myriad: Loading Dock.')
   })
 
@@ -865,8 +863,11 @@ describe('a game to earn your way through', () => {
     await vi.waitFor(() => {
       expect($('offer').hidden).toBe(false)
     }, 3000)
+    const push = vi.spyOn(history, 'pushState')
     $('visit').click()
     await at('Back to Loading Dock')
+    expect(push).toHaveBeenCalledTimes(1) // so the way back is a real step
+
     expect(town().stall).toBe('warehouse-floor')
     expect(store.load()?.where).toMatchObject({ town: 'port-ledger', stall: 'warehouse-floor' })
     const there = await play('warehouse-floor')
@@ -878,6 +879,53 @@ describe('a game to earn your way through', () => {
     await at('Back to town')
     expect(town().stall).toBe('loading-dock')
   }, 15_000)
+
+  it('TS-63: a town with two ways to it that are open names them both', async () => {
+    const opened = ['world-4', 'cogsworth', 'compass-point']
+    const progress = { grade: 4, well: ['feed-barn'], opened, news: [] }
+    start({ ...newSave(4), progress, where: { place: 'valley', spot: 'cogsworth' } })
+    await atMenu()
+    $('resume').click()
+    await at('Back to the star chart')
+    pick('fairgrounds')
+    expect(notes()).toEqual([
+      'Do well at any 3 shops in Evenwheel, or any 3 in Eulerwick, to open it.',
+      'So far in Evenwheel: Feed Barn.',
+    ])
+  })
+
+  it('TS-64: what opened as the game was closed is said on the map, once', async () => {
+    const opened = ['world-4', 'compass-point', 'fairgrounds']
+    const progress = { grade: 4, well: [], opened, news: ['loading-dock', ...opened.slice(1)] }
+    start({ ...newSave(4), progress, where: { place: 'valley', spot: 'port-ledger' } })
+    await atMenu()
+    $('resume').click()
+    await at('Back to the star chart')
+    expect(news()).toBe('Eulerwick and Fourfair are open!Find them on the map.')
+    expect(store.load()?.progress.news).toEqual([])
+  })
+
+  it('GF-21: picking a grade adds and takes no step back that a touch isn’t behind', async () => {
+    start(newSave(4))
+    await atMenu()
+    $('new').click()
+    $('start').click()
+    const [push, back] = [vi.spyOn(history, 'pushState'), vi.spyOn(history, 'go')]
+    grade(4).click()
+    await at('Back to the start menu')
+    await new Promise((ok) => setTimeout(ok, 50))
+    expect([push.mock.calls.length, back.mock.calls.length]).toEqual([0, 0])
+    $('menu').click()
+    push.mockClear()
+    $('panel').querySelector<HTMLElement>('[aria-label=Grade] button')!.click()
+    expect([$('grades').hidden, push.mock.calls.length, back.mock.calls.length]).toEqual([
+      false,
+      0,
+      0,
+    ])
+    $('up').click()
+    expect(root().activeElement).toBe($('menu'))
+  })
 
   it('GF-06: in Explore everything built is open, and doing well opens nothing', async () => {
     start(undefined, registry)

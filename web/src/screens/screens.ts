@@ -2,7 +2,15 @@
 // nothing (H-14), which the caller shows as Not found.
 import { APP } from '../app.ts'
 import { BUILD_INFO } from '../build-info.ts'
-import { allStalls, findStall, findTown, findWorld, type Town, type World } from '../data/worlds.ts'
+import {
+  allStalls,
+  findStall,
+  findTown,
+  findWorld,
+  type Road,
+  type Town,
+  type World,
+} from '../data/worlds.ts'
 import { el, link } from '../dom.ts'
 import { format, type Route } from '../router.ts'
 import { builtStall, isBuilt } from '../stalls/registry.ts'
@@ -119,6 +127,8 @@ function world(ctx: Context, n: number): Screen | null {
   }
   const map = w.map
   const stalls = allStalls(w)
+  const named = (id: string): Node => link(townHref(w.world, id), findTown(w, id)?.name ?? id)
+  const between = (r: Road): (Node | string)[] => [named(r.from_town), ' → ', named(r.to_town)]
   return {
     title: `${worldLabel(w)}: ${w.name}`,
     crumbs,
@@ -140,25 +150,23 @@ function world(ctx: Context, n: number): Screen | null {
         ),
       ),
       el('h2', {}, 'Roads'),
+      el('ul', { class: 'plain roads' }, ...map.roads.map((r) => el('li', {}, ...between(r)))),
+      el('h2', {}, 'What builds on another town'),
       el(
         'ul',
-        { class: 'plain roads' },
-        ...map.roads.map((r) => {
-          const from = findTown(w, r.from_town)
-          const to = findTown(w, r.to_town)
+        { class: 'plain links' },
+        ...map.links.map((r) => {
           return el(
             'li',
             {},
-            link(townHref(w.world, r.from_town), from?.name ?? r.from_town),
-            ' → ',
-            link(townHref(w.world, r.to_town), to?.name ?? r.to_town),
+            ...between(r),
             el(
               'span',
               { class: 'card-line' },
               r.via
                 .map(
                   (v) =>
-                    `${findStall(w, v.from_stall)?.stall.name ?? v.from_stall} opens ${findStall(w, v.to_stall)?.stall.name ?? v.to_stall}`,
+                    `${findStall(w, v.from_stall)?.stall.name ?? v.from_stall} helps with ${findStall(w, v.to_stall)?.stall.name ?? v.to_stall}`,
                 )
                 .join('; '),
             ),

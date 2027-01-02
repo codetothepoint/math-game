@@ -43,9 +43,16 @@ describe('a new game', () => {
   })
 
   it('TS-05: any three stalls of the town before it open a town', () => {
-    expect(openIn(well(grade(4), 4, VALLEY.slice(-3)), 4)).toEqual([...START, 'fairgrounds'])
+    expect(openIn(well(grade(4), 4, VALLEY.slice(-3)), 4)).toEqual([
+      'port-ledger',
+      'cogsworth',
+      'hearthbake',
+    ])
     for (const three of [PORT.slice(0, 3), PORT.slice(-3)])
-      expect(openIn(well(grade(4), 4, three), 4)).toHaveLength(5)
+      expect(openIn(well(grade(4), 4, three), 4)).toEqual([...START, 'compass-point'])
+    // and on from either of them
+    const wheel = well(grade(4), 4, [...VALLEY.slice(0, 3), ...stallsIn('cogsworth').slice(0, 3)])
+    expect(openIn(wheel, 4)).toEqual(['port-ledger', 'cogsworth', 'hearthbake', 'fairgrounds'])
     // two here and two there are not three anywhere
     const spread = well(grade(4), 4, [...PORT.slice(0, 2), ...VALLEY.slice(0, 2)])
     expect(openIn(spread, 4)).toEqual(START)
@@ -55,18 +62,23 @@ describe('a new game', () => {
     const p = grade(4)
     expect(rules.locked(p, 4, 'hearthbake')).toBeNull()
     expect(rules.locked(p, 4, 'cogsworth')).toEqual({
-      from: 'port-ledger',
+      from: 'hearthbake',
       takes: 3,
       done: [],
-      ways: [{ town: 'port-ledger', takes: 3 }],
+      before: ['hearthbake'],
+      ways: [{ town: 'hearthbake', takes: 3 }],
     })
     expect(rules.locked(p, 4, 'fairgrounds')).toMatchObject({
-      from: 'port-ledger', // the first of them while none is ahead
-      ways: [{ town: 'port-ledger' }, { town: 'hearthbake' }],
+      from: 'cogsworth', // the first of them while none is ahead
+      before: ['cogsworth', 'compass-point'],
+      ways: [],
     })
-    expect(rules.locked(well(p, 4, VALLEY.slice(0, 1)), 4, 'fairgrounds')).toMatchObject({
-      from: 'hearthbake',
-      done: VALLEY.slice(0, 1),
+    const lights = stallsIn('compass-point').slice(0, 1)
+    const sharp = { ...well(p, 4, lights), opened: ['compass-point'] }
+    expect(rules.locked(sharp, 4, 'fairgrounds')).toMatchObject({
+      from: 'compass-point',
+      done: lights,
+      ways: [{ town: 'compass-point' }],
     })
     expect(rules.locked(p, 9, 'equations')).toBeNull() // not built, which is not locked
   })
@@ -78,7 +90,7 @@ describe('doing well at a stall (TS-64)', () => {
     const one = rules.didWell(grade(4), 4, a)
     expect(one).toMatchObject({
       opens: [],
-      nearer: ['cogsworth', 'fairgrounds', 'compass-point'],
+      nearer: ['compass-point'],
       progress: { well: [a], news: [a] },
     })
     expect(rules.didWell(one.progress, 4, a)).toEqual({
@@ -86,7 +98,7 @@ describe('doing well at a stall (TS-64)', () => {
       opens: [],
       nearer: [],
     })
-    const all = ['cogsworth', 'fairgrounds', 'compass-point']
+    const all = ['compass-point']
     const three = rules.didWell(well(one.progress, 4, [b]), 4, c)
     expect(three).toMatchObject({ opens: all, nearer: [] })
     expect(three.progress.opened).toEqual(all)
@@ -94,9 +106,8 @@ describe('doing well at a stall (TS-64)', () => {
   })
 
   it('says nothing where it opens nothing and brings nothing nearer', () => {
-    const p = well(grade(4), 4, PORT.slice(0, 2)),
-      first = rules.didWell(p, 4, VALLEY[0] ?? '')
-    // Fourfair is nearer from the port already
+    const p = well(grade(4), 4, PORT.slice(0, 3)),
+      first = rules.didWell(p, 4, PORT[3] ?? '')
     expect(first).toMatchObject({ opens: [], nearer: [] })
     expect(first.progress.news).toEqual(p.news)
     expect(rules.didWell(grade(9), 4, 'bakery').nearer).toEqual([])
@@ -106,9 +117,9 @@ describe('doing well at a stall (TS-64)', () => {
     const p = well(grade(4), 4, PORT.slice(0, 3))
     const was = rules.beforeNews(p, 4)
     expect(openIn(was, 4)).toEqual(START)
-    expect(rules.locked(was, 4, 'cogsworth')?.done).toEqual([])
-    expect(openIn(rules.beforeNews(p, 9), 4)).toHaveLength(5)
-    expect(openIn(rules.beforeNews(p, 'stars'), 4)).toHaveLength(5)
+    expect(rules.locked(was, 4, 'compass-point')?.done).toEqual([])
+    expect(openIn(rules.beforeNews(p, 9), 4)).toHaveLength(3)
+    expect(openIn(rules.beforeNews(p, 'stars'), 4)).toHaveLength(3)
     const after = rules.told(p, 4)
     expect(after.news).toEqual([])
     expect(rules.beforeNews(after, 4)).toEqual(after)
@@ -127,7 +138,7 @@ describe('what stays open (TS-62)', () => {
     // what only the grade had opened closes again
     expect(rules.isOpenWorld({ ...grade(9), grade: 4 }, 9)).toBe(false)
     const earned = well(grade(4), 4, PORT.slice(0, 3))
-    expect(openIn({ ...earned, grade: 1 }, 4)).toHaveLength(5)
+    expect(openIn({ ...earned, grade: 1 }, 4)).toHaveLength(3)
   })
 
   it('the towns at the start of a world they landed on, even once a road leads there', () => {

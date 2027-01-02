@@ -7,6 +7,11 @@
 # Every world-9 skill in specs/curriculum/worlds/world-09.yaml is exactly one stall here. Roads and "open on
 # arrival" are NOT written here: tools/worlds.py derives them from the curriculum prerequisites.
 world: 9
+roads: # round the lake, and back along its south shore (specs/design/world-09/places.md §2)
+  - { from: equations, to: quadratics }
+  - { from: quadratics, to: functions }
+  - { from: functions, to: growth }
+  - { from: growth, to: data }
 towns:
   - id: equations
     name: Balance Bluff

@@ -754,13 +754,13 @@ input::-moz-range-thumb {
     transform 0.4s ease-in,
     visibility 0s 0.4s;
 }
-/* the keeper's offer: over the result, until the player goes on */
+/* the keeper's offer: over the result, under the top bar and Learn how, until the player goes on */
 #offer {
   position: absolute;
-  z-index: 14;
-  top: calc(8px + var(--st));
-  left: 62px;
-  right: 62px;
+  z-index: 11;
+  top: calc(60px + var(--st));
+  left: 12px;
+  right: 12px;
   width: fit-content;
   max-width: 520px;
   margin: 0 auto;
@@ -837,6 +837,17 @@ input::-moz-range-thumb {
   }
 }
 @media (max-height: 480px) {
+  #offer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 720px;
+    padding: 7px 10px 9px 14px;
+  }
+  #offer div {
+    flex: none;
+    margin: 0;
+  }
   #grades h2 {
     margin-bottom: 8px;
     font-size: 25px;

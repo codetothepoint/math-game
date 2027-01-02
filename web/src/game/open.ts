@@ -28,7 +28,9 @@ export interface Locked {
   /** How many stalls of it open this one. */
   readonly takes: number
   readonly done: readonly string[]
-  /** Every open town that leads here, with how many stalls it takes there, `from` included. Empty where none is open yet. */
+  /** Every town that leads here. Where none is open yet, one of them has to be opened first. */
+  readonly before: readonly string[]
+  /** The open ones, with how many stalls it takes there, `from` included. */
   readonly ways: readonly { readonly town: string; readonly takes: number }[]
 }
 
@@ -104,7 +106,7 @@ export function makeRules(data: WorldsData, built: Built): Rules {
   /** A world earned from the one before it (TS-65), whatever the grade. */
   function toGo(p: Progress, n: number): readonly string[] | null {
     if (!built.world(n - 1)) return null
-    const towns = townsOf(n - 1)
+    const towns = townsOf(n - 1).filter((t) => stallsOf(n - 1, t).length > 0)
     return towns.length === 0
       ? null
       : towns.filter((t) => doneIn(p, n - 1, t).length === 0).map((t) => t.id)
@@ -139,6 +141,7 @@ export function makeRules(data: WorldsData, built: Built): Rules {
       from: from.id,
       takes: takes(n, from, town),
       done: doneIn(p, n, from),
+      before: all.map((t) => t.id),
       ways: open.map((t) => ({ town: t.id, takes: takes(n, t, town) })),
     }
   }

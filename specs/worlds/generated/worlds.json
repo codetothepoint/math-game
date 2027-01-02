@@ -1801,6 +1801,24 @@
     "roads": [
      {
       "from_town": "hearthbake",
+      "to_town": "cogsworth"
+     },
+     {
+      "from_town": "port-ledger",
+      "to_town": "compass-point"
+     },
+     {
+      "from_town": "cogsworth",
+      "to_town": "fairgrounds"
+     },
+     {
+      "from_town": "compass-point",
+      "to_town": "fairgrounds"
+     }
+    ],
+    "links": [
+     {
+      "from_town": "hearthbake",
       "to_town": "fairgrounds",
       "via": [
        {
@@ -3891,6 +3909,24 @@
      }
     ],
     "roads": [
+     {
+      "from_town": "equations",
+      "to_town": "quadratics"
+     },
+     {
+      "from_town": "quadratics",
+      "to_town": "functions"
+     },
+     {
+      "from_town": "functions",
+      "to_town": "growth"
+     },
+     {
+      "from_town": "growth",
+      "to_town": "data"
+     }
+    ],
+    "links": [
      {
       "from_town": "equations",
       "to_town": "functions",

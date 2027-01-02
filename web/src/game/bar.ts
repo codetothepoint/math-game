@@ -111,8 +111,7 @@ export function createBar(
   const graded = el('p', {})
   const change = el('button', { class: 'big small', type: 'button' }, 'Change')
   change.addEventListener('click', () => {
-    set(false)
-    on.grade?.()
+    on.grade?.() // which puts the menu away
   })
   const grade = el(
     'section',

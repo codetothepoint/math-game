@@ -13,7 +13,7 @@ Seen from above at the fixed angle. The owner on the first map, where all five t
 
 Everything beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.") Out at sea there are boats under sail, and a row of islands, each half as wide as the one before it.
 
-**The ring road** goes round the land, from the spaceport through every town to Port Myriad, over two bridges; the steamer's trip closes the ring. No bridge crosses the water that the steamer uses. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
+**The ring road** goes round the land, from the spaceport through every town to Port Myriad, over two bridges; the steamer's trip closes the ring. It opens from both its ends: Evenwheel from Octus Valley, Eulerwick from Port Myriad, and Fourfair from either of those two (`specs/towns-and-stalls.md` TS-07). No bridge crosses the water that the steamer uses. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
 
 | Place | Where (x, z) | Its line on the map |
 |-------|-------|---------------------|

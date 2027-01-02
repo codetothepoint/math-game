@@ -29,7 +29,8 @@ A **galaxy** is a family of related worlds, drawn together on the star chart. It
 | **Spaceport** | Where the player lands on a world. The world map opens from here | landing field, dock | |
 | **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
-| **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens once the player has done well at enough stalls of the town it starts from (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Road** | Joins two towns that are next to each other on the world map (`specs/towns-and-stalls.md` TS-07). Opens once the player has done well at enough stalls of the town it starts from (TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Link** | A prerequisite between two stalls in different towns of a world (`specs/towns-and-stalls.md` TS-03). It opens nothing; the keeper's offer goes by it (TS-68) | | "road" |
 | **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53) | street | "road"; "lane", which is the ground, not the link |
 | **Lane** | A way on the ground between places in a town. Where a town has a shape (TS-50), its main lanes make it. Every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |

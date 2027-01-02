@@ -69,6 +69,26 @@ describe('a shop on the common frame', () => {
     expect(shown()).toBe(1)
     expect(log).not.toContain('well')
   })
+
+  it('TS-68: three misses in a row at the first level say that the player struggles, and nothing else does', () => {
+    /** What was last said of it once this round is submitted, with so many misses in a row before it. */
+    const after = (fall: number, right: boolean, level: 1 | 2 = 1): boolean | undefined => {
+      const said: boolean[] = []
+      const work = { on: right ? [0, 1] : [1, 0], cut: [1, 1] }
+      const g = open(
+        { open: (box, host) => pizzas.open(box, { ...host, struggles: (yes) => said.push(yes) }) },
+        { kept: kept(level, '1/4<3/4', { work }, { fall }), calm: true },
+      )
+      g.press('Submit')
+      const last = said.at(-1)
+      tidy()
+      setUp()
+      return last
+    }
+    expect([0, 1, 2, 5].map((fall) => after(fall, false))).toEqual([false, false, true, true])
+    expect(after(5, true)).toBe(false)
+    expect(after(2, false, 2)).toBe(false) // it falls to level 1, where it starts over
+  })
 })
 
 describe('the Bakery', () => {

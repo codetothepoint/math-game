@@ -10,7 +10,7 @@ The harness is a builder's tool, not part of the game: a player never needs it. 
 |----|--------|-------|----------|
 | H-01 | **Home** | The game's name, "Build harness", and four entries: **Worlds**, **Built stalls**, **About this build**, **Back to the game** | the three screens; the start menu (GF-03) |
 | H-02 | **Worlds** | Worlds 1–12, each with its name, its grade name, its skill count, and either its town count or "No map yet" | World |
-| H-03 | **World** | For a world with a map: its name and grade, its towns (name, subject, stall count, how many open on arrival) and its roads (from town to town, with the stalls that open each). For a world without a map: its name and grade, "No map drafted yet" and its skills by domain | Town |
+| H-03 | **World** | For a world with a map: its name and grade, its towns (name, subject, stall count, how many open on arrival) its roads (from town to town), and the links between towns (with the stalls that help with each other). For a world without a map: its name and grade, "No map drafted yet" and its skills by domain | Town |
 | H-04 | **Town** | Name, subject, blurb, and its stalls in map order: name, skill title, "open on arrival" where true, and "Built" or "Not built yet". Then its town games, where it has any: name, kind, the stall each one echoes, and "Built" or "Not built yet" (`specs/town-games.md` TG-61); they are played in the town, not from here. Roads into and out of the town | Stall, Town |
 | H-05 | **Stall** | Name, town, the skill (title and id), the job, the decision, what it needs (stalls in this world, as links; plus how many skills from earlier worlds), what it leads to (as links), and its build state. A built stall shows **Play**; an unbuilt one says "Not built yet" | Stall, Town, the stall's game |
 | H-06 | **Built stalls** | Every built stall, grouped by world and listed in map order (town by town), each opening its Stall screen. With none: "No stalls built yet. Each one shows up here as it is built." | Stall |
@@ -54,7 +54,7 @@ The game's own acceptance is `specs/game-flow.md` §8. For the harness:
 1. From the start menu, the menu's About section opens the harness Home, and Back to the game returns.
 2. Home → Worlds → World 4 → Octus Valley → Bakery in four taps; Bakery shows its job, decision, Play (it is built, H-22), and needs nothing in world 4.
 3. From the Bakery's Stall screen, the Menu control returns to Home in one tap; the back gesture walks back one screen at a time.
-4. World 4 shows 5 towns, 29 stalls in all, 9 open on arrival, and 4 roads; World 3 shows "No map drafted yet" and its 28 skills.
+4. World 4 shows 5 towns, 29 stalls in all, 9 open on arrival, 4 roads and 4 links between towns; World 3 shows "No map drafted yet" and its 28 skills.
 5. Built stalls lists the Bakery under World 4. Play opens it, and its chevron comes back to its Stall screen.
 6. With the phone in airplane mode, the installed app opens and every screen above still works.
 7. After a new version is published, opening the app online shows it (About shows the new commit), with no blank screen.

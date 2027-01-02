@@ -246,7 +246,7 @@ export function makeStarChart(
             Math.sin((x / 1024) * 2 * PI * f * 2 + p * 2) * a * 0.35,
         )
     }
-    if (w.n === 9) paint9(c, wave)
+    if (w.n === 9 && w.built) paint9(c, wave)
     else if (w.built) {
       c.fillStyle = '#8fd07a'
       c.fillRect(0, 0, 1024, 512)
@@ -858,6 +858,7 @@ export function makeStarChart(
     const b = new THREE.Mesh(ballGeo, ballMat(paintBall(w))),
       rim = new THREE.Mesh(ballGeo, rimMat(w.built ? '#0c1424' : CHALK))
     if (!w.built) rim.material.uniforms.g.value = 0.022
+    b.own = rim.own = true
     spin.add(b, rim)
     const k = new Kit()
     dress(k, w)
@@ -865,6 +866,7 @@ export function makeStarChart(
     s.halo = s.puffs = null
     if (!w.built) return
     s.halo = new THREE.Mesh(plane(1.62), glowMat(w.glow, 1))
+    s.halo.own = true
     s.halo.frustumCulled = false
     g.add(s.halo)
     s.puffs = new THREE.Group()
@@ -886,14 +888,13 @@ export function makeStarChart(
       s.puffs.add(R.build(c, { cast: false, receive: false }))
     }
   }
-  /** Frees what a drawing holds. */
+  /** Frees what a drawing holds. What is built from a kit shares its colors with the ship. */
   function clearAway(what) {
     what.traverse((q) => {
       if (q.geometry !== ballGeo) q.geometry?.dispose?.()
-      const m = q.material
-      if (m) {
-        m.uniforms?.map?.value?.dispose?.()
-        m.dispose?.()
+      if (q.own) {
+        q.material.uniforms.map?.value.dispose()
+        q.material.dispose()
       }
     })
   }
@@ -1529,6 +1530,7 @@ export function makeStarChart(
     W = Math.max(1, innerWidth)
     H = Math.max(1, innerHeight)
     sharpen()
+    if (trip) haste = 1e6 // its way was drawn for the window as it was: the ship is there
     // the same part of the galaxy stays in view, also after a turn that showed all of it (GF-30)
     const kept = place0 ? keeping() : [spots[at - 1]]
     place()
@@ -1643,8 +1645,9 @@ export function makeStarChart(
         s = spots[n - 1]
       haste = 1
       if (near) centre(near)
+      if (near || move) go(520)
       near = null
-      vel = goal = move = null
+      vel = goal = null
       if (at !== n) {
         const start = [sh.x, sh.y],
           way = onLine(
@@ -1677,6 +1680,7 @@ export function makeStarChart(
               at0.x = lerp(at0.x, x, k)
               at0.y = lerp(at0.y, y, k)
               if (a >= 1) {
+                at = n
                 trip = false
                 fly = null
                 ok()
