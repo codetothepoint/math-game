@@ -5,7 +5,7 @@ import { WORLDS } from '../src/data/worlds.ts'
 import { BUILT_GAMES, gamesOf } from '../src/town-games/registry.ts'
 import { open, probe, run } from './town-stand.js'
 
-/** The long ones are for the full run, which is asked for: MG_TESTS=full. Every change has each prank played to its end, once. */
+/** The long ones are for the full check, which is asked for: npm test sets MG_TESTS=full. Every change has each prank played to its end, once. */
 export const inFull = always.runIf(process.env.MG_TESTS === 'full')
 
 /**
