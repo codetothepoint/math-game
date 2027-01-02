@@ -9,6 +9,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
+import { freshState, serializeState } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { opening, town, world } from '../names.ts'
 
 const expect = plainExpect.configure({ timeout: 25_000 })
@@ -50,6 +51,8 @@ async function withSave(
   where: object,
   stalls: Record<string, string> = {},
   stand = { x: 2.7, z: 3.4, dir: -0.4 },
+  /** The grade and what is open. Without it the game is one from before there were grades, with everything open. */
+  progress?: object,
 ) {
   await page.addInitScript(
     ([key, text]) => {
@@ -57,12 +60,17 @@ async function withSave(
       localStorage.setItem('e2e-set', '1')
       localStorage.setItem(key as string, text as string)
     },
-    [SAVE, JSON.stringify({ v: 1, where, stand, stalls, aside: {} })],
+    [SAVE, JSON.stringify({ v: 1, where, stand, stalls, aside: {}, progress })],
   )
 }
 const BAKERY = { place: 'town', stall: 'bakery' }
 
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name })
+/** GF-33: one of the twelve that New asks about. */
+const grade = (page: Page, n: number): Locator =>
+  page.getByRole('dialog', { name: 'What grade are you in?' }).getByRole('button', {
+    name: `Grade ${String(n)} - ${world(n).name}`,
+  })
 const chevron = (page: Page, to: string): Locator => page.locator(`#up[aria-label="${to}"]`)
 /** Each project holds the phone one way; the trips are made with it folded and unfolded. */
 const eachFold = (
@@ -162,13 +170,17 @@ eachFold(
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
     await expect(button(page, 'Resume')).toBeDisabled()
 
-    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, at the star chart. Nothing goes on
-    // from there until a world is picked.
+    // GF-04, GF-33: with nothing saved New only asks for the grade, and the game is saved as one is picked, at the star chart.
+    // Nothing goes on from there until a world is picked.
     const [chart, port] = [
       { where: { place: 'stars' } },
       { where: { place: 'valley', spot: 'spaceport' } },
     ]
     await button(page, 'New').tap()
+    await expect(grade(page, 5)).toBeDisabled()
+    await roomForAFinger(page, 'the grades')
+    expect(await saved(page)).toBeNull()
+    await grade(page, 4).tap()
     await expect.poll(() => saved(page)).toMatchObject(chart)
     await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
     await page.waitForTimeout(1500)
@@ -1826,6 +1838,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
   // New, over a saved game: the steps come to one, and the new game is there to go back to.
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
+  await grade(page, 4).tap()
   await page.evaluate(async () => {
     for (let i = 0; i < 3; i++) {
       history.back()
@@ -1839,7 +1852,9 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
   noErrors(page)
 })
 
-test('GF-04: New over a saved game replaces it only on Start new', async ({ page }) => {
+test('GF-04, GF-33: New over a saved game replaces it only once a grade is picked', async ({
+  page,
+}) => {
   test.setTimeout(90_000)
   await withSave(page, BAKERY, { bakery: 'whatever was there' })
   await page.goto('./')
@@ -1848,7 +1863,16 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
   expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
-  await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'stars' }, stalls: {} })
+  await expect(grade(page, 4)).toBeFocused()
+  await page.goBack() // from the grades to the start menu, with the old game still there
+  await expect(grade(page, 4)).toBeHidden()
+  expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
+  await button(page, 'New').tap()
+  await button(page, 'Start new').tap()
+  await grade(page, 9).tap()
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({ where: { place: 'stars', world: 9 }, stalls: {}, progress: { grade: 9 } })
   // GF-02: the phone puts the page away and brings it back, and the player is still there.
   const out = chevron(page, 'Back to the start menu')
   await expect(out).toBeVisible({ timeout: 30_000 })
@@ -2101,6 +2125,79 @@ test('GF-13: what was played before the start menu becomes the saved game', asyn
   await expect(button(page, 'Resume')).toContainText(TOWN)
 })
 
+eachFold(
+  'TS-05, TS-62 to TS-64: a town that is closed says what opens it, and opens once three shops next door go well',
+  async ({ page }) => {
+    const done = serializeState({ ...freshState(), stars: 2 })
+    await withSave(
+      page,
+      { place: 'valley', spot: 'port-ledger' },
+      { 'warehouse-floor': done },
+      undefined,
+      { grade: 4, well: ['loading-dock', 'harbor-board'], opened: ['world-4'], news: [] },
+    )
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const [card, toChart] = [page.locator('#card'), chevron(page, 'Back to the star chart')]
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    const evenwheel = button(page, new RegExp(`^${town('cogsworth')}`))
+    await expect(evenwheel).toHaveAccessibleName(`${town('cogsworth')}, not open yet`)
+    await press(evenwheel)
+    await expect(card).toContainText(`Do well at any 3 shops in ${PORT_TOWN} to open it.`)
+    await expect(card).toContainText(`So far in ${PORT_TOWN}: Harbor Board and Loading Dock.`)
+    await expect(card.getByRole('button')).toHaveCount(0)
+    await page.goBack()
+    await press(button(page, new RegExp(`^${PORT_TOWN}`)))
+    await button(page, 'Go in').tap()
+    await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+    // The third: that shop has its second star already, and says so as it opens.
+    await press(button(page, 'Warehouse Floor'))
+    await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+    await expect
+      .poll(async () => ((await saved(page)) as unknown as { progress: object }).progress)
+      .toMatchObject({ opened: expect.arrayContaining(['cogsworth', 'fairgrounds']) as unknown })
+    await chevron(page, 'Back to town').tap()
+    await expect(page.locator('#news')).toContainText('are open!')
+    await expect(page.locator('#news')).toBeVisible()
+    await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+    await chevron(page, 'Back to the map').tap()
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    await expect(evenwheel).toHaveAccessibleName(town('cogsworth'))
+    await press(evenwheel)
+    await expect(button(page, 'Ride there')).toBeVisible()
+    noErrors(page)
+  },
+)
+
+test('GF-34, TS-66: another grade, from the star chart’s menu, sends the ship to its world along the route', async ({
+  page,
+}) => {
+  test.setTimeout(150_000)
+  await withSave(page, { place: 'stars' }, {}, undefined, {
+    ...{ grade: 4, well: [], opened: [], news: [] },
+  })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  const nine = button(page, new RegExp(`^World 9,`))
+  await expect(nine).toHaveAccessibleName(/not open yet$/)
+  await button(page, 'Menu').tap()
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  await expect(menu).toContainText(`Grade 4 - ${world(4).name}`)
+  await roomForAFinger(page, 'the menu')
+  await menu.getByRole('button', { name: 'Change' }).tap()
+  await expect(grade(page, 4)).toHaveAttribute('aria-current', 'true')
+  await grade(page, 9).tap()
+  await expect(page.locator('#card')).toContainText(world(9).name, { timeout: 30_000 })
+  await expect(button(page, 'Land here')).toBeVisible()
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({ where: { place: 'stars', world: 9 }, progress: { grade: 9 } })
+  await page.goBack()
+  await expect(nine).toHaveAccessibleName(`World 9, ${world(9).name}, grade 9`)
+  noErrors(page)
+})
+
 test('GF-05: Resume names the world for a game left on its map', async ({ page }) => {
   await withSave(page, { place: 'valley', spot: 'spaceport' })
   await page.goto('./')
@@ -2218,6 +2315,9 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await button(page, 'Menu').tap()
     await roomForAFinger(page, `the menu, ${name}`)
     await button(page, 'Menu').tap()
+    await button(page, 'New').tap()
+    await roomForAFinger(page, `the grades, ${name}`)
+    await chevron(page, 'Back to the start menu').tap()
   }
   await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery/play')
   await expect(button(page, 'Card: one eighth of a cup')).toBeVisible()
