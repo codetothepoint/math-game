@@ -367,11 +367,9 @@ export function make({ add, town, calm, play, keep, player, crew, dare }) {
       const kid = crowd.find((w) => w.id === KIYOSHI) ?? crowd.find((w) => w !== teller) ?? teller
       act.say(kid, 'Hello, little fish!', 2.8)
       for (const w of crowd) w.waveT = 1.6
+      keep(FOUND) // the story is told: whoever leaves now has heard all of it
     })
-    act.after(12.6, () => {
-      keep(FOUND)
-      act.stop()
-    })
+    act.after(12.6, () => act.stop())
   }
 
   return {
