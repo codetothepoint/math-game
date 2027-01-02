@@ -11,14 +11,15 @@ The owner (Jan 1, 2027): "We need 'Developer Mode' that unlocks everything. Basi
 - DB-04: **It is published together with the players' build**, at an address that nothing links to and that search engines are asked not to list. Whoever has the address can open it, so nothing in it is a secret.
 
 ## 2. The switches
-They are in the game's menu, in a section of their own under the players' sections (GF-24), wherever there is a menu but inside a stall or a town game.
+The switches are in the game's menu, in a section of their own under the players' sections (GF-24), wherever there is a menu but inside a stall or a town game.
 - DB-10: **What is open**, one of three:
   - **Every place**, as it is at first: every world, town and stall that is built, in New and Resume too.
-  - **What you earn**: what the saved game has earned, by the players' own rules (`specs/towns-and-stalls.md` TS-62).
+  - **What you earn**: what the saved game has earned, by the players' own rules (`specs/towns-and-stalls.md` TS-62). A town that only a switch had opened hasn't been earned or visited by going there. A saved game begun from the harness has everything open for good (GF-09), so this is for one begun with New.
+  - In Explore everything is open whatever these say, so there the menu has only the switch of DB-12.
   - **Starting towns**: the grade's world, and in every world the towns at the start of its roads; everything else lies in fog. Two more switches then say how many **lanterns** are lit on every closed road (none to three) and how many **beacons** for every closed world (none to five). The last one opens the place, as it does for a player (TS-64). Where the world before a closed one isn't built, the beacons are those of the nearest one that is.
-- DB-11: **A closed shop in every town**: the second stall of each waits on its first, and its sign is out (TS-53). Off at first.
+- DB-11: **A closed shop in every town**: the second stall of each waits on its first, with its sign out, until the player does well at the first in this build's saved game (TS-53). A new game shows it again. Off at first.
 - DB-12: **Puzzles awake in Explore**: what there is to play with in the towns is awake in Explore as well. On at first; off, it sleeps as it does for players (`specs/town-games.md` TG-09).
-- DB-13: A switch shows what it does at once: the menu closes, what it opens comes out of the fog before the player's eyes, and what it closes is there when the place has been drawn again. What is played meanwhile counts in this build's saved game by the players' rules, whatever the switches say. They stay as they were left.
+- DB-13: A switch shows what it does at once: the menu closes (but on the start menu, where there is nothing to see yet), what it opens comes out of the fog before the player's eyes, and what it closes is there when the place has been drawn again. What is played meanwhile counts in this build's saved game by the players' rules, whatever the switches say. They stay as they were left.
 - DB-14: The browser tests use it wherever it saves setting up a saved game, and for what no players' game has yet (a closed shop).
 
 ## 3. Acceptance (the owner, on his phone)

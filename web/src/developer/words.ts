@@ -2,7 +2,7 @@
 // with any of it inside (ADR 0011), so nothing here may touch the page.
 export const WORDS = {
   tag: 'Developer build',
-  about: 'Everything is open here, and your real game is left alone.',
+  about: 'What you do here never touches your real game.',
   open: 'What is open',
   all: 'Every place',
   earned: 'What you earn',

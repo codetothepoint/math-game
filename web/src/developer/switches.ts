@@ -10,7 +10,7 @@ export interface Switches {
   /** With `start`: how many lanterns are lit on every closed road, and how many beacons for every closed world. */
   readonly lanterns: number
   readonly beacons: number
-  /** In every town, its second shop waits on its first. */
+  /** In every town, its second shop waits on its first, until the player does well there. */
   readonly closedShop: boolean
   /** What there is to play with is awake, in Explore too. */
   readonly awake: boolean
@@ -72,6 +72,8 @@ export function switched(
   }
   return {
     ...rules,
+    // a town that only a switch had opened is no visit by the players' rules
+    entered: (p, n, id) => (rules.isOpenTown(p, n, id) ? rules.entered(p, n, id) : p),
     beacons,
     isOpenWorld(p, n) {
       switch (now().open) {
@@ -112,7 +114,7 @@ export function switched(
       if (closedShop)
         for (const town of townsOf(n)) {
           const [first, second] = stallsIn(n, town)
-          if (stall === second) return first ?? null
+          if (stall === second && first !== undefined && !p.well.includes(first)) return first
         }
       return open === 'all' ? null : rules.waitsOn(p, n, stall)
     },

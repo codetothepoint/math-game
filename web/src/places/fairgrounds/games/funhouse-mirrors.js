@@ -274,7 +274,8 @@ export function make({ scene, town, render, add, calm, play, keep, player }) {
       glint = 0
       play('shine')
     },
-    step(now, dt, me) {
+    /** A mirror shows whoever stands before it, in Explore too: there is AST-3R itself. */
+    step(now, dt, me, there) {
       t += dt
       glint += dt
       if (!pairs) pair()
@@ -284,7 +285,7 @@ export function make({ scene, town, render, add, calm, play, keep, player }) {
         play('star')
       }
       people(now, me)
-      const i = hero && pairs.length ? mine(me) : -1
+      const i = hero && pairs.length ? mine(there) : -1
       parts.root.visible = i >= 0
       if (i >= 0) {
         hero.updateMatrixWorld()
@@ -298,7 +299,7 @@ export function make({ scene, town, render, add, calm, play, keep, player }) {
         }
         twin.position.copy(hero.position)
         twin.quaternion.copy(hero.quaternion)
-        holder.matrix.copy(seenIn[i]).premultiply(nearer(me))
+        holder.matrix.copy(seenIn[i]).premultiply(nearer(there))
         holder.matrixWorldNeedsUpdate = true
         CUT.x.value.copy(backTo[i])
         const { w, h, r, y } = GLASS[i]

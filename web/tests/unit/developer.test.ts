@@ -77,6 +77,26 @@ describe('DB-10: what is open', () => {
       expect(as({ open }).waitsOn(P, 4, 'pizza-counter')).toBeNull()
     }
   })
+
+  it('a closed shop opens once its first one goes well, as for a player', () => {
+    const rules = as({ closedShop: true }),
+      second = 'pizza-counter',
+      first = rules.waitsOn(P, 4, second)
+    if (first === null) throw new Error('it is open')
+    expect(rules.waitsOn(rules.didWell(P, 4, first).progress, 4, second)).toBeNull()
+  })
+
+  it('DB-13: roaming where only a switch has opened the way is no visit by the players’ rules', () => {
+    const roamed = [...townsOf(4).map((id) => [4, id]), ...townsOf(9).map((id) => [9, id])] as [
+      number,
+      string,
+    ][]
+    const p = roamed.reduce((q, [n, id]) => as({}).entered(q, n, id), P)
+    const earned = as({ open: 'earned' })
+    expect(openIn(earned, 4, p)).toEqual(openIn(earned, 4))
+    expect(openIn(earned, 9, p)).toEqual([])
+    expect(earned.roads(p, 4)).toEqual(own.roads(P, 4))
+  })
 })
 
 describe('DB-11: the switches are kept, apart from the players’ game', () => {
@@ -135,9 +155,15 @@ describe('DB-11: the switches are kept, apart from the players’ game', () => {
       ...{ closedShop: true, awake: false },
     })
     // the harness is a way out of the game, so it is on the start menu alone; in a shop there is nothing to switch
-    show(true, false)
+    show({ switches: true, menu: false, explore: false })
     expect(named(WORDS.harness).hidden).toBe(true)
-    show(false, false)
+    show({ switches: false, menu: false, explore: false })
     expect(root.querySelector<HTMLElement>('.dev')?.hidden).toBe(true)
+    // in Explore everything is open whatever they say, so only what is awake is left
+    show({ switches: true, menu: false, explore: true })
+    const left = [...root.querySelectorAll<HTMLElement>('.dev .row, .dev .tunes')].filter(
+      (r) => !r.hidden,
+    )
+    expect(left.map((r) => r.textContent)).toEqual([WORDS.awake])
   })
 })

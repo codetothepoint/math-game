@@ -84,7 +84,7 @@ For each one that is open: is it clear what to do from the first round alone, is
 
 ## The developer build (`specs/developer-build.md` §3)
 
-Its address is the game's with `dev/` after it. Nothing links to it.
+Its address is the game's with `dev/` after it. Nothing links to it. On a phone that has the game, open the game once online after this version comes out, and then this address.
 
 1. **On the home screen:** open the address in Chrome and install it. If Chrome only offers to open AST-3R, take AST-3R off the home screen first, install AST-3R Dev, then open the game's address and install AST-3R again; saved games stay. Can the two icons be told apart at a glance?
 2. **Free to roam:** New, any grade: every built world, town and shop opens, and the puzzles and surprises are awake, in Explore too.

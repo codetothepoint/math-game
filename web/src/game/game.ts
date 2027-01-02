@@ -79,7 +79,11 @@ export interface Developer {
     /** Makes a change, and draws the place again with it. */
     changed(change: () => void): void
   }): {
-    show(switches: boolean, menu: boolean): void
+    show(now: {
+      readonly switches: boolean
+      readonly menu: boolean
+      readonly explore: boolean
+    }): void
   }
 }
 
@@ -336,7 +340,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       about: at === 'menu',
       grade: p && at === 'stars' ? gradeName(p.grade) : null,
     })
-    if (__DEVELOPER__) switches?.show(!inside(), at === 'menu')
+    if (__DEVELOPER__)
+      switches?.show({
+        switches: !inside(),
+        menu: at === 'menu',
+        explore: session?.kind === 'explore',
+      })
     $('card').hidden = busy || !card || asking !== null
     if (!inStall()) offerUp = false
     $('offer').hidden = !offerUp || covered

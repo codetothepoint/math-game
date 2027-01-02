@@ -296,7 +296,7 @@ The owner, Jan 1, 2027: "New Game and Explore do basically the same thing. We've
 
 **Scope:**
 - [ ] The grade question, the grade in the star chart's menu, and the saved game's new fields, with every older saved game keeping what it can reach
-- [ ] What is open: towns by their roads, with how many stalls open one as data in `worlds/`, worlds by grade; Warehouse Floor and Loading Dock count their stars like the rest
+- [ ] What is open: towns by their roads, with how many stalls open one as data in `worlds/`, and worlds; Warehouse Floor and Loading Dock count their stars like the rest
 - [ ] What opens a locked town or world, on its card, and the word that comes when a shop is done well or something opens
 - [ ] The ship's way along the spiral
 - [ ] The keeper's offer (TS-68)

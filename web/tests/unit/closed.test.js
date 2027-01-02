@@ -341,6 +341,66 @@ describe('TG-09: in Explore what there is to play with is asleep', () => {
     },
   )
 
+  it.each(TOWNS)(
+    '%s: a finger on any of them, and on whatever else answers one, sets nothing off',
+    async (id, make) => {
+      const heard = [],
+      list = gamesOf(BUILT_GAMES, WORLDS, id === 'growth' ? 9 : 4, id),
+      note =
+        (what) =>
+        (...a) =>
+          heard.push([what, ...a]),
+      games = { asleep: true, list, state: () => null, keep: note('keep'), setAside: note('aside'), play: note('play') } // prettier-ignore
+      const root = await open(make, { games, openGame: note('open') })
+      const { tap, onScreen, me, games: there, town } = probe(),
+        doze = root.getElementById('doze')
+      let said = 0
+      const boxes = [
+        ...there.list.flatMap((g) => g.live.boxes?.() ?? (g.box ? [g.box] : [])),
+        ...(town.answers ?? []).flatMap((a) => a.boxes()),
+      ]
+      expect(boxes.length).toBeGreaterThan(4)
+      for (const b of boxes) {
+        // AST-3R beside it, so that it is in the picture
+        me.path = []
+        ;[me.x, me.z] = [b.x + 2, b.z + 2]
+        await run(1.5)
+        const p = onScreen(b.x, (b.y ?? 0) + b.h / 2, b.z)
+        tap(p.x, p.y)
+        await run(0.3)
+        said += Number(doze.className === '')
+        await run(4.5)
+      }
+      expect(said).toBeGreaterThan(boxes.length / 2) // the rest are behind something from there
+      expect(heard).toEqual([])
+    },
+    60_000,
+  )
+
+  it('the stones of the square take no notice of wheels or a finger, and say that they sleep', async () => {
+    const heard = [],
+      list = gamesOf(BUILT_GAMES, WORLDS, 4, 'hearthbake').filter((g) => g.id === 'ringing-stones'),
+      games = { asleep: true, list, state: () => null, keep() {}, setAside() {}, play: (s) => heard.push(s) } // prettier-ignore
+    const root = await open(makeHearthbake, { games })
+    const { games: there, me, tap, onScreen } = probe(),
+      way = there.get('ringing-stones').live.lap(me.x, me.z)
+    for (const [x, z] of way) {
+      ;[me.x, me.z] = [x, z]
+      await run(0.3)
+    }
+    const doze = root.getElementById('doze')
+    let said = 0
+    for (const [x, z] of way) {
+      const p = onScreen(x, 0, z)
+      tap(p.x, p.y)
+      await run(0.3)
+      said += Number(doze.className === '')
+      await run(4.5)
+    }
+    expect(said).toBeGreaterThan(2) // somebody may stand on one
+    expect(heard).toEqual([])
+  })
+
   it('awake, none of their names say so', async () => {
     const list = gamesOf(BUILT_GAMES, WORLDS, 4, 'hearthbake')
     const root = await open(makeHearthbake, {
