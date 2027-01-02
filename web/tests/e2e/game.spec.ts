@@ -164,6 +164,83 @@ const noErrors = (page: Page): void => {
   expect((page as unknown as { errors: string[] }).errors).toEqual([])
 }
 
+test('GF-03, DB-02: the whole name is in the window, clear of the buttons, in both builds', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('landscape'), 'it sets its own windows')
+  test.setTimeout(180_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no intro, and nothing on its way in
+  await withSave(page, BAKERY) // Resume is highest with its place on it
+  // width, height, and how much of the top, the sides and the bottom a camera or a gesture bar takes
+  const WINDOWS: readonly (readonly [number, number, number?, number?, number?])[] = [
+    ...Object.values(FOLDS).map((f) => [f.width, f.height] as const),
+    [320, 568],
+    [360, 740],
+    [360, 560, 24],
+    [393, 852, 59, 0, 34],
+    [719, 900], // either side of where the name goes from two lines to one
+    [721, 900],
+    [800, 1280],
+    [1280, 800],
+    [740, 360],
+    [740, 310],
+    [568, 320],
+    [844, 390, 0, 47, 21],
+    [844, 340, 0, 47, 21],
+    [923, 331, 0, 0, 24],
+    [892, 360, 24, 0, 24],
+  ]
+  for (const at of ['./', './dev/']) {
+    await page.goto(at)
+    await expect(button(page, 'Resume')).toContainText('Bakery')
+    const name = page.getByRole('heading', { level: 1 })
+    await name.evaluate(() => document.fonts.ready)
+    for (const [width, height, top = 0, side = 0, bottom = 0] of WINDOWS) {
+      await page.setViewportSize({ width, height })
+      const lines = await name.evaluate(
+        (h1, [t, s, b]) => {
+          const host = (h1.getRootNode() as ShadowRoot).host as HTMLElement
+          for (const [edge, px] of Object.entries({ st: t, sl: s, sr: s, sb: b }))
+            host.style.setProperty(`--${edge}`, `${String(px)}px`)
+          const words = document.createRange()
+          words.selectNodeContents(h1)
+          const em = parseFloat(getComputedStyle(h1).fontSize)
+          // a line's box is higher than its letters: what is drawn is 0.9 of an em, with the outline
+          return [...words.getClientRects()].map((r) => ({
+            left: r.left - em * 0.08,
+            right: r.right + em * 0.08,
+            top: (r.top + r.bottom) / 2 - em * 0.45,
+            bottom: (r.top + r.bottom) / 2 + em * 0.45,
+            em,
+          }))
+        },
+        [top, side, bottom] as const,
+      )
+      const what = `${at} ${[width, height, top, side, bottom].join(' ')}`
+      const shape = width / height
+      expect(lines.length, what).toBe(shape > 0.8 && shape < 1.35 ? 1 : 2)
+      const buttons = await Promise.all(
+        ['New', 'Menu'].map(async (b) => {
+          const box = await button(page, b).boundingBox()
+          if (!box) throw new Error(`${b} isn't there`)
+          return box
+        }),
+      )
+      for (const l of lines) {
+        expect(l.em, `${what}: the name is big`).toBeGreaterThan(25)
+        expect(l.left, what).toBeGreaterThanOrEqual(0)
+        expect(l.right, what).toBeLessThanOrEqual(width)
+        expect(l.top, what).toBeGreaterThanOrEqual(top)
+        for (const b of buttons)
+          expect(
+            l.right <= b.x || l.left >= b.x + b.width || l.bottom <= b.y || l.top >= b.y + b.height,
+            `${what}: the name is over a button`,
+          ).toBe(true)
+      }
+    }
+  }
+})
+
 eachFold(
   'GF-01 to GF-04, GF-21: the whole trip, from the icon to the Bakery and back out',
   async ({ page }) => {
@@ -173,7 +250,7 @@ eachFold(
     await page.waitForTimeout(700)
     await page.touchscreen.tap(200, 200)
     await expect(button(page, 'New')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Countless Worlds')
     await expect(button(page, 'Resume')).toBeDisabled()
 
     // GF-04, GF-33: with nothing saved New only asks for the grade, and the game is saved as one is picked, at the star chart.

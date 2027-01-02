@@ -1,4 +1,4 @@
-# Math Game — instructions for Claude Code
+# Countless Worlds — instructions for Claude Code
 
 This repository is spec-driven. `specs/` is the source of truth; code implements it and never contradicts it silently.
 
