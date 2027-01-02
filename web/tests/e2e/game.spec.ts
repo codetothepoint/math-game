@@ -164,6 +164,66 @@ const noErrors = (page: Page): void => {
   expect((page as unknown as { errors: string[] }).errors).toEqual([])
 }
 
+test('GF-03, DB-02: the whole name is in the window, clear of the buttons, in both builds', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no intro, and nothing on its way in
+  const SIZES = [
+    ...Object.values(FOLDS),
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+    { width: 360, height: 740 },
+    { width: 740, height: 360 },
+    { width: 719, height: 900 }, // either side of where the name goes from two lines to one
+    { width: 721, height: 900 },
+    { width: 800, height: 1280 },
+    { width: 1280, height: 800 },
+  ]
+  for (const at of ['./', './dev/']) {
+    await page.goto(at)
+    await expect(button(page, 'New')).toBeVisible()
+    const name = page.getByRole('heading', { level: 1 })
+    await name.evaluate(() => document.fonts.ready)
+    for (const size of SIZES) {
+      await page.setViewportSize(size)
+      const lines = await name.evaluate((h1) => {
+        const words = document.createRange()
+        words.selectNodeContents(h1)
+        const em = parseFloat(getComputedStyle(h1).fontSize)
+        // a line's box is higher than its letters: what is drawn is 0.9 of an em, with the outline
+        return [...words.getClientRects()].map((r) => ({
+          left: r.left - em * 0.08,
+          right: r.right + em * 0.08,
+          top: (r.top + r.bottom) / 2 - em * 0.45,
+          bottom: (r.top + r.bottom) / 2 + em * 0.45,
+        }))
+      })
+      const what = `${at} ${String(size.width)} x ${String(size.height)}`
+      expect(lines.length, what).toBe(
+        size.width / size.height > 0.8 && size.width / size.height < 1.35 ? 1 : 2,
+      )
+      const others = await Promise.all(
+        ['New', 'Menu'].map(async (b) => {
+          const box = await button(page, b).boundingBox()
+          if (!box) throw new Error(`${b} isn't there`)
+          return box
+        }),
+      )
+      for (const l of lines) {
+        expect(l.left, what).toBeGreaterThanOrEqual(0)
+        expect(l.right, what).toBeLessThanOrEqual(size.width)
+        expect(l.top, what).toBeGreaterThanOrEqual(0)
+        for (const o of others)
+          expect(
+            l.right <= o.x || l.left >= o.x + o.width || l.bottom <= o.y || l.top >= o.y + o.height,
+            `${what}: the name is over a button`,
+          ).toBe(true)
+      }
+    }
+  }
+})
+
 eachFold(
   'GF-01 to GF-04, GF-21: the whole trip, from the icon to the Bakery and back out',
   async ({ page }) => {
@@ -173,7 +233,7 @@ eachFold(
     await page.waitForTimeout(700)
     await page.touchscreen.tap(200, 200)
     await expect(button(page, 'New')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Countless Worlds')
     await expect(button(page, 'Resume')).toBeDisabled()
 
     // GF-04, GF-33: with nothing saved New only asks for the grade, and the game is saved as one is picked, at the star chart.

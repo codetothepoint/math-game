@@ -593,12 +593,13 @@ input::-moz-range-thumb {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(9% + var(--st));
+  top: calc(max(9%, 56px) + var(--st)); /* under the menu button */
   margin: 0;
   text-align: center;
   font-weight: 700;
-  font-size: clamp(64px, min(23vw, 17vh), 150px);
-  line-height: 1;
+  /* one line over the ship */
+  font-size: min(9.3vw, 9.5vh);
+  line-height: 0.98;
   letter-spacing: 0.01em;
   color: #fdedc8;
   -webkit-text-stroke: 0.16em #13212c;
@@ -906,12 +907,25 @@ input::-moz-range-thumb {
   touch-action: none;
 }
 
+/* narrow windows: the title in two lines, which end above the ship */
+@media (max-aspect-ratio: 4/5) {
+  #title h1 {
+    left: calc(50% - 3.5em);
+    right: auto;
+    width: 7em;
+    font-size: min(17vw, 7.8vh);
+  }
+}
+
 /* wide windows: the title beside AST-3R, and cards to the side */
 @media (min-aspect-ratio: 27/20) {
   #title h1 {
-    left: 44%;
-    top: calc(7% + var(--st));
-    font-size: clamp(56px, 20vh, 140px);
+    /* two lines over the buttons, ending before the menu button */
+    left: calc(72% - 3.5em);
+    right: auto;
+    width: 7em;
+    top: calc(6% + var(--st));
+    font-size: min(11.5vw - 25px - 0.4 * var(--sr), 16vh, 130px);
   }
   #choices {
     left: 72%;

@@ -8,7 +8,7 @@ Address: https://codetothepoint.github.io/math-game/
 
 1. Open the address in Chrome. Chrome's menu (⋮) › **Install app** (or **Add to home screen** › **Install**). If Chrome shows only "Create shortcut", say so: the install checks failed.
 2. Open it from the home screen. It opens with no address bar, on the intro and then the start menu.
-3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep the old name (Math Game) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Octus Valley, and the Bakery goes on from its level.
+3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep an old name (Math Game or AST-3R) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Octus Valley, and the Bakery goes on from its level.
 
 ## The game (`specs/game-flow.md` §8)
 
@@ -86,7 +86,7 @@ For each one that is open: is it clear what to do from the first round alone, is
 
 Its address is the game's with `dev/` after it. Nothing links to it. On a phone that has the game, open the game once online after this version comes out, and then this address.
 
-1. **On the home screen:** open the address in Chrome and install it. If Chrome only offers to open AST-3R, take AST-3R off the home screen first, install AST-3R Dev, then open the game's address and install AST-3R again; saved games stay. Can the two icons be told apart at a glance?
+1. **On the home screen:** open the address in Chrome and install it. If Chrome only offers to open Countless Worlds, take it off the home screen first, install Countless Worlds Dev, then open the game's address and install Countless Worlds again; saved games stay. Can the two icons be told apart at a glance?
 2. **Free to roam:** New, any grade: every built world, town and shop opens, and the puzzles and surprises are awake, in Explore too.
 3. **The switches:** on Tessera's map, menu › **Starting towns**: the fog comes back. Light the lanterns one by one: with the third it clears. On the star chart, the beacons do the same for Equilibria. In a town, **A closed shop in every town** puts a sign out front of one; tap it, and the shop.
 4. **Apart:** what is played here is not in the game, and the other way round.

@@ -112,7 +112,7 @@ web/
 - The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup, and a shadow root's styles through a constructed stylesheet.
 
 ## Install (H-40)
-Each build's manifest has `id`, `start_url` and `scope` all its own base path, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Its name is the game's working title (GF-03) and its icons are GF-01's; `id` stays what it was before the game had them, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
+Each build's manifest has `id`, `start_url` and `scope` all its own base path, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Its `name` is the build's whole name (GF-03, DB-02), its `short_name` is what stands under the icon (GF-01, DB-02), which the page also gives in `apple-mobile-web-app-title` for iPhones and iPads, and its icons are GF-01's; `id` stays what it was before the game had them, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
@@ -122,7 +122,7 @@ Lesson from Jesse James Adventures: a cache-first page made an installed copy co
 - Scripts, styles, fonts, effects and icons are precached; their file names carry a content hash, so a new page never loads an old script.
 - A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old precaches of its own build are removed: those that start with its own prefix. Workbox's own clearing isn't used, because it takes every cache with the worker's scope anywhere in its name, which for the players' worker would be the developer build's too. The player removes a tune from `mg-music` once its file name is no longer used. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
 - The app asks for a new version each time it comes back to the front.
-- `index.html` contains a plain message, "AST-3R did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
+- `index.html` contains a plain message, "Countless Worlds did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
 - A content security policy meta tag allows only the app's own files.
 
 ## Deploy

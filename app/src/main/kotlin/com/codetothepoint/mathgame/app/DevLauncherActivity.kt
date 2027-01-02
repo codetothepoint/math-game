@@ -26,7 +26,7 @@ class DevLauncherActivity : ComponentActivity() {
 @Composable
 private fun DevLauncher(nodeCount: Int, worldFourCount: Int) {
     Column(Modifier.padding(24.dp)) {
-        Text("Math Game dev launcher")
+        Text("Countless Worlds dev launcher")
         Text("Curriculum loaded: $nodeCount skills, $worldFourCount in world 4")
         Text("M3 adds build jobs here. M4 adds manipulate jobs.")
     }

@@ -21,9 +21,9 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 | **Town game**, a toy, a puzzle or a touch that leans in (`specs/town-games.md`) | AST-3R stops beside it and the view leans in | The town, beside the game |
 
 ## 2. The opening
-- GF-01: **The icon opens the game.** Opening the game from its home screen icon goes to the intro, then the start menu. **(owner, Dec 25)** The icon is AST-3R with its tail light on **(proposal)**.
+- GF-01: **The icon opens the game.** Opening the game from its home screen icon goes to the intro, then the start menu. **(owner, Dec 25)** The icon is AST-3R with its tail light on **(proposal)**. The name under it is the first word of the game's, **Countless**, because a home screen has room for about a dozen letters and would cut the whole name off in the middle of a word; where a phone asks before it installs the game, it shows the whole name **(proposal)**.
 - GF-02: **The intro is brief**: "Nothing too crazy." **(owner, Dec 25)** **(proposal)** At most about 4 seconds. The icon's small light is left alone in the dark, other lights join it as stars, and it turns out to be AST-3R's tail light; the picture opens out onto the start menu. It has no words to read. A tap or a key skips it, from half a second in. It plays when the game is opened fresh, not when it is brought back to the front. The start menu loads behind it; on a slow start the light stays on until the menu is ready (GF-26). Under the platform's reduce-motion setting there is no intro.
-- GF-03: **The start menu** is simple: **New**, **Resume** and **Explore**. **(owner, Dec 25)** Above them is the game's name, and the menu button (GF-23) is in its corner. Nothing else is on it. The name shown is **AST-3R**, a working title **(proposal)**.
+- GF-03: **The start menu** is simple: **New**, **Resume** and **Explore**. **(owner, Dec 25)** Above them is the game's name, and the menu button (GF-23) is in its corner. Nothing else is on it. The game's name is **Countless Worlds**: an adventure with many worlds to go to, and the skills that open countless worlds outside it. **(owner, Jan 1, 2027)** AST-3R is the robot's name (TS-41), never the game's. The name is as big as its place allows, in one line or two, and keeps clear of the buttons and of the menu button **(proposal)**.
 
 ## 3. New, Resume and Explore
 - GF-04: **New** starts a new saved game **(owner, Dec 25)**. It asks for the player's grade (GF-33) and then stops at the star chart. "I would like for no auto navigation to occur. Just drop Aster at the star chart and let the player decide which world to go to when they are ready." **(owner, Dec 27)** The ship waits there, beside the world of that grade. Nothing flies, lands or opens by itself. That world is the one that is open (TS-62). The same holds after that: "Let the player go where they want." **(owner, Dec 26)** **(proposal, the rest)** On a world map, whoever has been in no town yet sees one line at the top, "Where to first? Tap a town", until a town is tapped. The new game is saved as soon as a grade is picked, so closing it before the first landing resumes at the star chart.
@@ -118,7 +118,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 17. A game saved before the grade question goes on as it was, with every town it had.
 
 ## 9. Open questions
-- The game's name. AST-3R is the player's name and only a working title for the game (GF-03).
+- Trademark clearance for the name Countless Worlds (GF-03), before any release in a store.
 - Whether New should leave what was found in a town's games (GF-04).
 - What the menu's other sections are (GF-23).
 - Whether a new player's very first trip should say anything about who AST-3R is and why it has come.

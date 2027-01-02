@@ -2,7 +2,7 @@
 
 The purpose: "a playable Universe of mathematics that really teaches and actually feels fun" (owner, Dec 25, 2026; `specs/vision.md`).
 
-Non-negotiable principles for Math Game. Every spec, plan, task, and code review is checked against these. If a feature idea conflicts with a principle, the principle wins or the principle is amended here first.
+Non-negotiable principles for Countless Worlds. Every spec, plan, task, and code review is checked against these. If a feature idea conflicts with a principle, the principle wins or the principle is amended here first.
 
 ## 1. No tests. No quizzes.
 Nothing in the game is framed as an assessment. There are no placement tests, unit tests, or quizzes. Progress is tracked by playing games. The game always knows what the player can do because it watches them do it.
