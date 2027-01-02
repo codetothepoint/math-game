@@ -130,6 +130,10 @@ for (const [device, userAgent] of [
     const context = await browser.newContext({ hasTouch: true, ...(userAgent && { userAgent }) })
     const page = await context.newPage()
     await installed(page)
+    // as a screen for many fingers, which an iPad has and a Mac has not
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })
+    })
     served = 'moved'
     await open(page)
     const apple = userAgent !== undefined
@@ -162,7 +166,7 @@ test('the developer build’s old address leads to its new one, and stays there 
   await page.goto(`${origin}/math-game/dev/`)
   await expect(page).toHaveTitle('The game has moved')
   await expect(page.locator('.go')).toHaveCSS('border-radius', '999px') // its styles are there too
-  await expect(page.getByText('github.io/countless-worlds/dev/')).toBeVisible()
+  await expect(page.getByRole('list').getByText('github.io/countless-worlds/dev/')).toBeVisible()
   await expect(page.locator('#go')).toHaveAttribute('href', '/countless-worlds/dev/')
 })
 
