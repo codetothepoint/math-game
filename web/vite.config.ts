@@ -64,6 +64,7 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: (html) =>
           html
             .replaceAll('%APP_NAME%', APP.name)
+            .replaceAll('%APP_SHORT_NAME%', APP.shortName)
             .replaceAll('%APP_THEME%', APP.themeColor)
             .replaceAll('%APP_DESCRIPTION%', APP.description),
       },

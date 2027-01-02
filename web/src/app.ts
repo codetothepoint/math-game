@@ -2,9 +2,10 @@
 // scripts/check-dist.mjs read this file too, so nothing here may touch the DOM.
 
 const PLAYERS_APP = {
-  // The working title (specs/game-flow.md GF-03).
-  name: 'AST-3R',
-  shortName: 'AST-3R',
+  // The game's name (specs/game-flow.md GF-03). AST-3R is the robot's, never the game's.
+  name: 'Countless Worlds',
+  // What stands under the icon on a home screen. Both words are cut off there, so it is the first one, whole (GF-01).
+  shortName: 'Countless',
   description: 'A math game: travel with a small robot and help the people you meet.',
   // ADR 0006, specs/platform/web/README.md "Hosting and origin": the Pages path of the public
   // repository that holds the published game (codetothepoint/countless-worlds), not of this one.
@@ -22,9 +23,10 @@ const PLAYERS_APP = {
  */
 const DEVELOPER_APP = {
   ...PLAYERS_APP,
-  name: 'AST-3R Dev',
-  shortName: 'AST-3R Dev',
-  description: 'The developer build of AST-3R, with everything open.',
+  name: 'Countless Worlds Dev',
+  // not the players' word: what tells the two apart comes before a home screen could cut it off
+  shortName: 'Worlds Dev',
+  description: 'The developer build of Countless Worlds, with everything open.',
   basePath: `${PLAYERS_APP.basePath}dev/`,
   // not the start of the other's, nor the other of it
   storagePrefix: 'mgdev-',

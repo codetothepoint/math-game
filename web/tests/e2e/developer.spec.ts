@@ -70,7 +70,13 @@ test('DB-01: it says what it is, and the players’ game has none of it', async 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
   const href = (await page.locator('link[rel="manifest"]').getAttribute('href')) ?? ''
   const manifest = (await (await page.request.get(href)).json()) as Record<string, unknown>
-  expect(manifest).toMatchObject({ id: DEV, start_url: DEV, scope: DEV, name: 'AST-3R Dev' })
+  expect(manifest).toMatchObject({
+    id: DEV,
+    start_url: DEV,
+    scope: DEV,
+    name: 'Countless Worlds Dev',
+    short_name: 'Worlds Dev',
+  })
 })
 
 test('DB-03: neither game touches the other’s save, caches or page, with and without a network', async ({

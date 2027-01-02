@@ -1,8 +1,8 @@
-# Math Game
+# Countless Worlds
 
 A math game that carries a player from 1st grade through 12th grade at their own pace. Every step is a game worth playing; progression reflects real understanding. No tests, no quizzes, no worksheets with a skin.
 
-Working title. Branding comes later.
+The name is the owner's (`specs/game-flow.md` GF-03). The player's robot is AST-3R, said "Aster".
 
 ## Specs
 This project is spec-driven. `specs/` is the source of truth.

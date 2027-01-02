@@ -6,7 +6,7 @@ The owner (Jan 1, 2027): "We need 'Developer Mode' that unlocks everything. Basi
 
 ## 1. What it is
 - DB-01: **A build of its own.** It is the same game with more round it: the switches of §2 and the build harness (`specs/harness.md`). Nothing in the players' build leads to it, and the players' build has none of its code and none of its words, so there is nothing in there to find. A check that runs before anything is published refuses a players' build that has any **(owner)**.
-- DB-02: **It can't be taken for the game.** Its name is "AST-3R Dev", its icon is AST-3R at dusk over a band that says DEV, and its start menu has a tag, "Developer build". Both can be on one phone's home screen.
+- DB-02: **It can't be taken for the game.** Its name is "Countless Worlds Dev", "Worlds Dev" under its icon on a home screen (the game's says "Countless", GF-01), its icon is AST-3R at dusk over a band that says DEV, and its start menu has a tag, "Developer build". Both can be on one phone's home screen.
 - DB-03: **It leaves the players' game alone.** It has a saved game, a town's games and sound settings of its own. Neither build reads, changes or clears what the other keeps, and neither is ever shown in the other's place, with a network or without.
 - DB-04: **It is published together with the players' build**, at an address that nothing links to and that search engines are asked not to list. Whoever has the address can open it, so nothing in it is a secret.
 
@@ -23,7 +23,7 @@ The switches are in the game's menu, in a section of their own under the players
 - DB-14: The browser tests use it wherever it saves setting up a saved game, and for what no players' game has yet (a closed shop).
 
 ## 3. Acceptance (the owner, on his phone)
-1. The address opens AST-3R Dev, with its tag on the start menu. Installed, its icon can't be mistaken for the game's.
+1. The address opens Countless Worlds Dev, with its tag on the start menu. Installed, its icon can't be mistaken for the game's.
 2. New, in any grade: every built world, town and shop can be gone into, and the puzzles and surprises are awake.
 3. On Tessera's map, **Starting towns** brings the fog back over Evenwheel, Fourfair and Eulerwick. With three lanterns lit it goes again.
 4. **A closed shop in every town** puts a sign out front of one shop in the town, and tapping it says what opens it.
