@@ -140,7 +140,7 @@ describe.each(EACH)('in a window of %s', (size) => {
       (_, i) =>
       [cart.fresh(i), delivered(i), ...(i === 2 ? [cart.go(cart.fresh(2), 'right')] : [])].flatMap((t) => legible(rights, cart.write(t), `order ${String(i)}`)), // prettier-ignore
     )
-    expect(said.join(' ')).toMatch(/Right turns only.*Ice cream.*for Inge.*Delivered!.*No way on\.\s+Take a step back\./) // prettier-ignore
+    expect(said.join(' ')).toMatch(/Right turns only.*Straight on.*fine, too\..*Ice cream.*for Inge.*Delivered!.*No way on\.\s+Take a step back\./) // prettier-ignore
   })
 
   it('CO-201: Hasan, turban and all, is clear of the tray of every hollow', () => {

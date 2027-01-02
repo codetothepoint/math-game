@@ -107,16 +107,34 @@ export function arrow([x, y]: At, r: number, way: number, right: boolean): strin
     `<g transform="rotate(${String(way * 90)}) scale(${k.toFixed(2)})">${path(right ? BENT : STRAIGHT, { ink: right ? '#e8603f' : '#2f8f86', w: 7.5 })}</g>`
   }</g>`
 }
-/** The sign that is on the cart: a white bent arrow on a blue round. */
-export const sign = (x: number, y: number, r: number): string =>
-  oval(x, y, r, r, { fill: '#3f7fcb', w: 4.5 }) +
-  oval(x, y, r - 5, r - 5, { ink: '#ffffff', w: 2.5 }) +
-  `<g transform="translate(${n(x - r * 0.03)} ${n(y + r * 0.04)}) scale(${(r / 29).toFixed(2)})">${path(BENT, { ink: '#ffffff', w: 7 })}</g>`
+/**
+ * The cart's road sign on its post, as it stands beside the cart in the town: straight on and to the right, white on a blue board. Its
+ * post stands in the grass at x, y; 62 wide and 104 high. Square and on a post, it is nothing like the round arrows that are touched.
+ */
+export const sign = (x: number, y: number, k: number): string => {
+  const white = { ink: '#ffffff', w: 5.5 }
+  return put(
+    oval(2, 0, 25, 6, { fill: '#8cc878', w: 0 }) +
+      rect(-4, -48, 8, 48, 2, { fill: '#d8dde0', w: 3.5 }) +
+      path('M-17 2l-4 -10M-15 2v-13M-13 2l4 -10M12 3l-3 -9M14 3v-12M16 3l4 -9', {
+        ink: '#5f9a4c',
+        w: 3,
+      }) + // prettier-ignore
+      rect(-31, -104, 62, 62, 9, { fill: '#3f7fcb', w: 4.5 }) +
+      rect(-26, -99, 52, 52, 5, { ink: '#ffffff', w: 2.5 }) +
+      path('M-9 -55V-88M-17 -82L-9 -91L-1 -82', { ...white, more: 'data-way="on"' }) +
+      path('M-9 -58Q-9 -69 2 -69H15M9 -77L17 -69L9 -61', { ...white, more: 'data-way="right"' }),
+    x,
+    y,
+    k,
+  )
+}
 
 const CREAMS = ['#f9a8c0', '#fff1c9', '#a9e0c4', '#c79a74', '#a8cdf0', '#ffd45e'] as const
 /**
- * The cart from above, with AST-3R behind it: about 42 across and 82 long, looking up when `turn` is 0 quarters. One wheel is coral, and
- * has a cloth tied round it: that is the one that is stuck.
+ * The cart from above, with AST-3R behind it: about 42 across and 102 long, looking up when `turn` is 0 quarters. Its yellow nose comes
+ * to a point, with two lamps on it, so that its front is plain. One wheel is coral, and has a cloth tied round it: that is the
+ * one that is stuck.
  */
 export function cart([x, y]: At, turn: number, k: number): string {
   const wheel = (a: number, b: number): string => rect(a - 4, b - 7.5, 8, 15, 3, { fill: '#5b7796', w: 3.5 }) // prettier-ignore
@@ -126,7 +144,7 @@ export function cart([x, y]: At, turn: number, k: number): string {
   const scoop = (a: number, b: number, i: number): string =>
     oval(a, b, 5.6, 5.6, { fill: CREAMS[i] ?? '', ink: '#8a5a4a', w: 1.7 }) +
     path(`M${n(a - 2.6)} ${n(b - 1)}q.6 -2 3 -2.200`, { ink: '#ffffff', w: 1.8 })
-  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn * 90)}) scale(${k.toFixed(3)})" data-cart="">${
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn * 90)}) scale(${k.toFixed(3)}) translate(0 5)" data-cart="">${
     rect(-20, -38, 44, 80, 12, { fill: 'rgba(60,50,30,.2)', w: 0 }) +
     // AST-3R: two big wheels, a round back with its lamp, and its head over the handle
     big(-16) +
@@ -134,14 +152,19 @@ export function cart([x, y]: At, turn: number, k: number): string {
     oval(0, 25, 11.5, 11.5, { fill: '#2f9c93', w: 4 }) +
     rect(-8, 21, 16, 5.5, 2.5, { fill: '#fffaf0', w: 2.5 }) +
     rect(-8, 28, 16, 5.5, 2.5, { fill: '#fffaf0', w: 2.5 }) +
-    path('M4 35L7 41', { ink: '#5b6f84', w: 4 }) +
-    oval(8, 42, 4.5, 4.5, { fill: '#fff3b8', w: 3 }) +
+    path('M4 33L6 37', { ink: '#5b6f84', w: 4 }) +
+    oval(7, 38.5, 4, 4, { fill: '#fff3b8', w: 3 }) +
     path('M-11 8V2M11 8V2', { w: 7 }) +
     path('M-11 8V2M11 8V2', { ink: '#e8b23c', w: 3 }) +
     rect(-14, 6, 28, 12, 5.5, { fill: '#43bdb0', w: 4 }) +
     path('M-10 7.500H10', { ink: '#f2bd35', w: 4 }) +
-    // the cart: a nose, four wheels, and three tubs in the box of it
-    path('M-9 -36Q0 -50 9 -36Z', { fill: '#fbc231', w: 4 }) +
+    // the cart: a nose that comes to a point, with two lamps on it, four wheels, and six tubs in the box of it
+    path(
+      'M-18 -33V-41Q-18 -44 -15.500 -46L-3 -56.500Q0 -59 3 -56.500L15.500 -46Q18 -44 18 -41V-33Z',
+      { fill: '#fbc231', w: 4 },
+    ) + // prettier-ignore
+    oval(-12, -44, 5, 5, { fill: '#fffdf0', w: 3 }) +
+    oval(12, -44, 5, 5, { fill: '#fffdf0', w: 3 }) +
     wheel(19, -25) +
     wheel(19, -5) +
     wheel(-19, -5) +
@@ -178,9 +201,11 @@ export function cone(x: number, y: number, scoops: number, k: number, lean = 0):
 }
 /** Where the ice cream goes: a round mat on the crossing that the child waits at. */
 export const mat = ([x, y]: At, r: number): string =>
-  oval(x, y, r, r, { fill: '#f9a8c0', ink: '#b5486c', w: 4 }) +
-  oval(x, y, r * 0.66, r * 0.66, { fill: '#fff6fa', ink: '#b5486c', w: 2.5 }) +
-  `<g transform="translate(${n(x)} ${n(y + r * 0.5)}) scale(${(r / 54).toFixed(2)})">${cone(0, 0, 1, 1)}</g>`
+  `<g transform="translate(${n(x)} ${n(y)})" data-mat="">${
+    oval(0, 0, r, r, { fill: '#f9a8c0', ink: '#b5486c', w: 4 }) +
+    oval(0, 0, r * 0.66, r * 0.66, { fill: '#fff6fa', ink: '#b5486c', w: 2.5 }) +
+    put(cone(0, 0, 1, 1), 0, r * 0.5, r / 54)
+  }</g>`
 /** What the child thinks of meanwhile: a cloud with a cone in it. `side`: where the child is not. */
 export function wish(x: number, y: number, k: number, side: 1 | -1): string {
   const cloud = { fill: '#ffffff', w: 3.8 }

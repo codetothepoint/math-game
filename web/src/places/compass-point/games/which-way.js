@@ -22,6 +22,7 @@ const S = SPOTS.sea,
   ELIJAH = 'roads',
   MOST = 4,
   CALL = 26, // how far off somebody may be who comes to see where it points
+  LONG = 15, // how long Elijah waits for the cat to be found, in seconds
   GAP = 1.6, // from one to the next in the line behind AST-3R
   EDGE = 5.2, // how near to the edge of the cliff the sea is before them
   HOLDER = [0.27, 0.16, 0.2],
@@ -164,6 +165,8 @@ export function make({ add, calm, play, keep, player, crew, dare }) {
           spots[i],
           () => {
             look(w, what)
+            // somebody still on the way to where it pointed before says nothing of that place (CO-802)
+            if (now.turned !== turned || now.flag) return
             w.waveT = 1
             if (spoke) return
             spoke = true
@@ -287,9 +290,9 @@ export function make({ add, calm, play, keep, player, crew, dare }) {
     swing(goal - QUARTER)
     stroll()
     if (now.turned < 3) return
-    // the joke first, and then Elijah; or Elijah by himself, if they are long in coming
+    // the joke first, and then Elijah; or Elijah without it, if they are very long in coming or nobody is
     const wait = (left) => act.after(0.5, () => (left <= 0 || spoke ? act.after(spoke ? 2.2 : 0, flag) : wait(left - 0.5))) // prettier-ignore
-    wait(6)
+    wait(crowd.length ? LONG : 3)
   }
   return {
     ready() {

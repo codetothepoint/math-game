@@ -66,27 +66,23 @@ export function still(k) {
     }
   }
   k.pop()
-  // the sign beside it: a white arrow on blue that bends to the right
+  // the sign beside it: white arrows on blue, straight on and to the right
   const [u, v] = [PLATE[0] - S.x, PLATE[1] - S.z]
   k.cyl(u, 0, v, 0.17, 0.15, 0.08, 12, { c: EW.chalk, ink: '#8a7d63' })
   k.cyl(u, 0.08, v, 0.04, 0.04, 1.3, 7, { c: '#d8dde0', ink: EW.ironI, w: 0.7 })
-  k.push().move(u, 1.5, v).ry(A) // prettier-ignore
-  const round = (r, m = 20) => Array.from({ length: m }, (_, i) => [Math.cos((i / m) * 2 * Math.PI) * r, Math.sin((i / m) * 2 * Math.PI) * r]) // prettier-ignore
+  k.push().move(u, 1.54, v).ry(A) // prettier-ignore
+  // a square board with its corners rounded off
+  const board = (r, c = 0.09) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([a, b], q) => [0, 1, 2].map((i) => [a * (r - c) + Math.cos((q - 1 + i / 2) * (Math.PI / 2)) * c, b * (r - c) + Math.sin((q - 1 + i / 2) * (Math.PI / 2)) * c])) // prettier-ignore
+  const line = (p) => k.path(p.map(([u, v]) => [u, v, 0.085]), '#ffffff', 1.9) // prettier-ignore
   for (const s of [1, -1]) {
     k.push()
     if (s < 0) k.ry(Math.PI)
-    k.slab(round(0.36), 0.03, 0.07, { c: '#fffdf6', ink: EW.blueI })
-    k.face(round(0.31), 0.074, EW.blue)
-    k.path([[-0.11, -0.19, 0.085], [-0.11, -0.01, 0.085], [-0.07, 0.07, 0.085], [0, 0.09, 0.085], [0.17, 0.09, 0.085]], '#ffffff', 3) // prettier-ignore
-    k.path(
-      [
-        [0.05, 0.22, 0.085],
-        [0.18, 0.09, 0.085],
-        [0.05, -0.04, 0.085],
-      ],
-      '#ffffff',
-      3,
-    )
+    k.slab(board(0.4), 0.03, 0.07, { c: '#fffdf6', ink: EW.blueI })
+    k.face(board(0.355, 0.07), 0.074, EW.blue)
+    line([[-0.13, -0.26], [-0.13, 0.25]]) // prettier-ignore
+    line([[-0.24, 0.14], [-0.13, 0.26], [-0.02, 0.14]]) // prettier-ignore
+    line([[-0.13, -0.24], [-0.1, -0.13], [0, -0.09], [0.24, -0.09]]) // prettier-ignore
+    line([[0.14, 0.02], [0.25, -0.09], [0.14, -0.2]]) // prettier-ignore
     k.pop()
   }
   k.pop()

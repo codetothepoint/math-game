@@ -15,6 +15,8 @@ export interface Room {
 export interface Lie {
   /** Where a crossing is. */
   at(x: number, y: number): At
+  /** In which row and column it lies on the drawing, counted from 0. */
+  cell(x: number, y: number): At
   /** Which way something looks on the drawing that looks that way in the order: 0 is up. */
   way(w: number): number
   /** How far it is from one crossing to the next, across and down. */
@@ -69,7 +71,7 @@ export function lieOf(o: Order, shape: Sheet['shape'], all: Room): Lie {
     const [x, y] = grid(i, j)
     return { key: `${String(i)},${String(j)}`, at: [x + u / 2, y + v - half - 9] as const, w: u - 2 * half, h: v - 2 * half, i: n } // prettier-ignore
   }).filter((b) => b.key !== own)
-  return { at, way: (w) => (turned ? (w + 1) % 4 : w), gap: [u, v], size, lanes, half, lines, rounds, blocks, child, side } // prettier-ignore
+  return { at, cell, way: (w) => (turned ? (w + 1) % 4 : w), gap: [u, v], size, lanes, half, lines, rounds, blocks, child, side } // prettier-ignore
 }
 /** Where the cart is between two crossings, and how far round it has turned, in quarters: first round, then on. */
 export function between(lie: Lie, a: Spot, b: Spot, t: number): { at: At; turn: number } {

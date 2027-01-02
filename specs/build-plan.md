@@ -317,7 +317,7 @@ The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, 
 - [ ] Octus Valley: Bubble trouble, Copycat door, Winking cottage
 - [ ] Port Myriad: Lost count. Evenwheel: Thirteen o'clock. Halflife Hollow: The fish story
 - [x] Fourfair: How many in there?, Goat in the garden
-- [ ] Eulerwick: Which way to the sea?, Right turns only
+- [x] Eulerwick: Which way to the sea?, Right turns only
 
 Later batches are chosen from the rest of the page.
 

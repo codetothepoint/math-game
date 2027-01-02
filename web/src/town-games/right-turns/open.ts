@@ -91,13 +91,20 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (shape === 'wide') {
       const x = w - 196
       all = { x: 6, y: 60, w: x - 20, h: h - 64 }
-      board = { x, y: 62, w: 192, h: 232 }
+      board = { x, y: 62, w: 192, h: 236 }
       signs = [{ x, y: h - 162, w: 192, h: 70 }, { x, y: h - 80, w: 192, h: 70 }, { x, y: h - 128, w: 192, h: 84 }] // prettier-ignore
     } else if (shape === 'roomy') {
-      const [x, y] = [w - 262, h - 172]
-      all = { x: 8, y: 6, w: w - 16, h: h - 192 }
-      board = { x: 18, y, w: x - 40, h: 158 }
-      signs = [{ x, y, w: 246, h: 74 }, { x, y: y + 84, w: 246, h: 74 }, { x, y: y + 32, w: 246, h: 94 }] // prettier-ignore
+      // a finger's room for each of the two signs: in a low window side by side, in a narrow one a little higher
+      const least = 48.4 * view.dp
+      const low = least > 84 && w > 1000
+      const each = low ? 140 : Math.max(74, least - 10)
+      const high = low ? 158 : 2 * each + 10
+      const [x, y] = [low ? w - 498 : w - 262, h - high - 14]
+      all = { x: 8, y: 6, w: w - 16, h: y - 20 }
+      board = { x: 18, y, w: x - 40, h: high }
+      signs = low
+        ? [{ x, y: y + 9, w: 234, h: each }, { x: x + 246, y: y + 9, w: 234, h: each }, { x: x + 60, y: y + 9, w: 360, h: each }] // prettier-ignore
+        : [{ x, y, w: 246, h: each }, { x, y: y + each + 10, w: 246, h: each }, { x, y: y + high / 2 - 47, w: 246, h: 94 }] // prettier-ignore
     } else {
       const y = h - 262
       const half = (w - 42) / 2
@@ -223,43 +230,51 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     child.mood('glad', !done || scoops < scoopsOf(now.order))
     child.at(x, y, 0.72 * k, lie.side * 0.35)
   }
-  /** The card: the cart's sign, and who the ice cream is for, or what there is to do. */
+  /** The card: the cart's sign, what it allows, and who the ice cream is for, or what there is to do. */
   function beside(): void {
     const { x, y, w, h } = board
     const slim = w < 240
     const stuck = rules.isStuck(now) && !move
-    const rows: [string, number, string][] = [
-      ['Right turns only', slim ? 20 : 34, INK],
-      ...(rules.isDone(now) && !move
-        ? [['Delivered!', slim ? 24 : 36, '#2f7a43'] as const]
-        : stuck
-          ? slim
-            ? [['No way on.', 19, '#a8431f'] as const, ['Take a step back.', 19, '#a8431f'] as const] // prettier-ignore
-            : [['No way on. Take a step back.', 27, '#a8431f'] as const]
-          : slim
-            ? [['Ice cream', 19, INK] as const, [`for ${nameOf()}`, 19, INK] as const]
-            : [[`Ice cream for ${nameOf()}`, 27, INK] as const]),
-    ].map(([t, size, ink]) => [t as string, Math.max(size as number, legible(dp())), ink as string])
-    const r = slim ? 36 : 42
-    const gap = slim ? 9 : 14
-    const high = rows.reduce((s, [, size]) => s + size + gap, -gap)
-    const mid = slim ? x + w / 2 : x + (w + 2 * r + 30) / 2
-    let foot = slim ? y + 2 * r + 28 + (h - 2 * r - 30 - high) / 2 : y + (h - high) / 2 - 2
+    const [fine, warn, glad] = ['#1f7a72', '#a8431f', '#2f7a43']
+    // each row: its words, how high, its ink, and how far under the one before
+    type Row = readonly [words: string, size: number, ink: string, gap: number]
+    const title: Row = ['Right turns only', slim ? 20 : 34, INK, 0]
+    const rest: readonly Row[] = rules.isDone(now) && !move
+      ? [['Delivered!', slim ? 24 : 36, glad, 14]]
+      : stuck
+        ? slim
+          ? [['No way on.', 19, warn, 9], ['Take a step back.', 19, warn, 7]]
+          : [['No way on. Take a step back.', 27, warn, 14]]
+        : slim
+          ? [['Straight on', 18, fine, 8], ['is fine, too.', 18, fine, 4], ['Ice cream', 19, INK, 13], [`for ${nameOf()}`, 19, INK, 4]]
+          : [['Straight on is fine, too.', 25, fine, 10], [`Ice cream for ${nameOf()}`, 27, INK, 15]] // prettier-ignore
+    const rows = [title, ...rest].map(([t, size, ink, gap]) => [t, Math.max(size, legible(dp())), ink, gap] as const) // prettier-ignore
+    const high = rows.reduce((s, [, size, , gap]) => s + size + gap, 0)
+    const k = slim ? 0.76 : Math.min(1.12, (h - 26) / 110)
+    const wide = 62 * k
+    const mid = slim ? x + w / 2 : x + (w + wide + 30) / 2
+    // on a slim card the words are under the sign, on a wide one beside it
+    const under = slim ? y + 14 + 106 * k : y
+    let foot = under + (y + h - under - high) / 2 - 2
     put(
       side,
       card(x, y, w, h) +
-        sign(slim ? mid : x + r + 24, slim ? y + r + 20 : y + h / 2, r) +
+        sign(slim ? mid : x + wide / 2 + 24, slim ? under : y + (h + 104 * k) / 2 - 1, k) +
         rows
-          .map(([t, size, ink]) => {
+          .map(([t, size, ink, gap]) => {
             foot += size + gap
-            return text(mid, foot - gap - size * 0.14, size, t, ink)
+            return text(mid, foot - size * 0.14, size, t, ink)
           })
           .join(''),
     )
   }
 
   // ── names, for a keyboard and a screen reader ──
-  const spotName = ([x, y]: readonly number[]): string => `row ${String((y ?? 0) + 1)}, crossing ${String((x ?? 0) + 1)}` // prettier-ignore
+  /** As it lies in the window: in a tall one the town is on its side. */
+  const spotName = (at: readonly [number, number, ...number[]]): string => {
+    const [x, y] = lie?.cell(at[0], at[1]) ?? at
+    return `row ${String(y + 1)}, crossing ${String(x + 1)}`
+  }
   const tells = (): string => {
     const here = rules.where(now)
     const o = rules.orderOf(now)

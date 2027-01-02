@@ -47,6 +47,15 @@ const shove = async (g) => {
   await g.run(13)
 }
 const crowd = (g) => g.folk.filter((w) => w.lent)
+/** The flag's stick, as it stands in the town or is carried. */
+const HOLDER = [SPOTS.sea.x + 0.27, 0.16, SPOTS.sea.z + 0.2]
+const stick = (g) => {
+  let found
+  g.probe.scene.traverse((o) => {
+    if (HOLDER.every((v, i) => Math.abs(o.position.getComponent(i) - v) < 1e-6)) found ??= o
+  })
+  return found
+}
 /** AST-3R at the edge of the headland. */
 const EDGE = [36, 11.5]
 const lead = async (g) => {
@@ -98,6 +107,66 @@ prankStands(
         expect(far).toBeGreaterThan(3)
       }
     }, 30_000)
+
+    it.each([5, 9])('CO-802, CO-803: pushed every %i seconds, nobody tells of where it pointed before, and Elijah waits for the cat', async (apart) => {
+      const g = await begin()
+      for (let i = 0; i < 3; i++) {
+        g.touch()
+        await g.run(apart)
+      }
+      await g.run(18)
+      const off = WAYS.filter((w) => g.words.includes(OFF[w]))
+      expect(off).toEqual(['south', 'west', 'north'])
+      off.forEach((w, i) => {
+        const next = off[i + 1]
+        const meanwhile = g.words.slice(g.words.indexOf(OFF[w]), next && g.words.indexOf(OFF[next]))
+        const told = meanwhile.filter((s) => Object.values(THERE).includes(s))
+        expect(told, w).toEqual(told.length ? [THERE[w]] : [])
+      })
+      const cat = g.words.indexOf(THERE.north)
+      expect(cat).toBeGreaterThan(0)
+      expect(g.words.indexOf('Ha! I’ve just the job for you.')).toBeGreaterThan(cat)
+      expect(g.words).toContain('Follow that flag!')
+    }, 30_000) // prettier-ignore
+
+    it.each([false, true])('CO-803, CO-805: the flag is in its holder, then at AST-3R’s back wherever it goes, and then in its holder again (calm: %s)', async (calm) => {
+      const g = await begin({ calm })
+      const flag = stick(g)
+      const at = () => flag.position.toArray()
+      const home = () => at().forEach((v, i) => expect(v).toBeCloseTo(HOLDER[i], 6))
+      const wide = () => flag.children.at(-1).scale.x
+      const rolled = wide()
+      expect(rolled).toBeLessThan(0.2)
+      for (let i = 0; i < 3; i++) {
+        await shove(g)
+        if (i < 2) home()
+      }
+      for (let i = 0; i < 20 && !g.words.includes('Follow that flag!'); i++) await g.run(0.5)
+      await g.run(1)
+      g.me.go([-9, -9])
+      for (let i = 0; i < 8; i++) {
+        await g.run(1)
+        // at its back, as AST-3R looks, and no higher than it
+        const [x, y, z] = at()
+        const [u, v] = [x - g.me.x, z - g.me.z]
+        expect(Math.hypot(u, v)).toBeCloseTo(0.42, 2)
+        expect(u * Math.sin(g.me.dir) + v * Math.cos(g.me.dir)).toBeLessThan(-0.41)
+        expect(y - g.me.y).toBeCloseTo(0.5, 2)
+        expect(wide()).toBeCloseTo(1, 2)
+      }
+      await lead(g)
+      for (let i = 0; i < 40 && !g.kept['which-way']; i++) await g.run(1)
+      await g.run(2)
+      home()
+      expect(wide()).toBeCloseTo(rolled, 6)
+      // and left alone half way it is there again too
+      for (let i = 0; i < 3; i++) await shove(g)
+      await g.run(3)
+      expect(Math.hypot(at()[0] - HOLDER[0], at()[2] - HOLDER[2])).toBeGreaterThan(0.5)
+      g.crew.close()
+      await g.run(1)
+      home()
+    }, 60_000) // prettier-ignore
 
     it('CO-804: they follow in a line, each behind the one before, and stop where AST-3R stops', async () => {
       const g = await begin()

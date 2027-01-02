@@ -198,6 +198,90 @@ describe('Right turns only, up close', () => {
     expect(last(g)?.steps).toHaveLength(2)
   })
 
+  it('CO-907: what is said of a place is where it lies in the window, also where a tall one has the town on its side', () => {
+    /** Where something is drawn, and how many quarters it is turned. */
+    const drawn = (g: Game, what: string): number[] => {
+      const how = g.art.querySelector(`[data-${what}]`)?.getAttribute('transform') ?? ''
+      const [x, y, turned = 0] = [.../^translate\((\S+) (\S+)\)(?: rotate\((\S+)\))?/.exec(how) ?? []].slice(1).map(Number) // prettier-ignore
+      return [x ?? NaN, y ?? NaN, Math.round(turned / 90) % 4]
+    }
+    const tells = /at row (\d), crossing (\d), and looks (.*?)\. .* at row (\d), crossing (\d)\. It/
+    for (const size of SHAPES)
+      for (const i of [2, 9]) {
+        screen.size = [...size]
+        const g = open(rights, { kept: `${String(i)}:` })
+        press('ArrowUp')
+        run(2)
+        const what = `${size.join(' by ')}, order ${String(i)}: ${g.said()}`
+        const [, row, col, looks, down, across] = tells.exec(g.said()) ?? []
+        const [[x = 0, y = 0, turned = 0], [u = 0, v = 0]] = [drawn(g, 'cart'), drawn(g, 'mat')]
+        expect(looks, what).toBe(['up', 'to the right', 'down', 'to the left'][turned])
+        expect(Math.sign(Number(across) - Number(col)), what).toBe(Math.sign(Math.round(u - x)))
+        expect(Math.sign(Number(down) - Number(row)), what).toBe(Math.sign(Math.round(v - y)))
+      }
+    // and each crossing's row and crossing are where it is drawn
+    for (const o of ORDERS)
+      for (const shape of ['wide', 'roomy', 'tall'] as const) {
+        const lie = lieOf(o, shape, { x: 0, y: 0, w: 700, h: 700 })
+        const [x0, y0] = [0, 1].map((i) => Math.min(...lie.rounds.map((p) => p[i] ?? 0)))
+        for (let x = 0; x < o.w; x++)
+          for (let y = 0; y < o.h; y++) {
+            const [[i, j], [u, v]] = [lie.cell(x, y), lie.at(x, y)]
+            expect((x0 ?? 0) + i * lie.gap[0]).toBeCloseTo(u, 6)
+            expect((y0 ?? 0) + j * lie.gap[1]).toBeCloseTo(v, 6)
+          }
+      }
+  })
+
+  it('CO-901: the card says that straight on is fine, and its sign is on a post, not round like an arrow to touch', () => {
+    for (const size of SHAPES) {
+      screen.size = [...size]
+      const g = open(rights)
+      expect(g.art.textContent).toMatch(
+        /Right turns only\s*Straight on\s*is fine, too\.\s*Ice cream/,
+      )
+      const ways = [...g.art.querySelectorAll('[data-way]')]
+      expect(ways.map((e) => e.getAttribute('data-way'))).toEqual(['on', 'right'])
+      // a post and a board with its edge, and nothing round but the grass at its foot
+      const sign = ways[0]?.parentElement as Element
+      expect(sign.querySelectorAll('rect')).toHaveLength(3)
+      for (const e of sign.querySelectorAll('ellipse')) expect(Number(e.getAttribute('rx'))).toBeGreaterThan(3 * Number(e.getAttribute('ry'))) // prettier-ignore
+    }
+  })
+
+  it('CO-903, CO-904: Back a step and Start over are there until it is delivered, and then Next order is', () => {
+    screen.size = [927, 400]
+    const g = open(rights)
+    const there = () => ['Back a step', 'Start over', 'Next order'].filter((k) => !g.key(k).node.hidden) // prettier-ignore
+    const faint = () => [...g.art.querySelectorAll('g[opacity="0.5"]')].length
+    expect(there()).toEqual(['Back a step', 'Start over'])
+    expect(faint()).toBe(2)
+    press('ArrowUp')
+    expect(there()).toEqual(['Back a step', 'Start over'])
+    expect(faint()).toBe(0)
+    press('ArrowRight')
+    run(5)
+    expect(there()).toEqual(['Next order'])
+  })
+
+  it('TG-24: in a small window each of its two signs has a finger’s room of its own', () => {
+    for (const [w, h] of [
+      ...SHAPES,
+      [568, 320],
+      [667, 375],
+      [640, 360],
+      [400, 480],
+      [320, 568],
+    ] as const) {
+      // prettier-ignore
+      screen.size = [w, h]
+      const g = open(rights)
+      const [a, b] = [g.key('Back a step'), g.key('Start over')]
+      const apart = Math.max(Math.abs(a.x - b.x) - (a.w + b.w) / 2, Math.abs(a.y - b.y) - (a.h + b.h) / 2) // prettier-ignore
+      expect(apart, `${String(w)} by ${String(h)}`).toBeGreaterThanOrEqual(0)
+    }
+  })
+
   it('CO-908: it opens as it was left, a delivered one too', () => {
     const g = open(rights, { kept: '9:ooo' })
     expect(g.line()).toBe(true)
