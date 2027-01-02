@@ -281,7 +281,8 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
             "grade_name": w["name"],
             "tier": w["tier"],
             "skills": [
-                {"id": s["id"], "title": s["title"], "domain": s["domain_name"]} for s in skills
+                {"id": s["id"], "title": s["title"], "domain": s["domain_name"], "needs": s.get("prerequisites", [])}
+                for s in skills
             ],
             "map": None,
         }

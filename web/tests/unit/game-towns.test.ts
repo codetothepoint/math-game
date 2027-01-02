@@ -836,6 +836,49 @@ describe('a game to earn your way through', () => {
     expect(notes()[1]).toBe('So far in Port Myriad: Loading Dock.')
   })
 
+  it('TS-68: whoever keeps missing is offered another shop once, and comes straight back from it', async () => {
+    start({ ...newSave(4), where: { place: 'town', town: 'port-ledger', stall: null } }, registry)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    vi.spyOn(town(), 'stall', 'get').mockReturnValue('loading-dock')
+    const host = await play('loading-dock')
+    const miss = async (yes: boolean): Promise<boolean> => {
+      host.struggles?.(yes)
+      host.write('a round')
+      host.shown?.()
+      await new Promise((ok) => setTimeout(ok, 1500))
+      return !$('offer').hidden
+    }
+    expect(await miss(false)).toBe(false)
+    expect(await miss(true)).toBe(true)
+    expect($('offer').querySelector('p')!.textContent).toBe(
+      'Warehouse Floor is good practice for this. It’s in this town, and the arrow brings you straight back.',
+    )
+    host.write('the next round') // the player went on
+    expect($('offer').hidden).toBe(true)
+    expect(await miss(true)).toBe(false) // once in a visit
+
+    const again = await play('loading-dock')
+    again.struggles?.(true)
+    again.shown?.()
+    await vi.waitFor(() => {
+      expect($('offer').hidden).toBe(false)
+    }, 3000)
+    $('visit').click()
+    await at('Back to Loading Dock')
+    expect(town().stall).toBe('warehouse-floor')
+    expect(store.load()?.where).toMatchObject({ town: 'port-ledger', stall: 'warehouse-floor' })
+    const there = await play('warehouse-floor')
+    there.struggles?.(true)
+    there.shown?.()
+    await new Promise((ok) => setTimeout(ok, 1500))
+    expect($('offer').hidden).toBe(true) // not from where an offer led
+    $('up').click()
+    await at('Back to town')
+    expect(town().stall).toBe('loading-dock')
+  }, 15_000)
+
   it('GF-06: in Explore everything built is open, and doing well opens nothing', async () => {
     start(undefined, registry)
     await atMenu()

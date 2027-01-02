@@ -6,6 +6,8 @@ export interface SkillSummary {
   readonly id: string
   readonly title: string
   readonly domain: string
+  /** The skills it builds on, in this world and earlier ones. */
+  readonly needs: readonly string[]
 }
 
 export interface Stall {

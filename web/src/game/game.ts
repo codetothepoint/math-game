@@ -37,6 +37,7 @@ import {
   type Stand,
 } from './save.ts'
 import { worldKey, type Earned, type Progress } from './open.ts'
+import { offerFrom, type Place } from './offer.ts'
 import { createTownStore, type TownStore } from './town-store.ts'
 import { createTrail } from './trail.ts'
 import { isBuiltWorld, loadMap, rulesFor, TOWNS, townsOf } from './worlds.ts'
@@ -75,6 +76,7 @@ export const GAME_HTML = `
 ${BAR_HTML}
 <p id="opening" class="gone" aria-live="polite"></p>
 <div id="news" class="gone" aria-live="polite"><b></b><span></span></div>
+<section id="offer" aria-live="polite" hidden><p></p><div><button class="big" id="visit" type="button"></button><button class="big keep" id="stay" type="button">Not now</button></div></section>
 <div id="grades" role="dialog" aria-modal="true" aria-labelledby="grades-title" hidden><div><h2 id="grades-title">What grade are you in?</h2><div id="twelve"></div><p>The gray ones aren't built yet.</p> <p>You can change it later, in the menu on the star chart.</p></div></div>
 <div id="ask" class="over" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title">Start a new game?</h2><p>Your saved game will be gone.</p><button class="big keep" id="keep" type="button">Keep my game</button><button class="big" id="start" type="button">Start new</button></div></div>
 <div id="iris" hidden></div>
@@ -300,7 +302,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         : asking
           ? (UP[asking === 'new' ? 'stars' : 'valley'] ?? null)
           : inside()
-            ? 'Back to town'
+            ? cameFrom
+              ? `Back to ${stallName(cameFrom)}`
+              : 'Back to town'
             : (UP[at] ?? null),
       menu: !covered && !asking,
       about: at === 'menu',
@@ -458,6 +462,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   const toMenuAnyway = (): void => {
     move(async () => {
       session = null
+      cameFrom = null
       showCard(null)
       await openSky('menu')
       sky?.hero.setMood('glad')
@@ -616,11 +621,18 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         trail.sync()
       }, 0)
     }
+    const kept = playing().stall(id)
+    let struggles = false
+    let offered = cameFrom !== null // once in a visit, and never from where an offer led
     return opens(
       box,
       {
         calm,
-        ...playing().stall(id),
+        ...kept,
+        write: (text) => {
+          offer(null) // the player has gone on
+          kept.write(text)
+        },
         play,
         topBar: (now) => {
           const changed = now.hidden !== stallBar?.hidden
@@ -631,13 +643,76 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         doneWell: () => {
           earn(id)
         },
+        struggles: (yes) => {
+          struggles = yes
+        },
         shown: () => {
           scope.setTimeout(sayNews, 1200)
+          if (!struggles || offered) return
+          const from = { world, town: here, stall: id }
+          const to = offerFrom(
+            data,
+            from,
+            (p) => canWorld(p.world) && canTown(p.town) && isBuilt(registry, p.world, p.stall),
+            progress()?.well ?? [],
+          )
+          if (!to) return
+          offered = true
+          offer(to)
         },
       },
       { ...playing().tools(id), changed: soon },
     )
   }
+
+  // ── the keeper's offer (TS-68) ──
+  const stallName = ({ world: n, stall }: Place): string => {
+    const its = findWorld(data, n)
+    return (its && findStall(its, stall)?.stall.name) ?? stall
+  }
+  /** The stall that an offer led away from: the way out of the other one leads back to it. */
+  let cameFrom: Place | null = null
+  let offering: Place | null = null
+  let offerTimer = 0
+  function offer(to: Place | null): void {
+    scope.clearTimeout(offerTimer)
+    offering = to
+    $('offer').hidden = true
+    if (!to) return
+    const name = stallName(to)
+    const town = to.town === here ? 'in this town' : `in ${townName(to.town as TownId)}`
+    part('offer', 'p').textContent =
+      `${name} is good practice for this. It’s ${town}, and the arrow brings you straight back.`
+    $('visit').textContent = `Visit ${name}`
+    // once the player has had a look at the result
+    offerTimer = scope.setTimeout(() => {
+      $('offer').hidden = busy || !inStall()
+    }, 1400)
+  }
+  /** Straight into a stall, wherever it is, with no trip. */
+  function hop(to: Place, from: Place | null): void {
+    offer(null)
+    note()
+    town?.stall()?.rest()
+    move(async () => {
+      head(DEPTH.town + 1)
+      await cover()
+      world = to.world
+      cameFrom = from
+      const id = to.town as TownId
+      await openTown(id, playing().save.stands[id] ?? TOWNS[id].square, to.stall)
+      await uncover()
+    })
+  }
+  $('visit').addEventListener('click', () => {
+    play('press')
+    const from = town?.where().stall
+    if (offering && from) hop(offering, { world, town: here, stall: from })
+  })
+  $('stay').addEventListener('click', () => {
+    play('back')
+    offer(null)
+  })
 
   async function openGame(inTown: TownId, id: string, box: HTMLElement): Promise<StallGame> {
     const load = builtGame(env.games, world, inTown, id)?.load
@@ -923,6 +998,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       }
       const game = town.stall()
       if (game?.back()) return
+      offer(null)
+      if (town.where().stall !== null && cameFrom) {
+        play('back')
+        hop(cameFrom, null)
+        return
+      }
       if (town.where().stall !== null) {
         game?.rest()
         doorbell()

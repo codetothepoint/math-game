@@ -50,6 +50,11 @@ export interface StallHost {
   topBar(bar: TopBar): void
   /** TS-14: the player has met the stall's threshold, now or on an earlier visit. It may be said any number of times. */
   doneWell?(): void
+  /**
+   * TS-68: whether the player keeps missing at the stall's first challenge level, as it stands now. Said before every save; the game
+   * may offer another stall once the result is over.
+   */
+  struggles?(yes: boolean): void
   /** TS-64: a submitted round's result has played out, and the player can read it and go on. Once for every one of them. */
   shown?(): void
   /** Only where the stall's world has them. */

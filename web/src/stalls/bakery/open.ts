@@ -1,7 +1,7 @@
 // The Bakery as the game opens it (specs/game-flow.md GF-28, specs/stalls/w04-bakery.md BK-01, BK-90, BK-91).
 import type { StallGame, StallHost } from '../types.ts'
 import { localDay } from '../shared/day.ts'
-import { loadState, tellDoneWell } from '../shared/state.ts'
+import { loadState, tellDoneWell, tellHowItGoes } from '../shared/state.ts'
 import { freshState, readState, serializeState } from './logic/index.ts'
 import { makeBakery } from './view/bakery.js'
 
@@ -14,7 +14,7 @@ export function open(box: HTMLElement, host: StallHost): StallGame {
     random: Math.random,
     day: () => localDay(new Date()),
     save: (s) => {
-      tellDoneWell(host, s)
+      tellHowItGoes(host, s)
       host.write(serializeState(s))
     },
     play: (effect, step) => {

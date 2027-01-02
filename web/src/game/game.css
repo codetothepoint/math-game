@@ -754,6 +754,42 @@ input::-moz-range-thumb {
     transform 0.4s ease-in,
     visibility 0s 0.4s;
 }
+/* the keeper's offer: over the result, until the player goes on */
+#offer {
+  position: absolute;
+  z-index: 14;
+  top: calc(8px + var(--st));
+  left: 62px;
+  right: 62px;
+  width: fit-content;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 14px 12px;
+  text-align: center;
+  background: #fff;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 rgb(30 14 10 / 35%);
+  animation: rise 0.28s both;
+}
+#offer p {
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+#offer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+#offer .big {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 48px;
+  padding: 10px 16px 14px;
+  font-size: 18px;
+}
 #hurry {
   position: absolute;
   z-index: 9;
