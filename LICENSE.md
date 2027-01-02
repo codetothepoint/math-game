@@ -13,7 +13,7 @@ The owner claims every right the law gives in the work, and no more. That leaves
 ## 2. What you may do
 
 1. **Look.** View this repository on GitHub.
-2. **Play.** Play the game at its official address, for personal, non-commercial use, alone or with family and friends: <https://codetothepoint.github.io/math-game/>. That includes the copies your browser or device makes to run it, to install it from that address, or to play it offline.
+2. **Play.** Play the game at its official address, for personal, non-commercial use, alone or with family and friends: <https://codetothepoint.github.io/countless-worlds/>. That includes the copies your browser or device makes to run it, to install it from that address, or to play it offline.
 
 GitHub's Terms of Service give GitHub, and other GitHub users, certain rights in public repositories, such as viewing and forking them on GitHub. This license does not take those rights away, and it adds nothing to them. A fork gives you no other right in the work.
 
@@ -31,7 +31,7 @@ Apart from what sections 2 and 8 describe, you may not do any of these with the 
 
 ## 4. Permission
 
-Only the owner can give permission, and only in writing. To ask, [open an issue](https://github.com/codetothepoint/math-game/issues) that says what you want to use and how. No answer means no.
+Only the owner can give permission, and only in writing. To ask, [open an issue](https://github.com/codetothepoint/countless-worlds/issues) that says what you want to use and how. No answer means no.
 
 Any right not clearly given in section 2 is reserved. Apart from GitHub's terms and the law, nothing else gives you permission: not the owner's silence, and not a permission given to someone else. That the repository is public gives you only what GitHub's terms say.
 
@@ -50,7 +50,7 @@ These keep their own licenses, and nothing here limits what those licenses allow
 | Fredoka font (`web/src/fonts/`) | The Fredoka Project Authors | SIL Open Font License 1.1, in [`LICENSE-Fredoka.txt`](web/public/licences/LICENSE-Fredoka.txt) |
 | Kalam font (`web/src/fonts/`) | Indian Type Foundry | SIL Open Font License 1.1, in [`LICENSE-Kalam.txt`](web/public/licences/LICENSE-Kalam.txt) |
 | three.js, in the published game | three.js authors | MIT, in [`LICENSE-three.txt`](web/public/licences/LICENSE-three.txt) |
-| Workbox, in the published game | Google LLC | MIT |
+| Workbox, in the published game | Google LLC | MIT, in [`LICENSE-workbox.txt`](web/public/licences/LICENSE-workbox.txt) |
 | Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) | Gradle and its authors | Apache License 2.0 |
 | Recordings and instrument samples used in the sounds and tunes | Listed in [`CREDITS.md`](web/src/sound/CREDITS.md) | Public domain or CC0 1.0 |
 | Common Core State Standards, which `specs/curriculum/` refers to and paraphrases | © 2010 National Governors Association Center for Best Practices and Council of Chief State School Officers. All rights reserved. | Their own public license |
