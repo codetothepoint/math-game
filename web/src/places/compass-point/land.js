@@ -262,6 +262,10 @@ export const SPOTS = {
   paper: spotAt(-6.2, -11, { r: 1.5, from: seen(-4.6, -9.1) }),
   /** The lawn before the lighthouse. */
   cat: spotAt(-0.2, 14.8, { r: 3, from: seen(-0.2, 10.8) }),
+  /** The signpost to the sea, in the corner where two lanes part, by the middle floor. */
+  sea: spotAt(4.5, 10.4, { r: 0.5, from: seen(3.2, 9.8) }),
+  /** The ice cream cart, on the green beside Road Crew. */
+  ices: spotAt(11.5, 13.6, { r: 1.7, from: seen(9.8, 11.5) }),
   /** On the sand: the crab's square, and the rock pool. */
   crab: spotAt(43.6, 16.6, { r: 2, from: seen(45.4, 14) }),
   pool: spotAt(50, 15.6, { r: 1.7, from: seen(48.6, 12.8) }),

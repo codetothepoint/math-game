@@ -42,6 +42,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | Loading Dock | platform x 15 to 21.4, z 9 to 19, 0.55 high; the way in is at the top of its ramp, (15.9, 8.4), where Mary stands | Four trucks backed up to it, under one crane beam with a hook over each. The crates on the hooks hang where they hide neither Mary nor who comes to her |
 | **The ramp** up to the platform | x 15.1 to 18.6, z 2.4 to 9 | On the way from the floor, with room for a cart and AST-3R side by side. About 1 in 12, with a rail down each side. The steps are at the far end |
 | Cargo you can count | along the quay, z 7 to 17 | One crate, a row of ten, a layer of a hundred, a block of a thousand |
+| A thousand more | (8.4, 23.2), before Counting House | Another block of a thousand, which came this morning and hasn't been counted yet (§3.1, Lost count). It stands clear of the way to the door and of the row along the quay |
 | The harbor crane | (2.6, -14.6) | Unloads a barge at (-4.6, -14.6), a sling of four crates at a time. Nobody can go under it |
 | The road out | from the quay east, z -6.6 to -3 | To the ring road (`../places.md` §1) |
 | **Counting House** | on the quay's south end, facing the water: building x 14.4 to 21, z 25.3 to 34.7; door (15.75, 30) | A low stone hall under a golden roof, like a bank, past the cargo it counts. Six pillars stand in front of its door, on a porch level with the quay, with the widest space between the middle two. In the gable, front and back, is a counting board (§4) |
@@ -62,6 +63,7 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 | Ringing buoys | (-7.4, 12.4) and (-9.8, 15.6); the whale comes up at (-14, 10.8) | The river. They mark the way in to the Landing, clear of it |
 | Napier's rooster | (-2.3, 3.5) | Napier's Landing, on a crate at its south edge |
 | Fussy gulls | (2.75, -34.1), and the bollard at (0.6, -34) | The dock's quiet north corner, by the bench |
+| Lost count | the thousand crates at (8.4, 23.2), a brass bell on a wooden post at (9.6, 26.1), and Zu where they always stand, (13.3, 28.1) | Counting House, and what it is there to count. The bell is the dock's own. Whoever comes to look stops to the left of the crates or below the bell, never in front of either |
 
 **Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock goes between the two benches, wide enough for a cart, and about three units are clear from the south bed to the ramp's rail. Each thing on the quay belongs where it is: cargo by the water, benches where the floor can be looked over, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
@@ -107,4 +109,4 @@ Named as TS-42 says, cast as AD-08 says.
 People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 
 ## 6. More small games for later
-A town game belongs to the thing it is part of (`specs/town-games.md`). The seven that are built are in §3.1. Two more that this layout leaves room for, none designed: the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §3).
+A town game belongs to the thing it is part of (`specs/town-games.md`). The eight that are built are in §3.1. Two more that this layout leaves room for, none designed: the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §3).

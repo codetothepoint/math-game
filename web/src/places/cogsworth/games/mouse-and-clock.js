@@ -166,7 +166,7 @@ export function make({ town, add, calm, play, keep, player }) {
       return `A mouse runs up the clock. The clock strikes ${last === 1 ? 'one' : last}, and down the mouse runs.`
     },
     stir() {
-      if (n) return
+      if (n || town.clock.noon) return
       peek = 0
       play('squeak')
     },
@@ -175,6 +175,7 @@ export function make({ town, add, calm, play, keep, player }) {
       look += dt
       sway = Math.max(0, sway - dt * 0.5)
       town.clock.swing = calm ? 0 : sway
+      town.clock.mouse = n > 0 // noon waits for it (CG-1101)
       const body = (which, onEnd = false) => {
         runs.visible = which === runs
         wild.visible = onEnd

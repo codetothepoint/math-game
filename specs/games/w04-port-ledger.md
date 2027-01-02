@@ -1,8 +1,8 @@
 # Port Myriad's Town Games
 
-Status: **v1** — Dec 27, 2026. The three puzzles and four surprises around Port Myriad (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/port-ledger/port-myriad.md` §3.1. Platform-neutral. The file has the town's id, `port-ledger`.
+Status: **v2** — Jan 1, 2027: a prank (8). v1 Dec 27, 2026: the three puzzles and four surprises around Port Myriad (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/port-ledger/port-myriad.md` §3.1. Platform-neutral. The file has the town's id, `port-ledger`.
 
-All seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Dock ropes and Leftovers for the cat as sketches. Of the last three, with three more for Halflife Hollow, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names.
+The first seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Dock ropes and Leftovers for the cat as sketches. Of the last three, with three more for Halflife Hollow, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -13,6 +13,7 @@ All seven are the owner's choice, Dec 27: each was put to him in a line or two, 
 | 5 | Ringing buoys | touch | The river, out past the dock | None. Threes and fours meet for the first time at twelve |
 | 6 | Napier's rooster | touch | Napier's Landing, on a crate by the water | None. It is out of an old story about John Napier, whom the Landing is named after |
 | 7 | Fussy gulls | touch | The north corner of the dock, by a free bollard | Loading Dock: twelve go into rows in many ways, and one is always left over |
+| 8 | Lost count | prank | The thousand crates outside Counting House | Counting House, strongly: ones, tens, hundreds, a thousand |
 
 Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`. Words shown to the player say "dock", never "quay" (the owner, Dec 27, asked what a quay is).
 
@@ -73,6 +74,15 @@ Clap, and the gulls land in perfect rows. The one left over sulks on a post. **(
 - PG-703: That one lands on the bollard beside them and hangs its head. It is a different one each time.
 - PG-704: Kept: the rows they are in.
 
+## 8. Lost count
+A thousand crates came this morning and stand before Counting House, and Zu is counting them. Beep, and the count is gone. Euphemia's dare: "Psst! Beep while Zu is counting. Just once." **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- PG-801: When AST-3R is near, within about nine units of Zu or five and a half of the crates, Zu counts out loud, a number about every second and a half, in figures: "643", "644". It starts somewhere from 641 to 658. Away from there Zu counts under their breath, and nothing shows. Zu never gets to seven hundred alone: after 699 they aren't sure of the last few, and go on from 690. A screen reader is told the first number Zu says, and not each one after it.
+- PG-802: AST-3R's beep (TG-32) from where Zu can be heard, or a tap on the crates, makes them lose it. The first time: "Six hundred and… bother!", and the count goes on from the last ten. The second time it goes on from the last hundred: "Six hundred. Again." In the second after either, while Zu is only just saying so, another does nothing more.
+- PG-803: The third time Zu laughs: "You count, then! Ring in the hundreds." A brass bell stands on a post by the crates all along, as a dock has one. From now each beep, or tap on the bell or the crates, rings it and is a hundred more: "700!", "800!", "900!", and the crates light up by the layer, a hundred to each: six as Zu hands over, and one more with every ring. Up to three people who are near come to look. Until it is rung the bell rocks a little now and then, and after a while Zu asks once more: "Go on, ring it!"
+- PG-804: The fourth ring is "One THOUSAND!" Zu and everyone near cheer, and Zu says "Best helper I've had all day." Then the lights go out from the top down and Zu starts on the next thousand: "1", "2", "3". A while later Zu is well into that one, and it can all be done again. Until then a beep is only a beep.
+- PG-805: On its own, before Zu asks for it and while they cheer, the bell only rings when it is tapped.
+- PG-806: Nobody and nothing is ever counted but crates (constitution §13).
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Ropes: over many floors, each has exactly one answer, 6 to 10 numbers from 2 to 12 that add up to 36, and its own answer is accepted. From any ropes at all, clearing them leaves the floor as it came.
@@ -81,3 +91,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 4. Octopus: nine taps from any count come back to it, and the crates drawn are always eight: in the stack, under the water or in the air.
 5. Buoys: the first beat both ring on is the twelfth.
 6. Gulls: every clap puts twelve in rows, each in a spot of its own, and leaves one.
+7. Lost count: from every starting number, and with beeps at any moment, the first goes to the ten below or stays on it, the second to the hundred, and the bell reaches exactly 1,000 in four.

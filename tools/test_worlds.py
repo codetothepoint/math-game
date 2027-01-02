@@ -60,25 +60,25 @@ def main() -> None:
     results.append(("real map: a town opens after three stalls", {t["opens_after"] for t in w4["towns"]} == {3}, ""))
     games = {t["id"]: t["games"] for t in w4["towns"]}
     kinds = [g["kind"] for g in games["hearthbake"]]
-    results.append(("real map: 16 games in Octus Valley", len(kinds) == 16, ""))
-    results.append(("real map: 6 touches, 5 toys, 5 puzzles", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5], ""))
+    results.append(("real map: 19 games in Octus Valley", len(kinds) == 19, ""))
+    results.append(("real map: 6 touches, 5 toys, 5 puzzles, 3 pranks", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5, 3], ""))
     port = [g["kind"] for g in games["port-ledger"]]
-    results.append(("real map: 4 touches and 3 puzzles in Port Myriad", [port.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
+    results.append(("real map: 4 touches, 3 puzzles and a prank in Port Myriad", [port.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3, 1], ""))
     wheel = [g["kind"] for g in games["cogsworth"]]
-    results.append(("real map: 6 touches and 4 puzzles in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [6, 0, 4], ""))
+    results.append(("real map: 6 touches, 4 puzzles and a prank in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [6, 0, 4, 1], ""))
     fair = [g["kind"] for g in games["fairgrounds"]]
-    results.append(("real map: 4 touches and 3 puzzles in Fourfair", [fair.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
+    results.append(("real map: 4 touches, 4 puzzles and a prank in Fourfair", [fair.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 1], ""))
     point = [g["kind"] for g in games["compass-point"]]
-    results.append(("real map: 4 touches and 3 puzzles in Eulerwick", [point.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
-    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 47, ""))
+    results.append(("real map: 4 touches, 4 puzzles and a prank in Eulerwick", [point.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 1], ""))
+    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 56, ""))
     results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
     w9 = out["worlds"][8]["map"]
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
     results.append(("world 9: each town's stalls, and at least one open on arrival in each",
                     counts == {"equations": (9, 2), "quadratics": (8, 1), "functions": (9, 1), "growth": (8, 2), "data": (6, 3)}, str(counts)))
     kinds = {t["id"]: [g["kind"] for g in t["games"]] for t in w9["towns"]}
-    results.append(("world 9: 5 touches and 2 puzzles in Halflife Hollow, and no other games",
-                    [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 2] and sum(map(len, kinds.values())) == 7, ""))
+    results.append(("world 9: 5 touches, 2 puzzles and a prank in Halflife Hollow, and no other games",
+                    [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 2, 1] and sum(map(len, kinds.values())) == 8, ""))
     results.append(("real maps: 4 and 9 links between towns", (len(w4["links"]), len(w9["links"])) == (4, 9), ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")
@@ -147,12 +147,16 @@ def main() -> None:
     expect_error("game unknown key", real("        kind: touch\n", "        kind: touch\n        score: 1\n"), "unknown keys ['score']")
     expect_error("game unknown keys of two types", real("        kind: touch\n", "        kind: touch\n        1: x\n        zz: y\n"), "unknown keys [1, 'zz']")
     expect_error("stall called none", real("id: weigh-station", "id: none"), "can't be called none")
-    expect_error("game kind unknown", real("        kind: touch\n", "        kind: quiz\n"), "is not one of touch, toy, puzzle")
-    expect_error("game kind a list", real("        kind: touch\n", "        kind: [touch]\n"), "is not one of touch, toy, puzzle")
+    expect_error("game kind unknown", real("        kind: touch\n", "        kind: quiz\n"), "is not one of touch, toy, puzzle, prank")
+    expect_error("game kind a list", real("        kind: touch\n", "        kind: [touch]\n"), "is not one of touch, toy, puzzle, prank")
     expect_error("game id with capitals", real("id: duck-shuffle", "id: Duck"), "is not a lowercase slug")
     expect_error("game without a name", real("        name: Duck shuffle\n", "        name: ''\n"), "`name` must be a non-empty one-line string")
     expect_error("game without an opening line", real("        opening: Turn the crank to draw a star\n", ""), "missing ['opening']")
     expect_error("tiny touch with an opening line", real("        kind: touch\n", "        kind: touch\n        opening: Tap it\n"), "unknown keys ['opening']")
+    expect_error("prank with an opening line", real("        kind: prank\n", "        kind: prank\n        opening: Knock\n"), "unknown keys ['opening']")
+    expect_error("tiny touch with a dare", real("        kind: touch\n", "        kind: touch\n        dare: Tap it\n"), "unknown keys ['dare']")
+    expect_error("dare too long", real("Psst! Wait for twelve bongs. Then beep!", "Psst! Wait until the clock has struck all of its twelve bongs and then beep!"), "12 words at most")
+    expect_error("dare empty", real('"Psst! Wait for twelve bongs. Then beep!"', "''"), "`dare` must be a non-empty one-line string")
     expect_error("game opening too long", real("Turn the crank to draw a star", "Turn the crank and a pen draws you a star"), "8 words at most")
     expect_error("game opening a question", real("Turn the crank to draw a star", "Can you draw a star?"), "no mark at its end")
     expect_error("game echoes null", real("        echoes: bakery\n", "        echoes: null\n"), "must be a stall id or none")

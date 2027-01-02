@@ -1,6 +1,6 @@
 # Octus Valley's Town Games
 
-Status: **v1** — Dec 25, 2026. The sixteen games, toys and surprises around Octus Valley (World 4), ready to build. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
+Status: **v2** — Jan 1, 2027: three pranks (17 to 19). v1 Dec 25, 2026: the sixteen games, toys and surprises around Octus Valley (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
 
 The games are the owner's: he saw their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is from that design. The numbers, limits and small behaviors after it are proposals. The games' names are working names, as the town's is (`specs/worlds/README.md`).
 
@@ -22,6 +22,9 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 14 | Thirsty pots | puzzle | The garden shed by the vegetable beds, under its rain pipe | Juice Stand, fairly: pouring to hit an exact amount, in whole cups |
 | 15 | Silly seesaw | puzzle | The playground on the green | Produce Scale, lightly: comparing weights, with no decimals |
 | 16 | Sliding picture | puzzle | The tiled wall on the square | None |
+| 17 | Bubble trouble | prank | The fountain, and the washtub by the drying lines | Bakery, lightly: a sixteenth, an eighth, a quarter, a half, the whole |
+| 18 | Copycat door | prank | The blue cottage in the south-west | None. Twice as many |
+| 19 | Winking cottage | prank | The red cottage in the south | None. Three lights count from one to seven |
 
 Each toy's and puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
 
@@ -160,6 +163,32 @@ Slide 8 tiles to mend a mosaic, and later 15.
 - HG-1605: Kept: the picture, its tiles, and how many have been mended. A mix is kept from the moment it is made.
 - HG-1606: In the town it is the middle of a tiled wall on the square, a monument to al-Kashi: *The Key to Arithmetic* (1427) set out how to reckon with decimal fractions, which this town's stalls live by, and how to measure arches and domes. The wall says only "al-Kashi 1427". It has two faces and the picture is on both, as the player left it, so it can be seen and opened from either side (TG-13). **(owner, Dec 25: "a tiled wall that serves as a monument to something"; whose, and how it looks, is a proposal)**
 
+## Pranks
+What holds for all of them is `specs/town-games.md` §3.1.
+
+### 17. Bubble trouble
+Sophie dares the player: "Psst! Bet you can't fill the whole square with bubbles." Soap is soaking in a washtub by the drying lines. Each splash doubles the foam. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- HG-1701: A pink bar of soap lies on the rim of the washtub and hops a little now and then. A tap on it or the tub sends AST-3R there, and it carries the soap on its head until it has been used, or until HG-1706.
+- HG-1702: While AST-3R has the soap, a tap on the fountain is this prank's: it goes there and tosses the soap in. Until then, and again once the foam is gone, a tap on the fountain is the Penny frog's as ever. Asked by a tap on her before the soap is found, Sophie says "Where would you find some soap?", and with it, "Soap! Now, where does it go?"
+- HG-1703: The square's floor is sixteen stones round. The soap makes foam on one of them. From then a tap on the fountain or the foam is a splash, and each doubles it: 2, 4, 8, all 16. The foam stands no higher than AST-3R's wheels. Nobody is under it, and everybody can go through it as if it weren't there.
+- HG-1704: Sophie comes at the first foam. From four on, people who are out and about come to look, stop at the edge of the floor, and get a beard of bubbles each, which they like. At eight Sophie says "Half the square!"
+- HG-1705: At sixteen she cheers. Then Hypatia comes over from the Pizza Counter: "Who else wants a bubble bath?" AST-3R beeps, is scrubbed in suds and comes out shining: "There. Squeaky clean." If AST-3R has rolled off by then, Hypatia only says "Look at all these bubbles!" The foam sinks away, the beards with it, the soap is back on the tub, and Hypatia is back at the counter.
+- HG-1706: Left alone for a minute and a half, or if AST-3R goes into a stall, the foam sinks by itself, the soap is back on the tub, and everybody goes on with their day.
+
+### 18. Copycat door
+Knock on the blue cottage, and somebody inside knocks back twice as many times. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- HG-1801: A tap on the cottage sends AST-3R up a short curved path to its door, and it knocks once. More taps soon after are more knocks. When there has been none for most of a second, the answer comes: twice as many, a little louder. The knocks are light and on wood, and each is drawn in the air.
+- HG-1802: Five knocks or more, or a fourth go, and the knocking inside goes on and on, faster and faster, and stops. The door opens, and an old man in striped pajamas comes out on the step, laughing: "Ha ha! You win. My knuckles are tired." He waves and goes in again.
+- HG-1803: The garden's fence has a gate that stands open where the path goes through, wide enough for wheels, and there is no step at the door (TS-43).
+- HG-1804: A tap while it is answering isn't lost: AST-3R waits with its head on one side.
+
+### 19. Winking cottage
+Tap the red cottage and a light comes on. Tap again and another one does. **(owner, Jan 1, 2027: "I like them all" of the ideas this takes the place of; the numbers, words and small behaviors are proposals)**
+- HG-1901: It has three windows that can be lit: the one by the door, the one in its side wall (both side walls have it), and the small one under the roof. A tap anywhere on the cottage is the next of seven steps, and the lights are then the ones that make that number, if the first is worth one, the second two, and the third four. So it goes: door, side, door and side, roof, roof and door, roof and side, all three. Nothing says so.
+- HG-1902: A lit window is warm yellow, and somebody's shadow goes by behind it as it comes on.
+- HG-1903: With all three lit, somebody waves in each of them. Then the door opens and a small girl looks out: "That's all of us! Good night, Aster!" She goes in, and the lights go out one after another.
+- HG-1904: AST-3R needn't be near. Left alone for a minute, the lights go out.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Stones: 16 notes; the stone across is the same note an octave apart; a lap backwards is a lap of the same notes.
@@ -178,6 +207,9 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 14. Pots: from every position of every pot, the line can be reached, and at best in no more than 7 moves from empty.
 15. Seesaw: each load from 1 to 15 has exactly one set of the four that balances it.
 16. Picture: every mix can be solved, checked by its parity, and none starts finished.
+17. Bubbles: five splashes fill the sixteen stones, each but the first doubling what there is, and no order of taps on the soap, the fountain and Sophie leaves no way on.
+18. Door: every answer is twice the knocks; the door opens at five knocks or at the fourth go, never before.
+19. Cottage: seven taps show seven different sets of lights, no light is ever lit at none, and the eighth starts again.
 
 ## Build order
 In batches that each go live (`specs/build-plan.md` W3), the first four being those suggested to him first **(proposal)**:

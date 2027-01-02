@@ -64,7 +64,7 @@ describe('Fourfair answers a tap', () => {
     expect(played.filter((s) => s === 'bleat').length).toBeGreaterThanOrEqual(3)
   }, 20_000)
 
-  it('the band plays a flourish, and somebody is at home in each caravan', async () => {
+  it('the band plays a flourish, and somebody is at home in each caravan but the acrobats’ wagon', async () => {
     const { heard, played } = await start([1.9, 2.6])
     tapOn('band')
     expect(heard()).toMatch(/hare and the badger/)
@@ -73,7 +73,7 @@ describe('Fourfair answers a tap', () => {
     tapOn('band', 1)
     expect(played).toEqual(['dance', 'dance'])
     const homes = probe().town.answers.filter((a) => a.id.startsWith('caravan'))
-    expect(homes).toHaveLength(4)
+    expect(homes).toHaveLength(3)
     for (const h of homes) {
       played.length = 0
       tapOn(h.id)

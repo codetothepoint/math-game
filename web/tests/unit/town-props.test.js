@@ -132,7 +132,7 @@ describe('the town game registry', () => {
 describe('the games in the town', () => {
   it('TG-11, TG-12: each has a spot beside it with room for wheels, on its own level', () => {
     for (const { id, stand, at, kind } of games.list) {
-      expect(!!stand, id).toBe(kind !== 'touch')
+      expect(!!stand, id).toBe(kind === 'toy' || kind === 'puzzle')
       if (!stand) continue
       for (const solid of town.solids) expect(gap(solid, ...stand), id).toBeGreaterThan(WHEELS)
       expect(town.blocked(...stand, WHEELS), id).toBe(false)

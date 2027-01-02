@@ -6,6 +6,8 @@ import * as lamplighter from './lamplighter.js'
 import * as squareCrab from './square-crab.js'
 import * as starfish from './starfish.js'
 import * as weathervaneGulls from './weathervane-gulls.js'
+import * as rightTurns from './right-turns.js'
+import * as whichWay from './which-way.js'
 // Eulerwick's games as they stand in the town: where each is, is in specs/design/world-04/compass-point/eulerwick.md §6, and what a file
 // has, in ../../town/games.js.
 export const PROPS = {
@@ -16,5 +18,7 @@ export const PROPS = {
   'square-crab': squareCrab,
   starfish,
   'weathervane-gulls': weathervaneGulls,
+  'which-way': whichWay,
+  'right-turns': rightTurns,
 }
 export const setOut = gamesFrom(PROPS)

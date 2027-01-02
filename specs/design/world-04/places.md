@@ -93,6 +93,9 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 14 | Thirsty pots | (11.4, 26.6) | The potting bench and barrel against the garden shed |
 | 15 | Silly seesaw | (4.8, 12.4) | The playground on the green |
 | 16 | Sliding picture | (-6.2, -4.2) | The tiled wall on the square, on both its faces |
+| 17 | Bubble trouble | the tub at (-18, 12.9), the foam on the square's floor round (0, 1) | A washtub by the end of the Fabric Shop's drying line, and the fountain |
+| 18 | Copycat door | (-18.7, 18.2), its door facing east | The blue cottage. A garden path curves to it from the end of the Fabric Shop's lane, and goes in by a gate that stands open, beside the fence |
+| 19 | Winking cottage | (2.1, 31.2) | The red cottage, south of the green |
 
 ## 3. The other four towns' shapes
 **(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's, Fourfair's and Eulerwick's are built; Port Myriad's is planned.

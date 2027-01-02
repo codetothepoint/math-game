@@ -165,6 +165,7 @@
     transform: rotate(1turn);
   }
 }
+#words,
 #tags {
   position: fixed;
   inset: 0;
@@ -183,6 +184,56 @@
   font-size: 18px;
   box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
   white-space: nowrap;
+}
+/* what people say, think and hear (specs/town-games.md TG-35) */
+.say,
+.think,
+.noise {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.say {
+  text-wrap: balance;
+  z-index: 1;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 24px));
+  background: #fffdf6;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 7px 13px 8px;
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: center;
+}
+.think {
+  background: #fffdf6;
+  border: 3px solid var(--line);
+  border-radius: 24px;
+  padding: 8px 12px;
+}
+.think svg {
+  display: block;
+}
+.noise {
+  color: #fffdf6;
+  font-weight: 700;
+  font-size: 18px;
+  white-space: nowrap;
+  text-shadow:
+    2px 0 var(--line),
+    -2px 0 var(--line),
+    0 2px var(--line),
+    0 -2px var(--line),
+    1.5px 1.5px var(--line),
+    -1.5px 1.5px var(--line),
+    1.5px -1.5px var(--line),
+    -1.5px -1.5px var(--line);
+}
+.noise.big {
+  font-size: 25px;
+  color: #ffd24d;
 }
 #board {
   position: absolute;

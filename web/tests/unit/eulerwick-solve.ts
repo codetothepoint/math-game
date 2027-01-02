@@ -1,6 +1,7 @@
 // How Eulerwick's puzzles can be done, found by trying (specs/games/w04-compass-point.md, Proofs).
 import * as lanes from '../../src/town-games/lamplighter/lanes.ts'
 import * as light from '../../src/town-games/bouncing-light/light.ts'
+import * as cart from '../../src/town-games/right-turns/cart.ts'
 import * as paper from '../../src/town-games/fold-and-snip/paper.ts'
 
 /** A walk over every lane that is left, from where he is: null where there is none. */
@@ -85,4 +86,23 @@ export function made(picture: number): paper.Play {
     if (p && p.cut.length <= paper.picture(picture).snips) return p
   }
   throw new Error(`no fold makes picture ${String(picture)}`)
+}
+
+/** The shortest ways to the child from where the cart sets out, found by trying every one: none where there is no way. */
+export function shortest(order: number): cart.Trip[] {
+  let all = [cart.fresh(order)]
+  const seen = new Set<string>()
+  while (all.length) {
+    const there = all.filter(cart.isDone)
+    if (there.length) return there
+    all = all.filter((t) => !seen.has(cart.where(t).join()))
+    for (const t of all) seen.add(cart.where(t).join())
+    all = all.flatMap((t) => cart.ways(t).map((s) => cart.go(t, s)))
+  }
+  return []
+}
+export function delivered(order: number): cart.Trip {
+  const [way] = shortest(order)
+  if (!way) throw new Error(`no way for order ${String(order)}`)
+  return way
 }

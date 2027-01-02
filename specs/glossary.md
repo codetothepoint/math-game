@@ -50,7 +50,7 @@ From `specs/game-flow.md` and `specs/towns-and-stalls.md` §1.2 (Dec 25, 2026).
 | **Chevron** | The back button at the top left: one place out (GF-21) | back | "Leave", "exit" |
 | **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" |
 | **Explore** | A look round the math: visiting any town and trying any stall that is built, with nothing saved and the puzzles and surprises asleep (GF-06, TG-09) | | |
-| **Asleep** | In Explore, a touch, toy or puzzle that waits for the player's own game (TG-09) | locked, closed, disabled | "closed" (a place in the fog, or a shop with its sign out) |
+| **Asleep** | In Explore, a touch, toy, puzzle or prank that waits for the player's own game (TG-09) | locked, closed, disabled | "closed" (a place in the fog, or a shop with its sign out) |
 | **Earned** | Of a town or a world: open for good because of how well the player has played, whatever their grade (TS-62) | unlocked | the grade's start, which goes with the grade |
 | **Developer build** | The second build of the game, with everything open, its switches and the build harness (`specs/developer-build.md`, ADR 0011) | developer mode, debug | the players' build |
 
@@ -59,10 +59,12 @@ From `specs/town-games.md` (Dec 25, 2026).
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
-| **Town game** | Anything to play with in a town outside its stalls: a touch, a toy or a puzzle (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
+| **Town game** | Anything to play with in a town outside its stalls: a touch, a toy, a puzzle or a prank (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
 | **Tiny touch** | A town game that is one thing reacting to a tap or to being rolled over, in the town itself; one with very many small parts leans in (TG-20) | | |
 | **Toy** | A town game to fiddle with, with no end to reach. The view leans in | | |
 | **Puzzle** | A town game with an end to reach, which can always be reached. The view leans in | | "problem", "test" |
+| **Prank** | A town game that is a small, kind story set off among the townspeople, played in the town itself (TG-32 to TG-39) | mischief | |
+| **Dare** | The one line with which a town's child tells the player of a prank (TG-33) | | "quest", "mission" |
 | **Echo** | The honest link between a town game's math and a stall's. Never stated in the game (TG-05) | | "teaches" |
 | **Shape** | The famous graph or other form a town's lanes make (TS-50) | layout | |
 

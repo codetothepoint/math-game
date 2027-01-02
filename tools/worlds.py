@@ -57,9 +57,11 @@ TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
 STALL_EXTRA = {"shares", "after"}  # may be left out
 GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
-GAME_KINDS = ("touch", "toy", "puzzle")
+GAME_KINDS = ("touch", "toy", "puzzle", "prank")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
-QUIET_KIND = "touch"  # the kind that says nothing (TG-27)
+QUIET_KINDS = ("touch", "prank")  # the kinds with no opening line (TG-27)
+DARE_KIND = "prank"  # the kind a child may dare the player to (TG-33)
+DARE_WORDS = 12
 NO_ECHO = "none"
 OPENS_AFTER = 3  # how many stalls of the town before it open a town (TS-05, TS-62), where the town says nothing else
 
@@ -204,8 +206,9 @@ def check_games(where: str, games: object, errors: list[str]) -> None:
         if not isinstance(g, dict):
             errors.append(f"{gw}: must be a mapping")
             continue
-        quiet = g.get("kind") == QUIET_KIND
-        check_keys(gw, g, GAME_KEYS - {"opening"} if quiet else GAME_KEYS, errors)
+        quiet = g.get("kind") in QUIET_KINDS
+        extra = {"dare"} & g.keys() if g.get("kind") == DARE_KIND else set()
+        check_keys(gw, g, (GAME_KEYS - {"opening"} if quiet else GAME_KEYS) | extra, errors)
         if not is_slug(g.get("id")):
             errors.append(f"{gw}: id {g.get('id')!r} is not a lowercase slug")
         if not is_text(g.get("name")):
@@ -217,6 +220,10 @@ def check_games(where: str, games: object, errors: list[str]) -> None:
             errors.append(f"{gw}: `opening` must be a non-empty one-line string")
         elif len(opening.split()) > OPENING_WORDS or opening[-1] in ".!?":
             errors.append(f"{gw}: `opening` must be {OPENING_WORDS} words at most, with no mark at its end")
+        if extra and not is_text(g["dare"]):
+            errors.append(f"{gw}: `dare` must be a non-empty one-line string, or left out")
+        elif extra and len(g["dare"].split()) > DARE_WORDS:
+            errors.append(f"{gw}: `dare` must be {DARE_WORDS} words at most")
         if g.get("kind") not in GAME_KINDS:
             errors.append(f"{gw}: kind {g.get('kind')!r} is not one of {', '.join(GAME_KINDS)}")
         if not is_slug(g.get("echoes")):
@@ -424,6 +431,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                         "name": g["name"],
                         "kind": g["kind"],
                         "opening": g.get("opening"),
+                        "dare": g.get("dare"),
                         "echoes": None if g["echoes"] == NO_ECHO else g["echoes"],
                     }
                     for g in games

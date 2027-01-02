@@ -57,7 +57,7 @@ beforeAll(() => {
 
 describe('Evenwheel’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(10)
+    expect(built).toHaveLength(11)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
@@ -137,6 +137,11 @@ describe('Evenwheel’s games in the town', () => {
     for (const m of mats) m.side = THREE.DoubleSide
     for (const { id, at, box, live } of games.list) {
       const boxes = live.boxes?.() ?? [box]
+      // the prank at noon has nothing of its own in the town
+      if (!boxes.length) {
+        expect(id).toBe('thirteen-oclock')
+        continue
+      }
       // the mouse’s clock is a face on a wall, so it is seen from in front of that
       const face = id === 'mouse-and-clock'
       const mid = face ? boxes[0] : { x: at.x, z: at.z }
@@ -286,7 +291,7 @@ describe('Evenwheel’s surprises', () => {
     expect(aside).toEqual(Object.fromEntries(TOUCHES.map((id) => [id, kept[id]])))
     expect(live('mouse-and-clock').touch(me)).toMatch(/strikes one/)
     // a puzzle reads its own when it opens, and until then stands as it does for a new player
-    const puzzles = built.filter((g) => g.kind !== 'touch').map((g) => g.id)
+    const puzzles = built.filter((g) => g.kind === 'toy' || g.kind === 'puzzle').map((g) => g.id)
     expect(puzzles).toHaveLength(4)
     expect(() => some(puzzles, { kept })).not.toThrow()
   })
@@ -295,7 +300,7 @@ describe('Evenwheel’s surprises', () => {
     const gone = { 'ring-of-pots': '12385674', dovecote: '010101010101:000000000000:2' }
     const { aside, kept, run, games: all } = some(built.map((g) => g.id), { kept: { ...gone } }) // prettier-ignore
     run(0.5)
-    expect(all.list).toHaveLength(10)
+    expect(all.list).toHaveLength(11)
     expect(aside).toEqual({})
     expect(kept).toEqual(gone)
   })
@@ -898,7 +903,8 @@ describe('Evenwheel’s surprises', () => {
   })
 
   it('TG-10, TG-50: now and then each stirs by itself, and under reduce motion none does', () => {
-    for (const id of built.map((g) => g.id)) {
+    // noon comes of a dare, so that one has no small thing it does by itself
+    for (const id of built.map((g) => g.id).filter((id) => id !== 'thirteen-oclock')) {
       const { live, did } = some([id])
       live(id).stir()
       expect(did.length, id).toBeGreaterThan(0)

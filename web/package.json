@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
+    "test": "MG_TESTS=full vitest run",
     "check-dist": "node scripts/check-dist.mjs dist",
     "published": "node scripts/published.mjs && node scripts/check-published.mjs dist-published",
     "test:light": "vitest run address check-published shader-notes save.test open.test offer.test nav.test router registry screens.test trail worlds.test stall-frame stall-signals developer.test town-store sound.test equation.test game.test game-towns closed.test galaxy.test notepad calculator",

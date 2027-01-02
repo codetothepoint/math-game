@@ -9,7 +9,9 @@ import { Kit } from '../../drawing/kit.js'
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
-//           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about
+//           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about.
+//           A prank's (TG-32 to TG-39) also has ready, called once the townspeople are here, where it makes its act (./pranks.js), and
+//           claims, which takes a tap on another of the town's games while it needs it, and answers whether it did
 const NEAR = 8.5, // how near AST-3R has to be for one to stir
   FIRST = 5,
   REST = [9, 16]
@@ -38,6 +40,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     person,
     player,
     soot = () => undefined,
+    crew = null,
     inView = () => true,
   }) {
     const all = new Map(),
@@ -52,7 +55,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       many = (f, n) => parts.many(Array.from({ length: n }, (_, i) => kit(f, i)))
     all3D.ground = town.height
     town.root.add(parts.root)
-    for (const { id, name, kind } of list) {
+    for (const { id, name, kind, dare = null } of list) {
       const prop = props[id]
       if (!prop) throw new Error(`${id} has no place in the town`)
       const { at, stand, box, near = NEAR, high } = prop
@@ -73,7 +76,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
           face: Math.atan2(at.x - stand[0], at.z - stand[1]),
         }),
         live: prop.make({
-          ...{ scene, render, town, add, many, calm, play, person, player, soot },
+          ...{ scene, render, town, add, many, calm, play, person, player, soot, crew, dare },
           keep: (text) => keep(id, text),
         }),
       })
@@ -99,6 +102,12 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       /** A game that is part of the floor takes a tap on the floor. asleep: it only says that it is its own (TG-09). */
       tapped: (x, z, asleep = false) =>
         [...all.values()].some((g) => g.live.tapped?.(x, z, asleep)),
+      /** The townspeople are here. */
+      ready() {
+        for (const g of all.values()) g.live.ready?.()
+      },
+      /** A prank has its own use for a tap on that one just now. */
+      claims: (id) => [...all.values()].some((g) => g.live.claims?.(id)),
       /** The game was played: the town shows it as it was left (TG-23). */
       show,
       /** me: AST-3R, or someone far away where the games are asleep. there: AST-3R itself, for what only shows it. */

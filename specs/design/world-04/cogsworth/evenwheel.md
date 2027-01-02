@@ -93,7 +93,7 @@ Named as TS-42 says, cast as AD-08 says.
 | | Norbert | Norbert Rillieux, engineer | A Creole man with a short beard and a green waistcoat, in and out of the tower |
 
 ## 6. Small games
-Four puzzles and six surprises: `specs/games/w04-cogsworth.md`.
+Four puzzles, six surprises and a prank: `specs/games/w04-cogsworth.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -107,5 +107,6 @@ Four puzzles and six surprises: `specs/games/w04-cogsworth.md`.
 | 8 | Party tables | the tables on the Hall's lawn, about (25, -11.4); AST-3R stops at (24.5, -13.5), at the edge of the way | The festival's tables. A goose has a chair at the one that stands apart |
 | 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view and a little to the left, its spout over the rim | The barn cog's pool, about 2 across, with room in it for sixteen ducklings, whose square lies along the screen in the usual view. They come from the south-west |
 | 10 | Number wall | the front of the sieve wall at (-3, -18.9); AST-3R stops at (-2.55, -16.9), before its bed of flowers | The sieve wall. Now and then the multiples of a number glint on it, one after another |
+| 11 | Thirteen o'clock | before the tower; asked for by name, AST-3R stops at (-14.7, -14.3). Those who come stop at (-10.4, -18), (-10.4, -14.9), (-17.4, -14) and (-18.6, -12.2), Evelyn on a tooth of the clock's cog at (-13.1, -15.6), and Elsie comes forward to (-13.3, -17.3), all clear of the way to the door | The clock, and whoever is about. It adds nothing to the town |
 
-All ten together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.
+All together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.

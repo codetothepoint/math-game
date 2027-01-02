@@ -1,6 +1,6 @@
 // The town game registry (specs/town-games.md TG-61): every built town game, keyed by town and id. Adding one here, with its
-// place in the town, is what makes it appear there. Tiny touches happen in the town itself, so they have no part to load, but for one
-// that leans in (TG-20).
+// place in the town, is what makes it appear there. Tiny touches and pranks happen in the town itself, so they have no part to load,
+// but for a touch that leans in (TG-20, TG-35).
 import { findTown, type TownGame, type WorldsData } from '../data/worlds.ts'
 import type { TownGameModule } from './types.ts'
 
@@ -35,6 +35,9 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'thirsty-pots', load: () => import('./thirsty-pots/open.ts') },
   { ...here, game: 'silly-seesaw', load: () => import('./silly-seesaw/open.ts') },
   { ...here, game: 'sliding-picture', load: () => import('./sliding-picture/open.ts') },
+  { ...here, game: 'bubble-trouble' },
+  { ...here, game: 'copycat-door' },
+  { ...here, game: 'winking-cottage' },
   { ...port, game: 'dock-ropes', load: () => import('./dock-ropes/open.ts') },
   { ...port, game: 'cat-leftovers', load: () => import('./cat-leftovers/open.ts') },
   { ...port, game: 'free-cat', load: () => import('./free-cat/open.ts') },
@@ -42,6 +45,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...port, game: 'ringing-buoys' },
   { ...port, game: 'napiers-rooster' },
   { ...port, game: 'fussy-gulls' },
+  { ...port, game: 'lost-count' },
   { ...wheel, game: 'cog-bench', load: () => import('./cog-bench/open.ts') },
   { ...wheel, game: 'busy-bee', load: () => import('./busy-bee/open.ts') },
   { ...wheel, game: 'dove-rows', load: () => import('./dove-rows/open.ts') },
@@ -52,6 +56,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...wheel, game: 'party-tables', load: () => import('./party-tables/open.ts') },
   { ...wheel, game: 'pump' },
   { ...wheel, game: 'number-wall', load: () => import('./number-wall/open.ts') },
+  { ...wheel, game: 'thirteen-oclock' },
   { ...fair, game: 'four-colors', load: () => import('./four-colors/open.ts') },
   { ...fair, game: 'three-sticks', load: () => import('./three-sticks/open.ts') },
   { ...fair, game: 'pig-pens', load: () => import('./pig-pens/open.ts') },
@@ -59,6 +64,8 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...fair, game: 'funhouse-mirrors' },
   { ...fair, game: 'high-striker' },
   { ...fair, game: 'ribbon-goose' },
+  { ...fair, game: 'how-many' },
+  { ...fair, game: 'goat-garden', load: () => import('./goat-garden/open.ts') },
   { ...point, game: 'lamplighter', load: () => import('./lamplighter/open.ts') },
   { ...point, game: 'bouncing-light', load: () => import('./bouncing-light/open.ts') },
   { ...point, game: 'fold-and-snip', load: () => import('./fold-and-snip/open.ts') },
@@ -66,6 +73,8 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...point, game: 'square-crab' },
   { ...point, game: 'starfish' },
   { ...point, game: 'weathervane-gulls' },
+  { ...point, game: 'which-way' },
+  { ...point, game: 'right-turns', load: () => import('./right-turns/open.ts') },
   { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
   { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
   { ...hollow, game: 'doubling-pond' },
@@ -73,6 +82,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...hollow, game: 'almost-frog' },
   { ...hollow, game: 'folding-paper' },
   { ...hollow, game: 'glowing-mushrooms' },
+  { ...hollow, game: 'fish-story' },
 ]
 
 export function builtGame(
@@ -108,7 +118,7 @@ export function gameProblems(registry: readonly BuiltGame[], data: WorldsData): 
     const world = data.worlds.find((w) => w.world === b.world)
     const game = world && findTown(world, b.town)?.games.find((g) => g.id === b.game)
     if (!game) problems.push(`${key}: no such game in any town`)
-    else if (game.kind !== 'touch' && !b.load)
+    else if (game.kind !== 'touch' && game.kind !== 'prank' && !b.load)
       problems.push(`${key}: a ${game.kind} needs a part of its own`)
   }
   return problems

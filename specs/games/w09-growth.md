@@ -1,8 +1,8 @@
 # Halflife Hollow's Town Games
 
-Status: **v2** — Dec 30, 2026 (new homes for the two puzzles, which play as they did). The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
+Status: **v3** — Jan 1, 2027: a prank (8). v2 Dec 30, 2026 (new homes for the two puzzles, which play as they did). The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
 
-All seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names. After playing them in the town he liked both puzzles and asked for better places for them (Dec 29). He played both in the places they have now as sketches: "both excellent" **(owner, Dec 30)**.
+The first seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names. After playing them in the town he liked both puzzles and asked for better places for them (Dec 29). He played both in the places they have now as sketches: "both excellent" **(owner, Dec 30)**.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -13,6 +13,7 @@ All seven are the owner's choice, Dec 27: each was put to him in a line or two, 
 | 5 | The almost frog | touch | The grass beside the pond | Timber Lab: half of what is left, for ever |
 | 6 | Folding paper | touch | A table outside Fine Print | None. The hidden idea is how soon doubling gets out of hand |
 | 7 | Glowing mushrooms | touch | The damp shade of the channel's last arches, near the basin | Timber Lab: half of them, then half again |
+| 8 | The fish story | prank | The round basin the channel falls into, and everybody near it | Rumor Mill, strongly: each one tells two more |
 
 Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-09.yaml`.
 
@@ -73,6 +74,15 @@ Half of them blink out, then half again, until the last one winks at you. **(own
 - GG-703: The last one stretches up over the others, opens its eyes, winks, and goes out too. Then they all come back, one after another.
 - GG-704: Kept: that it has been found.
 
+## 8. The fish story
+A tiny fish lives in the basin. Tell somebody you saw it, and by the time the whole town has heard, it is a whale. Kiyoshi's dare: "Psst! Seen the fish in the basin? Go and tell someone." **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- GG-801: Now and then a small orange fish, no longer than a hand, hops out of the basin and in again, in front of where the water comes down. A tap on the basin makes it hop, and from then AST-3R has a thought over its head: a tiny fish. If Kiyoshi is saying something just then, the thought comes after it, and it stays for as long as there is somebody to tell (TG-36).
+- GG-802: With that thought, a beep near somebody, or a tap on them, tells them. They come over to AST-3R to hear it, and think of a fish as well, twice as long. That is one. Kiyoshi knows already, and if nobody else is near says "I know! Tell somebody else!"
+- GG-803: They tell the two who are nearest: two fish, twice as long again. Those two tell two each: four, and by now it is a whale with a spout. It is the same orange and has the same smile at every size. What people think is drawn in a bubble, with no words, and smaller on a phone. Where there is room, those who think of it at the same time stand well apart to the side as the view sees it, so that they can be counted. A screen reader is told each round in a sentence: "Lise and Percy picture the fish twice as big again." Nobody is told who knows already.
+- GG-804: Then everybody says it at once, "A WHALE?" (or "THAT big?", where there were too few people for a whale), and comes to the basin to see, as many as there are, in a ring at its edge with room between them, and nobody in front of the fish or behind the falling water as the view sees it. Who comes from furthest still has the whale in mind on the way, and the first of them there asks "Where’s the whale?" Kiyoshi comes too. Whoever isn’t there after a quarter of a minute goes back to their day, and if AST-3R is off somewhere, they wait a few seconds for it.
+- GG-805: It is quiet. The tiny fish hops out, and in again: "plip". They look at each other, and laugh. The one who told it first, of those who are there, says "It WAS bigger when I told it." The fish hops once more, they all wave at it, and Kiyoshi says "Hello, little fish!" Then they go on with their day.
+- GG-806: The story is about a fish, never about somebody (constitution §13), and it is a jolly fish at every size. Everybody who is out and about hears it, wherever they are: those who are far off hear it on their way, and go straight to the basin. There are never seven of them, so those who keep a shop near by make up the number. They hear it where they stand, and stay there. Where there are still fewer, it doubles as far as there are people.
+
 ## Sources
 - Amoebas are kept cool and dim: 15 to 20 °C under low light (Culture Collection of Algae and Protozoa, strain sheet for *Amoeba proteus* 1503/9); at room temperature, in the dark, and "very sensitive to higher temperatures" (OpenWetWare, Pelling lab, "Amoeba proteus Culture").
 - How high a tennis ball comes back: 135 to 147 cm for a usual one, up to 151 for a fast one and from 122 for one made for high places (International Tennis Federation, *ITF Ball Approval Procedures* 2026). It is dropped from 254 cm, 100 inches, onto granite (ITF, *Ball Approval Tests*), so that is 48 to 59 in a hundred.
@@ -85,3 +95,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 3. The pond: six taps from one patch fill it, and the next leaves one. The patches never overlap, and all have the same area.
 4. The echo, the frog and the mushrooms: each step is exactly half of the one before.
 5. The paper: each fold is twice as thick, the ninth is above the roof, and the one after brings it back.
+6. The fish story: with seven or more people, one, two and four are told, nobody twice, each by somebody who heard it the round before; to each round the fish is twice as long as to the last, and the third has a whale. With fewer, all of them are told, and it ends.

@@ -57,7 +57,7 @@ export const listen = round(LISTENING, BAND_STAND, [9, 10])
 export const GARDENER = [[16.5, -21.5], [20.2, -24.2], [19.3, -25.7], [15.6, -22.9], [9.6, -23.1]] // prettier-ignore
 export const mind = round(GARDENER, SPOTS.pumpkin, [6, 8])
 
-/** Hisako goes from tent to tent, and looks in at each. */
+/** Hisako goes from tent to tent, and looks in at each, and at the curtain of the acrobats' wagon. */
 export const LOOKING = [
   before(TENT.planner, 1.4, 3.2),
   before(TENT.science, 1.5, 3),
@@ -65,11 +65,12 @@ export const LOOKING = [
   before(TENT.rope, -1.2, 3.2),
   before(SPOTS.mirrors, 1.2, 1.4),
   [-37.4, 6.4],
+  before(SPOTS.wagon, -1.9, 2.4),
 ]
 export const look = round(
   LOOKING,
   (w) =>
-    [...Object.values(TENT), SPOTS.mirrors, { x: -36, z: 3 }].reduce((a, b) =>
+    [...Object.values(TENT), SPOTS.mirrors, SPOTS.wagon, { x: -36, z: 3 }].reduce((a, b) =>
       Math.hypot(a.x - w.x, a.z - w.z) < Math.hypot(b.x - w.x, b.z - w.z) ? a : b,
     ),
   [3, 4],
