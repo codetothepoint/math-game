@@ -62,6 +62,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...fair, game: 'funhouse-mirrors' },
   { ...fair, game: 'high-striker' },
   { ...fair, game: 'ribbon-goose' },
+  { ...fair, game: 'how-many' },
   { ...point, game: 'lamplighter', load: () => import('./lamplighter/open.ts') },
   { ...point, game: 'bouncing-light', load: () => import('./bouncing-light/open.ts') },
   { ...point, game: 'fold-and-snip', load: () => import('./fold-and-snip/open.ts') },

@@ -216,6 +216,10 @@ export const SPOTS = {
   striker: { x: 10.5, z: -4.8, r: 1.35 },
   /** The prize table under its awning, turned to the lane. A goose has room beside it. */
   prizes: { x: 21, z: -8.6, a: 0.95, w: 3.2, d: 0.9, top: 0.8, from: [22.6, -7.4] },
+  /** The acrobats' wagon: one of the caravans, with a curtain for a door. */
+  wagon: { x: 15, z: 25.2, a: 0.35, from: [18.2, 28] },
+  /** The round mat they stand on, beside it. */
+  mat: { x: 19.7, z: 24, r: 1.9 },
 }
 
 /* ---- how high it is, and how far people go ---- */

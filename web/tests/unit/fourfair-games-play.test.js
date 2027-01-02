@@ -32,7 +32,7 @@ const say = (root, name) => {
 }
 const heard = (root) => root.getElementById('heard').textContent
 
-it.each(list.filter((g) => g.kind !== 'touch').map((g) => [g.name, g.id]))(
+it.each(list.filter((g) => g.kind === 'puzzle').map((g) => [g.name, g.id]))(
   'TG-11, TG-14, TG-22: from the boat AST-3R rolls to %s, it opens, and leaving has AST-3R beside it',
   async (name, id) => {
     const root = await open(withGames, {

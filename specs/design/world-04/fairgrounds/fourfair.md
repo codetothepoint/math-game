@@ -44,7 +44,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 | The prize table | on the outer lane in the east, about (21, -8.6), facing the lane | Under an awning |
 | **The landing** | a stage on the river's east bank, about (-43, -6.4) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way, with canvas in the tents' colors, says "Fourfair" on both sides |
 | The river | along the west | The great river, about 9 wide here, with green country beyond |
-| Homes | four caravans with round roofs, at the edges, well clear | Not stalls. The people of the fair live in them |
+| Homes | four caravans with round roofs, at the edges, well clear | Not stalls. The people of the fair live in them. The one in the south-east, (15, 25.2), is the acrobats', and a small stage (§6) |
 | Roads out | north-west over the river by a bridge, and south-east | To Evenwheel and to Eulerwick. A signpost stands where each leaves the town |
 
 **Room** (TS-45). Festival Planner is 17 to 30 from each of the others, door to door, and the outer three are 39 to 46 from one another: about five to fourteen seconds as AST-3R rolls. At least five units are clear between any two tents.
@@ -57,7 +57,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
   - The goats, by turns: one gets up on the hay in the paddock in a few hops, stands there while the others look, and jumps down again, sooner if it is tapped; then all six look up at AST-3R and bleat.
   - The hare and the badger play a flourish, leaning back, and its notes fly out of the horn from under the roof.
   - On the tiled map four pieces that all touch each other light up, one after another, on both its sides.
-  - In a caravan somebody is at home: a light comes on in the door's window, and smoke out of the chimney.
+  - In a caravan somebody is at home: a light comes on in the door's window, and smoke out of the chimney. The fourth, the acrobats', is a prank instead (§6).
 
 **Around it** (TS-46): a field of parked wagons and grazing horses to the south, woods to the north, wheat and pasture to the east, green country over the river, low hills behind, and far off in the south-east the lighthouse of Eulerwick, no bigger than a finger.
 
@@ -70,6 +70,7 @@ The town never says any of this.
 - **The tiled map**, to **Francis Guthrie**, who noticed in 1852, coloring the counties of England, that four colors seemed always to be enough. It has 36 pieces in four colors, no two that touch the same, and somewhere in it four that all touch each other. It took until 1976, and a computer, to prove that he was right.
 - **The edging** counts by threes, feet to the yard, and the middle floor has a yard's inches round it.
 - **The high striker** is cut in quarters.
+- **The acrobats** are 1, 3, 6 and 10: the triangle numbers, standing up.
 - **The strings of flags** between the lamps have 12 flags each, and run red, yellow, teal, blue. The fair's lamps are taller than another town's, so that the flags hang clear of every head.
 - **The paddock** behind Paddock Builder is 6 by 4: 24 squares, with 20 yards of fence, and six goats.
 
@@ -86,11 +87,12 @@ Named as TS-42 says, cast as AD-08 says.
 | | Eunice | Eunice Foote, scientist, who found that carbon dioxide holds heat | A white woman in a green dress, in a wheelchair, who has a jar of jam in the contest and goes to look at it, again and again |
 | | Satyendra | Satyendra Nath Bose, physicist | An old Indian man with white hair and round glasses, who walks with a cane and listens to the band |
 | | Luther | Luther Burbank, plant breeder | A small white man with a very large straw hat, who grew the pumpkin and doesn't leave it for long |
-| | Hisako | Hisako Koyama, astronomer | A Japanese girl with a balloon, who goes from tent to tent |
+| | Hisako | Hisako Koyama, astronomer | A Japanese girl with a balloon, who goes from tent to tent, and to the acrobats' wagon, and dares the player |
 | | Susan | Susan La Flesche Picotte, doctor | An Omaha woman with a long braid and a blue coat, pushing a pram |
+| The acrobats' wagon | Blaise, Gladys, Pingala, Ingrid, Jia, Karaji, Argelia, Tadashi, Florence, Theano | Blaise Pascal, Gladys West, Pingala, Ingrid Daubechies, Jia Xian, al-Karaji, Argelia Velez-Rodriguez, Tadashi Nakayama, Florence Nightingale and Theano, mathematicians all. Pascal, Pingala, Jia and al-Karaji each wrote down the triangle of numbers that the acrobats' 1, 3, 6 and 10 are in | Ten acrobats in stripes, seen only when they come out (`specs/games/w04-fairgrounds.md` FF-802). Their names are only in what a screen reader says |
 
 ## 6. Small games
-Three puzzles and four surprises: `specs/games/w04-fairgrounds.md`.
+Three puzzles, four surprises and a prank: `specs/games/w04-fairgrounds.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -101,5 +103,6 @@ Three puzzles and four surprises: `specs/games/w04-fairgrounds.md`.
 | 5 | Funhouse mirrors | (-1, 19) | The mirror tent. The three stand 0.6 before its front, 2.15 apart, since its back can't be seen from the usual view |
 | 6 | High striker | (10.5, -4.8) | The middle of the fair, with the mouse to the left of it, and the goat and the child to the right |
 | 7 | Ribbon goose | (21, -8.6) | The prize table: the goose before its left end, the dog asleep by its right. Eunice looks at her jam from beyond its left end, where the goose isn't hidden. The goose goes off down the lane to the south, and comes back the same way |
+| 8 | How many in there? | (15, 25.2) | The caravan nearest the middle, whose door looks at the usual view, with the mat beside it, about (19.7, 24), 1.9 to its edge. Nothing stands before either |
 
-With all seven the fair has about 645,000 triangles, 9% more than without, and 17 more things to draw, about 225 in all; 285 is the most it may have (TG-16).
+With all nine the fair has about 651,000 triangles, just under a tenth more than without, which is the most it may have, so the next game here has to make room for itself; and 17 more things to draw, about 225 in all, where 285 is the most (TG-16). The ten acrobats add two each while they are out.
