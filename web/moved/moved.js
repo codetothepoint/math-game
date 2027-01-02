@@ -5,23 +5,23 @@
 const go = document.getElementById('go')
 go.href += location.hash
 
-// The worker waits while an old copy of the game is still open, so that one can be played on; this
-// page tells it to go ahead.
 const settled = (async () => {
   if (!('serviceWorker' in navigator)) return
   const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' })
   // Where the old game's worker is there already, registering again fetches nothing: ask for it.
-  await registration.update()
+  // Once nothing is served here there is nothing to fetch either, and this worker is in place.
+  await registration.update().catch(() => undefined)
   const coming = registration.installing ?? registration.waiting
-  if (!coming) return
-  await new Promise((done) => {
-    const look = () => {
-      if (coming.state === 'installed') coming.postMessage('take over')
-      if (coming.state === 'activated' || coming.state === 'redundant') done()
-    }
-    coming.addEventListener('statechange', look)
-    look()
-  })
+  if (coming)
+    await new Promise((done) => {
+      const look = () => {
+        if (coming.state === 'installed') coming.postMessage('take over')
+        if (coming.state === 'activated' || coming.state === 'redundant') done()
+      }
+      coming.addEventListener('statechange', look)
+      look()
+    })
+  registration.active?.postMessage('seen')
 })().catch(() => undefined)
 
 if (!matchMedia('(display-mode: standalone)').matches) {
