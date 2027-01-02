@@ -152,7 +152,7 @@ On a push to `main` that changes more than texts, once its checks have passed, `
 ```
 npm ci            install exactly the locked versions
 npm run dev       local dev server
-npm run check     lint, format check, type-check, unit tests, build, check-dist, published
+npm run check     lint, format check, type-check, a small part of the unit tests, build, check-dist, published
 npm run published what goes to the public repository, put together in dist-published and checked
 npm run light-check  before every merge, with a record for the pull request ("Checks")
 npm run full-check  every test, on request
