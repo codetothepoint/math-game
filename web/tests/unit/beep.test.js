@@ -160,3 +160,29 @@ describe('the beep', () => {
     expect(text()).toBe(`AST-3R beeps. ${w.spec.name}: Oh, it’s you!`)
   }, 30_000)
 })
+
+describe('TG-09: in Explore', () => {
+  it('AST-3R doesn’t beep, and the children dare nobody: a tap shows their name, as on anyone else', async () => {
+    const heard = []
+    const { root, crew, folk, me } = await begin({
+      games: {
+        asleep: true,
+        list: gamesOf(BUILT_GAMES, WORLDS, 4, 'hearthbake'),
+        state: () => null,
+        keep: () => heard.push('kept'),
+        setAside() {},
+        play: (sound) => heard.push(sound),
+      },
+    })
+    const names = [...root.querySelectorAll('#doors button')].map((b) => b.textContent)
+    expect(names).not.toContain('Beep')
+    expect(names).not.toContain('Sophie')
+    const sophie = folk.find((w) => w.spec.name === 'Sophie')
+    Object.assign(sophie, { x: me.x + 2, z: me.z, path: [], plan: null, hold: 0 })
+    await run(3)
+    crew.beep()
+    expect(crew.tapped(sophie)).toBe(false)
+    await run(2)
+    expect([crew.said(), crew.busy(), heard]).toEqual([[], [], []])
+  })
+})

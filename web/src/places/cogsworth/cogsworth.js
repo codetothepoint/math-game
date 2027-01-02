@@ -43,6 +43,14 @@ const place = {
   rooms: ROOMS,
   visits: { doors: ['hall', 'garden', 'clock'], counters: ['barn', 'garden', 'clock', 'hall'] },
   plans: { mend, middle, weed, oil },
+  closed: {
+    // the road north, before it turns to its bridge, and all the country over the river
+    fairgrounds: {
+      bar: [20, -32.2, 24.3, -32.8],
+      board: [18.3, -33.6, YAW - 0.2],
+      fog: [[2, -120], [6, -85], [9, -62], [12, -48], [17.5, -39], [23, -35.4], [29, -35.6], [35, -33.6], [39.5, -26], [41.5, -12], [43, 4], [44, 22], [44, 45], [46, 70], [50, 120], [140, 120], [140, -120]], // prettier-ignore
+    },
+  },
   people(person, { keepers, stalls }) {
     for (const [id, turn] of Object.entries({ barn: -0.2, garden: 0.1, clock: 0.15, hall: 0.3 }))
       person(id, ...keepers[id], { face: stalls[id].f.a + turn })

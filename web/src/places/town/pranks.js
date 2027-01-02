@@ -50,6 +50,7 @@ export function makeCrew(env) {
     feel,
     play,
     go,
+    asleep = false, // in Explore, where nobody dares anybody and AST-3R doesn't beep (TG-09)
   } = env
   const acts = [],
     beeps = [],
@@ -173,6 +174,7 @@ export function makeCrew(env) {
   }
   /** A tap on AST-3R. */
   function beep() {
+    if (asleep) return feel('glad', 1.8)
     play('hello')
     feel('glad', 1.4)
     noise('BEEP', [me.x, me.y + 1.5, me.z], true)
@@ -408,9 +410,9 @@ export function makeCrew(env) {
       return w && out(w) ? w : null
     },
     /** Who has more than a name to say, for the town's list of places (GF-31). */
-    talkers: () => [...asks.keys()].map((id) => folk.find((w) => w.id === id)),
+    talkers: () => (asleep ? [] : [...asks.keys()].map((id) => folk.find((w) => w.id === id))),
     /** Somebody was tapped. True if a prank had something for them to say. */
-    tapped: (w) => !!asks.get(w.id)?.(w),
+    tapped: (w) => !asleep && !!asks.get(w.id)?.(w),
     /** AST-3R has gone into a stall, or is leaving (TG-36). */
     close() {
       for (const a of acts) a.stop()
@@ -419,7 +421,7 @@ export function makeCrew(env) {
       ringT = 9
     },
     step(dt, here) {
-      if (here) for (const a of acts) a.watch?.()
+      if (here && !asleep) for (const a of acts) a.watch?.()
       for (const a of acts) a.tick(dt)
       hopStep(dt)
       if (ringT < 1) {

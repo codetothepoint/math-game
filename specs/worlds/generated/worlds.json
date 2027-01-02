@@ -11,122 +11,196 @@
     {
      "id": "w01.oa.count-on",
      "title": "Count on",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": []
     },
     {
      "id": "w01.oa.add-within-10",
      "title": "Add within 10",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.count-on"
+     ]
     },
     {
      "id": "w01.oa.subtract-within-10",
      "title": "Subtract within 10",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-10"
+     ]
     },
     {
      "id": "w01.oa.properties-of-addition",
      "title": "Switch and group",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-10"
+     ]
     },
     {
      "id": "w01.oa.add-within-20",
      "title": "Add within 20",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-10",
+      "w01.oa.properties-of-addition"
+     ]
     },
     {
      "id": "w01.oa.subtract-within-20",
      "title": "Subtract within 20",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-20",
+      "w01.oa.subtract-within-10"
+     ]
     },
     {
      "id": "w01.oa.unknown-addend",
      "title": "What's missing?",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-20",
+      "w01.oa.subtract-within-10"
+     ]
     },
     {
      "id": "w01.oa.add-three-numbers",
      "title": "Add three numbers",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-20",
+      "w01.oa.properties-of-addition"
+     ]
     },
     {
      "id": "w01.oa.word-problems-within-20",
      "title": "Story problems within 20",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-20",
+      "w01.oa.subtract-within-20"
+     ]
     },
     {
      "id": "w01.oa.equal-sign",
      "title": "Is it true?",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-10"
+     ]
     },
     {
      "id": "w01.oa.missing-number-equations",
      "title": "Fill the blank",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.equal-sign",
+      "w01.oa.unknown-addend"
+     ]
     },
     {
      "id": "w01.nbt.count-to-120",
      "title": "Count to 120",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": []
     },
     {
      "id": "w01.nbt.tens-and-ones",
      "title": "Tens and ones",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.count-to-120"
+     ]
     },
     {
      "id": "w01.nbt.compare-two-digit",
      "title": "More or less",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.tens-and-ones"
+     ]
     },
     {
      "id": "w01.nbt.ten-more-ten-less",
      "title": "Ten more, ten less",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.tens-and-ones"
+     ]
     },
     {
      "id": "w01.nbt.add-within-100",
      "title": "Add within 100",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.tens-and-ones",
+      "w01.oa.add-within-20"
+     ]
     },
     {
      "id": "w01.nbt.subtract-multiples-of-ten",
      "title": "Subtract tens",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.ten-more-ten-less",
+      "w01.oa.subtract-within-10"
+     ]
     },
     {
      "id": "w01.md.order-lengths",
      "title": "Shortest to longest",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": []
     },
     {
      "id": "w01.md.measure-with-units",
      "title": "Measure with units",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.md.order-lengths",
+      "w01.nbt.count-to-120"
+     ]
     },
     {
      "id": "w01.md.tell-time-hour-half",
      "title": "O'clock and half past",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.nbt.count-to-120"
+     ]
     },
     {
      "id": "w01.md.organize-data",
      "title": "Sort and count",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.nbt.count-to-120",
+      "w01.oa.subtract-within-10"
+     ]
     },
     {
      "id": "w01.g.shape-attributes",
      "title": "What makes a shape",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": []
     },
     {
      "id": "w01.g.compose-shapes",
      "title": "Build new shapes",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w01.g.shape-attributes"
+     ]
     },
     {
      "id": "w01.g.halves-and-fourths",
      "title": "Halves and fourths",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w01.g.shape-attributes"
+     ]
     }
    ],
    "map": null
@@ -141,137 +215,229 @@
     {
      "id": "w02.oa.fluency-within-20",
      "title": "Fast facts to 20",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-within-20",
+      "w01.oa.subtract-within-20"
+     ]
     },
     {
      "id": "w02.oa.odd-and-even",
      "title": "Odd or even",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.nbt.count-to-120"
+     ]
     },
     {
      "id": "w02.oa.arrays-repeated-addition",
      "title": "Rows and columns",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.add-three-numbers"
+     ]
     },
     {
      "id": "w02.oa.word-problems-within-100",
      "title": "Story problems within 100",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w01.oa.word-problems-within-20",
+      "w02.nbt.add-within-100-fluent"
+     ]
     },
     {
      "id": "w02.nbt.hundreds-tens-ones",
      "title": "Hundreds, tens, ones",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.tens-and-ones"
+     ]
     },
     {
      "id": "w02.nbt.skip-count",
      "title": "Skip count by 5, 10, 100",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.count-to-120"
+     ]
     },
     {
      "id": "w02.nbt.read-write-to-1000",
      "title": "Numbers to 1000",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.hundreds-tens-ones"
+     ]
     },
     {
      "id": "w02.nbt.compare-three-digit",
      "title": "Compare to 1000",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.read-write-to-1000",
+      "w01.nbt.compare-two-digit"
+     ]
     },
     {
      "id": "w02.nbt.add-within-100-fluent",
      "title": "Add within 100",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.add-within-100",
+      "w02.oa.fluency-within-20"
+     ]
     },
     {
      "id": "w02.nbt.subtract-within-100-fluent",
      "title": "Subtract within 100",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.add-within-100-fluent",
+      "w01.nbt.subtract-multiples-of-ten"
+     ]
     },
     {
      "id": "w02.nbt.add-up-to-four-two-digit",
      "title": "Add a stack of numbers",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.add-within-100-fluent"
+     ]
     },
     {
      "id": "w02.nbt.add-sub-within-1000",
      "title": "Add and subtract to 1000",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.subtract-within-100-fluent",
+      "w02.nbt.hundreds-tens-ones"
+     ]
     },
     {
      "id": "w02.nbt.mental-10-100",
      "title": "Jump by 10 and 100",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w01.nbt.ten-more-ten-less",
+      "w02.nbt.hundreds-tens-ones"
+     ]
     },
     {
      "id": "w02.nbt.explain-strategies",
      "title": "Why it works",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.add-sub-within-1000"
+     ]
     },
     {
      "id": "w02.md.measure-with-tools",
      "title": "Rulers and tapes",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.md.measure-with-units"
+     ]
     },
     {
      "id": "w02.md.measure-different-units",
      "title": "Same length, different units",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.measure-with-tools"
+     ]
     },
     {
      "id": "w02.md.estimate-lengths",
      "title": "Guess the length",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.measure-with-tools"
+     ]
     },
     {
      "id": "w02.md.compare-lengths",
      "title": "How much longer",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.measure-with-tools",
+      "w02.nbt.subtract-within-100-fluent"
+     ]
     },
     {
      "id": "w02.md.length-word-problems",
      "title": "Length stories",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.compare-lengths"
+     ]
     },
     {
      "id": "w02.md.number-line",
      "title": "The number line",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.nbt.count-to-120",
+      "w02.md.measure-with-tools"
+     ]
     },
     {
      "id": "w02.md.time-to-five-minutes",
      "title": "Time to five minutes",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.md.tell-time-hour-half",
+      "w02.nbt.skip-count"
+     ]
     },
     {
      "id": "w02.md.money",
      "title": "Coins and dollars",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.nbt.skip-count",
+      "w02.nbt.add-within-100-fluent"
+     ]
     },
     {
      "id": "w02.md.line-plots",
      "title": "Line plots",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.measure-with-tools"
+     ]
     },
     {
      "id": "w02.md.picture-and-bar-graphs",
      "title": "Picture and bar graphs",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w01.md.organize-data"
+     ]
     },
     {
      "id": "w02.g.shapes-by-attributes",
      "title": "Name that shape",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w01.g.shape-attributes"
+     ]
     },
     {
      "id": "w02.g.partition-rectangles",
      "title": "Tile a rectangle",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w02.oa.arrays-repeated-addition"
+     ]
     },
     {
      "id": "w02.g.halves-thirds-fourths",
      "title": "Halves, thirds, fourths",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w01.g.halves-and-fourths"
+     ]
     }
    ],
    "map": null
@@ -286,142 +452,243 @@
     {
      "id": "w03.oa.multiplication-as-groups",
      "title": "Equal groups",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w02.oa.arrays-repeated-addition"
+     ]
     },
     {
      "id": "w03.oa.division-as-sharing",
      "title": "Fair shares",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.multiplication-as-groups"
+     ]
     },
     {
      "id": "w03.oa.mult-div-word-problems",
      "title": "Group stories",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.multiplication-as-groups",
+      "w03.oa.division-as-sharing"
+     ]
     },
     {
      "id": "w03.oa.unknown-in-mult-div",
      "title": "Find the missing factor",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.mult-div-word-problems"
+     ]
     },
     {
      "id": "w03.oa.properties-of-multiplication",
      "title": "Multiplication moves",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.multiplication-as-groups"
+     ]
     },
     {
      "id": "w03.oa.division-as-unknown-factor",
      "title": "Division is missing-factor",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.division-as-sharing",
+      "w03.oa.unknown-in-mult-div"
+     ]
     },
     {
      "id": "w03.oa.multiply-fluently-100",
      "title": "Multiplication facts",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.properties-of-multiplication"
+     ]
     },
     {
      "id": "w03.oa.divide-fluently-100",
      "title": "Division facts",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.division-as-unknown-factor",
+      "w03.oa.multiply-fluently-100"
+     ]
     },
     {
      "id": "w03.oa.two-step-word-problems",
      "title": "Two-step stories",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.mult-div-word-problems",
+      "w02.oa.word-problems-within-100"
+     ]
     },
     {
      "id": "w03.oa.arithmetic-patterns",
      "title": "Patterns in the tables",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.multiply-fluently-100",
+      "w02.oa.odd-and-even"
+     ]
     },
     {
      "id": "w03.nbt.round-to-10-100",
      "title": "Rounding",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.compare-three-digit",
+      "w02.md.number-line"
+     ]
     },
     {
      "id": "w03.nbt.add-sub-within-1000-fluent",
      "title": "Add and subtract to 1000, fast",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w02.nbt.add-sub-within-1000",
+      "w02.nbt.explain-strategies"
+     ]
     },
     {
      "id": "w03.nbt.multiply-by-multiples-of-10",
      "title": "Times ten, twenty, thirty",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.oa.multiply-fluently-100",
+      "w02.nbt.hundreds-tens-ones"
+     ]
     },
     {
      "id": "w03.nf.unit-fractions",
      "title": "One part of a whole",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w02.g.halves-thirds-fourths",
+      "w03.oa.division-as-sharing"
+     ]
     },
     {
      "id": "w03.nf.fractions-on-number-line",
      "title": "Fractions on the line",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.unit-fractions",
+      "w02.md.number-line"
+     ]
     },
     {
      "id": "w03.nf.equivalent-fractions",
      "title": "Same amount, different name",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.fractions-on-number-line"
+     ]
     },
     {
      "id": "w03.nf.whole-numbers-as-fractions",
      "title": "Wholes as fractions",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.equivalent-fractions"
+     ]
     },
     {
      "id": "w03.nf.compare-fractions",
      "title": "Which is bigger",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.equivalent-fractions"
+     ]
     },
     {
      "id": "w03.md.time-to-minute",
      "title": "Time to the minute",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.time-to-five-minutes"
+     ]
     },
     {
      "id": "w03.md.volume-and-mass",
      "title": "Grams, kilograms, liters",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.measure-with-tools",
+      "w03.nbt.add-sub-within-1000-fluent"
+     ]
     },
     {
      "id": "w03.md.scaled-graphs",
      "title": "Scaled graphs",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.picture-and-bar-graphs",
+      "w03.oa.multiply-fluently-100"
+     ]
     },
     {
      "id": "w03.md.line-plots-fractions",
      "title": "Line plots with halves and quarters",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.md.line-plots",
+      "w03.nf.unit-fractions"
+     ]
     },
     {
      "id": "w03.md.area-concept",
      "title": "Covering with squares",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w02.g.partition-rectangles"
+     ]
     },
     {
      "id": "w03.md.area-by-multiplying",
      "title": "Area by multiplying",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.area-concept",
+      "w03.oa.multiply-fluently-100"
+     ]
     },
     {
      "id": "w03.md.area-distributive-additive",
      "title": "Split the area",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.area-by-multiplying",
+      "w03.oa.properties-of-multiplication"
+     ]
     },
     {
      "id": "w03.md.perimeter",
      "title": "Perimeter",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.area-concept",
+      "w03.nbt.add-sub-within-1000-fluent"
+     ]
     },
     {
      "id": "w03.g.quadrilaterals",
      "title": "Four-sided families",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w02.g.shapes-by-attributes"
+     ]
     },
     {
      "id": "w03.g.partition-equal-areas",
      "title": "Equal-area parts",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w03.nf.unit-fractions",
+      "w03.md.area-concept"
+     ]
     }
    ],
    "map": null
@@ -436,142 +703,242 @@
     {
      "id": "w04.oa.multiplicative-comparison",
      "title": "Times as many",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.mult-div-word-problems"
+     ]
     },
     {
      "id": "w04.oa.multistep-word-problems",
      "title": "Multi-step stories",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.two-step-word-problems",
+      "w04.nbt.divide-by-one-digit"
+     ]
     },
     {
      "id": "w04.oa.factors-multiples-primes",
      "title": "Factors and multiples",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.divide-fluently-100"
+     ]
     },
     {
      "id": "w04.oa.patterns-and-rules",
      "title": "Rule machines",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w03.oa.arithmetic-patterns"
+     ]
     },
     {
      "id": "w04.nbt.place-value-ten-times",
      "title": "Ten times bigger",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.nbt.multiply-by-multiples-of-10"
+     ]
     },
     {
      "id": "w04.nbt.read-write-compare-multidigit",
      "title": "Big numbers",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w04.nbt.place-value-ten-times",
+      "w02.nbt.compare-three-digit"
+     ]
     },
     {
      "id": "w04.nbt.round-multidigit",
      "title": "Round big numbers",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.nbt.round-to-10-100",
+      "w04.nbt.read-write-compare-multidigit"
+     ]
     },
     {
      "id": "w04.nbt.add-sub-multidigit-fluent",
      "title": "Column adding and subtracting",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.nbt.add-sub-within-1000-fluent",
+      "w04.nbt.read-write-compare-multidigit"
+     ]
     },
     {
      "id": "w04.nbt.multiply-multidigit",
      "title": "Multiply bigger numbers",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.oa.multiply-fluently-100",
+      "w03.md.area-distributive-additive",
+      "w04.nbt.place-value-ten-times"
+     ]
     },
     {
      "id": "w04.nbt.divide-by-one-digit",
      "title": "Divide bigger numbers",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w03.oa.divide-fluently-100",
+      "w04.nbt.multiply-multidigit"
+     ]
     },
     {
      "id": "w04.nf.fraction-equivalence",
      "title": "Why equivalent fractions work",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.equivalent-fractions"
+     ]
     },
     {
      "id": "w04.nf.compare-unlike-fractions",
      "title": "Compare any fractions",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.fraction-equivalence",
+      "w03.nf.compare-fractions"
+     ]
     },
     {
      "id": "w04.nf.decompose-fractions",
      "title": "Break fractions apart",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w03.nf.unit-fractions"
+     ]
     },
     {
      "id": "w04.nf.add-sub-like-denominators",
      "title": "Add and subtract same-size pieces",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.decompose-fractions"
+     ]
     },
     {
      "id": "w04.nf.multiply-fraction-by-whole",
      "title": "Fractions times whole numbers",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.decompose-fractions",
+      "w03.oa.multiplication-as-groups"
+     ]
     },
     {
      "id": "w04.nf.tenths-and-hundredths",
      "title": "Tenths and hundredths",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.fraction-equivalence"
+     ]
     },
     {
      "id": "w04.nf.decimal-notation",
      "title": "Decimals",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.tenths-and-hundredths"
+     ]
     },
     {
      "id": "w04.nf.compare-decimals",
      "title": "Compare decimals",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.decimal-notation"
+     ]
     },
     {
      "id": "w04.md.unit-conversion",
      "title": "Bigger units to smaller",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.nbt.multiply-multidigit",
+      "w03.md.volume-and-mass"
+     ]
     },
     {
      "id": "w04.md.measurement-word-problems",
      "title": "Measurement stories",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.md.unit-conversion",
+      "w04.nf.add-sub-like-denominators",
+      "w03.md.time-to-minute"
+     ]
     },
     {
      "id": "w04.md.area-perimeter-formulas",
      "title": "Area and perimeter formulas",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.area-by-multiplying",
+      "w03.md.perimeter"
+     ]
     },
     {
      "id": "w04.md.line-plots-fractions",
      "title": "Line plots with eighths",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.line-plots-fractions",
+      "w04.nf.add-sub-like-denominators"
+     ]
     },
     {
      "id": "w04.md.angles-concept",
      "title": "Angles are turns",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.nf.unit-fractions"
+     ]
     },
     {
      "id": "w04.md.measure-angles",
      "title": "Measure angles",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.md.angles-concept"
+     ]
     },
     {
      "id": "w04.md.additive-angles",
      "title": "Angles add up",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.md.measure-angles",
+      "w04.nbt.add-sub-multidigit-fluent"
+     ]
     },
     {
      "id": "w04.g.lines-and-angles",
      "title": "Points, lines, rays",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.md.angles-concept"
+     ]
     },
     {
      "id": "w04.g.classify-by-lines-angles",
      "title": "Sort shapes by lines and angles",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.g.lines-and-angles",
+      "w03.g.quadrilaterals"
+     ]
     },
     {
      "id": "w04.g.line-symmetry",
      "title": "Mirror lines",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w03.g.quadrilaterals"
+     ]
     }
    ],
    "map": {
@@ -581,6 +948,7 @@
       "name": "Port Myriad",
       "subject": "Big numbers",
       "blurb": "A river port where cargo and money move. Cranes, crates, ledgers.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "counting-house",
@@ -763,6 +1131,7 @@
       "name": "Evenwheel",
       "subject": "Operations and patterns",
       "blurb": "A workshop town of gears, gardens and machines.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "feed-barn",
@@ -919,6 +1288,7 @@
       "name": "Octus Valley",
       "subject": "Fractions and decimals",
       "blurb": "A market town of bakers, cooks and shopkeepers. The busiest town in the world.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "bakery",
@@ -1210,6 +1580,7 @@
       "name": "Fourfair",
       "subject": "Measurement",
       "blurb": "The county fair, where everything gets measured. The crossroads town.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "paddock-builder",
@@ -1358,6 +1729,7 @@
       "name": "Eulerwick",
       "subject": "Geometry and angles",
       "blurb": "A white lighthouse on the bluff, and a town that loves a good turn.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "lighthouse",
@@ -1548,6 +1920,24 @@
     "roads": [
      {
       "from_town": "hearthbake",
+      "to_town": "cogsworth"
+     },
+     {
+      "from_town": "port-ledger",
+      "to_town": "compass-point"
+     },
+     {
+      "from_town": "cogsworth",
+      "to_town": "fairgrounds"
+     },
+     {
+      "from_town": "compass-point",
+      "to_town": "fairgrounds"
+     }
+    ],
+    "links": [
+     {
+      "from_town": "hearthbake",
       "to_town": "fairgrounds",
       "via": [
        {
@@ -1603,122 +1993,211 @@
     {
      "id": "w05.oa.order-of-operations",
      "title": "Parentheses first",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w04.oa.multistep-word-problems"
+     ]
     },
     {
      "id": "w05.oa.numerical-expressions",
      "title": "Say it in symbols",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w05.oa.order-of-operations"
+     ]
     },
     {
      "id": "w05.oa.patterns-ordered-pairs",
      "title": "Two patterns, one graph",
-     "domain": "Operations & Algebraic Thinking"
+     "domain": "Operations & Algebraic Thinking",
+     "needs": [
+      "w04.oa.patterns-and-rules",
+      "w05.g.coordinate-plane"
+     ]
     },
     {
      "id": "w05.nbt.place-value-powers-of-10",
      "title": "Powers of ten",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w04.nbt.place-value-ten-times",
+      "w04.nf.decimal-notation"
+     ]
     },
     {
      "id": "w05.nbt.decimals-to-thousandths",
      "title": "Decimals to thousandths",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w05.nbt.place-value-powers-of-10",
+      "w04.nf.compare-decimals"
+     ]
     },
     {
      "id": "w05.nbt.round-decimals",
      "title": "Round decimals",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w05.nbt.decimals-to-thousandths",
+      "w04.nbt.round-multidigit"
+     ]
     },
     {
      "id": "w05.nbt.multiply-multidigit-fluent",
      "title": "Multiply with the algorithm",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w04.nbt.multiply-multidigit"
+     ]
     },
     {
      "id": "w05.nbt.divide-by-two-digit",
      "title": "Divide by two digits",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w04.nbt.divide-by-one-digit",
+      "w05.nbt.multiply-multidigit-fluent"
+     ]
     },
     {
      "id": "w05.nbt.decimal-operations",
      "title": "Decimal arithmetic",
-     "domain": "Number & Operations in Base Ten"
+     "domain": "Number & Operations in Base Ten",
+     "needs": [
+      "w05.nbt.decimals-to-thousandths",
+      "w05.nbt.multiply-multidigit-fluent",
+      "w04.nf.tenths-and-hundredths"
+     ]
     },
     {
      "id": "w05.nf.add-sub-unlike-fractions",
      "title": "Add and subtract any fractions",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.fraction-equivalence",
+      "w04.nf.add-sub-like-denominators"
+     ]
     },
     {
      "id": "w05.nf.fraction-word-problems-add-sub",
      "title": "Fraction stories",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w05.nf.add-sub-unlike-fractions",
+      "w04.nf.compare-unlike-fractions"
+     ]
     },
     {
      "id": "w05.nf.fraction-as-division",
      "title": "Fractions are division",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nbt.divide-by-one-digit",
+      "w03.nf.whole-numbers-as-fractions"
+     ]
     },
     {
      "id": "w05.nf.multiply-fractions",
      "title": "Fraction times fraction",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w04.nf.multiply-fraction-by-whole"
+     ]
     },
     {
      "id": "w05.nf.area-with-fractional-sides",
      "title": "Fractional rectangles",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w05.nf.multiply-fractions",
+      "w04.md.area-perimeter-formulas"
+     ]
     },
     {
      "id": "w05.nf.multiplication-as-scaling",
      "title": "Scaling up and down",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w05.nf.multiply-fractions"
+     ]
     },
     {
      "id": "w05.nf.fraction-multiplication-problems",
      "title": "Fraction multiplication stories",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w05.nf.multiplication-as-scaling",
+      "w04.oa.multiplicative-comparison"
+     ]
     },
     {
      "id": "w05.nf.divide-unit-fractions",
      "title": "Divide with unit fractions",
-     "domain": "Fractions"
+     "domain": "Fractions",
+     "needs": [
+      "w05.nf.multiply-fractions",
+      "w05.nf.fraction-as-division"
+     ]
     },
     {
      "id": "w05.md.convert-measurements",
      "title": "Convert any direction",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.md.unit-conversion",
+      "w05.nbt.decimal-operations"
+     ]
     },
     {
      "id": "w05.md.line-plots-fraction-operations",
      "title": "Line plots, fraction math",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w04.md.line-plots-fractions",
+      "w05.nf.add-sub-unlike-fractions"
+     ]
     },
     {
      "id": "w05.md.volume-concept",
      "title": "Filling with cubes",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w03.md.area-concept"
+     ]
     },
     {
      "id": "w05.md.volume-formula",
      "title": "Volume by multiplying",
-     "domain": "Measurement & Data"
+     "domain": "Measurement & Data",
+     "needs": [
+      "w05.md.volume-concept",
+      "w05.nbt.multiply-multidigit-fluent",
+      "w04.md.area-perimeter-formulas"
+     ]
     },
     {
      "id": "w05.g.coordinate-plane",
      "title": "The coordinate plane",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w02.md.number-line"
+     ]
     },
     {
      "id": "w05.g.graph-points-problems",
      "title": "Plot and read",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w05.g.coordinate-plane"
+     ]
     },
     {
      "id": "w05.g.classify-2d-hierarchy",
      "title": "Shape family tree",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.g.classify-by-lines-angles"
+     ]
     }
    ],
    "map": null
@@ -1733,147 +2212,253 @@
     {
      "id": "w06.rp.ratio-concept",
      "title": "Ratios",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w04.oa.multiplicative-comparison",
+      "w05.nf.fraction-as-division"
+     ]
     },
     {
      "id": "w06.rp.unit-rate",
      "title": "Unit rates",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.ratio-concept",
+      "w05.nbt.divide-by-two-digit"
+     ]
     },
     {
      "id": "w06.rp.ratio-tables",
      "title": "Ratio tables and graphs",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.ratio-concept",
+      "w05.g.graph-points-problems"
+     ]
     },
     {
      "id": "w06.rp.unit-rate-problems",
      "title": "Rate problems",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.unit-rate",
+      "w06.rp.ratio-tables"
+     ]
     },
     {
      "id": "w06.rp.percent",
      "title": "Percent",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.ratio-tables",
+      "w05.nbt.decimal-operations"
+     ]
     },
     {
      "id": "w06.rp.convert-units-with-ratios",
      "title": "Convert with ratios",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.unit-rate-problems",
+      "w05.md.convert-measurements"
+     ]
     },
     {
      "id": "w06.ns.divide-fractions",
      "title": "Divide fractions by fractions",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w05.nf.divide-unit-fractions"
+     ]
     },
     {
      "id": "w06.ns.divide-multidigit-fluent",
      "title": "Long division",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w05.nbt.divide-by-two-digit"
+     ]
     },
     {
      "id": "w06.ns.decimal-operations-fluent",
      "title": "Decimals, fast",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w05.nbt.decimal-operations"
+     ]
     },
     {
      "id": "w06.ns.gcf-lcm-distributive",
      "title": "GCF and LCM",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w04.oa.factors-multiples-primes",
+      "w03.oa.properties-of-multiplication"
+     ]
     },
     {
      "id": "w06.ns.negative-numbers",
      "title": "Below zero",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w02.md.number-line"
+     ]
     },
     {
      "id": "w06.ns.rationals-on-number-line",
      "title": "Rationals on the line and plane",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w06.ns.negative-numbers",
+      "w05.g.coordinate-plane"
+     ]
     },
     {
      "id": "w06.ns.order-and-absolute-value",
      "title": "Order and absolute value",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w06.ns.rationals-on-number-line"
+     ]
     },
     {
      "id": "w06.ns.coordinate-distances",
      "title": "Distances on the grid",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w06.ns.rationals-on-number-line",
+      "w06.ns.order-and-absolute-value"
+     ]
     },
     {
      "id": "w06.ee.exponents",
      "title": "Exponents",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w05.nbt.place-value-powers-of-10",
+      "w05.oa.order-of-operations"
+     ]
     },
     {
      "id": "w06.ee.write-expressions",
      "title": "Letters for numbers",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w05.oa.numerical-expressions"
+     ]
     },
     {
      "id": "w06.ee.evaluate-expressions",
      "title": "Plug it in",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.write-expressions",
+      "w06.ee.exponents"
+     ]
     },
     {
      "id": "w06.ee.equivalent-expressions",
      "title": "Equivalent expressions",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.write-expressions",
+      "w06.ns.gcf-lcm-distributive"
+     ]
     },
     {
      "id": "w06.ee.solutions-of-equations",
      "title": "Does it solve it?",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.evaluate-expressions"
+     ]
     },
     {
      "id": "w06.ee.one-step-equations",
      "title": "One-step equations",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.solutions-of-equations",
+      "w06.ns.divide-fractions"
+     ]
     },
     {
      "id": "w06.ee.inequalities-intro",
      "title": "Inequalities",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.solutions-of-equations",
+      "w06.ns.order-and-absolute-value"
+     ]
     },
     {
      "id": "w06.ee.dependent-independent-variables",
      "title": "Two variables, one relationship",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.one-step-equations",
+      "w06.rp.ratio-tables"
+     ]
     },
     {
      "id": "w06.g.area-polygons",
      "title": "Area of triangles and polygons",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w05.nf.area-with-fractional-sides",
+      "w05.g.classify-2d-hierarchy"
+     ]
     },
     {
      "id": "w06.g.volume-fractional-edges",
      "title": "Volume with fractions",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w05.md.volume-formula",
+      "w05.nf.multiply-fractions"
+     ]
     },
     {
      "id": "w06.g.polygons-coordinate-plane",
      "title": "Polygons on the grid",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.ns.coordinate-distances",
+      "w06.g.area-polygons"
+     ]
     },
     {
      "id": "w06.g.nets-surface-area",
      "title": "Nets and surface area",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.g.area-polygons"
+     ]
     },
     {
      "id": "w06.sp.statistical-questions",
      "title": "Statistical questions",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w05.md.line-plots-fraction-operations"
+     ]
     },
     {
      "id": "w06.sp.plots",
      "title": "Dot plots, histograms, box plots",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w06.sp.statistical-questions"
+     ]
     },
     {
      "id": "w06.sp.summarize-distributions",
      "title": "Mean, median, and spread",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w06.sp.plots",
+      "w06.ns.decimal-operations-fluent"
+     ]
     }
    ],
    "map": null
@@ -1888,122 +2473,212 @@
     {
      "id": "w07.rp.unit-rates-with-fractions",
      "title": "Rates with fractions",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.unit-rate-problems",
+      "w06.ns.divide-fractions"
+     ]
     },
     {
      "id": "w07.rp.identify-proportional",
      "title": "Is it proportional?",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.ratio-tables",
+      "w06.ee.dependent-independent-variables"
+     ]
     },
     {
      "id": "w07.rp.proportional-equations",
      "title": "y = kx",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w07.rp.identify-proportional",
+      "w06.ee.one-step-equations"
+     ]
     },
     {
      "id": "w07.rp.percent-problems",
      "title": "Percent in the wild",
-     "domain": "Ratios & Proportional Relationships"
+     "domain": "Ratios & Proportional Relationships",
+     "needs": [
+      "w06.rp.percent",
+      "w07.rp.unit-rates-with-fractions"
+     ]
     },
     {
      "id": "w07.ns.add-sub-rationals",
      "title": "Add and subtract rationals",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w06.ns.order-and-absolute-value",
+      "w06.ns.coordinate-distances"
+     ]
     },
     {
      "id": "w07.ns.multiply-divide-rationals",
      "title": "Multiply and divide rationals",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w07.ns.add-sub-rationals",
+      "w06.ns.decimal-operations-fluent"
+     ]
     },
     {
      "id": "w07.ns.rational-operations-problems",
      "title": "Rational number stories",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w07.ns.multiply-divide-rationals"
+     ]
     },
     {
      "id": "w07.ee.linear-expressions",
      "title": "Linear expressions",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.equivalent-expressions",
+      "w07.ns.add-sub-rationals"
+     ]
     },
     {
      "id": "w07.ee.rewrite-for-insight",
      "title": "Rewrite to see it",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w07.ee.linear-expressions",
+      "w06.rp.percent"
+     ]
     },
     {
      "id": "w07.ee.multistep-rational-problems",
      "title": "Multi-step with rationals",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w07.ns.rational-operations-problems",
+      "w07.rp.percent-problems"
+     ]
     },
     {
      "id": "w07.ee.two-step-equations",
      "title": "Two-step equations",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.one-step-equations",
+      "w07.ee.linear-expressions"
+     ]
     },
     {
      "id": "w07.ee.two-step-inequalities",
      "title": "Two-step inequalities",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w07.ee.two-step-equations",
+      "w06.ee.inequalities-intro"
+     ]
     },
     {
      "id": "w07.g.scale-drawings",
      "title": "Scale drawings",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w07.rp.proportional-equations",
+      "w06.g.area-polygons"
+     ]
     },
     {
      "id": "w07.g.construct-triangles",
      "title": "Can you build it?",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.md.measure-angles",
+      "w05.g.classify-2d-hierarchy"
+     ]
     },
     {
      "id": "w07.g.cross-sections",
      "title": "Slicing solids",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.g.nets-surface-area"
+     ]
     },
     {
      "id": "w07.g.circles",
      "title": "Circles",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.g.area-polygons",
+      "w07.ns.multiply-divide-rationals"
+     ]
     },
     {
      "id": "w07.g.angle-relationships",
      "title": "Angle pairs",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.md.additive-angles",
+      "w07.ee.two-step-equations"
+     ]
     },
     {
      "id": "w07.g.area-volume-surface-area",
      "title": "Area, volume, surface area",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.g.volume-fractional-edges",
+      "w06.g.nets-surface-area",
+      "w07.g.circles"
+     ]
     },
     {
      "id": "w07.sp.sampling",
      "title": "Samples and inferences",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w06.sp.summarize-distributions"
+     ]
     },
     {
      "id": "w07.sp.compare-populations",
      "title": "Compare two groups",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.sampling"
+     ]
     },
     {
      "id": "w07.sp.probability-concept",
      "title": "How likely",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w06.rp.percent"
+     ]
     },
     {
      "id": "w07.sp.experimental-probability",
      "title": "Run the experiment",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.probability-concept",
+      "w07.rp.identify-proportional"
+     ]
     },
     {
      "id": "w07.sp.probability-models",
      "title": "Probability models",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.experimental-probability"
+     ]
     },
     {
      "id": "w07.sp.compound-events",
      "title": "Compound events",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.probability-models"
+     ]
     }
    ],
    "map": null
@@ -2018,127 +2693,219 @@
     {
      "id": "w08.ns.irrational-numbers",
      "title": "Rational or not",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w07.ns.multiply-divide-rationals"
+     ]
     },
     {
      "id": "w08.ns.approximate-irrationals",
      "title": "Pin down an irrational",
-     "domain": "The Number System"
+     "domain": "The Number System",
+     "needs": [
+      "w08.ns.irrational-numbers",
+      "w08.ee.square-cube-roots"
+     ]
     },
     {
      "id": "w08.ee.integer-exponents",
      "title": "Exponent rules",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w06.ee.exponents",
+      "w07.ns.multiply-divide-rationals"
+     ]
     },
     {
      "id": "w08.ee.square-cube-roots",
      "title": "Roots",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w08.ee.integer-exponents"
+     ]
     },
     {
      "id": "w08.ee.scientific-notation",
      "title": "Scientific notation",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w08.ee.integer-exponents",
+      "w05.nbt.place-value-powers-of-10"
+     ]
     },
     {
      "id": "w08.ee.operations-scientific-notation",
      "title": "Compute in scientific notation",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w08.ee.scientific-notation"
+     ]
     },
     {
      "id": "w08.ee.proportional-graphs-slope",
      "title": "Slope as rate",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w07.rp.proportional-equations"
+     ]
     },
     {
      "id": "w08.ee.slope-and-linear-equations",
      "title": "y = mx + b",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w08.ee.proportional-graphs-slope",
+      "w08.g.similarity-dilations"
+     ]
     },
     {
      "id": "w08.ee.linear-equations-one-variable",
      "title": "Linear equations",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w07.ee.two-step-equations",
+      "w07.ee.linear-expressions"
+     ]
     },
     {
      "id": "w08.ee.systems-of-linear-equations",
      "title": "Two lines, one point",
-     "domain": "Expressions & Equations"
+     "domain": "Expressions & Equations",
+     "needs": [
+      "w08.ee.linear-equations-one-variable",
+      "w08.ee.slope-and-linear-equations"
+     ]
     },
     {
      "id": "w08.f.function-concept",
      "title": "What a function is",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w06.ee.dependent-independent-variables"
+     ]
     },
     {
      "id": "w08.f.compare-functions",
      "title": "Compare functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w08.f.function-concept",
+      "w08.ee.slope-and-linear-equations"
+     ]
     },
     {
      "id": "w08.f.linear-vs-nonlinear",
      "title": "Linear or not",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w08.f.function-concept",
+      "w08.ee.slope-and-linear-equations"
+     ]
     },
     {
      "id": "w08.f.construct-linear-functions",
      "title": "Build a linear model",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w08.f.compare-functions"
+     ]
     },
     {
      "id": "w08.f.qualitative-graphs",
      "title": "Read the shape",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w08.f.linear-vs-nonlinear"
+     ]
     },
     {
      "id": "w08.g.rigid-transformations",
      "title": "Slide, flip, turn",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w06.ns.coordinate-distances",
+      "w07.g.angle-relationships"
+     ]
     },
     {
      "id": "w08.g.congruence-transformations",
      "title": "Congruent by moving",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.rigid-transformations"
+     ]
     },
     {
      "id": "w08.g.similarity-dilations",
      "title": "Similar by scaling",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.rigid-transformations",
+      "w07.g.scale-drawings"
+     ]
     },
     {
      "id": "w08.g.angle-facts",
      "title": "Angle facts",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w07.g.angle-relationships",
+      "w08.g.similarity-dilations"
+     ]
     },
     {
      "id": "w08.g.pythagorean-theorem",
      "title": "Pythagorean theorem",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.ee.square-cube-roots",
+      "w07.g.area-volume-surface-area"
+     ]
     },
     {
      "id": "w08.g.distance-between-points",
      "title": "Distance on the plane",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.pythagorean-theorem",
+      "w06.ns.coordinate-distances"
+     ]
     },
     {
      "id": "w08.g.volume-round-solids",
      "title": "Cylinders, cones, spheres",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w07.g.circles",
+      "w07.g.area-volume-surface-area"
+     ]
     },
     {
      "id": "w08.sp.scatter-plots",
      "title": "Scatter plots",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w05.g.graph-points-problems",
+      "w07.sp.compare-populations"
+     ]
     },
     {
      "id": "w08.sp.line-of-best-fit",
      "title": "Line of best fit",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w08.sp.scatter-plots",
+      "w08.f.construct-linear-functions"
+     ]
     },
     {
      "id": "w08.sp.two-way-tables",
      "title": "Two-way tables",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.compound-events",
+      "w06.rp.percent"
+     ]
     }
    ],
    "map": null
@@ -2153,202 +2920,346 @@
     {
      "id": "w09.n.rational-irrational-closure",
      "title": "Closed or not",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w08.ns.irrational-numbers"
+     ]
     },
     {
      "id": "w09.n.quantities-and-units",
      "title": "Units as a tool",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w06.rp.convert-units-with-ratios",
+      "w08.ee.scientific-notation"
+     ]
     },
     {
      "id": "w09.a.interpret-expressions",
      "title": "Read an expression",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w07.ee.rewrite-for-insight"
+     ]
     },
     {
      "id": "w09.a.polynomial-arithmetic",
      "title": "Polynomial arithmetic",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w07.ee.linear-expressions",
+      "w08.ee.integer-exponents"
+     ]
     },
     {
      "id": "w09.a.structure-of-expressions",
      "title": "See the structure",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.interpret-expressions",
+      "w09.a.polynomial-arithmetic"
+     ]
     },
     {
      "id": "w09.a.factor-quadratics",
      "title": "Factor quadratics",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.structure-of-expressions"
+     ]
     },
     {
      "id": "w09.a.complete-the-square",
      "title": "Complete the square",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.factor-quadratics"
+     ]
     },
     {
      "id": "w09.a.exponential-expression-forms",
      "title": "Rewrite exponentials",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w08.ee.integer-exponents",
+      "w09.a.interpret-expressions"
+     ]
     },
     {
      "id": "w09.a.create-equations-one-variable",
      "title": "Write the equation",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w08.ee.linear-equations-one-variable"
+     ]
     },
     {
      "id": "w09.a.create-equations-two-variables",
      "title": "Equations in two variables",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.create-equations-one-variable",
+      "w08.f.construct-linear-functions"
+     ]
     },
     {
      "id": "w09.a.constraints-and-systems",
      "title": "Constraints",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.create-equations-two-variables",
+      "w08.ee.systems-of-linear-equations"
+     ]
     },
     {
      "id": "w09.a.rearrange-formulas",
      "title": "Rearrange a formula",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.create-equations-one-variable"
+     ]
     },
     {
      "id": "w09.a.justify-solving-steps",
      "title": "Why each step is legal",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w08.ee.linear-equations-one-variable"
+     ]
     },
     {
      "id": "w09.a.linear-equations-inequalities",
      "title": "Linear with letters",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.justify-solving-steps",
+      "w07.ee.two-step-inequalities"
+     ]
     },
     {
      "id": "w09.a.solve-quadratics",
      "title": "Solve quadratics",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.factor-quadratics",
+      "w09.a.complete-the-square"
+     ]
     },
     {
      "id": "w09.a.systems-algebraically",
      "title": "Systems by algebra",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w08.ee.systems-of-linear-equations",
+      "w09.a.linear-equations-inequalities"
+     ]
     },
     {
      "id": "w09.a.linear-quadratic-systems",
      "title": "Line meets parabola",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.systems-algebraically",
+      "w09.a.solve-quadratics"
+     ]
     },
     {
      "id": "w09.a.graphs-of-equations",
      "title": "The graph is the solution set",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.create-equations-two-variables"
+     ]
     },
     {
      "id": "w09.a.solve-graphically",
      "title": "Where graphs cross",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.graphs-of-equations",
+      "w09.f.function-notation"
+     ]
     },
     {
      "id": "w09.a.graph-inequalities-two-variables",
      "title": "Shade the half-plane",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.graphs-of-equations",
+      "w09.a.linear-equations-inequalities"
+     ]
     },
     {
      "id": "w09.f.function-notation",
      "title": "f(x)",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w08.f.function-concept"
+     ]
     },
     {
      "id": "w09.f.sequences-as-functions",
      "title": "Sequences are functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.function-notation",
+      "w04.oa.patterns-and-rules"
+     ]
     },
     {
      "id": "w09.f.key-features",
      "title": "Key features of graphs",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.function-notation",
+      "w08.f.qualitative-graphs"
+     ]
     },
     {
      "id": "w09.f.domain-in-context",
      "title": "Domain in context",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.function-notation"
+     ]
     },
     {
      "id": "w09.f.average-rate-of-change",
      "title": "Average rate of change",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.key-features",
+      "w08.f.construct-linear-functions"
+     ]
     },
     {
      "id": "w09.f.graph-linear-quadratic",
      "title": "Graph lines and parabolas",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.key-features",
+      "w09.a.solve-quadratics"
+     ]
     },
     {
      "id": "w09.f.graph-piecewise-absolute",
      "title": "Graph the odd ones",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.graph-linear-quadratic"
+     ]
     },
     {
      "id": "w09.f.graph-exponential",
      "title": "Graph exponentials",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.a.exponential-expression-forms",
+      "w09.f.key-features"
+     ]
     },
     {
      "id": "w09.f.quadratic-forms",
      "title": "Forms of a quadratic",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.graph-linear-quadratic",
+      "w09.a.complete-the-square"
+     ]
     },
     {
      "id": "w09.f.exponential-forms",
      "title": "Growth and decay",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.graph-exponential"
+     ]
     },
     {
      "id": "w09.f.compare-representations",
      "title": "Compare across representations",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.quadratic-forms",
+      "w09.f.exponential-forms"
+     ]
     },
     {
      "id": "w09.f.build-functions",
      "title": "Build a function",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.sequences-as-functions",
+      "w09.a.create-equations-two-variables"
+     ]
     },
     {
      "id": "w09.f.transformations-of-functions",
      "title": "Shift, stretch, flip",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.graph-linear-quadratic",
+      "w09.f.graph-exponential"
+     ]
     },
     {
      "id": "w09.f.inverse-functions-intro",
      "title": "Undo a function",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.a.rearrange-formulas",
+      "w09.f.function-notation"
+     ]
     },
     {
      "id": "w09.f.linear-vs-exponential-growth",
      "title": "Linear vs exponential",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.average-rate-of-change",
+      "w09.f.exponential-forms"
+     ]
     },
     {
      "id": "w09.f.interpret-parameters",
      "title": "What the parameters mean",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.linear-vs-exponential-growth"
+     ]
     },
     {
      "id": "w09.s.single-variable-data",
      "title": "Shape, center, spread",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w06.sp.summarize-distributions"
+     ]
     },
     {
      "id": "w09.s.two-way-frequency-tables",
      "title": "Joint and conditional frequencies",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w08.sp.two-way-tables"
+     ]
     },
     {
      "id": "w09.s.fit-functions-to-data",
      "title": "Fit a model",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w08.sp.line-of-best-fit",
+      "w09.f.compare-representations"
+     ]
     },
     {
      "id": "w09.s.correlation",
      "title": "Correlation and causation",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w09.s.fit-functions-to-data"
+     ]
     }
    ],
    "map": {
@@ -2358,6 +3269,7 @@
       "name": "Balance Bluff",
       "subject": "Equations",
       "blurb": "A windy headland where everything that crosses the world is weighed and priced. Both sides have to stay level.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "weigh-house",
@@ -2521,6 +3433,7 @@
       "name": "Vertex Falls",
       "subject": "Quadratics",
       "blurb": "Arches, fountains and one great waterfall. Everything here goes up, turns over and comes down.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "tile-yard",
@@ -2667,6 +3580,7 @@
       "name": "Domain Mesa",
       "subject": "Functions",
       "blurb": "The rail town on the flat-topped mountain. What goes into a shed comes out changed, the same way every time.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "signal-box",
@@ -2822,6 +3736,7 @@
       "name": "Halflife Hollow",
       "subject": "Growth and decay",
       "blurb": "The lab town, on a ramp that winds down into a sheltered hollow. It grows what the rest of the world is mended with.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "fine-print",
@@ -3029,6 +3944,7 @@
       "name": "Outlier Butte",
       "subject": "Data and evidence",
       "blurb": "A field station on a rock that stands alone. People come here to find out whether what they believe is so.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "gauge-room",
@@ -3127,6 +4043,24 @@
      }
     ],
     "roads": [
+     {
+      "from_town": "equations",
+      "to_town": "quadratics"
+     },
+     {
+      "from_town": "quadratics",
+      "to_town": "functions"
+     },
+     {
+      "from_town": "functions",
+      "to_town": "growth"
+     },
+     {
+      "from_town": "growth",
+      "to_town": "data"
+     }
+    ],
+    "links": [
      {
       "from_town": "equations",
       "to_town": "functions",
@@ -3246,157 +4180,273 @@
     {
      "id": "w10.g.definitions",
      "title": "Precise definitions",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w04.g.lines-and-angles",
+      "w07.g.circles"
+     ]
     },
     {
      "id": "w10.g.transformations-as-functions",
      "title": "Transformations as functions",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.rigid-transformations",
+      "w09.f.function-notation"
+     ]
     },
     {
      "id": "w10.g.symmetry-of-figures",
      "title": "Carry it onto itself",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.transformations-as-functions",
+      "w04.g.line-symmetry"
+     ]
     },
     {
      "id": "w10.g.define-transformations",
      "title": "Define and draw transformations",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.transformations-as-functions",
+      "w10.g.definitions"
+     ]
     },
     {
      "id": "w10.g.congruence-via-rigid-motions",
      "title": "Congruence means rigid motion",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.define-transformations",
+      "w08.g.congruence-transformations"
+     ]
     },
     {
      "id": "w10.g.triangle-congruence-criteria",
      "title": "ASA, SAS, SSS",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.congruence-via-rigid-motions",
+      "w07.g.construct-triangles"
+     ]
     },
     {
      "id": "w10.g.line-angle-theorems",
      "title": "Prove line and angle theorems",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.angle-facts",
+      "w10.g.triangle-congruence-criteria"
+     ]
     },
     {
      "id": "w10.g.triangle-theorems",
      "title": "Prove triangle theorems",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.line-angle-theorems"
+     ]
     },
     {
      "id": "w10.g.parallelogram-theorems",
      "title": "Prove parallelogram theorems",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.triangle-theorems"
+     ]
     },
     {
      "id": "w10.g.constructions",
      "title": "Compass and straightedge",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.definitions",
+      "w10.g.symmetry-of-figures"
+     ]
     },
     {
      "id": "w10.g.dilation-properties",
      "title": "What dilations do",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.similarity-dilations",
+      "w10.g.define-transformations"
+     ]
     },
     {
      "id": "w10.g.similarity-via-transformations",
      "title": "Similarity and AA",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.dilation-properties",
+      "w10.g.congruence-via-rigid-motions"
+     ]
     },
     {
      "id": "w10.g.similarity-theorems",
      "title": "Prove with similarity",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.similarity-via-transformations",
+      "w10.g.triangle-theorems"
+     ]
     },
     {
      "id": "w10.g.trig-ratios",
      "title": "Sine, cosine, tangent",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.similarity-via-transformations"
+     ]
     },
     {
      "id": "w10.g.solve-right-triangles",
      "title": "Solve right triangles",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.trig-ratios",
+      "w08.g.pythagorean-theorem"
+     ]
     },
     {
      "id": "w10.g.circle-angles",
      "title": "Angles in circles",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.definitions",
+      "w10.g.triangle-theorems"
+     ]
     },
     {
      "id": "w10.g.inscribed-circumscribed",
      "title": "Circles in and around triangles",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.circle-angles",
+      "w10.g.constructions"
+     ]
     },
     {
      "id": "w10.g.arc-length-sectors",
      "title": "Arcs, sectors, radians",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.circle-angles",
+      "w07.g.circles"
+     ]
     },
     {
      "id": "w10.g.circle-equations",
      "title": "Equation of a circle",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.distance-between-points",
+      "w09.a.complete-the-square"
+     ]
     },
     {
      "id": "w10.g.coordinate-proofs",
      "title": "Prove it with coordinates",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.distance-between-points",
+      "w10.g.parallelogram-theorems"
+     ]
     },
     {
      "id": "w10.g.parallel-perpendicular-slopes",
      "title": "Slopes of parallels and perpendiculars",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.ee.slope-and-linear-equations",
+      "w10.g.coordinate-proofs"
+     ]
     },
     {
      "id": "w10.g.partition-segments",
      "title": "Split a segment in a ratio",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.coordinate-proofs",
+      "w07.rp.proportional-equations"
+     ]
     },
     {
      "id": "w10.g.coordinate-perimeter-area",
      "title": "Perimeter and area from coordinates",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.coordinate-proofs",
+      "w06.g.polygons-coordinate-plane"
+     ]
     },
     {
      "id": "w10.g.volume-arguments",
      "title": "Where the formulas come from",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w08.g.volume-round-solids"
+     ]
     },
     {
      "id": "w10.g.volume-problems",
      "title": "Volume in the world",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.volume-arguments"
+     ]
     },
     {
      "id": "w10.g.cross-sections-and-rotations",
      "title": "2D from 3D and back",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w07.g.cross-sections",
+      "w10.g.volume-arguments"
+     ]
     },
     {
      "id": "w10.g.modeling-with-geometry",
      "title": "Model with shapes",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.volume-problems",
+      "w10.g.coordinate-perimeter-area"
+     ]
     },
     {
      "id": "w10.s.events-as-sets",
      "title": "Events as sets",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.compound-events"
+     ]
     },
     {
      "id": "w10.s.independence",
      "title": "Independence and conditional probability",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w10.s.events-as-sets"
+     ]
     },
     {
      "id": "w10.s.two-way-tables-independence",
      "title": "Tables and independence",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w10.s.independence",
+      "w09.s.two-way-frequency-tables"
+     ]
     },
     {
      "id": "w10.s.probability-rules",
      "title": "Conditional and addition rules",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w10.s.independence"
+     ]
     }
    ],
    "map": null
@@ -3411,177 +4461,307 @@
     {
      "id": "w11.n.rational-exponents",
      "title": "Rational exponents",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w08.ee.integer-exponents",
+      "w08.ee.square-cube-roots"
+     ]
     },
     {
      "id": "w11.n.complex-numbers",
      "title": "Complex numbers",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w09.a.solve-quadratics"
+     ]
     },
     {
      "id": "w11.n.complex-solutions-quadratics",
      "title": "Complex roots",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w11.n.complex-numbers",
+      "w09.a.solve-quadratics"
+     ]
     },
     {
      "id": "w11.a.structure-advanced",
      "title": "Structure, again",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.structure-of-expressions",
+      "w11.n.rational-exponents"
+     ]
     },
     {
      "id": "w11.a.geometric-series",
      "title": "Sum a geometric series",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.f.sequences-as-functions",
+      "w09.f.exponential-forms"
+     ]
     },
     {
      "id": "w11.a.remainder-theorem",
      "title": "Remainder theorem",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.polynomial-arithmetic",
+      "w09.a.factor-quadratics"
+     ]
     },
     {
      "id": "w11.a.polynomial-zeros-graphs",
      "title": "Zeros and the sketch",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.a.remainder-theorem"
+     ]
     },
     {
      "id": "w11.a.polynomial-identities",
      "title": "Polynomial identities",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.a.structure-advanced"
+     ]
     },
     {
      "id": "w11.a.rational-expressions",
      "title": "Rational expressions",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.a.remainder-theorem",
+      "w06.ns.divide-fractions"
+     ]
     },
     {
      "id": "w11.a.create-equations-advanced",
      "title": "Write harder equations",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.create-equations-one-variable",
+      "w11.a.rational-expressions"
+     ]
     },
     {
      "id": "w11.a.rational-radical-equations",
      "title": "Rational and radical equations",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.a.rational-expressions",
+      "w11.n.rational-exponents"
+     ]
     },
     {
      "id": "w11.a.quadratics-complex-roots",
      "title": "a ± bi",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.n.complex-solutions-quadratics"
+     ]
     },
     {
      "id": "w11.a.systems-three-variables",
      "title": "Three equations, three unknowns",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.systems-algebraically"
+     ]
     },
     {
      "id": "w11.a.nonlinear-systems",
      "title": "Line meets circle",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.linear-quadratic-systems",
+      "w10.g.circle-equations"
+     ]
     },
     {
      "id": "w11.a.solve-graphically-advanced",
      "title": "Crossings, any family",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w09.a.solve-graphically",
+      "w11.f.logarithms"
+     ]
     },
     {
      "id": "w11.f.key-features-advanced",
      "title": "Features of any function",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.key-features",
+      "w09.f.average-rate-of-change"
+     ]
     },
     {
      "id": "w11.f.graph-polynomials",
      "title": "Graph polynomials",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.a.polynomial-zeros-graphs",
+      "w11.f.key-features-advanced"
+     ]
     },
     {
      "id": "w11.f.exponential-rewrite",
      "title": "Rewrite rates",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.n.rational-exponents",
+      "w09.f.exponential-forms"
+     ]
     },
     {
      "id": "w11.f.inverse-functions",
      "title": "Inverse functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.inverse-functions-intro",
+      "w11.a.rational-radical-equations"
+     ]
     },
     {
      "id": "w11.f.logarithms",
      "title": "Logarithms",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.exponential-rewrite",
+      "w11.f.inverse-functions"
+     ]
     },
     {
      "id": "w11.f.graph-exponential-log",
      "title": "Graph exponentials and logs",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.graph-exponential",
+      "w11.f.logarithms"
+     ]
     },
     {
      "id": "w11.f.compare-functions-advanced",
      "title": "Compare any two functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.graph-polynomials",
+      "w11.f.graph-exponential-log"
+     ]
     },
     {
      "id": "w11.f.combine-functions",
      "title": "Combine and sequence",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.build-functions",
+      "w11.a.geometric-series"
+     ]
     },
     {
      "id": "w11.f.transformations-advanced",
      "title": "Transform any family",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w09.f.transformations-of-functions",
+      "w11.f.graph-polynomials"
+     ]
     },
     {
      "id": "w11.f.radian-measure",
      "title": "Radians",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w10.g.arc-length-sectors"
+     ]
     },
     {
      "id": "w11.f.unit-circle",
      "title": "The unit circle",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.radian-measure",
+      "w10.g.trig-ratios"
+     ]
     },
     {
      "id": "w11.f.graph-trig",
      "title": "Graph sine and cosine",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.unit-circle"
+     ]
     },
     {
      "id": "w11.f.model-periodic",
      "title": "Model what repeats",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.graph-trig",
+      "w11.f.transformations-advanced"
+     ]
     },
     {
      "id": "w11.f.pythagorean-identity",
      "title": "sin² + cos² = 1",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.unit-circle",
+      "w08.g.pythagorean-theorem"
+     ]
     },
     {
      "id": "w11.s.normal-distribution",
      "title": "The normal curve",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w09.s.single-variable-data"
+     ]
     },
     {
      "id": "w11.s.inference-concepts",
      "title": "Statistics as inference",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w07.sp.sampling",
+      "w07.sp.compound-events"
+     ]
     },
     {
      "id": "w11.s.study-designs",
      "title": "Surveys, experiments, observation",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w11.s.inference-concepts"
+     ]
     },
     {
      "id": "w11.s.margin-of-error",
      "title": "Margin of error",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w11.s.normal-distribution",
+      "w11.s.inference-concepts"
+     ]
     },
     {
      "id": "w11.s.compare-treatments",
      "title": "Did the treatment work?",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w11.s.study-designs",
+      "w11.s.margin-of-error"
+     ]
     },
     {
      "id": "w11.s.probability-decisions",
      "title": "Decide with probability",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w10.s.probability-rules"
+     ]
     }
    ],
    "map": null
@@ -3596,147 +4776,254 @@
     {
      "id": "w12.n.complex-plane",
      "title": "The complex plane",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w11.n.complex-numbers",
+      "w11.f.unit-circle"
+     ]
     },
     {
      "id": "w12.n.fundamental-theorem-algebra",
      "title": "Fundamental theorem of algebra",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w11.a.quadratics-complex-roots",
+      "w11.a.polynomial-zeros-graphs"
+     ]
     },
     {
      "id": "w12.n.vectors",
      "title": "Vectors",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w10.g.solve-right-triangles",
+      "w06.ns.coordinate-distances"
+     ]
     },
     {
      "id": "w12.n.vector-operations",
      "title": "Vector arithmetic",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w12.n.vectors"
+     ]
     },
     {
      "id": "w12.n.matrices",
      "title": "Matrices",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w11.a.systems-three-variables"
+     ]
     },
     {
      "id": "w12.n.matrices-transformations",
      "title": "Matrices move the plane",
-     "domain": "Number & Quantity"
+     "domain": "Number & Quantity",
+     "needs": [
+      "w12.n.matrices",
+      "w12.n.vector-operations",
+      "w10.g.transformations-as-functions"
+     ]
     },
     {
      "id": "w12.a.binomial-theorem",
      "title": "Binomial theorem",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w11.a.polynomial-identities"
+     ]
     },
     {
      "id": "w12.a.matrix-systems",
      "title": "Solve systems with matrices",
-     "domain": "Algebra"
+     "domain": "Algebra",
+     "needs": [
+      "w12.n.matrices-transformations"
+     ]
     },
     {
      "id": "w12.f.graph-rational-functions",
      "title": "Graph rational functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.a.rational-expressions",
+      "w11.f.graph-polynomials"
+     ]
     },
     {
      "id": "w12.f.composition",
      "title": "Compose functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.combine-functions"
+     ]
     },
     {
      "id": "w12.f.inverses-advanced",
      "title": "Inverses, properly",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.composition",
+      "w11.f.inverse-functions"
+     ]
     },
     {
      "id": "w12.f.exponential-log-inverse",
      "title": "Exponentials and logs, together",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.logarithms",
+      "w12.f.inverses-advanced"
+     ]
     },
     {
      "id": "w12.f.special-angles",
      "title": "Special angles",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.unit-circle"
+     ]
     },
     {
      "id": "w12.f.trig-symmetry-periodicity",
      "title": "Symmetry and period",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.special-angles"
+     ]
     },
     {
      "id": "w12.f.inverse-trig",
      "title": "Inverse trig",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.trig-symmetry-periodicity",
+      "w12.f.inverses-advanced"
+     ]
     },
     {
      "id": "w12.f.trig-identities",
      "title": "Sum and difference identities",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.f.pythagorean-identity",
+      "w12.f.special-angles"
+     ]
     },
     {
      "id": "w12.g.laws-of-sines-cosines",
      "title": "Laws of sines and cosines",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.solve-right-triangles",
+      "w11.f.unit-circle"
+     ]
     },
     {
      "id": "w12.g.conic-sections",
      "title": "Conic sections",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.circle-equations",
+      "w09.f.quadratic-forms"
+     ]
     },
     {
      "id": "w12.g.cavalieri",
      "title": "Cavalieri's principle",
-     "domain": "Geometry"
+     "domain": "Geometry",
+     "needs": [
+      "w10.g.volume-arguments"
+     ]
     },
     {
      "id": "w12.s.random-variables",
      "title": "Random variables",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w11.s.probability-decisions",
+      "w11.s.normal-distribution"
+     ]
     },
     {
      "id": "w12.s.expected-value-decisions",
      "title": "Expected value in decisions",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w12.s.random-variables"
+     ]
     },
     {
      "id": "w12.s.permutations-combinations",
      "title": "Count the ways",
-     "domain": "Statistics & Probability"
+     "domain": "Statistics & Probability",
+     "needs": [
+      "w10.s.probability-rules",
+      "w12.a.binomial-theorem"
+     ]
     },
     {
      "id": "w12.f.sequences-and-limits",
      "title": "Where sequences go",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w11.a.geometric-series",
+      "w11.f.combine-functions"
+     ]
     },
     {
      "id": "w12.f.limits-of-functions",
      "title": "Limits of functions",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.sequences-and-limits",
+      "w12.f.graph-rational-functions"
+     ]
     },
     {
      "id": "w12.f.continuity",
      "title": "Continuity",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.limits-of-functions",
+      "w09.f.graph-piecewise-absolute"
+     ]
     },
     {
      "id": "w12.f.instantaneous-rate-of-change",
      "title": "Speed right now",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.limits-of-functions",
+      "w11.f.key-features-advanced"
+     ]
     },
     {
      "id": "w12.f.derivative-rules-intro",
      "title": "First derivative rules",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.instantaneous-rate-of-change"
+     ]
     },
     {
      "id": "w12.f.accumulation-intro",
      "title": "Area under a curve",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.f.limits-of-functions",
+      "w12.g.cavalieri"
+     ]
     },
     {
      "id": "w12.f.parametric-and-polar",
      "title": "Parametric and polar",
-     "domain": "Functions"
+     "domain": "Functions",
+     "needs": [
+      "w12.n.complex-plane",
+      "w12.f.trig-symmetry-periodicity"
+     ]
     }
    ],
    "map": null

@@ -52,6 +52,14 @@ export const makePortLedger = makeTown({
     counters: ['warehouse', 'counting', 'harbor', 'weigh', 'ledger'],
   },
   plans: { haul, watch, roll },
+  closed: {
+    // the road out past Weigh Station, and all the country east of the trees
+    'compass-point': {
+      bar: [43, -8.1, 44, -2.9],
+      board: [45.4, -10.4, YAW + 0.2],
+      fog: [[40, -115], [38, -80], [42, -58], [47, -42], [49, -28], [48.5, -18], [47.5, -12], [45.8, -5.5], [46.2, 0], [48, 6], [51, 16], [52, 28], [49, 40], [50, 55], [56, 75], [60, 115], [145, 115], [145, -115]], // prettier-ignore
+    },
+  },
   onWay: ({ x, z }) => x < 1.6 && Math.abs(z) < 2.4, // the gate
   people(person, { keepers: K, stalls }) {
     const at = (id) => stalls[id].f.a

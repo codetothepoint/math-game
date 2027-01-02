@@ -99,8 +99,9 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     return {
       get: (id) => all.get(id),
       list: [...all.values()],
-      /** A game that is part of the floor takes a tap on the floor. */
-      tapped: (x, z) => [...all.values()].some((g) => g.live.tapped?.(x, z)),
+      /** A game that is part of the floor takes a tap on the floor. asleep: it only says that it is its own (TG-09). */
+      tapped: (x, z, asleep = false) =>
+        [...all.values()].some((g) => g.live.tapped?.(x, z, asleep)),
       /** The townspeople are here. */
       ready() {
         for (const g of all.values()) g.live.ready?.()
@@ -109,8 +110,9 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       claims: (id) => [...all.values()].some((g) => g.live.claims?.(id)),
       /** The game was played: the town shows it as it was left (TG-23). */
       show,
-      step(now, dt, me) {
-        for (const g of all.values()) g.live.step(now, dt, me)
+      /** me: AST-3R, or someone far away where the games are asleep. there: AST-3R itself, for what only shows it. */
+      step(now, dt, me, there = me) {
+        for (const g of all.values()) g.live.step(now, dt, me, there)
         parts.sync()
         if (calm || (wait -= dt) > 0) return
         wait = REST[0] + Math.random() * (REST[1] - REST[0])

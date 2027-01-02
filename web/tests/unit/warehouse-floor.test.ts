@@ -568,7 +568,11 @@ describe('WF-12: the total', () => {
       '{"v":1,"level":3,"climb":7,"fall":0,"lastVisitDay":"2026-01-05","met":[1,2,3],"lastBay":"17x12","lastPicture":"crab","unfinished":{"level":3,"bay":"23x14","given":0,"first":false,"counts":"all","lines":{"across":[20],"down":[]},"numbers":[280,0],"chosen":1}}'
     const read = readState(old)!
     expect(boardOf(read.unfinished!)).toMatchObject({ numbers: [280, 0], total: null, chosen: 1 })
-    expect(serializeState(read)).toBe(old)
+    // Written again it is the same, but for the stars, which weren't counted then (TS-14).
+    expect(JSON.parse(serializeState(read))).toEqual({
+      ...(JSON.parse(old) as object),
+      ...{ run: 0, stars: 0, reachedLevel4: false, dayCheck: null },
+    })
     // Where there is one it has to be there, a number the wheels can show, and nowhere else.
     const bent = (text: string, a: string, b: string) => readState(text.replace(a, b))!.unfinished
     const text = serializeState(withUnfinished(s, job, right))
@@ -660,6 +664,45 @@ describe('§3: what comes next, and the level', () => {
     })
   })
 
+  it('TS-14, BK-82, BK-83: the first right floor earns one star, and five in a row from level 3 on the second', () => {
+    expect(run(freshState(), '+').stars).toBe(0) // a teaching round
+    expect(run(freshState(), '+-+')).toMatchObject({ stars: 1, run: 0 })
+    const s = startAtLevel(freshState(), 3, DAY)
+    expect(run(s, '++++')).toMatchObject({ level: 4, stars: 1, run: 4, reachedLevel4: true })
+    expect(run(s, '+++++')).toMatchObject({ stars: 2, run: 5 })
+    expect(run(s, '++++-++++')).toMatchObject({ stars: 1, run: 4 })
+    expect(run(s, '++++-+++++')).toMatchObject({ stars: 2, run: 5 })
+    // Once met, it stays met.
+    expect(run(s, '+++++------').stars).toBe(2)
+  })
+
+  it('BK-141: a floor laid again after it was right moves no star', () => {
+    const s = startAtLevel(freshState(), 3, DAY)
+    const { end } = play(s, true)
+    const board = filled(newBoard(end.again.round))
+    expect(finishJob(end.state, end.again, board, seededRandom(1)).state).toMatchObject({
+      stars: 1,
+      run: 1,
+      climb: 1,
+    })
+  })
+
+  it('BK-84 to BK-85a: a later day’s first three rounds earn the third star, or lose it at a miss', () => {
+    const on = (stars: FloorState['stars'], level: Level, day = '2026-01-06'): FloorState =>
+      startVisit({ ...startAtLevel(run(freshState(), '+'), level, DAY), stars }, day).state
+    const s = on(2, 5)
+    expect(s).toMatchObject({ level: 4, dayCheck: { decide: 'earn', rounds: 0 } })
+    const two = readState(serializeState(run(s, '++')))!
+    expect(two).toMatchObject({ stars: 2, dayCheck: { rounds: 2 } })
+    expect(run(two, '+')).toMatchObject({ stars: 3, dayCheck: null })
+    expect(run(s, '+-++')).toMatchObject({ stars: 2, dayCheck: null })
+    expect(on(2, 3).dayCheck).toBeNull() // never at level 4
+    expect(on(1, 5).dayCheck).toBeNull()
+    expect(on(2, 5, DAY).dayCheck).toBeNull() // the same day
+    expect(run(on(3, 5), '-').stars).toBe(2)
+    expect(run(on(3, 5), '+++-').stars).toBe(3)
+  })
+
   it('WF-20: the picture is never the same one twice running', () => {
     const random = seededRandom(5)
     let s = startAtLevel(freshState(), 3, DAY)
@@ -682,6 +725,42 @@ describe('§3: what comes next, and the level', () => {
       const back = readState(serializeState(kept))!
       expect(back).toEqual(kept)
       expect(boardOf(back.unfinished!)).toEqual(b)
+    }
+  })
+
+  it('WF-50: a game saved before stars were counted keeps its level and its counts, and starts with none', () => {
+    const old = (level: Level): string =>
+      JSON.stringify({
+        ...{ v: 1, level, climb: 2, fall: 0, lastVisitDay: DAY, met: [1, 2, 3] },
+        ...{ lastBay: '23x14', lastPicture: 'crab', unfinished: null },
+      })
+    for (const level of LEVELS)
+      expect(readState(old(level))).toEqual({
+        ...freshState(),
+        ...{ level, climb: 2, lastVisitDay: DAY, met: [1, 2, 3] },
+        ...{ lastBay: '23x14', lastPicture: 'crab', reachedLevel4: level >= 4 },
+      })
+  })
+
+  it('WF-50: the stars come back as they were, and ones that can not be give null', () => {
+    const s: FloorState = {
+      ...startAtLevel(freshState(), 4, DAY),
+      ...{ stars: 2, run: 7, dayCheck: { day: DAY, decide: 'earn', rounds: 1 } },
+    }
+    const text = serializeState(s)
+    expect(JSON.parse(text)).toMatchObject({ v: 1 })
+    expect(readState(text)).toEqual(s)
+    for (const [from, to] of [
+      ['"stars":2', '"stars":4'],
+      ['"stars":2', '"stars":null'],
+      ['"run":7', '"run":-1'],
+      ['"reachedLevel4":true', '"reachedLevel4":1'],
+      ['"rounds":1', '"rounds":3'],
+      ['"decide":"earn"', '"decide":"win"'],
+      [`"day":"${DAY}"`, '"day":"today"'],
+    ] as const) {
+      expect(text).toContain(from)
+      expect(readState(text.replace(from, to)), to).toBeNull()
     }
   })
 

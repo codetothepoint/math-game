@@ -9,6 +9,8 @@ export const noGraphics = async (real) => ({
     shadowMap = {}
     capabilities = { maxTextureSize: 1024 }
     info = {}
+    extensions = { has: () => false }
+    setRenderTarget() {}
     setClearColor() {}
     setPixelRatio() {}
     setSize() {}

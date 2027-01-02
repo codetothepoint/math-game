@@ -26,8 +26,15 @@ describe("Loading Dock's builder controls", () => {
     ])
     press('builder-level-3')
     expect(readState(kept.text!)).toMatchObject({ level: 3, met: [1, 2] })
+    press('builder-level-5')
+    expect(readState(kept.text!)).toMatchObject({ level: 5, stars: 0, reachedLevel4: true })
     press('builder-start-over')
     press('builder-start-over')
-    expect(readState(kept.text!)).toMatchObject({ level: 1, met: [], lastVisitDay: null })
+    expect(readState(kept.text!)).toMatchObject({
+      level: 1,
+      reachedLevel4: false,
+      met: [],
+      lastVisitDay: null,
+    })
   })
 })

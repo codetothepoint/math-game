@@ -6,6 +6,8 @@ export interface SkillSummary {
   readonly id: string
   readonly title: string
   readonly domain: string
+  /** The skills it builds on, in this world and earlier ones. */
+  readonly needs: readonly string[]
 }
 
 export interface Stall {
@@ -19,6 +21,8 @@ export interface Stall {
   readonly leads_to: readonly string[]
   readonly earlier_needs: readonly string[]
   readonly open_on_arrival: boolean
+  /** The stall of its town that the player has to do well at before this one opens (TS-53). */
+  readonly after?: string
 }
 
 /** A small game out in the town (specs/town-games.md). Its name is what the player reads. */
@@ -39,11 +43,19 @@ export interface Town {
   readonly name: string
   readonly subject: string
   readonly blurb: string
+  /** How many stalls of the town before it open this one (TS-62). */
+  readonly opens_after: number
   readonly stalls: readonly Stall[]
   readonly games: readonly TownGame[]
 }
 
+/** One way along the map's roads: the first town opens the second (TS-05). */
 export interface Road {
+  readonly from_town: string
+  readonly to_town: string
+}
+/** A stall of one town that builds on one of another, by the curriculum. */
+export interface Link {
   readonly from_town: string
   readonly to_town: string
   readonly via: readonly { readonly from_stall: string; readonly to_stall: string }[]
@@ -52,6 +64,7 @@ export interface Road {
 export interface WorldMap {
   readonly towns: readonly Town[]
   readonly roads: readonly Road[]
+  readonly links: readonly Link[]
 }
 
 export interface World {

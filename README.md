@@ -17,7 +17,8 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/game-flow.md` | The opening, start menu, grade question, saved game, top bar and menu, and moving between places |
 | `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic, 3D places with drawn people |
 | `specs/worlds/` | World town maps as data (worlds 4 and 9 so far), built by `tools/worlds.py` |
-| `specs/harness.md` | The build harness behind the game: screens, install, offline |
+| `specs/developer-build.md` | The developer build: everything open, its switches, and how it is kept out of the players' build |
+| `specs/harness.md` | The build harness, in the developer build: screens, install, offline |
 | `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
 | `specs/game-design.md` | Game design document (under review, see its banner) |
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |

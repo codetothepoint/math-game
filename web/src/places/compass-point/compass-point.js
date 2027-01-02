@@ -71,6 +71,14 @@ export const makeCompassPoint = makeTown({
     counters: ['light', 'tent', 'slide', 'ramp', 'roads', 'kites', 'glass'],
   },
   plans: { light, fold, skate, gaze, gather, tour },
+  closed: {
+    // the road north-west between the fields, and all the country that way
+    fairgrounds: {
+      bar: [-49.4, -15.9, -52.3, -12.5],
+      board: [-47.6, -18.2, YAW],
+      fog: [[-8, -125], [-14, -95], [-22, -75], [-34, -62], [-46, -50], [-53, -38], [-54.5, -27], [-52.4, -19.5], [-53.6, -12.5], [-61, -3], [-72, 6], [-84, 13], [-105, 18], [-150, 22], [-150, -125]], // prettier-ignore
+    },
+  },
   people(person, { keepers }) {
     for (const [id, turn] of Object.entries({
       light: -0.3,

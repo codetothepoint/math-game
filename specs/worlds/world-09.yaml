@@ -4,9 +4,15 @@
 # are so far (specs/stalls/w09-*.md). Ids never change with a name (specs/worlds/README.md).
 # A few skills are in a town that suits how they play better than their Common Core domain does (TS-02): Fine Print
 # and Luthier in Halflife Hollow, Gauge Room in Outlier Butte, Meeting Point in Domain Mesa.
-# Every world-9 skill in specs/curriculum/worlds/world-09.yaml is exactly one stall here. Roads and "open on
-# arrival" are NOT written here: tools/worlds.py derives them from the curriculum prerequisites.
+# Every world-9 skill in specs/curriculum/worlds/world-09.yaml is exactly one stall here. The roads are the map's own
+# (TS-07). Links between towns and "open on arrival" are NOT written here: tools/worlds.py derives them from the
+# curriculum prerequisites.
 world: 9
+roads: # round the lake, and back along its south shore (specs/design/world-09/places.md §2)
+  - { from: equations, to: quadratics }
+  - { from: quadratics, to: functions }
+  - { from: functions, to: growth }
+  - { from: growth, to: data }
 towns:
   - id: equations
     name: Balance Bluff

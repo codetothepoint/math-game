@@ -7,10 +7,12 @@
 // steps back can cross a reload into a new document, which would otherwise forget where it was
 // going. It lives only for this window and is cleared on arrival.
 
+import { APP } from './app.ts'
+
 const KEY = 'mgDepth'
 // The address of the entry before this one, when the player got here by a link (H-24's Leave).
 const FROM = 'mgFrom'
-const HEADING_HOME = 'mg-heading-home'
+const HEADING_HOME = `${APP.storagePrefix}heading-home`
 // Longer than the service worker's 4-second page timeout, since a step back can load a page.
 const LANDING_TIMEOUT_MS = 6000
 const HOME = '#/build'
