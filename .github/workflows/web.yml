@@ -1,14 +1,21 @@
 name: web
 
-# The quick checks and the publish step (specs/platform/web/README.md "Checks" and "Deploy",
-# ADR 0006). This repository is to be private on a free plan, where GitHub's minutes are few: the quick
-# checks run here on the smallest computer, and the long tests (every unit test, and the browser
-# tests twice) are run by whoever wrote the change, with `npm run full-check`, before a merge.
+# Checks for a change, and publishing (specs/platform/web/README.md "Checks" and "Deploy", ADR 0006).
+# This repository is to be private on a free plan, where GitHub's minutes are few. So a pull request
+# gets the quick checks, on the smallest computer, and a push to main gets what has to be true of a
+# game before it is published. The full set of tests runs on request (full.yml). A change to texts
+# that are in no build starts nothing.
 on:
   push:
     branches: [main]
+    paths-ignore: &texts
+      - 'specs/**/*.md'
+      - 'docs/**'
+      - '*.md'
+      - '.claude/**'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: *texts
 
 permissions:
   contents: read
@@ -24,7 +31,7 @@ concurrency:
 
 jobs:
   quick:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
@@ -79,8 +86,62 @@ jobs:
         working-directory: web
         run: npm run check-dist && npm run published
 
-      - name: Hand the build to the publish job (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: A small part of the unit tests
+        working-directory: web
+        run: npm run test:light
+
+  # What has to be true of a game before it is published: it builds, it holds nothing that should
+  # stay here, and in a real browser it opens, goes to a shop and back, keeps a saved game (an old
+  # one too), works offline and takes an update.
+  try:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Type-check and build, and a second build for the update test
+        working-directory: web
+        run: npm run build && npm run build:next
+
+      - name: Check the build, and what would be published
+        working-directory: web
+        run: npm run check-dist && npm run published
+
+      - name: Read the pinned Playwright version
+        id: playwright
+        working-directory: web
+        run: echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: A small part of the browser tests, against the build
+        working-directory: web
+        run: npm run e2e:light
+
+      - name: Hand the build to the publish job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published
@@ -91,23 +152,23 @@ jobs:
   # Puts the checked build in the public repository, which GitHub Pages serves. This job alone is
   # given the key. It checks nothing out and runs nothing from this repository.
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: quick
+    if: github.event_name == 'push'
+    needs: try
     runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
-      contents: read
+      actions: read
     steps:
       # An old run that is run again must not put an old game in place of a newer one.
-      - name: Only the newest commit of main is published
+      - name: Only the newest run on main publishes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          if [ "$newest" = "$GITHUB_SHA" ]; then
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0].id')"
+          if [ "$newest" = "$GITHUB_RUN_ID" ]; then
             echo "GO=yes" >> "$GITHUB_ENV"
           else
-            echo "::notice::main has moved on, so this one is not published; the run for the newest commit is."
+            echo "::warning::Not published: there is a newer run on main. See that it went through."
           fi
 
       - name: Take the checked build

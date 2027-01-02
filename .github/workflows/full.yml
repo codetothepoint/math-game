@@ -1,12 +1,10 @@
 name: full
 
-# Every test, on GitHub's own computers: by hand (Actions > full > Run workflow), and once a month
-# to see that nothing holds only on the computers the sessions use. One run uses two to four hours
-# of GitHub's minutes, so it is not for every change (specs/platform/web/README.md "Checks").
+# Every test, on GitHub's own computers, when someone asks for it: Actions > full > Run workflow.
+# One run uses two to four hours of GitHub's minutes; `npm run full-check` does the same for nothing
+# on one's own computer (specs/platform/web/README.md "Checks").
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 9 1 * *'
 
 permissions:
   contents: read

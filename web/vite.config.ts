@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import { withoutShaderNotes } from './scripts/shader-notes.ts'
 import { APPS, SHIPPED_EXTENSIONS } from './src/app.ts'
 
 // GitHub Pages cannot send headers, so the content security policy is a meta tag, on production
@@ -67,14 +68,14 @@ export default defineConfig(({ mode }) => {
             .replaceAll('%APP_DESCRIPTION%', APP.description),
       },
       {
-        // The minifier drops the code's comments, but a shader is a string to it, and its notes would be published with it
-        // (specs/platform/web/README.md "Deploy"). By now whatever still opens like a comment is one of those.
+        // A shader's notes stay here (specs/platform/web/README.md "Deploy").
         name: 'mg-shader-notes',
         apply: 'build',
-        generateBundle(_options, bundle) {
-          for (const file of Object.values(bundle))
-            if (file.type === 'chunk' && file.name !== 'three')
-              file.code = file.code.replaceAll(/(^|[\s;{})])\/\/[^\n`]*/gm, '$1')
+        enforce: 'post',
+        transform(code, id) {
+          if (!/\/web\/src\/.*\.[jt]s$/.test(id.split('\\').join('/'))) return undefined
+          const text = withoutShaderNotes(code, (c) => this.parse(c))
+          return text === undefined ? undefined : { code: text, map: null }
         },
       },
       {

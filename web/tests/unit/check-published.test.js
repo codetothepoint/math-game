@@ -16,6 +16,7 @@ describe('what gives the source away', () => {
     ['a.js', 'let f=`void main(){\n  // the bright middle\n}`'],
     ['a.js', 'let f=`float x=1.;//pressed in`'],
     ['a.js', 'let a=`CR-57`,b=`w04-bakery.md`'],
+    ['a.js', 'let a=`as in TS-56.`'],
     ['a.js', 'let a=`the card of §14`'],
     ['a.js', 'let a=`web/moved/index.html`'],
     ['a.js', 'let a=`<!-- a note -->`'],

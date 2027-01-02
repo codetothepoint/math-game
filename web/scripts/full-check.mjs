@@ -1,9 +1,10 @@
-// The full check (specs/platform/web/README.md "Checks"): everything the quick checks on GitHub
-// run, every unit test, and the browser tests on a phone held upright and on one held sideways.
-// Run it on the commit that is to be merged, with main merged in, and put the record it prints at
-// the end on the pull request.
+// The two checks that run on one's own computer (specs/platform/web/README.md "Checks"), each with a
+// record of what passed at its end. Run them on the commit that is to be merged, with main merged in
+// and `npm ci` done.
 //
-//   npm run full-check
+//   npm run light-check            for every change: what GitHub checks, and a small part of the tests
+//   npm run full-check             on request: every unit test, and the browser tests on a phone held
+//                                  upright and on one held sideways
 //   MG_CHROMIUM=/path/to/chromium  the browser to use where Playwright can't download its own
 //   MG_E2E_PARTS=1                 into how many parts each phone's browser tests are cut, side by side:
 //                                  each part keeps about two processors busy
@@ -12,11 +13,13 @@ import { createWriteStream, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const light = process.argv[2] === 'light'
+const NAME = light ? 'light check' : 'full check'
 const web = fileURLToPath(new URL('..', import.meta.url))
-const out = join(web, 'full-check') // not Playwright's own folder, which it empties when it starts
+const out = join(web, 'full-check', light ? 'light' : 'full') // not Playwright's own folder, which it empties when it starts
 const git = (...args) => execFileSync('git', args, { cwd: web, encoding: 'utf8' }).trim()
 const stop = (why) => {
-  console.error(`full-check: ${why}`)
+  console.error(`${NAME}: ${why}`)
   process.exit(1)
 }
 
@@ -73,7 +76,7 @@ const STAGES = [
       'sh',
       [
         '-c',
-        'python3 tools/curriculum.py --check && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py --check && python3 tools/test_worlds.py',
+        'python3 tools/curriculum.py && git diff --exit-code --ignore-matching-lines=\'"generated":\' -- specs/curriculum/generated/curriculum.json && git checkout --quiet -- specs/curriculum/generated && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py --check && python3 tools/test_worlds.py',
       ],
       { cwd: join(web, '..') },
     ),
@@ -82,27 +85,39 @@ const STAGES = [
   ],
   () => [npm('build')],
   () => [npm('build:next'), npm('check-dist'), npm('published')],
-  () => [run('unit tests', 'npm', ['test'], { tests: true })],
+  () => [run('unit tests', 'npm', light ? ['run', 'test:light'] : ['test'], { tests: true })],
   // The browser tests come last and by themselves: they wait for a picture to be drawn, and on a
   // computer that is busy with the unit tests too, some would wait in vain.
   () =>
-    ['phone-portrait', 'phone-landscape'].flatMap((phone, p) =>
-      Array.from({ length: parts }, (_, i) => {
-        const part = parts > 1 ? ` part ${String(i + 1)}` : ''
-        return run(
-          `browser tests ${phone}${part}`,
-          'npx',
-          [
-            'playwright',
-            'test',
-            `--project=${phone}`,
-            `--shard=${String(i + 1)}/${String(parts)}`,
-            `--output=${join(out, `${phone}-${String(i + 1)}`)}`,
-          ],
-          { env: { CI: '1', MG_E2E_PORT: String(4180 + p * parts + i) }, tests: true },
-        )
-      }),
-    ),
+    light
+      ? [
+          run(
+            'browser tests',
+            'npm',
+            ['run', 'e2e:light', '--', `--output=${join(out, 'browser')}`],
+            {
+              env: { CI: '1', MG_E2E_PORT: '4180' },
+              tests: true,
+            },
+          ),
+        ]
+      : ['phone-portrait', 'phone-landscape'].flatMap((phone, p) =>
+          Array.from({ length: parts }, (_, i) => {
+            const part = parts > 1 ? ` part ${String(i + 1)}` : ''
+            return run(
+              `browser tests ${phone}${part}`,
+              'npx',
+              [
+                'playwright',
+                'test',
+                `--project=${phone}`,
+                `--shard=${String(i + 1)}/${String(parts)}`,
+                `--output=${join(out, `${phone}-${String(i + 1)}`)}`,
+              ],
+              { env: { CI: '1', MG_E2E_PORT: String(4180 + p * parts + i) }, tests: true },
+            )
+          }),
+        ),
 ]
 
 const began = Date.now()
@@ -119,7 +134,7 @@ for (const stage of STAGES) {
 const same = git('rev-parse', 'HEAD') === commit && git('status', '--porcelain') === ''
 const ok = same && results.every((r) => r.ok)
 console.log(
-  `\nFull check: ${ok ? 'passed' : 'FAILED'} on ${commit}, with main at ${main.slice(0, 7)}, in ${minutes(began)}`,
+  `\n${NAME[0].toUpperCase()}${NAME.slice(1)}: ${ok ? 'passed' : 'FAILED'} on ${commit}, with main at ${main.slice(0, 7)}, in ${minutes(began)}`,
 )
 if (!same) console.log('- the files were changed while it ran')
 for (const r of results)

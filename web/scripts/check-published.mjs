@@ -20,7 +20,7 @@ const TELLING = [
   // Like TS-56. One letter and a number, like H-43, can't be told from a shortened sum or a path.
   [
     'a section of a spec',
-    /(?<![\w$.-])(?!UTF|ISO|SHA)[A-Z]{2,3}-\d{2,3}(?![\w*/+.-])|\bADR \d{4}\b|§/,
+    /(?<![\w$.-])(?!UTF|ISO|SHA)[A-Z]{2,3}-\d{2,4}(?![\w*/+-]|\.\d)|\bADR \d{4}\b|§/,
   ],
   ['a document', /\b[\w-]+\.md\b(?<!README\.md|LICENSE\.md|w\d\d\.md)/],
   ['the private repository', /codetothepoint\/math-game\b/],
