@@ -2,7 +2,7 @@ name: web
 
 # Checks for a change, and publishing (specs/platform/web/README.md "Checks" and "Deploy", ADR 0006).
 # This repository is to be private on a free plan, where GitHub's minutes are few. So a pull request
-# gets the quick checks, on the smallest computer, and a push to main gets what has to be true of a
+# gets the quick checks, and a push to main gets what has to be true of a
 # game before it is published. The full set of tests runs on request (full.yml). A change to texts
 # that are in no build starts nothing.
 on:
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   quick:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out the repository
