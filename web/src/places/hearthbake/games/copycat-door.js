@@ -1,7 +1,7 @@
 import { answer, gap, WAIT } from '../../../town-games/copycat-door/knocks.ts'
 import { FOUND, read } from '../../../town-games/found.ts'
 import { COTTAGES } from '../town.js'
-import { cottageAt, DOOR, doorOn } from './cottage.js'
+import { cottageAt, DOOR, doorOn } from '../../town/cottage.js'
 // The blue cottage, whose door knocks back (specs/games/w04-hearthbake.md HG-1801 to HG-1804).
 export { read }
 const home = cottageAt(COTTAGES.copycat),

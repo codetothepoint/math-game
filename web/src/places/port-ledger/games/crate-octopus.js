@@ -2,7 +2,7 @@ import { CRATES, place, read, tap, write } from '../../../town-games/crate-octop
 import { C } from '../../town/parts.js'
 import { WATER } from '../harbor.js'
 import { YAW } from '../land.js'
-import { clamp, ease, put, ripple, span } from '../../town/copies.js'
+import { clamp, ease, put, ripple, span, spare } from '../../town/copies.js'
 // The octopus off the dock, and the eight crates it can't leave alone (specs/games/w04-port-ledger.md PG-401 to PG-405).
 export { read }
 /** The middle of the water it lives in. */
@@ -55,7 +55,7 @@ function head(k) {
 }
 
 export function make({ add, many, calm, play, keep, player }) {
-  const body = add(head),
+  const body = add(spare(head)),
     arms = many((k, n) => {
       const b = n % BEADS,
         r = 0.2 - b * 0.02

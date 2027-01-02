@@ -32,6 +32,28 @@ const SQUARE = PLAZA,
   TAU = Math.PI * 2
 // with few corners: there is a lot of it (TG-16)
 const FOAM = { c: '#ffffff', ink: '#7fb0cf', w: 0.7, n: 7, m: 4 }
+/** A blob of it that lies on the ground: a low ball without what is under the ground. */
+const blob = (k, s) => {
+  const { n } = FOAM,
+    high = s * 0.74,
+    pts = [],
+    nrm = []
+  for (const t of [-Math.PI / 4, 0, Math.PI / 4])
+    for (let i = 0; i < n; i++) {
+      const u = ((i + 0.5) / n) * TAU,
+        [x, y, z] = [Math.cos(t) * Math.sin(u), Math.sin(t), Math.cos(t) * Math.cos(u)]
+      pts.push([x * s, y * high, z * s])
+      nrm.push([x / s, y / high, z / s])
+    }
+  pts.push([0, high, 0])
+  nrm.push([0, 1, 0])
+  const faces = []
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
+    faces.push([i, j, n + j, n + i], [n + i, n + j, 2 * n + j, 2 * n + i], [2 * n + i, 2 * n + j, 3 * n]) // prettier-ignore
+  }
+  k.solid(pts, faces, { ...FOAM, smooth: 1, nrm })
+}
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
 export const solids = [{ x: at.x, z: at.z, r: 0.66 }]
 export const box = { x: at.x + 0.15, z: at.z + 0.05, a: 0, w: 0.85, d: 0.7, h: 0.95 }
@@ -62,7 +84,7 @@ const onStone = (k, i) => {
     k.push()
       .move(Math.cos(a) * r, s * 0.3, Math.sin(a) * r)
       .ry(q() * 3)
-    k.soft(0, 0, 0, s, s * 0.74, s, 1, FOAM)
+    blob(k, s)
     k.pop()
   }
 }
@@ -93,11 +115,11 @@ const suds = (k) => {
     k.ball(0, y, 0.05, r, FOAM)
 }
 
-export function make({ add, many, calm, play, keep, player, crew, dare }) {
-  const soap = add(bar),
+export function make({ many, onAster, calm, play, keep, player, crew, dare }) {
+  const soap = onAster(bar),
     foam = many(onStone, STONES),
     beards = many(beard, EDGE.length + 1),
-    lather = add(suds),
+    lather = onAster(suds),
     drift = many(
       (k, i) => k.ball(0, 0, 0, 0.1 + (i % 4) * 0.035, { ...FOAM, n: 9, m: 6, c: '#dff3ff' }),
       6,

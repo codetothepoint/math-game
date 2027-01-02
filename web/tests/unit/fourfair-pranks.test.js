@@ -1,10 +1,13 @@
-// specs/games/w04-fairgrounds.md FF-801 to FF-804 and its proof 4, and specs/town-games.md TG-32 to TG-39: Fourfair's prank.
+// specs/games/w04-fairgrounds.md FF-801 to FF-804, FF-1001 to FF-1005 and its proofs 4 and 7, and specs/town-games.md TG-32 to TG-39:
+// Fourfair's pranks.
 import { describe, expect, it, vi } from 'vitest'
 import { makeFairgrounds } from '../../src/places/fairgrounds/fairgrounds.js'
 import { ACROBATS } from '../../src/places/fairgrounds/games/acrobats.js'
 import { SPOTS, YAW } from '../../src/places/fairgrounds/land.js'
 import { gap } from '../../src/places/town/parts.js'
 import { comers, count, MOST, next, place, say } from '../../src/town-games/how-many/pyramid.ts'
+import { FOOT, UP } from '../../src/places/fairgrounds/games/pumpkin-pump.js'
+import * as pumpkin from '../../src/town-games/pumpkin-pump/pumpkin.ts'
 import { inFull, prankStands } from '../prank-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 
@@ -237,6 +240,189 @@ prankStands(
         await g.run(4)
         g.tap('hisako')
         expect(g.crew.said()).toContain('I bet there are more in there.')
+      },
+      30_000,
+    )
+  },
+)
+
+describe('pump up the pumpkin: its rules', () => {
+  it('proof 7: a puff counts only while Luther is away, each is one foot, the fourth lifts it, and there is no fifth', () => {
+    let puffs = 0
+    for (let n = 1; n <= pumpkin.MOST; n++) {
+      expect(pumpkin.puff(puffs, false)).toBe(puffs)
+      expect(pumpkin.floats(puffs)).toBe(false)
+      puffs = pumpkin.puff(puffs, true)
+      expect(pumpkin.feet(puffs)).toBe(pumpkin.OWN + n)
+      // it is drawn as high as that, and never higher than it is wide by much
+      const { high, wide } = pumpkin.size(pumpkin.feet(puffs))
+      expect(high * pumpkin.OWN).toBeCloseTo(pumpkin.OWN + n, 9)
+      expect(wide).toBeGreaterThan(1)
+      expect(wide).toBeLessThan(high)
+      // what Luther says is what the pole does, as long as it stands beside it
+      if (n < pumpkin.MOST) expect(pumpkin.SAID[pumpkin.feet(puffs)].toLowerCase()).toContain(['five', 'six', 'seven'][n - 1]) // prettier-ignore
+    }
+    expect(pumpkin.floats(puffs)).toBe(true)
+    expect(pumpkin.puff(puffs, true)).toBe(puffs)
+    expect(pumpkin.size(pumpkin.OWN)).toEqual({ high: 1, wide: 1 })
+  })
+})
+
+const P = SPOTS.pumpkin
+const fair = { make: makeFairgrounds, world: 4, town: 'fairgrounds' }
+const puffed = (secs) => async (g) => {
+  g.touch('pumpkin-pump')
+  await g.run(secs)
+}
+prankStands(
+  'Pump up the pumpkin',
+  {
+    ...fair,
+    stall: 'science',
+    prank: 'pumpkin-pump',
+    at: [20.6, -21.4, 3],
+    steps: [puffed(14), puffed(10.5), puffed(10.5), puffed(2)],
+    says: [
+      'Watch my pumpkin for me, Aster?',
+      'Pffff!',
+      'Five feet! That’s one more!',
+      'Pffff!',
+      'SIX?',
+      'Pffff!',
+      'SEVEN! What did I feed you?',
+      'Pffff!',
+      'Ooooh!',
+      'First prize for the highest pumpkin!',
+      'Pfffff…',
+      'There, there. What a day you’ve had.',
+    ],
+    ends: 30,
+  },
+  (begin) => {
+    const luther = (g) => g.folk.find((w) => w.id === 'luther')
+    const how = (g) => g.probe.town.pumpkin
+    /** In feet, as it is drawn. */
+    const feet = (g) => how(g).scale.y * pumpkin.OWN
+    inFull(
+      'FF-1001, FF-1002: with Luther beside it AST-3R only waits, and it is a puff as soon as Luther is off; drawn as high as the pole says, and back to its own size',
+      async () => {
+        const g = await begin()
+        const { x, z } = luther(g)
+        expect(Math.hypot(x - P.x, z - P.z)).toBeLessThan(3.6)
+        g.touch()
+        await g.run(3, () => expect(g.words).not.toContain('Pffff!'))
+        expect(feet(g)).toBeCloseTo(4, 6)
+        for (const high of [5, 6, 7]) {
+          for (let i = 0; i < 300 && !g.crew.said().includes(pumpkin.SAID[high]); i++) {
+            // it never grows under Luther's eyes
+            const before = feet(g)
+            await g.run(0.1)
+            if (g.crew.said().includes('Pffff!') && before < high - 0.9)
+              expect(Math.hypot(luther(g).x - P.x, luther(g).z - P.z)).toBeGreaterThan(3.3)
+          }
+          expect(feet(g)).toBeCloseTo(high, 1)
+          expect(how(g).scale.y * P.h * 0.94).toBeCloseTo(high * FOOT, 1)
+          // asked for while Luther is there, it waits
+          g.touch()
+          await g.run(0.5)
+          expect(feet(g)).toBeCloseTo(high, 1)
+        }
+        for (
+          let i = 0;
+          i < 300 && !g.crew.said().includes('First prize for the highest pumpkin!');
+          i++
+        )
+          await g.run(0.1)
+        await g.run(3)
+        expect(how(g).position.y).toBeGreaterThan(UP - 0.1)
+        expect(feet(g)).toBeCloseTo(8, 1)
+        for (let i = 0; i < 60 && g.crew.busy().length; i++) await g.run(1)
+        await g.run(4)
+        expect(how(g).position.y).toBeCloseTo(0, 2)
+        expect(feet(g)).toBeCloseTo(4, 2)
+        expect(how(g).rotation.y).toBeCloseTo(0, 1)
+      },
+      60_000,
+    )
+    inFull(
+      'FF-1001: sent away after a puff, AST-3R comes back to the pump for the next tap',
+      async () => {
+        const g = await begin()
+        g.touch()
+        for (let i = 0; i < 300 && feet(g) < 4.9; i++) await g.run(0.1)
+        g.me.path = []
+        Object.assign(g.me, { x: 24, z: -16 })
+        await g.run(1)
+        g.touch()
+        for (let i = 0; i < 400 && feet(g) < 5.9; i++) await g.run(0.1)
+        expect(feet(g)).toBeCloseTo(6, 1)
+      },
+    )
+    inFull(
+      'FF-1005: with air in it a tap on the pumpkin is a puff, and without the inchworm goes as ever',
+      async () => {
+        const g = await begin()
+        expect(g.probe.games.claims('inchworm')).toBe(false)
+        g.touch('inchworm')
+        expect(g.kept.inchworm).toBe('1')
+        delete g.kept.inchworm
+        g.touch()
+        await g.run(13)
+        expect(feet(g)).toBeCloseTo(5, 1)
+        g.touch('inchworm')
+        await g.run(3)
+        expect(feet(g)).toBeCloseTo(6, 1)
+        expect(g.kept.inchworm).toBeUndefined()
+        g.crew.close()
+        await g.run(8)
+        expect(feet(g)).toBeCloseTo(4, 2)
+        g.touch('inchworm')
+        expect(g.kept.inchworm).toBe('1')
+      },
+      30_000,
+    )
+    inFull(
+      'TG-37: with Luther somewhere indoors it is done without them, and is found all the same',
+      async () => {
+        const g = await begin()
+        luther(g).inside = true
+        for (let i = 0; i < 4; i++) {
+          luther(g).inside = true
+          g.touch()
+          await g.run(4)
+        }
+        expect(g.words.filter((w) => w === 'Pffff!')).toHaveLength(4)
+        await g.run(33)
+        expect(g.kept['pumpkin-pump']).toBe('1')
+        expect(g.crew.busy()).toEqual([])
+      },
+      30_000,
+    )
+    inFull(
+      'TG-39: gone into a stall while it floats, with its prize, it is found as well',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 4; i++) await puffed(i ? 10.5 : 14)(g)
+        expect(g.words).toContain('First prize for the highest pumpkin!')
+        expect(g.kept['pumpkin-pump']).toBeUndefined()
+        g.crew.close()
+        expect(g.kept['pumpkin-pump']).toBe('1')
+      },
+      30_000,
+    )
+    inFull(
+      'TG-36: AST-3R sent somewhere else before Luther is off gives no puff from there',
+      async () => {
+        const g = await begin()
+        g.touch()
+        await g.run(2.5)
+        g.me.go([14, -18])
+        await g.run(12)
+        expect(g.words).not.toContain('Pffff!')
+        expect(feet(g)).toBeCloseTo(4, 6)
+        g.touch()
+        await g.run(9)
+        expect(g.words).toContain('Pffff!')
       },
       30_000,
     )

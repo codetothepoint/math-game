@@ -240,6 +240,11 @@ towns:
         kind: prank
         dare: "Psst! Seen the fish in the basin? Go and tell someone."
         echoes: rumor-mill
+      - id: share-water
+        name: Share the water
+        kind: puzzle
+        opening: Give every garden just enough water
+        echoes: none
   - id: data
     name: Outlier Butte
     subject: Data and evidence

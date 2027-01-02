@@ -39,7 +39,7 @@ function pig(k, i) {
     dark = '#5e4046'
   k.soft(0, 0.4, -0.04, 0.25, 0.235, 0.38, 0.88, {
     ...skin,
-    ...{ n: 14, m: 8 },
+    ...{ n: 13, m: 8 },
     at:
       i % 7 === 1
         ? (x, y, z) => (Math.sin(x * 5 + z * 7 + 1) * Math.cos(y * 4 - z * 5) > 0.5 ? '#b06a78' : c)
@@ -52,13 +52,13 @@ function pig(k, i) {
               : undefined,
   })
   for (const [x, z] of [[-0.13, 0.17], [0.13, 0.17], [-0.13, -0.24], [0.13, -0.24]]) k.cyl(x, 0, z, 0.05, 0.065, 0.2, 7, { ...skin, rim: 0, w: 0.6 }) // prettier-ignore
-  k.ball(0, 0.5, 0.36, 0.205, { ...skin, n: 12, m: 8 })
+  k.ball(0, 0.5, 0.36, 0.205, { ...skin, n: 10, m: 7 })
   k.push().move(0, 0.455, 0.53).rx(Math.PI / 2) // prettier-ignore
   k.cyl(0, 0, 0, 0.085, 0.08, 0.075, 9, { c: '#ee8b9d', ink, w: 0.6 })
   for (const s of [-1, 1]) k.ball(s * 0.03, 0.078, 0, 0.014, { c: ink, n: 5, m: 3, flat: 1 })
   k.pop()
   for (const s of [-1, 1]) {
-    k.ball(s * 0.085, 0.56, 0.535, 0.022, { c: '#231512', n: 6, m: 4, flat: 1 })
+    k.ball(s * 0.085, 0.56, 0.535, 0.022, { c: '#231512', n: 5, m: 3, flat: 1 })
     k.push().move(s * 0.12, 0.66, 0.34).rz(s * -0.35).rx(0.5) // prettier-ignore
     k.cyl(0, 0, 0, 0.07, 0, 0.15, 4, { ...skin, c: '#ee8b9d', w: 0.6 })
     k.pop()

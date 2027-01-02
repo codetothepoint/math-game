@@ -1,5 +1,5 @@
-import { arch } from '../../../drawing/kit.js'
-// What the two cottages that are pranks have in common (HG-18, HG-19): where things on one of them are, as ../../town/parts.js
+import { arch } from '../../drawing/kit.js'
+// What the cottages that pranks are played at have in common (HG-18, HG-19, PG-9): where things on one of them are, as ./parts.js
 // builds it, and a front door over its painted one, which opens.
 const STEP = 0.5, // coming out or going in, in seconds
   WIDE = -1.9

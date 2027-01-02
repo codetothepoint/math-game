@@ -64,6 +64,7 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 | Napier's rooster | (-2.3, 3.5) | Napier's Landing, on a crate at its south edge |
 | Fussy gulls | (2.75, -34.1), and the bollard at (0.6, -34) | The dock's quiet north corner, by the bench |
 | Lost count | the thousand crates at (8.4, 23.2), a brass bell on a wooden post at (9.6, 26.1), and Zu where they always stand, (13.3, 28.1) | Counting House, and what it is there to count. The bell is the dock's own. Whoever comes to look stops to the left of the crates or below the bell, never in front of either |
+| Pen pals | a red mailbox at (26.2, 18); AST-3R stops at (25.45, 17.25) | The house with the golden roof, (29.4, 18.4), and the pink one, (27, 30.6). The mailbox is like the one before Ledger Office, and stands to the left of the nearer door, so that the windows, the roof and the way out of the door are seen past it. The gulls come from the harbor, over Loading Dock |
 
 **Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock goes between the two benches, wide enough for a cart, and about three units are clear from the south bed to the ramp's rail. Each thing on the quay belongs where it is: cargo by the water, benches where the floor can be looked over, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
@@ -109,4 +110,4 @@ Named as TS-42 says, cast as AD-08 says.
 People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 
 ## 6. More small games for later
-A town game belongs to the thing it is part of (`specs/town-games.md`). The eight that are built are in §3.1. Two more that this layout leaves room for, none designed: the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §3).
+A town game belongs to the thing it is part of (`specs/town-games.md`). The nine that are built are in §3.1. Two more that this layout leaves room for, none designed: the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §3).

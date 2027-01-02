@@ -740,6 +740,27 @@ export const People = (() => {
       line(c, `M${cx - w + 6} -48Q${cx - w + 7.4} -42 ${cx - w + 6.6} -36.5`, '#8b8598', 2.6)
       if (view === 2) brim()
     }
+    if (s.hat === 'night') {
+      // a nightcap: a soft roll round the brow, and a long point that flops over to one side with a bobble on its end
+      const [k0, k1, k2] = s.capCol,
+        roll = s.band || '#fff6e0',
+        m = view > 2 ? -1 : 1, // from behind it falls to the other side
+        cr = P(
+          `M${-23 * m} -27C${-24 * m} -44 ${-10 * m} -58 ${6 * m} -57C${24 * m} -56 ${35 * m} -42 ${36 * m} -22C${30 * m} -25 ${26 * m} -31 ${23 * m} -27z`,
+        )
+      fill(c, cr, k0)
+      c.save()
+      c.clip(cr)
+      for (const [x, y, u, v] of [[-16, -24, -8, -58], [-1, -24, 9, -60], [14, -24, 27, -52]]) line(c, `M${x * m} ${y}Q${(x - 1) * m} ${(y + v) / 2} ${u * m} ${v}`, k1, 4) // prettier-ignore
+      c.restore()
+      line(c, cr, k2, 2.4)
+      c.beginPath()
+      c.arc(36 * m, -18, 6, 0, TAU)
+      fill(c, 0, roll)
+      ink(c, k2, 2.2)
+      line(c, 'M-22 -27Q0 -33 22 -27', k2, 11.5)
+      line(c, 'M-22 -27Q0 -33 22 -27', roll, 7.4)
+    }
     if (s.hat === 'round') {
       // a doppa: a low cap of four panels stitched along their ridges, a white pepper on each, and a row of arches round its band.
       // It sits high, on top of the hair

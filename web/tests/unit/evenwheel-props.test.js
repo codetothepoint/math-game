@@ -57,7 +57,7 @@ beforeAll(() => {
 
 describe('Evenwheel’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(11)
+    expect(built).toHaveLength(12)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
@@ -300,7 +300,7 @@ describe('Evenwheel’s surprises', () => {
     const gone = { 'ring-of-pots': '12385674', dovecote: '010101010101:000000000000:2' }
     const { aside, kept, run, games: all } = some(built.map((g) => g.id), { kept: { ...gone } }) // prettier-ignore
     run(0.5)
-    expect(all.list).toHaveLength(11)
+    expect(all.list).toHaveLength(12)
     expect(aside).toEqual({})
     expect(kept).toEqual(gone)
   })

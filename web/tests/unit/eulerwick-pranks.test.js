@@ -1,7 +1,9 @@
-// specs/games/w04-compass-point.md CO-801 to CO-805, and specs/town-games.md TG-32 to TG-39: Eulerwick's prank.
+// specs/games/w04-compass-point.md CO-801 to CO-805 and CO-1001 to CO-1004, and specs/town-games.md TG-32 to TG-39: Eulerwick's pranks.
 import { describe, expect, it, vi } from 'vitest'
 import { makeCompassPoint } from '../../src/places/compass-point/compass-point.js'
 import { height, inland, SPOTS } from '../../src/places/compass-point/land.js'
+import { after, ALL, AWAY, CHEERS, FOUND_US, go, HOPS, NEW as STANDS, SEEN, TEA, watch, WHALE, WHERE } from '../../src/town-games/sneaky-gnome/hops.ts' // prettier-ignore
+import { STOPS } from '../../src/places/compass-point/games/sneaky-gnome.js'
 import { ends, ENOUGH, hand, LONGEST, NEW, OFF, push, THERE, way, WAYS } from '../../src/town-games/which-way/sign.ts' // prettier-ignore
 import { inFull, prankStands } from '../prank-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
@@ -241,5 +243,158 @@ prankStands(
       },
       30_000,
     )
+  },
+)
+
+describe('The sneaky gnome: its rules', () => {
+  const [OUT, IN] = [
+    { here: false, way: false },
+    { here: true, way: true },
+  ]
+  it('proof 9, CO-1001: one, two, four and eight hops, and he is at the tea party', () => {
+    expect([...HOPS]).toEqual([1, 2, 4, 8])
+    let g = STANDS
+    const hops = []
+    while (g.stop < TEA) {
+      const was = after(g.stop)
+      g = go(g)
+      hops.push(after(g.stop) - was)
+    }
+    expect(hops).toEqual([...HOPS])
+    expect(after(g.stop)).toBe(ALL)
+    expect(go(g)).toBe(g)
+    expect(WHERE).toHaveLength(TEA + 1)
+  })
+  it('proof 9, CO-1001: he never goes while he or his way is in view, nor before he has been seen where he stands', () => {
+    // never seen: he stays, however long
+    expect(watch(STANDS, 999, OUT).stop).toBe(0)
+    let g = STANDS
+    for (let stop = 0; stop < TEA; stop++) {
+      for (let t = 0; t < 30; t += 0.1) expect((g = watch(g, 0.1, IN)).stop).toBe(stop)
+      // off the screen, but where he would go to isn't
+      for (let t = 0; t < 30; t += 0.1) expect((g = watch(g, 0.1, { here: false, way: true })).stop).toBe(stop) // prettier-ignore
+      // away for a moment, and back
+      g = watch(watch(g, AWAY * 0.9, OUT), 0.1, IN)
+      expect((g = watch(g, AWAY * 0.9, OUT)).stop).toBe(stop)
+      expect((g = watch(g, AWAY * 0.2, OUT)).stop).toBe(stop + 1)
+      expect(watch(g, 999, OUT).stop).toBe(stop + 1)
+    }
+    expect(watch(watch(g, SEEN, IN), 999, OUT)).toEqual(g)
+  })
+})
+
+/** Where he stands, and a look at the sea: long enough for eight hops. */
+const gnome = (g) => {
+  const { x, z } = g.probe.games.get('sneaky-gnome').live.boxes()[0]
+  return [x, z]
+}
+const stands = (g) => STOPS.findIndex(({ p }) => Math.hypot(gnome(g)[0] - p[0], gnome(g)[1] - p[1]) < 0.01) // prettier-ignore
+const look = async (g) => {
+  g.touch()
+  await g.run(7)
+}
+const toTea = async (g) => {
+  g.touch()
+  await g.run(4)
+}
+prankStands(
+  'The sneaky gnome',
+  {
+    ...{ make: makeCompassPoint, world: 4, town: 'compass-point', stall: 'roads' },
+    prank: 'sneaky-gnome',
+    at: [3, -44, 0.6],
+    steps: [look, look, look, look, toTea],
+    says: [WHALE, WHALE, WHALE, WHALE, FOUND_US, CHEERS],
+    ends: 20,
+    quiet: 120,
+  },
+  (begin) => {
+    inFull(
+      'CO-1001, CO-1002: tapped, he goes behind AST-3R’s back; off the screen he goes as well, and never on it',
+      async () => {
+        const g = await begin()
+        const { me } = g
+        await g.run(5)
+        expect(stands(g)).toBe(0)
+        // he stands still at first, and goes while AST-3R looks out to sea
+        g.touch()
+        await g.run(2)
+        expect(stands(g)).toBe(0)
+        await g.run(1)
+        const [[x, z]] = [gnome(g)]
+        const [u, v] = [Math.sin(me.dir) * 8, Math.cos(me.dir) * 8]
+        expect(inland(me.x + u, me.z + v)).toBeLessThan(inland(me.x, me.z) - 2)
+        expect(u * (x - me.x) + v * (z - me.z)).toBeLessThan(4)
+        await g.run(3)
+        expect(stands(g)).toBe(1)
+        await g.run(20)
+        expect(stands(g)).toBe(1)
+        // over to the middle of town and back: he has gone on meanwhile
+        const back = [me.x, me.z]
+        g.me.go([0, 7])
+        let sees = true
+        let was = 1
+        await g.run(18, () => {
+          const now = stands(g)
+          if (now !== was) expect(sees).toBe(false)
+          was = now
+          const [a, b] = gnome(g)
+          sees = g.crew.inView([a, 0.5, b], 0)
+        })
+        expect(was).toBe(2)
+        expect(sees).toBe(false)
+        g.me.go(back)
+        await g.run(18)
+        expect(stands(g)).toBe(2)
+      },
+      30_000,
+    )
+
+    inFull('CO-1002: a tap while he is busy counts as soon as he isn’t', async () => {
+      const g = await begin()
+      g.touch()
+      await g.run(1)
+      g.touch()
+      g.touch()
+      await g.run(20)
+      expect(stands(g)).toBe(2)
+    }, 30_000) // prettier-ignore
+
+    inFull('CO-1003, CO-1004: AST-3R wears its hat for half a minute, and with nobody looking he is by his cottage again', async () => {
+      const g = await begin()
+      for (let i = 0; i < 4; i++) await look(g)
+      const seen = () => {
+        let n = 0
+        g.probe.scene.traverse((o) => {
+          const { head } = g.crew.hero
+          if (o === head || o.isMesh || !o.visible) return
+          let up = o.parent
+          while (up && up !== g.crew.hero) up = up.parent
+          if (!up && o.position.distanceTo(head.getWorldPosition(o.position.clone())) < 0.35) n++
+        })
+        return n
+      }
+      expect(seen()).toBe(0)
+      await toTea(g)
+      await g.run(6)
+      expect(g.kept['sneaky-gnome']).toBe('1')
+      expect(seen()).toBe(1)
+      expect(stands(g)).toBe(TEA)
+      g.me.go([0, 7])
+      await g.run(14)
+      expect(seen()).toBe(1)
+      expect(stands(g)).toBe(0)
+      await g.run(20)
+      expect(seen()).toBe(0)
+    }, 40_000) // prettier-ignore
+
+    inFull('CO-1003: AST-3R only has to come near them, without a tap', async () => {
+      const g = await begin()
+      for (let i = 0; i < 4; i++) await look(g)
+      g.me.go([...SPOTS.tea.from])
+      await g.run(12)
+      expect(g.words).toContain(FOUND_US)
+      expect(g.kept['sneaky-gnome']).toBe('1')
+    }, 40_000) // prettier-ignore
   },
 )

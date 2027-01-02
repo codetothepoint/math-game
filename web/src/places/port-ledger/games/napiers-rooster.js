@@ -1,7 +1,7 @@
 import { read, SOOTY } from '../../../town-games/napiers-rooster/rooster.ts'
 import { C } from '../../town/parts.js'
 import { YAW } from '../land.js'
-import { put } from '../../town/copies.js'
+import { put, spare } from '../../town/copies.js'
 // Napier's black rooster on the landing (specs/games/w04-port-ledger.md PG-601 to PG-603).
 export { read }
 export const at = { x: -2.3, z: 3.5 }
@@ -76,7 +76,7 @@ function head(k) {
 }
 
 export function make({ add, many, calm, play, keep, player, soot }) {
-  const [bird, neck] = [add(body), add(head)],
+  const [bird, neck] = [add(spare(body)), add(spare(head))],
     puffs = many(
       (k, i) =>
         k.ball(0, 0, 0, 0.13, { c: ['#4b4954', '#625f6c', '#3a3843'][i % 3], n: 7, m: 5, flat: 1 }),

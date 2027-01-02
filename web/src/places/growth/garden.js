@@ -20,6 +20,7 @@ import {
   reach,
   rim,
   wall,
+  HILLSIDE,
 } from './land.js'
 import { BAY } from './shops.js'
 import { WAYS, within } from './ways.js'
@@ -261,6 +262,9 @@ export function buildGarden(town) {
     const [a, b] = BAY.f.w((BAY.x0 + BAY.x1) / 2, 0)
     return m > 0.5 && Math.abs(x - a) < 1.8 + m && z > b && z < b + 6
   }
+  /** The small hillside under the rim, and the open grass in front of it, as the usual view sees it. */
+  const byHill = (x, z, m) =>
+    Math.abs(x - HILLSIDE.x) < 2 + m && z > HILLSIDE.z - 1.5 && z < HILLSIDE.z + 7
   const lamp = (x, z) => {
     slim.push().move(x, height(x, z), z)
     slim.cyl(0, 0, 0, 0.14, 0.1, 0.2, 8, { c: C.slateI, ink: C.ink })
@@ -343,8 +347,9 @@ export function buildGarden(town) {
       // nothing tall right in front of a stall, as the usual view sees it (TS-52)
       if (kind !== 'shrub' && inFront(x, z, 1.6)) continue
       if (!clear(x, z, { cypress: 0.75, olive: 1.1, shrub: 0.75 }[kind] * s)) continue
-      // nothing grows in the bay or right in front of it, and all the rest stays where it was
-      if (byBay(x, z, kind === 'olive' ? 0.9 : 0.4)) roots.push([x, z, 0.85 * s])
+      // nothing grows in the bay or on the hillside, or right in front of either, and all the rest stays where it was
+      const m = kind === 'olive' ? 0.9 : 0.4
+      if (byBay(x, z, m) || byHill(x, z, m)) roots.push([x, z, 0.85 * s])
       else plant(kind, x, z, s)
       done++
     }

@@ -52,7 +52,7 @@ The middles are worked out from the teeth (`web/src/places/cogsworth/land.js`): 
 | The middle | (0, 0), a small round place among lawns | The cog bench (§6) stands there, with room on every side |
 | The river | along the east, its west bank from x = 32 at the landing to about 37 | The great river, about 9 wide here, with green country beyond |
 | **The landing** | a stage from the bank at (32, 14) to (34.6, 14) | Level with the way to it and with the steamer's deck (TS-43, TS-55). A board says "Evenwheel" on both sides |
-| Homes | four, at the edges, well clear: (-31, -14.4), (4, 25.6), (18.2, 26), (28.6, -22) | Not stalls |
+| Homes | four, at the edges, well clear: (-30.3, -14.6), (4, 25.6), (18.2, 26), (28.6, -22) | Not stalls. The first, by the road to Octus Valley and nearest the tower, is a low house of honey-colored wood, 6 wide, with a copper roof gone green, carved eaves and red shutters: a cuckoo clock to live in (§6) |
 | Roads out | west between the barn and the tower, and north-east past the Hall, over the river by a bridge at z = -41 | To Octus Valley and to Fourfair. A signpost stands where each leaves the town |
 
 **Ways** (TS-56). From each cog a way opens to its stall's door, in one curve; one from the garden cog past the beds to the landing; and the two roads out. Each comes to a cog between two teeth and opens out into its paving.
@@ -91,9 +91,10 @@ Named as TS-42 says, cast as AD-08 says.
 | | Fe | Fe del Mundo, doctor | A Filipino woman in a pink dress, pushing a pram |
 | | Yuan | Yuan Longping, who bred better rice | A Chinese man with a straw hat who looks after everybody's rows |
 | | Norbert | Norbert Rillieux, engineer | A Creole man with a short beard and a green waistcoat, in and out of the tower |
+| The cuckoo house | Vera | Vera Rubin, astronomer, who was up at night | White hair in a braid, a lilac nightshirt with stripes and a long purple nightcap with a bobble. Seen only at the window (§6) |
 
 ## 6. Small games
-Four puzzles, six surprises and a prank: `specs/games/w04-cogsworth.md`.
+Four puzzles, six surprises and two pranks: `specs/games/w04-cogsworth.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -108,5 +109,6 @@ Four puzzles, six surprises and a prank: `specs/games/w04-cogsworth.md`.
 | 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view and a little to the left, its spout over the rim | The barn cog's pool, about 2 across, with room in it for sixteen ducklings, whose square lies along the screen in the usual view. They come from the south-west |
 | 10 | Number wall | the front of the sieve wall at (-3, -18.9); AST-3R stops at (-2.55, -16.9), before its bed of flowers | The sieve wall. Now and then the multiples of a number glint on it, one after another |
 | 11 | Thirteen o'clock | before the tower; asked for by name, AST-3R stops at (-14.7, -14.3). Those who come stop at (-10.4, -18), (-10.4, -14.9), (-17.4, -14) and (-18.6, -12.2), Evelyn on a tooth of the clock's cog at (-13.1, -15.6), and Elsie comes forward to (-13.3, -17.3), all clear of the way to the door | The clock, and whoever is about. It adds nothing to the town |
+| 12 | Cuckoo house | the house at (-30.3, -14.6), its front to the usual view, turned by 0.6; it goes off from wherever AST-3R is | The house itself. Three of its windows are in a row, two left of the door and one right of it, and the fourth is under the roof, over a box of flowers. What is said is shown beside the house, or over its roof on a screen that is higher than wide, so that no window is ever under it |
 
-All together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.
+All together are about 60,400 triangles and six draw calls, on the town's 608,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.

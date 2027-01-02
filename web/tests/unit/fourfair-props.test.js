@@ -61,7 +61,7 @@ beforeAll(() => {
 
 describe('Fourfair’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(9)
+    expect(built).toHaveLength(10)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 

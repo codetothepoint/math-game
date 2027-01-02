@@ -12,6 +12,7 @@ import * as orangePyramid from './orange-pyramid.js'
 import * as peaDrop from './pea-drop.js'
 import * as pennyFrog from './penny-frog.js'
 import * as pigeonPizza from './pigeon-pizza.js'
+import * as pizzaThief from './pizza-thief.js'
 import * as quiltAnimals from './quilt-animals.js'
 import * as ringingStones from './ringing-stones.js'
 import * as sillySeesaw from './silly-seesaw.js'
@@ -40,5 +41,6 @@ export const PROPS = {
   'bubble-trouble': bubbleTrouble,
   'copycat-door': copycatDoor,
   'winking-cottage': winkingCottage,
+  'pizza-thief': pizzaThief,
 }
 export const setOut = gamesFrom(PROPS)

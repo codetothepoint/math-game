@@ -96,6 +96,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 17 | Bubble trouble | the tub at (-18, 12.9), the foam on the square's floor round (0, 1) | A washtub by the end of the Fabric Shop's drying line, and the fountain |
 | 18 | Copycat door | (-18.7, 18.2), its door facing east | The blue cottage. A garden path curves to it from the end of the Fabric Shop's lane, and goes in by a gate that stands open, beside the fence |
 | 19 | Winking cottage | (2.1, 31.2) | The red cottage, south of the green |
+| 20 | The pizza thief | (-4.3, -11.6) | A small round table with a green rim, in front of the Pizza Counter's counter, beside Hypatia. AST-3R takes a slice from between it and the Pigeon pizza's table, and the way to the shop's door is clear |
 
 ## 3. The other four towns' shapes
 **(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's, Fourfair's and Eulerwick's are built; Port Myriad's is planned.

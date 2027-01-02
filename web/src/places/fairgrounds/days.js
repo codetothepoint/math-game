@@ -54,7 +54,7 @@ export const LISTENING = [[-0.9, 1.7], [0.9, -1.3], [0.4, -3.7], [-0.8, 4.1], [3
 export const listen = round(LISTENING, BAND_STAND, [9, 10])
 
 /** Luther doesn't leave his pumpkin for long: round it, and once as far as the other vegetables. */
-export const GARDENER = [[16.5, -21.5], [20.2, -24.2], [19.3, -25.7], [15.6, -22.9], [9.6, -23.1]] // prettier-ignore
+export const GARDENER = [[15.65, -21.15], [20.2, -24.2], [19.3, -25.7], [15.6, -22.9], [9.6, -23.1]] // prettier-ignore
 export const mind = round(GARDENER, SPOTS.pumpkin, [6, 8])
 
 /** Hisako goes from tent to tent, and looks in at each, and at the curtain of the acrobats' wagon. */

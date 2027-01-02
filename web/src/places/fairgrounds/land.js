@@ -206,8 +206,10 @@ export const SPOTS = {
   colors: { x: 8.2, z: -10.4, a: 0.62, w: 1.9, d: 1, top: 0.86, from: [8.9, -8.7] },
   /** The giant vegetables, on a table that runs along x. On the side of it nearest the lane three sticks can lean. */
   vegetables: { x: 12.4, z: -25.1, a: 0.06, w: 6.6, d: 1.5, top: 0.72, from: [11, -22.7] },
-  /** The pumpkin on the grass beside it: how wide and how high. */
-  pumpkin: { x: 17.6, z: -23.3, r: 1.12, h: 1.62, from: [15.6, -22.4] },
+  /** The pumpkin on the grass beside it: how wide and how high. pole: what it is measured with, to its left in the usual view. */
+  pumpkin: { x: 17.6, z: -23.3, r: 1.12, h: 1.62, from: [15.6, -22.4], pole: { x: 16.15, z: -21.85 } }, // prettier-ignore
+  /** A pump for it, to its right. */
+  pump: { x: 20.57, z: -23.02, from: [21.2, -23.55] },
   /** The show ring: r is the inside of its rail. */
   ring: { x: -33.4, z: 18.4, r: 3.5, from: [-29.2, 16.1] },
   /** The mirror tent: the middle of its front, which is open. Three mirrors fit along its back, `back` behind the front. */

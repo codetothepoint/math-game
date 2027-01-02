@@ -8,6 +8,7 @@ import * as fishStory from './fish-story.js'
 import * as foldingPaper from './folding-paper.js'
 import * as glowingMushrooms from './glowing-mushrooms.js'
 import * as ringTheBell from './ring-the-bell.js'
+import * as shareWater from './share-water.js'
 // Halflife Hollow's games as they stand in the town: where each is, is in specs/design/world-09/growth/halflife-hollow.md §3.1, and
 // what a file has, in ../../town/games.js.
 export const PROPS = {
@@ -19,5 +20,6 @@ export const PROPS = {
   'folding-paper': foldingPaper,
   'glowing-mushrooms': glowingMushrooms,
   'fish-story': fishStory,
+  'share-water': shareWater,
 }
 export const setOut = gamesFrom(PROPS, { kit: newKit })

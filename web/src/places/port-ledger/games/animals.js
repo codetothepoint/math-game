@@ -1,10 +1,11 @@
+import { spare } from '../../town/copies.js'
 // The gulls and the two cats of Port Myriad's games, each standing on (0, 0, 0) and looking along z.
 const beak = { c: '#ffb23d', ink: '#7a4a0b', w: 0.5 },
   white = { c: '#fffdf8', ink: '#5b6677', n: 8, m: 4, w: 0.7 },
   grey = { c: '#aebbcc', ink: '#5b6677', w: 0.6 }
 
 /** wings: spread, for flying. */
-export function gull(k, wings) {
+export const gull = spare((k, wings) => {
   if (!wings)
     for (const s of [-1, 1])
       k.rod([s * 0.045, 0.1, 0], [s * 0.045, 0, 0.01], 0.012, 4, { c: '#ff9a3d', flat: 1 })
@@ -60,12 +61,12 @@ export function gull(k, wings) {
     ],
     { c: '#4c5666', ink: '#2b3140', w: 0.5 },
   )
-}
+})
 
 export const GINGER = { c: '#f0953f', dark: '#c96a22', ink: '#5e2f10', pale: '#ffe9cf' },
   TUXEDO = { c: '#4a4c5e', dark: '#34354a', ink: '#1d1d2b', pale: '#fffaf2' }
 /** A cat sitting up. About as high as 0.42. */
-export function cat(k, { c, dark, ink, pale }) {
+export const cat = spare((k, { c, dark, ink, pale }) => {
   const fur = { c, ink, n: 10, m: 6, w: 0.7 }
   k.soft(0, 0.13, -0.02, 0.115, 0.13, 0.13, 0.85, fur)
   k.soft(0, 0.12, 0.085, 0.06, 0.08, 0.03, 0.9, { c: pale, n: 8, m: 5, flat: 1 })
@@ -89,4 +90,4 @@ export function cat(k, { c, dark, ink, pale }) {
     6,
     { ...fur, c: dark },
   )
-}
+})

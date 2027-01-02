@@ -60,25 +60,25 @@ def main() -> None:
     results.append(("real map: a town opens after three stalls", {t["opens_after"] for t in w4["towns"]} == {3}, ""))
     games = {t["id"]: t["games"] for t in w4["towns"]}
     kinds = [g["kind"] for g in games["hearthbake"]]
-    results.append(("real map: 19 games in Octus Valley", len(kinds) == 19, ""))
-    results.append(("real map: 6 touches, 5 toys, 5 puzzles, 3 pranks", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5, 3], ""))
+    results.append(("real map: 20 games in Octus Valley", len(kinds) == 20, ""))
+    results.append(("real map: 6 touches, 5 toys, 5 puzzles, 4 pranks", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5, 4], ""))
     port = [g["kind"] for g in games["port-ledger"]]
-    results.append(("real map: 4 touches, 3 puzzles and a prank in Port Myriad", [port.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3, 1], ""))
+    results.append(("real map: 4 touches, 3 puzzles and 2 pranks in Port Myriad", [port.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3, 2], ""))
     wheel = [g["kind"] for g in games["cogsworth"]]
-    results.append(("real map: 6 touches, 4 puzzles and a prank in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [6, 0, 4, 1], ""))
+    results.append(("real map: 6 touches, 4 puzzles and 2 pranks in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [6, 0, 4, 2], ""))
     fair = [g["kind"] for g in games["fairgrounds"]]
-    results.append(("real map: 4 touches, 4 puzzles and a prank in Fourfair", [fair.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 1], ""))
+    results.append(("real map: 4 touches, 4 puzzles and 2 pranks in Fourfair", [fair.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 2], ""))
     point = [g["kind"] for g in games["compass-point"]]
-    results.append(("real map: 4 touches, 4 puzzles and a prank in Eulerwick", [point.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 1], ""))
-    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 56, ""))
+    results.append(("real map: 4 touches, 4 puzzles and 2 pranks in Eulerwick", [point.count(k) for k in worlds.GAME_KINDS] == [4, 0, 4, 2], ""))
+    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 61, ""))
     results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
     w9 = out["worlds"][8]["map"]
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
     results.append(("world 9: each town's stalls, and at least one open on arrival in each",
                     counts == {"equations": (9, 2), "quadratics": (8, 1), "functions": (9, 1), "growth": (8, 2), "data": (6, 3)}, str(counts)))
     kinds = {t["id"]: [g["kind"] for g in t["games"]] for t in w9["towns"]}
-    results.append(("world 9: 5 touches, 2 puzzles and a prank in Halflife Hollow, and no other games",
-                    [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 2, 1] and sum(map(len, kinds.values())) == 8, ""))
+    results.append(("world 9: 5 touches, 3 puzzles and a prank in Halflife Hollow, and no other games",
+                    [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 3, 1] and sum(map(len, kinds.values())) == 9, ""))
     results.append(("real maps: 4 and 9 links between towns", (len(w4["links"]), len(w9["links"])) == (4, 9), ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")

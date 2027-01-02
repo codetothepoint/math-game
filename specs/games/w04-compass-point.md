@@ -1,6 +1,6 @@
 # Eulerwick's Town Games
 
-Status: **v2** — Jan 1, 2027: a prank and a puzzle (8 and 9). v1 the same day. Three puzzles and four surprises around Eulerwick (World 4). The owner played the first seven in a rough build on Dec 30: "Lamplighter is great! No notes"; "Bouncing light is great! No notes"; "Fold and snip is one of the best puzzles yet"; "All the easter eggs are great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/compass-point/eulerwick.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v3** — Jan 2, 2027: a second prank (10). v2 Jan 1, 2027: a prank and a puzzle (8 and 9). v1 the same day. Three puzzles and four surprises around Eulerwick (World 4). The owner played the first seven in a rough build on Dec 30: "Lamplighter is great! No notes"; "Bouncing light is great! No notes"; "Fold and snip is one of the best puzzles yet"; "All the easter eggs are great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/compass-point/eulerwick.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -13,6 +13,7 @@ Status: **v2** — Jan 1, 2027: a prank and a puzzle (8 and 9). v1 the same day.
 | 7 | Weathervane gulls | touch | On top of the Surveyor's Tent | Surveyor's Tent: the way something points |
 | 8 | Which way to the sea? | prank | The signpost by the middle floor, in the corner where the lanes to the lighthouse and to Stained Glass part | Surveyor's Tent, lightly: quarter turns |
 | 9 | Right turns only | puzzle | The ice cream cart, by Road Crew | Road Crew, lightly: right angles. Three of them to the right make one to the left |
+| 10 | The sneaky gnome | prank | The door of the cottage in the north, and from there round it and over the lawn | None. One, two, four, eight |
 
 What each number and thing on a puzzle's screen is called is said with it (TG-29). Every letter and number on the three puzzles is at least 13 dp high, as in the shops (SH-31), in every window from a folded phone to a tablet, whichever way it is held. Turning the window in the middle of a drag lets go of what the finger holds, as a cancelled touch does.
 
@@ -98,6 +99,13 @@ Opening line (TG-27): "Deliver the ice cream with right turns only".
 - CO-907: With a keyboard the up arrow goes on and the right arrow turns right, whichever way the cart looks on the screen. A screen reader is told where the cart is and looks, by row and crossing as the town lies in the window, where the child is, and which ways are open.
 - CO-908: Kept: which order, and the way so far.
 
+## 10. The sneaky gnome
+A garden gnome stands by a cottage with a teacup in one hand. Look away, and he is somewhere else. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- CO-1001: He is as high as AST-3R's wheels without his hat, with a round belly, a white beard and a tall red hat, plainly a garden gnome, and cheerful from every side. He never moves where the player can see him do it: only once he has been seen where he stands, and then he and the way he goes next have been off the screen for a moment. Where he went, tiny boot prints show in the grass, until he is home again. The first time it is one hop, then two, then four, then eight, along a way that curves round the cottage, behind it and its garden, and over the lawn. Wherever he stands still he is in plain sight.
+- CO-1002: Tapped, he doesn't stir, and only his eyes go to the side. Then he says "Ooh! Look, a whale!" AST-3R turns to the sea to look, and behind its back he goes his hops, tap, tap, tap, and stands quite still again as AST-3R turns round. So it can be played without moving the view, and with a keyboard. It has no dare (TG-33).
+- CO-1003: After the fourth time he is where he was going: a stump laid for tea with four toadstools round it, which is always there. Three more gnomes, in blue, yellow and green hats, come hopping from behind the tree, or sit there by then if nobody was looking, and he sits down and holds his cup out. A tap on any of them, or AST-3R near by: "You found us! Just in time for tea." AST-3R gets a small cup of tea and a red hat of its own, and they all lift their cups: "Cheers!" AST-3R wears the hat for the next half a minute, wherever it goes.
+- CO-1004: Then they are in their places again: one by his cottage, and three who are out of sight until the next time. So it is when he has been left alone for two minutes, too. In either case it is as soon as none of it is on the screen. He is never behind AST-3R where it can't see him, never follows anybody and never startles anybody: he is off to tea, and that is all.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Lamplighter: for every map a walk over every lane once is found by trying, from its start or from one the player can pick; and from any walk that is stuck, going back a lane at a time gets to where it can be done. In every kind of window each lamp stands on the edge of its own lane, clear of every other.
@@ -107,3 +115,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 5. Cartwheeling starfish: the tip it stands on doesn't move while it tips over it, and after five steps it stands as it did at first.
 6. Which way to the sea?: four quarters bring the arm back, the last of them by itself; the third push that counts brings the flag; and the flag always ends, at the sea or by the clock.
 7. Right turns only: for every order the fewest steps are found by trying every way, and are as CO-905 says; no step is ever to the left or back; and from any way so far, going back a step at a time gets to the start.
+9. The sneaky gnome: one, two, four and eight hops and he is there; none of them while he or the way he goes is in view, unless AST-3R is looking at the sea, and none before he has been seen where he stands; and every place he stops at can be seen from where AST-3R can go.

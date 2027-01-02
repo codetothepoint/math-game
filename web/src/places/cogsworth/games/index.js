@@ -3,6 +3,7 @@ import * as busyBee from './busy-bee.js'
 import * as cabbageCaterpillar from './cabbage-caterpillar.js'
 import * as cogBench from './cog-bench.js'
 import * as countingSheep from './counting-sheep.js'
+import * as cuckooHouse from './cuckoo-house.js'
 import * as doveRows from './dove-rows.js'
 import * as mouseAndClock from './mouse-and-clock.js'
 import * as musicalCats from './musical-cats.js'
@@ -24,5 +25,6 @@ export const PROPS = {
   pump,
   'number-wall': numberWall,
   'thirteen-oclock': thirteenOclock,
+  'cuckoo-house': cuckooHouse,
 }
 export const setOut = gamesFrom(PROPS)

@@ -19,6 +19,7 @@
 //   act.hop(w, high)
 //   act.someone(spec, { x, y, z, phi })   one more person, who belongs to the act: { x, y, z, phi, mood, wave, walking, shown, gone() }
 //   act.roll([x, z], then)   sends AST-3R there, and does that once it is there
+//   crew.inView([x, y, z], margin)   whether that place is on the player's screen, or nearly (CO-1001)
 //   crew.tell(text)   tells a screen reader what comes of something by itself, or of a tap that was kept until it could count
 //   crew.beeped(f)   f({ x, z }) at every beep: answering true keeps people from taking the beep as one for them
 //   crew.asked(id, f)   f(w) when that person is tapped: answering true takes the place of showing their name
@@ -420,6 +421,11 @@ export function makeCrew(env) {
     talkers: () => (asleep ? [] : [...asks.keys()].map((id) => folk.find((w) => w.id === id))),
     /** Somebody was tapped. True if a prank had something for them to say. */
     tapped: (w) => !asleep && !!asks.get(w.id)?.(w),
+    /** Whether a place is on the screen, with so much room round it (in CSS pixels). */
+    inView([x, y, z], margin = 40) {
+      const p = onScreen(x, y, z)
+      return p.x > -margin && p.x < V.W + margin && p.y > -margin && p.y < V.H + margin
+    },
     /** AST-3R has gone into a stall, or is leaving (TG-36). */
     close() {
       for (const a of acts) a.stop()

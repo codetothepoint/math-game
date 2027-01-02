@@ -10,6 +10,7 @@ import { Kit } from '../../drawing/kit.js'
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
 //           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about.
+//           what it puts on AST-3R's head or back it draws with onAster in place of add
 //           A prank's (TG-32 to TG-39) also has ready, called once the townspeople are here, where it makes its act (./pranks.js), and
 //           claims, which takes a tap on another of the town's games while it needs it, and answers whether it did
 const NEAR = 8.5, // how near AST-3R has to be for one to stir
@@ -55,6 +56,9 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       many = (f, n) => parts.many(Array.from({ length: n }, (_, i) => kit(f, i)))
     all3D.ground = town.height
     town.root.add(parts.root)
+    // what AST-3R wears is drawn after the shape that shows through walls, or that would lie over it (./play.js)
+    let worn = null
+    const onAster = (f) => (worn ??= render.parts()).add(kit(f))
     for (const { id, name, kind, dare = null } of list) {
       const prop = props[id]
       if (!prop) throw new Error(`${id} has no place in the town`)
@@ -76,7 +80,21 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
           face: Math.atan2(at.x - stand[0], at.z - stand[1]),
         }),
         live: prop.make({
-          ...{ scene, render, town, add, many, calm, play, person, player, soot, crew, dare },
+          ...{
+            scene,
+            render,
+            town,
+            add,
+            many,
+            onAster,
+            calm,
+            play,
+            person,
+            player,
+            soot,
+            crew,
+            dare,
+          },
           keep: (text) => keep(id, text),
         }),
       })
@@ -84,6 +102,10 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     const still = render.build(all3D)
     town.root.add(still)
     parts.join()
+    if (worn) {
+      worn.join()
+      town.slim.add(worn.root)
+    }
     const show = (id) => {
       const text = state(id),
         lost = text !== null && props[id].read?.(text) === null
@@ -114,6 +136,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       step(now, dt, me, there = me) {
         for (const g of all.values()) g.live.step(now, dt, me, there)
         parts.sync()
+        worn?.sync()
         if (calm || (wait -= dt) > 0) return
         wait = REST[0] + Math.random() * (REST[1] - REST[0])
         const close = [...all.values()].filter(
@@ -130,6 +153,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
       dispose() {
         for (const g of all.values()) g.live.dispose?.()
         parts.dispose()
+        worn?.dispose()
       },
     }
   }

@@ -116,7 +116,7 @@ const overBench = () => {
   })
 }
 
-export function make({ add, many, calm, play, keep, player }) {
+export function make({ add, many, town, calm, play, keep, player }) {
   const rings = many((k, i) => {
       k.ball(0, 0, 0, R * (i === 0 ? 0.82 : 1), { c: i % 2 ? '#8fd64a' : '#a9e562', ink: '#2c5a1c', n: 8, m: 6, w: 0.62 }) // prettier-ignore
     }, RINGS),
@@ -168,15 +168,32 @@ export function make({ add, many, calm, play, keep, player }) {
       him: a.him && b.him,
     }
   }
+  /** Where that is while the pumpkin is pumped up (FF-1005): at home on it, wherever that goes. */
+  const big = () => town.pumpkin.scale.y > 1.002 || town.pumpkin.position.y - at.y > 0.002
+  const onBig = ([x, y, z]) => {
+    const { scale: k, position, rotation } = town.pumpkin,
+      [s, c] = [Math.sin(rotation.y), Math.cos(rotation.y)],
+      [u, v] = [(x - S.x) * k.x, (z - S.z) * k.z]
+    return [S.x + u * c + v * s, y * k.y + position.y - at.y, S.z - u * s + v * c]
+  }
+  /** What a tap on the pumpkin hits, however big it is and wherever. */
+  const pumpkin = () => {
+    const { scale: k, position } = town.pumpkin,
+      w = S.r * 0.85 * k.x
+    return { x: S.x, z: S.z, a: 0, w, d: w, y: position.y, h: S.h * k.y }
+  }
   /** Its body from tail to head, each so far along a way, with a hump between. */
   function draw(tail, front, hump) {
+    const lifted = big()
     for (let i = 0; i < RINGS; i++) {
       const u = i / (RINGS - 1),
-        { p, n } = along(tail + (front - tail) * u),
+        { p: own, n } = along(tail + (front - tail) * u),
+        p = lifted ? onBig(own) : own,
         up = R + hump * Math.sin(u * Math.PI) ** 1.2
       rings.put(i, put(p[0] + n[0] * up, at.y + p[1] + n[1] * up, p[2] + n[2] * up))
     }
-    const { p, n, on } = along(front + 0.05)
+    const { p: own, n, on } = along(front + 0.05),
+      p = lifted ? onBig(own) : own
     head.position.set(p[0] + n[0] * 0.085, at.y + p[1] + n[1] * 0.085, p[2] + n[2] * 0.085)
     // it looks where it goes, or up a little where that is straight down
     const flat = Math.hypot(on[0], on[2])
@@ -189,7 +206,7 @@ export function make({ add, many, calm, play, keep, player }) {
   lay(rest)
   return {
     boxes: () => [
-      { x: S.x, z: S.z, a: 0, w: S.r * 0.85, d: S.r * 0.85, y: at.y, h: S.h },
+      pumpkin(),
       ...(busy() ? [{ x: head.position.x, z: head.position.z, a: 0, w: 0.35, d: 0.35, y: head.position.y - 0.3, h: 0.6 }] : []), // prettier-ignore
     ],
     show() {},
@@ -234,8 +251,12 @@ export function make({ add, many, calm, play, keep, player }) {
     step(now, dt, me) {
       t += dt
       stir += dt
-      // AST-3R rolls off from under it: then it is home at once
+      // AST-3R rolls off from under it: then it is home at once. So it is when there is air in its pumpkin
       if (him && busy() && Math.hypot(me.x - him.x, me.z - him.z) > 0.25) t = 99
+      if (big()) {
+        t = 99
+        since = LAST
+      }
       const run = busy()
       if (run) {
         const s = t / SECONDS,

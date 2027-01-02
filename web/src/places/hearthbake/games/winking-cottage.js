@@ -2,7 +2,7 @@ import { ALL, lit, next, say } from '../../../town-games/winking-cottage/lights.
 import { FOUND, read } from '../../../town-games/found.ts'
 import { disc, rrect } from '../../../drawing/kit.js'
 import { COTTAGES } from '../town.js'
-import { cottageAt, doorOn } from './cottage.js'
+import { cottageAt, doorOn } from '../../town/cottage.js'
 // The red cottage, whose windows count (specs/games/w04-hearthbake.md HG-1901 to HG-1904).
 export { read }
 const home = cottageAt(COTTAGES.winking),

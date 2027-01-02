@@ -24,20 +24,20 @@ function ring(k, i) {
   k.ball(0, 0.12, 0, 0.135, {
     c: i % 2 ? '#ffd84a' : '#58c24a',
     ink: '#1f4a26',
-    n: 10,
-    m: 7,
+    n: 9,
+    m: 6,
     w: 0.85,
   })
   for (const s of [-1, 1]) k.ball(s * 0.075, 0.015, 0, 0.034, { c: '#d9452f', ink: '#561409', n: 5, m: 3, w: 0.5 }) // prettier-ignore
 }
 function face(k) {
   const red = { c: '#ef5a44', ink: '#561409' }
-  k.ball(0, 0.15, 0, 0.165, { ...red, n: 12, m: 8, w: 0.9 })
+  k.ball(0, 0.15, 0, 0.165, { ...red, n: 11, m: 6, w: 0.9 })
   for (const s of [-1, 1]) {
-    k.ball(s * 0.065, 0.2, 0.125, 0.052, { c: '#ffffff', ink: '#561409', n: 8, m: 6, w: 0.5 })
-    k.ball(s * 0.063, 0.2, 0.168, 0.025, { c: '#17141d', flat: 1, n: 6, m: 4 })
+    k.ball(s * 0.065, 0.2, 0.125, 0.052, { c: '#ffffff', ink: '#561409', n: 7, m: 4, w: 0.5 })
+    k.ball(s * 0.063, 0.2, 0.168, 0.025, { c: '#17141d', flat: 1, n: 5, m: 3 })
     k.rod([s * 0.06, 0.29, 0], [s * 0.12, 0.43, 0.04], 0.014, 5, { ...red, w: 0.5 })
-    k.ball(s * 0.12, 0.44, 0.04, 0.034, { c: '#ffd84a', ink: '#561409', n: 7, m: 5, w: 0.5 })
+    k.ball(s * 0.12, 0.44, 0.04, 0.034, { c: '#ffd84a', ink: '#561409', n: 6, m: 4, w: 0.5 })
   }
   k.path(
     [
@@ -105,7 +105,7 @@ function insect(k) {
     .rx(-Math.PI / 2) // along its back, thick at the shoulders and thin at the tail
   k.lathe(0, 0, 0, [[0.02, 0], [0.05, 0.05], [0.05, 0.14], [0.034, 0.22], [0.038, 0.32], [0.01, 0.46]], 7, { c: '#4a2f3a', ink: '#1d1218', w: 0.7 }) // prettier-ignore
   k.pop()
-  k.ball(0, 0.04, 0.23, 0.07, { c: '#ef5a44', ink: '#561409', n: 9, m: 6, w: 0.7 })
+  k.ball(0, 0.04, 0.23, 0.07, { c: '#ef5a44', ink: '#561409', n: 8, m: 5, w: 0.7 })
   for (const s of [-1, 1]) {
     k.ball(s * 0.035, 0.07, 0.285, 0.018, { c: '#17141d', flat: 1, n: 5, m: 4 })
     k.path(

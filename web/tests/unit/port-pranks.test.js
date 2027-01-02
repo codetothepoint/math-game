@@ -1,5 +1,5 @@
-// specs/games/w04-port-ledger.md PG-801 to PG-806, and specs/town-games.md TG-32 to TG-39: Port Myriad's prank, in the town itself.
-// Its rules are in ./port-games.test.ts.
+// specs/games/w04-port-ledger.md PG-801 to PG-906, and specs/town-games.md TG-32 to TG-39: Port Myriad's pranks, in the town itself.
+// Their rules are in ./port-games.test.ts.
 import { expect, vi } from 'vitest'
 import { makePortLedger } from '../../src/places/port-ledger/port-ledger.js'
 import { inFull, prankStands } from '../prank-stand.js'
@@ -167,6 +167,87 @@ prankStands(
         await beep(2)(g)
         await beep(2)(g)
         expect(says()).toContain('Ring it again!')
+      },
+      30_000,
+    )
+  },
+)
+
+/** A tap on the mailbox, and the time it takes until they are there and have sat down. */
+const mail = (secs) => async (g) => {
+  g.touch()
+  await g.run(secs)
+}
+prankStands(
+  'Pen pals',
+  {
+    ...{ make: makePortLedger, world: 4, town: 'port-ledger', stall: 'ledger' },
+    prank: 'pen-pals',
+    at: [24.4, 18.6, 0],
+    steps: [mail(9), mail(8), mail(8)],
+    says: [
+      'A letter! For us?',
+      'Look, more letters!',
+      'It says hello!',
+      'Mine too!',
+      'Dear Aster, thank you for writing.',
+      'Love, everybody.',
+      'phew',
+    ],
+  },
+  (begin) => {
+    inFull(
+      'PG-903: taps while the gulls are on their way are kept, and hurry them, all the way to the end',
+      async () => {
+        const g = await begin()
+        let secs = 0
+        while (!g.words.includes('It says hello!') && secs < 60) {
+          g.touch()
+          await g.run(1)
+          secs++
+        }
+        expect(secs).toBeLessThan(22)
+        await g.run(12)
+        expect(g.kept['pen-pals']).toBe('1')
+        expect(g.words.filter((w) => w === 'It says hello!')).toHaveLength(1)
+      },
+      30_000,
+    )
+    inFull(
+      'PG-904, TG-37: with AST-3R far off it goes on to its end, those who come have a place each, and everybody goes back',
+      async () => {
+        const g = await begin()
+        await mail(9)(g)
+        const near = g.folk.filter((w) => w.plan).slice(0, 3)
+        near.forEach((w, i) =>
+          Object.assign(w, { x: 24 + i, z: 22, path: [], then: null, rest: 99 }),
+        )
+        await mail(8)(g)
+        g.touch()
+        await g.run(1)
+        g.me.go([...g.probe.town.stalls.ledger.stand])
+        await g.run(14)
+        const came = g.folk.filter((w) => w.lent)
+        expect(came).toHaveLength(2)
+        expect(Math.hypot(came[0].x - came[1].x, came[0].z - came[1].z)).toBeGreaterThan(1)
+        await g.run(16)
+        expect(g.kept['pen-pals']).toBe('1')
+        g.over()
+      },
+      30_000,
+    )
+    inFull(
+      'PG-905: ended while the gulls are in the air, it can be begun again at once',
+      async () => {
+        const g = await begin()
+        for (const secs of [2.5, 4.5, 9]) {
+          await mail(secs)(g)
+          g.crew.close()
+          await mail(9)(g)
+          expect(g.words.filter((w) => w === 'A letter! For us?').length).toBeGreaterThan(0)
+          g.words.length = 0
+          g.crew.close()
+        }
       },
       30_000,
     )

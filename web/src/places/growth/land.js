@@ -213,6 +213,9 @@ export const blocked = (x, z, m) => {
   return Math.abs(u) < w / 2 + 0.3 + m && v < back + m && v > back - 4
 }
 
+/** The small hillside under the rim, where the gates and gardens of Share the water are (./games/share-water.js): the middle of it. */
+export const HILLSIDE = { x: 24.5, z: -17.1, a: -0.12 }
+
 /** The glasshouse at the heart: its middle, and how wide it is from there. Its door faces south. */
 export const GLASS = { x: -0.2, z: -2.5, r: 4 }
 /** Where one stands at its door. */

@@ -266,6 +266,8 @@ export const SPOTS = {
   sea: spotAt(4.5, 10.4, { r: 0.5, from: seen(3.2, 9.8) }),
   /** The ice cream cart, on the green beside Road Crew. */
   ices: spotAt(11.5, 13.6, { r: 1.7, from: seen(9.8, 11.5) }),
+  /** The stump laid for tea, by a tree on the lawn west of the lighthouse. */
+  tea: spotAt(-13.1, 36.8, { r: 1.4, from: seen(-15.1, 35.5) }),
   /** On the sand: the crab's square, and the rock pool. */
   crab: spotAt(43.6, 16.6, { r: 2, from: seen(45.4, 14) }),
   pool: spotAt(50, 15.6, { r: 1.7, from: seen(48.6, 12.8) }),

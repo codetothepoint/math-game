@@ -13,7 +13,7 @@ const PORT = { world: 4, id: 'port-ledger', buildTown, setOut }
 theyStand(
   'Port Myriad',
   {
-    ...{ ...PORT, buildCountry, props: PROPS, many: 8, yaw: YAW },
+    ...{ ...PORT, buildCountry, props: PROPS, many: 9, yaw: YAW },
     ...{ stops: LOOKOUTS, carts: [QUAYSIDE, PLATFORM] },
   },
   (at) => {

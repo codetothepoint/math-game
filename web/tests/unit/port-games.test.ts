@@ -6,6 +6,7 @@ import * as dock from '../../src/town-games/dock-ropes/ropes.ts'
 import * as yard from '../../src/town-games/free-cat/yard.ts'
 import * as gulls from '../../src/town-games/fussy-gulls/gulls.ts'
 import * as count from '../../src/town-games/lost-count/count.ts'
+import * as mail from '../../src/town-games/pen-pals/letters.ts'
 import * as buoys from '../../src/town-games/ringing-buoys/buoys.ts'
 
 /** The same numbers every time. */
@@ -347,5 +348,39 @@ describe('Lost count', () => {
       expect(count.ring(c)).toBe(c)
       expect(count.layers(count.lose(c))).toBe(0)
     }
+  })
+})
+
+describe('Pen pals', () => {
+  it('Proof 8: one letter goes and three come, then three and nine, then nine and twenty-seven', () => {
+    let p = mail.NEW
+    const seen: number[][] = []
+    while (!mail.over(p)) {
+      p = mail.answer(p)
+      const went = p.out
+      p = mail.arrive(p)
+      seen.push([went, p.here])
+    }
+    expect(seen).toEqual([
+      [1, 3],
+      [3, 9],
+      [9, 27],
+    ])
+    expect(mail.answer(p)).toBe(p)
+    expect(mail.arrive(p)).toBe(p)
+  })
+  it('PG-903: a tap while they are on their way counts once, when they are there, and not for the last lot', () => {
+    let p = mail.answer(mail.NEW)
+    p = mail.answer(mail.answer(p))
+    expect(p).toEqual({ out: 1, here: 0, wanted: true })
+    expect(mail.arrive(p)).toEqual({ out: 0, here: 3, wanted: true })
+    const last = { out: 9, here: 0, wanted: false }
+    expect(mail.answer(last)).toBe(last)
+  })
+  it('PG-902, PG-903: every letter has a place of its own, the first three on a sill each, the first nine at one house', () => {
+    expect(mail.PLACES).toHaveLength(mail.MOST)
+    expect(new Set(mail.PLACES.map((q) => `${q.on} ${q.part} ${String(q.n)}`)).size).toBe(27)
+    expect(new Set(mail.PLACES.slice(0, 3).map((q) => q.part)).size).toBe(3)
+    expect(mail.PLACES.slice(0, 9).every((q) => q.on === 'gold')).toBe(true)
   })
 })
