@@ -74,7 +74,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 - GF-24: **How the menu opens and closes** **(played, Dec 25)**. The panel drops from its button, which turns into an X. The X or a touch anywhere outside closes it. In a stall that touch also does what it would have done, so the round stays live behind it; the chevron is the exception, in a stall as everywhere else: with the menu open it only closes the menu (GF-22). The sections, in order:
   1. **Sound**, everywhere: TS-40.
   2. **Grade**, on the star chart of a saved game only: GF-34.
-  3. **About**, on the start menu only **(proposal)**: the version.
+  3. **About**, on the start menu only **(proposal)**: the version, and under it who the game belongs to, in the words and years of `LICENSE.md`: "© 2026–2027 Scott Flesher. All rights reserved." **(owner, Jan 1, 2027: a line that players can see)**.
 
   The developer build has a section more, with its switches and the way to the build harness (`specs/developer-build.md`).
 
@@ -108,7 +108,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 7. New, with a saved game, asks first, and Keep my game changes nothing. Start new and then the chevron, before a grade is picked, changes nothing either.
 8. In Explore, Tessera and Equilibria stand in front of the galaxy's fog in full color, as small as the other ten, which lie in it with no name and say "Not built yet". On World 4's map there is no fog. In Octus Valley every shop opens, and tapping the sliding picture or the ducks says that they are fast asleep until your own game. After playing there, in the Bakery, Resume still has the saved game and the town's games as they were.
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
-10. On the start menu, the menu's About section shows the version. Nothing there or anywhere else leads to the build harness or to a switch that opens places.
+10. On the start menu, the menu's About section shows the version and the copyright line. Nothing there or anywhere else leads to the build harness or to a switch that opens places.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
 12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. In either town, rolling back to the landing stage and tapping the steamer goes aboard and out to the map (TS-55). Resume goes to whichever town was played last.
 13. On the star chart Equilibria is in full color. **Land here** lands AST-3R at its spaceport, where a tap on Halflife Hollow and **Ride there** takes a cable car over the lake to the town's rim. AST-3R rolls down the road, or along the rim, to the Culture Room and in, and a round plays. The chevron, or the cable car, goes back out to the map, and from there the ship flies back to Tessera. (In Explore, or a game started in grade 9.)

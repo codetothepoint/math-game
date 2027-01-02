@@ -123,7 +123,13 @@ export function createBar(
     'section',
     { class: 'about', 'aria-label': 'About' },
     el('h2', {}, 'About'),
-    el('p', {}, `Version ${BUILD_INFO.version} (${BUILD_INFO.commit})`),
+    el(
+      'p',
+      {},
+      `Version ${BUILD_INFO.version} (${BUILD_INFO.commit})`,
+      el('br', {}),
+      '© 2026–2027 Scott Flesher. All rights reserved.', // LICENSE.md has the same years
+    ),
   )
   panel.append(
     el(
