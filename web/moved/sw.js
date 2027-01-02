@@ -1,13 +1,14 @@
 // The worker of the game's old address (specs/platform/web/README.md "The old address"). It answers
-// everything here from its own copy, whether or not anything is still served at this address.
-const CACHE = 'mg-moved'
+// everything here from its own copy, whether or not anything is still served at this address. A copy of it
+// serves the developer build's old address, dev/, and each keeps to its own caches.
+const CACHE = `mg-moved-${self.registration.scope}`
 const SEEN = './seen' // kept in CACHE once the page has been shown on this device
-const FILES = ['./', './moved.css', './moved.js', './icons/icon-192.png']
+const FILES = ['./', '/math-game/moved.css', '/math-game/moved.js', '/math-game/icons/icon-192.png']
 const here = self.registration.scope
 const anyRevision = { ignoreSearch: true }
 
 const oldCaches = async () =>
-  (await caches.keys()).filter((n) => n.startsWith('mg-harness-precache-') && n.endsWith(here))
+  (await caches.keys()).filter((n) => /^mg(dev)?-harness-precache-/.test(n) && n.endsWith(here))
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -27,11 +28,16 @@ self.addEventListener('message', (event) => {
 })
 
 async function tidy() {
+  // A copy of the old game that is still open goes on needing its files: another time, then.
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  if (open.filter(({ url }) => url.startsWith(here)).length > 1) return
   await (await caches.open(CACHE)).put(SEEN, new Response('yes'))
   for (const name of await oldCaches()) await caches.delete(name)
-  if (!(await caches.has('mg-music'))) return
-  const music = await caches.open('mg-music')
-  for (const { url } of await music.keys()) if (url.startsWith(here)) await music.delete(url)
+  for (const name of ['mg-music', 'mgdev-music']) {
+    if (!(await caches.has(name))) continue
+    const music = await caches.open(name)
+    for (const { url } of await music.keys()) if (url.startsWith(here)) await music.delete(url)
+  }
 }
 
 /** The old game's own copy of a file, while the page hasn't been seen. */
@@ -47,7 +53,11 @@ async function page() {
   const cache = await caches.open(CACHE)
   if (!(await cache.match(SEEN))) {
     // Updated behind the old game's back: with no network, that game is still what opens.
-    const online = await fetch(here, { method: 'HEAD', cache: 'no-store' }).then(
+    const online = await fetch(here, {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    }).then(
       () => true,
       () => false,
     )
@@ -59,7 +69,9 @@ async function page() {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || !request.url.startsWith(here)) return
+  const { origin } = new URL(request.url)
+  if (request.method !== 'GET' || origin !== self.location.origin) return
+  if (request.mode === 'navigate' && !request.url.startsWith(here)) return
   event.respondWith(
     request.mode === 'navigate'
       ? page()

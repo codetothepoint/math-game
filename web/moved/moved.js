@@ -2,8 +2,13 @@
 // worker in place, so that an installed copy still says where the game went once nothing is
 // served here any more, and then, in a browser's tab, goes on to the new address by itself. An
 // installed copy stays and shows the page, because the new icon has to be added by hand.
+// The developer build's old address (dev/) has a copy of this page and its worker, and leads to that build's new one.
+const NEW = location.pathname.startsWith('/math-game/dev/')
+  ? '/countless-worlds/dev/'
+  : '/countless-worlds/'
 const go = document.getElementById('go')
-go.href += location.hash
+go.href = NEW + location.hash
+document.getElementById('address').textContent = `codetothepoint.github.io${NEW}`
 
 const settled = (async () => {
   if (!('serviceWorker' in navigator)) return

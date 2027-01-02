@@ -35,10 +35,13 @@ jobs:
       - name: The new address has the game
         run: curl --fail --silent --show-error --location https://codetothepoint.github.io/countless-worlds/ | grep --quiet 'id="boot"'
 
-      - name: Take the page
+      - name: The page, and a copy of it for the developer build's old address
+        run: mkdir site && cp -r web/moved/. site/ && cp -r web/moved site/dev
+
+      - name: Take them
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: web/moved
+          path: site
 
       - name: Deploy to GitHub Pages
         id: deployment

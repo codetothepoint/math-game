@@ -29,13 +29,14 @@ const TYPES: Record<string, string> = {
 
 let server: Server
 let origin = ''
-let served: 'old game' | 'moved' | 'nothing' = 'old game'
+let served: 'old game' | 'moved' | 'nothing' | 'no answer' = 'old game'
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
     void (async () => {
       const path = new URL(req.url ?? '/', 'http://x').pathname
-      const file = path.replace(/^\/(?:math-game|countless-worlds)\//, '') || 'index.html'
+      const file = path.replace(/^\/(?:math-game|countless-worlds)\/(?:dev\/)?/, '') || 'index.html'
+      if (served === 'no answer') return
       let body: string | Buffer | undefined
       if (path === '/countless-worlds/') body = '<title>New game</title>'
       else if (path.startsWith('/math-game/') && served === 'old game') body = OLD_GAME[file]
@@ -125,6 +126,40 @@ test('a tab goes on to the new address by itself, with the saved game', async ({
   await page.goto(`${origin}/math-game/#/about`)
   await expect(page).toHaveURL(`${origin}/countless-worlds/#/about`)
   expect(await page.evaluate(() => localStorage.getItem('mg-game'))).toBe(SAVE)
+})
+
+test('the developer build’s old address leads to its new one, and stays there when nothing is served', async ({
+  page,
+}) => {
+  await installed(page)
+  served = 'moved'
+  await page.goto(`${origin}/math-game/dev/`)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect.poll(async () => (await cached(page)).some((c) => c.endsWith('/seen'))).toBe(true)
+  served = 'nothing'
+  await page.goto('about:blank')
+  await page.goto(`${origin}/math-game/dev/`)
+  await expect(page).toHaveTitle('The game has moved')
+  await expect(page.locator('.go')).toHaveCSS('border-radius', '999px') // its styles are there too
+  await expect(page.getByText('github.io/countless-worlds/dev/')).toBeVisible()
+  await expect(page.locator('#go')).toHaveAttribute('href', '/countless-worlds/dev/')
+})
+
+test('a network that never answers still shows something within a few seconds', async ({
+  page,
+}) => {
+  await installed(page)
+  await played(page)
+  served = 'moved'
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    await registration?.update()
+    while (!registration?.waiting) await new Promise((done) => setTimeout(done, 50))
+  })
+  await page.goto('about:blank')
+  await page.waitForTimeout(500)
+  served = 'no answer'
+  expect(await open(page)).toBe('Old game')
 })
 
 test('updated behind its back, a copy opened offline is still the old game, and online says it moved', async ({
