@@ -43,10 +43,14 @@ export function letters(): () => void {
   let [size, byHand] = [16, false]
   // The same few words are measured over and over: how wide each is at a size of 1.
   const known = [new Map<string, number>(), new Map<string, number>()] as const
+  const fonts = new Map<string, readonly [size: number, byHand: boolean]>()
   const ruler = {
     set font(f: string) {
-      size = parseFloat(/([\d.]+)px/.exec(f)?.[1] ?? '16')
-      byHand = f.includes('Kalam')
+      const one =
+        fonts.get(f) ??
+        ([parseFloat(/([\d.]+)px/.exec(f)?.[1] ?? '16'), f.includes('Kalam')] as const)
+      fonts.set(f, one)
+      ;[size, byHand] = one
     },
     measureText(t: string) {
       const all = known[byHand ? 1 : 0]
@@ -233,9 +237,11 @@ export async function tidy(): Promise<void> {
   // nothing: a file that opens a shop a thousand times would keep them all.
   await new Promise((done) => setTimeout(done))
 }
+/** 20 pictures a second: the longest step a stall takes at once (stage.ts), so the fewest pictures it has to hold up with. */
+const FRAME = 50
 export function run(seconds: number): void {
-  for (let i = 0; i < seconds * 50; i++) {
-    clock += 20
+  for (let left = Math.ceil(seconds * 50 - 1e-9) * 20; left > 0; left -= FRAME) {
+    clock += Math.min(FRAME, left)
     const now = frames
     frames = []
     for (const f of now) f(clock)

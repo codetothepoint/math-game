@@ -1,0 +1,1626 @@
+{
+  "bakery-layout.test.ts": [
+    "EQ-#: the board while a card is over it > a drop writes exactly what the @ equation showed, scrolled boards included"
+  ],
+  "bakery-more.test.ts": [
+    "BK-#: a faint plus and blank stand beside the only card, and go once there are two"
+  ],
+  "beep.test.js": [
+    "TG-#: a dare nobody asked for waits until nothing has been told for three seconds",
+    "TG-#: in Explore > AST-#R doesn’t beep, and the children dare nobody: a tap shows their name, as on anyone else",
+    "the beep > GF-#, TG-#, TG-#: a child who has a dare is in the list by name, and what is said is read out",
+    "the beep > TG-#, GF-#: B is the same, and so is its name in the list of places",
+    "the beep > TG-#: at # by # no bubble covers another, however close together people stand who speak at once",
+    "the beep > TG-#: the third time, the same person beeps back",
+    "the beep > TG-#: what happens at one go is read out together, and the last of it doesn’t take the place of the rest",
+    "the beep > TG-#: whoever is within four and a half units or so looks round, smiles and hops; nobody further off",
+    "the beep > TG-#: with less movement asked for nobody hops, and the ring stands still and goes"
+  ],
+  "bulk-bins.test.ts": [
+    "bulk-bins, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the trough > BB-#, BB-#: the ruler says pounds, and so does what was short or left, clear of everything"
+  ],
+  "calculator-panel.test.ts": [
+    "the calculator in the Timber Lab > HS-#: stays where it was dragged, put away and got back too, in # by #"
+  ],
+  "calculator.test.ts": [
+    "against exact arithmetic (§#) > HS-#: a rule typed as it is written comes to its true number, on every board of the Timber Lab",
+    "against exact arithmetic (§#) > and on both cards of the Rumor Mill, on every day"
+  ],
+  "clock-tower.test.ts": [
+    "clock-tower, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the clock (CL §#) > CL-#: the hand has a grip, and an arrow each way until it is turned",
+    "the clock (CL §#) > SH-#: no letters are too @ to read while the player works",
+    "the result (CL §#) > CL-#: after a miss each row has its name, clear of every number and sign, and after a right one neither",
+    "the result (CL §#) > CL-#: every arc of the player’s row is true, and where the rows part is always in it",
+    "the result (CL §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "the result (CL §#) > is over soon enough",
+    "the words > TS-#: its button has a place of its own in every window",
+    "what is whose at level # (CL-#) > it is the owl that moves, and no nest has been tried: arrows, a shuffle and question marks",
+    "what is whose at level # (CL-#) > its arrows are clear of every nest and at none, in any window, whatever the round",
+    "what is whose at level # (CL-#) > no nest’s own # px are in another’s, in any of the five windows, whatever the round"
+  ],
+  "closed.test.js": [
+    "TG-#: in Explore what there is to play with is asleep > awake, none of their names say so",
+    "TG-#: in Explore what there is to play with is asleep > cogsworth: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > cogsworth: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > compass-point: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > compass-point: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > fairgrounds: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > fairgrounds: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > growth: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > growth: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > hearthbake: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > hearthbake: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > port-ledger: a finger on any of them, and on whatever else answers one, sets nothing off",
+    "TG-#: in Explore what there is to play with is asleep > port-ledger: every one of them says so, by name, and nothing of it happens",
+    "TG-#: in Explore what there is to play with is asleep > the stones of the @ take no notice of wheels or a finger, and say that they sleep",
+    "TS-#: a closed shop > by a tap on the shop or its board, or by name, AST-#R goes to look at the board, and never in",
+    "TS-#: a closed shop > cogsworth: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > compass-point: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > fairgrounds: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > growth: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > hearthbake: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > nobody in the town goes in there, or stops at its counter, and nobody waits for ever",
+    "TS-#: a closed shop > opens as soon as AST-#R comes out of the one it waited on",
+    "TS-#: a closed shop > port-ledger: whichever shop it is, its board has a place beside the way to its door, which stays free",
+    "TS-#: a closed shop > the game left in a stall that is closed now starts outside it",
+    "TS-#: where a road is closed > a lantern more is lit when AST-#R is out of a shop, and the last one opens the road",
+    "TS-#: where a road is closed > cogsworth, to fairgrounds: the bar is where the road ends for AST-#R, the board beside it, and the fog beyond",
+    "TS-#: where a road is closed > cogsworth: a tap on the bar or the board, or its name, opens what it says; nobody gets past",
+    "TS-#: where a road is closed > compass-point, to fairgrounds: the bar is where the road ends for AST-#R, the board beside it, and the fog beyond",
+    "TS-#: where a road is closed > compass-point: a tap on the bar or the board, or its name, opens what it says; nobody gets past",
+    "TS-#: where a road is closed > hearthbake, to cogsworth: the bar is where the road ends for AST-#R, the board beside it, and the fog beyond",
+    "TS-#: where a road is closed > hearthbake: a tap on the bar or the board, or its name, opens what it says; nobody gets past",
+    "TS-#: where a road is closed > port-ledger, to compass-point: the bar is where the road ends for AST-#R, the board beside it, and the fog beyond",
+    "TS-#: where a road is closed > port-ledger: a tap on the bar or the board, or its name, opens what it says; nobody gets past",
+    "TS-#: where a road is closed > where a road is that it has no place for is closed, nothing is built",
+    "TS-#: where a road is closed > where no road is closed, nothing is built",
+    "TS-#: where a road is closed > with motion reduced it is @ at once"
+  ],
+  "coin-counter.test.ts": [
+    "coin-counter, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the prize machine > CC-#, CC-#: coins go in by taps, drags and a held finger, and come back from the tray (@)",
+    "the prize machine > CC-#: a dozen prizes, never one twice running",
+    "the prize machine > CC-#: a tap on the tray gives back the sort of coin that lies there",
+    "the prize machine > CC-#: the lever pays: a tap on it or a pull down is Submit, and until Submit is live it does nothing"
+  ],
+  "counting-house.test.ts": [
+    "counting-house, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the result (CH §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "what things are called (TS-#) > CH-#: the boards over a hold say which loads can’t be lifted, inside that hold",
+    "what things are called (TS-#) > CH-#: the card says that the number is all it got, clear of its digits",
+    "what things are called (TS-#) > CH-#: the flag names the yellow boat, and the boat says what its number counts",
+    "where things are > SH-#: every letter is at least # dp, at play and on the card"
+  ],
+  "culture-layout.test.ts": [
+    "CR-#, CR-#, CR-#: what the player has to know is there to read > in a window of # by #",
+    "CR-#, CR-#: the bar says how long it has, as fully as there is room for > in a window of # by #",
+    "CR-#, CR-#: the goal, what is asked and the result fit on their card > in a window of # by #",
+    "CR-#, CR-#: the goal, what is asked and the result fit on their card > in a window of # by #, less its edges",
+    "CR-#: no number is nearer another dot than its own, nor on what is needed > in a window of # by #",
+    "CR-#: so it is in every window in between, whatever the round can come to",
+    "CR-#: the brackets stand round the exponent, well over the middle of the #, and all of it is on its card and stays where it is > in a window of # by #",
+    "CR-#: the brackets stand round the exponent, well over the middle of the #, and all of it is on its card and stays where it is > in a window of # by #, less its edges",
+    "CR-#: the time under the flask covers no part of another",
+    "CR-#: yesterday’s numbers can be read whatever is plotted > and in a @ or a @ window no mark that halves back lies under one",
+    "CR-#: yesterday’s numbers can be read whatever is plotted > stand on top of every mark, line and flask",
+    "nothing that is written touches anything else that is > in a window of # by #",
+    "the last try and the words on the hatching > CR-#: Again shows what every flask came to that missed, whatever is plotted",
+    "the last try and the words on the hatching > CR-#: a round that is right shows ×# at least once, but at level #",
+    "the last try and the words on the hatching > CR-#: “too many” makes way for a curve, tonight’s or the last try’s",
+    "the numbers on the glass > CR-#, CR-#: at level # a number is on neither curve and nearer no dot than its own",
+    "the numbers on the glass > CR-#, CR-#: at level # the higher of what the two came to is the upper number",
+    "the numbers on the glass > CR-#: what it came to is always on the glass, whatever the round and the window",
+    "the numbers on the glass > CR-#: yesterday’s are all there, and never touch, nor does a mark’s number touch them"
+  ],
+  "culture-room.test.ts": [
+    "a round (§#) > CR-#: the goal and what is asked stay until the result, which takes their place, and are back with Again",
+    "a round (§#) > CR-#: what is known about a flask goes when the night begins, where it is on a tag beside it",
+    "culture-room, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "culture-room, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "what happens (§#) > CR-#: at level # the wait comes off the minutes, and one that never woke is not what is needed",
+    "what happens (§#) > SH-#: hurried or not, it ends the same",
+    "what happens (§#) > plays level # to right and to every not yet"
+  ],
+  "dock-layout.test.ts": [
+    "LD-#: what the leftovers’ scenes show > bricks: never more of them than there were trucks for each crate, and one plate for each of the others",
+    "LD-#: what the leftovers’ scenes show > letters: never more of them than there were trucks for each crate, and one plate for each of the others",
+    "LD-#: what the leftovers’ scenes show > oranges: never more of them than there were trucks for each crate, and one plate for each of the others",
+    "Loading Dock's layout, @, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, @, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, @, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, @, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, @, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, @, @, whole > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, @, @, whole > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, @, @, whole > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, @, @, whole > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, @, @, whole > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, @, @, with insets > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, @, @, with insets > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, @, @, with insets > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, @, @, with insets > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, @, @, with insets > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, @, half the screen > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, @, half the screen > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, @, half the screen > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, @, half the screen > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, @, half the screen > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a @ @, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a @ @, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a @ @, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a @ @, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a @ @, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a @ phone > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a @ phone > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a @ phone > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a @ phone > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a @ phone > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a @ phone, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a @ phone, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a @ phone, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a @ phone, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a @ phone, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a @ phone, under its browser’s bars > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a @ phone, under its browser’s bars > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a @ phone, under its browser’s bars > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a @ phone, under its browser’s bars > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a @ phone, under its browser’s bars > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a @, #:# > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a @, #:# > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a @, #:# > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a @, #:# > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a @, #:# > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a big screen > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a big screen > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a big screen > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a big screen > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a big screen > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, a phone, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, a phone, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, a phone, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, a phone, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, a phone, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, an older phone > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, an older phone > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, an older phone > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, an older phone > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, an older phone > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, an older phone, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, an older phone, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, an older phone, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, an older phone, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, an older phone, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, the smallest phone > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, the smallest phone > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, the smallest phone > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, the smallest phone > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, the smallest phone > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left",
+    "Loading Dock's layout, the smallest phone, @ > CW-#, LD-#: everything on the docket stays on its paper, at any moment, and can be read",
+    "Loading Dock's layout, the smallest phone, @ > LD-#, LD-#: from pull to end every crate is somewhere, once, and the signs and the piles end where they stand at rest",
+    "Loading Dock's layout, the smallest phone, @ > LD-#: every truck, the platform, Mary, the piles and their signs are in view and apart, whatever is left",
+    "Loading Dock's layout, the smallest phone, @ > LD-#: whatever is lifted, the crates stay in their truck and on the platform, none is too @ to see, and a hundred is ten tens",
+    "Loading Dock's layout, the smallest phone, @ > §#: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left"
+  ],
+  "dock-play.test.ts": [
+    "LD-#: the leftovers, played > LD-#: where no sign is chosen for a while, all that stand glow, together",
+    "LD-#: the leftovers, played > bricks: the two that are silly play and go, and then the one that fits",
+    "LD-#: the leftovers, played > letters: the two that are silly play and go, and then the one that fits",
+    "LD-#: the leftovers, played > none of the nine blocks the next load, at any moment, for two trucks or nine",
+    "LD-#: the leftovers, played > oranges: the two that are silly play and go, and then the one that fits",
+    "LD-#: the leftovers, played > within a visit a different cargo comes each time",
+    "LD-#: the plates, played > LD-#, LD-#: by keyboard alone: to the largest wheel, the space bar sends, and after a miss the wheels again",
+    "LD-#: the plates, played > LD-#, LD-#: the signs say what is there at every moment of any game, and the plates nothing till the end: # for #",
+    "LD-#: the plates, played > LD-#, LD-#: where nothing is done at the plates something points, and nothing is set or sent",
+    "LD-#: the plates, played > LD-#, LD-#: written at once it is right at first try, with paper bits where no pull was too many",
+    "LD-#: the plates, played > a number that is off: nothing leaves, a truck is counted until a wheel is touched, and Send waits for another",
+    "LD-#: the plates, played > nothing drawn, read out or named gives the answer before the player has written it",
+    "LD-#: the plates, played > whenever the number that was off stands there again, so does the reason, and a press on the grey Send brings it back",
+    "Loading Dock and the game around it > TS-#: says once that the result is there, after the star it earned (reduce motion: false)",
+    "Loading Dock and the game around it > TS-#: says once that the result is there, after the star it earned (reduce motion: true)",
+    "Loading Dock, played > LD-#, LD-#: the signs and the plates say what is there at every moment of any game, and add up: # for #",
+    "Loading Dock, played > LD-#: four pulls for two digits are right at first try, five are a miss, and nobody is told",
+    "Loading Dock, played > LD-#: in a new window in the middle of a lift, @ and big again, it still plays",
+    "Loading Dock, played > LD-#: on the first round the @ hand shows the lever, then the wheel, and comes back after a while",
+    "Loading Dock, played > LD-#: what an older game kept still opens: the good lifts count, and one with no more to share ends by itself",
+    "Loading Dock, played > opens and plays in a window of # x #, whatever the boat brought",
+    "level #, in every window > opens and plays at # x #, whatever the boat brought"
+  ],
+  "equation.test.ts": [
+    "the written equation (EQ-# to EQ-#, EQ-#) > gives every placed plus its own slot beside it, in any order of drops (EQ-#)"
+  ],
+  "eulerwick-bounce.test.ts": [
+    "bouncing light, up close > CO-#, TG-#: every board can be done with keys alone, another beast each time, and then the first again",
+    "bouncing light, up close > CO-#: in a window of #,# a mirror goes with the finger to the place it is let go over",
+    "bouncing light, up close > TG-#: places, slots and mirrors are a finger @ in every window"
+  ],
+  "eulerwick-games-play.test.js": [
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Bouncing light, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Fold and snip, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Lamplighter, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Right turns only, it opens, and leaving has AST-#R beside it",
+    "its surprises, at play > TG-#, CO-#: in a window of #,# the gulls are in sight from beside the tent, and never stir unseen at its door",
+    "its surprises, at play > TG-#, TG-#: each goes off by name wherever AST-#R is, and says what happened",
+    "its surprises, at play > TG-#: a tap on each of them in the town sets it off"
+  ],
+  "eulerwick-games.test.ts": [
+    "what lies on the green > CO-#: each shop of the town is beside its own circle, and hides neither another nor Lewis",
+    "what lies on the green > CO-#: on map # every lamp stands on the edge of its own lane, near its middle"
+  ],
+  "eulerwick-lamps.test.ts": [
+    "each of them > TG-#, GF-#: Lamplighter has nothing smaller than a finger or off the window",
+    "each of them > TG-#, GF-#: Lamplighter is drawn right to the edges in every window shape",
+    "lamplighter, up close > CO-#, TG-#: every map can be done with keys alone, and after the last the first comes round",
+    "lamplighter, up close > CO-#: in a window of #,# a flick is a walk, and the lane is the one under the finger",
+    "lamplighter, up close > CO-#: in a window of #,# taps on corners walk, light lamps, and finish",
+    "lamplighter, up close > TG-#: in a window of # by # circles have a finger’s breadth to themselves"
+  ],
+  "eulerwick-lessons.test.ts": [
+    "the pictures of Eulerwick’s lessons > TS-#: what is written keeps to the picture and is on no other, at surveyors-tent"
+  ],
+  "eulerwick-letters.test.ts": [
+    "in a window of #,# > CO-#, CO-#, CO-#: what Fold and snip says can be read, on the folds’ cards too",
+    "in a window of #,# > CO-#, CO-#, CO-#: what Right turns only says can be read",
+    "in a window of #,# > CO-#, CO-#: what Bouncing light says can be read, whoever comes out",
+    "in a window of #,# > CO-#: what Lamplighter says can be read"
+  ],
+  "eulerwick-play.test.js": [
+    "Eulerwick > GF-#: a stall out in the @ opens once it is built, and gives the town back",
+    "Eulerwick > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Eulerwick > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Eulerwick > GF-#: the keeper of a stall that isn’t built yet greets AST-#R and says so",
+    "Eulerwick > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Eulerwick > TS-#: AST-#R goes in at the door of glass, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: AST-#R goes in at the door of kites, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: AST-#R goes in at the door of light, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: AST-#R goes in at the door of ramp, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: AST-#R goes in at the door of roads, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: AST-#R goes in at the door of tent, which swings @ and shut, and out again",
+    "Eulerwick > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Eulerwick > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Eulerwick > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name"
+  ],
+  "eulerwick-pranks.test.js": [
+    "Which way to the sea? > CO-#, CO-#: pushed every # seconds, nobody tells of where it pointed before, and Elijah waits for the cat",
+    "Which way to the sea? > CO-#, CO-#: the flag is in its holder, then at AST-#R’s back wherever it goes, and then in its holder again (calm: false)",
+    "Which way to the sea? > CO-#, CO-#: the flag is in its holder, then at AST-#R’s back wherever it goes, and then in its holder again (calm: true)",
+    "Which way to the sea? > CO-#: a tap while it is turning is no more, and pushes one after another are enough",
+    "Which way to the sea? > CO-#: nowhere near the sea it is over after a minute and a half all the same, and has been a lovely walk",
+    "Which way to the sea? > CO-#: they follow in a line, each behind the one before, and stop where AST-#R stops",
+    "Which way to the sea? > CO-#: two to four of them come along each time, to where it points and never off the level ground",
+    "Which way to the sea? > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Which way to the sea? > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Which way to the sea? > TG-#: Chandra dares the player",
+    "Which way to the sea? > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Which way to the sea? > TS-#: with less movement asked for, it plays to its end all the same"
+  ],
+  "eulerwick-props.test.js": [
+    "Eulerwick’s games in the town > TG-#, TG-#: AST-#R can get near enough to each for it to stir",
+    "Eulerwick’s games in the town > TG-#, TG-#: each is in plain sight from the usual view and a little to either side, and the cart and the table from half of the way round",
+    "Eulerwick’s games in the town > TG-#, TS-#: on foot, on wheels or pushing a pram, everyone can still go wherever they could",
+    "Eulerwick’s games in the town > TG-#: none stands in anything else",
+    "Eulerwick’s surprises > TG-#, TG-#: each goes off at once, says so, and keeps that it has been found"
+  ],
+  "eulerwick-rights.test.ts": [
+    "Right turns only, up close > CO-#, CO-#: in a window of #,# taps on the arrows deliver every order",
+    "Right turns only, up close > CO-#: the card says that straight on is fine, and its sign is on a post, not round like an arrow to touch",
+    "Right turns only, up close > CO-#: what is said of a place is where it lies in the window, also where a @ one has the town on its side",
+    "Right turns only, up close > TG-#: in a @ window each of its two signs has a finger’s room of its own",
+    "each of them > TG-#, GF-#: Right turns only is drawn right to the edges in every window shape"
+  ],
+  "eulerwick-snip.test.ts": [
+    "fold and snip, up close > CO-#, CO-#: in a window of #,# a fold is chosen, and what is wrong is shown and can be put right",
+    "fold and snip, up close > CO-#, TG-#: every picture can be made with keys alone, each looks like itself, and then the first again",
+    "fold and snip, up close > CO-#: in a window of #,# taps snip squares out and put them back, till the snips are gone"
+  ],
+  "eulerwick-view.test.js": [
+    "Eulerwick: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Eulerwick: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Eulerwick: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Eulerwick: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Eulerwick: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Eulerwick: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Eulerwick: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Eulerwick: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Eulerwick: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once"
+  ],
+  "eulerwick-walks.test.js": [
+    "Eulerwick: how long it takes > §#: next door is five or six seconds away, and the farthest twelve"
+  ],
+  "eulerwick.test.js": [
+    "nothing cuts through anything > AD-#: whatever stands in town stands clear of everything else",
+    "the twelve lanes (TS-#): an octahedron, flattened > none crosses another, nor another door’s apron",
+    "what is written in it > AD-#, AD-#: from the usual view and from behind, every name is there, whole",
+    "where people go > nobody can stand in a shop, over the edge of the cliff or in the water",
+    "where people go > nothing solid stands on a lane, on an apron or on another way"
+  ],
+  "evenwheel-close.test.ts": [
+    "the busy bee, up close > CG-#, TG-#: every garden can be done with keys alone, and after the last the first comes round",
+    "the busy bee, up close > TG-#: every flower has a finger’s breadth to itself, also in the biggest garden and the smallest window",
+    "the cog bench, up close > CG-#, TG-#: every bench can be done with keys alone, and the names say what each peg is good for",
+    "the cog bench, up close > TG-#: a peg’s name is true of a cog that can be put there: the one picked, or one in the tray",
+    "the dove rows, up close > CG-#: with a flock picked, a tap anywhere in a free hole puts it there, also right beside one that sleeps",
+    "the dove rows, up close > TG-#: flocks that wait lie a finger’s breadth from each other, and clear of the holes",
+    "the party tables, up close > CG-#, TG-#: every party can be seated with keys, and the squares say which tables they are beside",
+    "who shares a @ at the party tables > CG-#: at an inner corner no chair stands in another, and nobody covers anybody, whatever is on their heads"
+  ],
+  "evenwheel-games.test.ts": [
+    "proof #: the dove rows > CG-#, CG-#, CG-#: a thousand made ones have as many doves as holes, come out, and not with the biggest first",
+    "proof #: the dove rows > CG-#, CG-#: a later evening is only read if one could have been made like it, and it comes out",
+    "proof #: the number wall > CG-#: for any place on the wall the tile that answers is the nearest, and off it none does",
+    "proof #: the party tables > CG-#, CG-#: every party has a group of its tables with a chair for everybody and none empty, on both lawns"
+  ],
+  "evenwheel-play.test.js": [
+    "AD-#: Evelyn jumps in one arc from each tooth to the next, her shadow stays on the ground, and under reduce motion she keeps to it",
+    "Evenwheel at play, with its games in it > GF-#: a stall out in the @ opens once it is built, and gives the town back",
+    "Evenwheel at play, with its games in it > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Evenwheel at play, with its games in it > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Evenwheel at play, with its games in it > GF-#: the keeper of a stall that isn’t built yet greets AST-#R and says so",
+    "Evenwheel at play, with its games in it > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Evenwheel at play, with its games in it > TS-#: AST-#R goes in at the door of clock, which swings @ and shut, and out again",
+    "Evenwheel at play, with its games in it > TS-#: AST-#R goes in at the door of garden, which swings @ and shut, and out again",
+    "Evenwheel at play, with its games in it > TS-#: AST-#R goes in at the door of hall, which swings @ and shut, and out again",
+    "Evenwheel at play, with its games in it > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Evenwheel at play, with its games in it > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Evenwheel at play, with its games in it > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name",
+    "Evenwheel at play, with its games in it: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Evenwheel at play, with its games in it: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Evenwheel at play, with its games in it: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Evenwheel at play, with its games in it: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Evenwheel at play, with its games in it: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Evenwheel at play, with its games in it: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Evenwheel at play, with its games in it: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Evenwheel at play, with its games in it: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Evenwheel at play, with its games in it: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once",
+    "TG-#: beside the tower’s door, in a window of # by #, the whole of the clock’s face is on the screen, and the mouse on top of it",
+    "all ten people are here, and nobody stands in anything",
+    "getting there > TS-#, GF-#: AST-#R comes ashore where the town’s ride is, looking at the town, and a game begins at its start",
+    "its games, at play > CG-#: a tap on any of its tiles, on the frame round them or on the flowers sends AST-#R to the wall, and it opens",
+    "its games, at play > CG-#: a tap on the clock’s face starts the mouse, and so does one on its hole",
+    "its games, at play > CG-#: a tap on the pool, on the pump or on its handle brings somebody",
+    "its games, at play > TG-#, TG-#, TG-#: from the boat AST-#R rolls to Busy bee, it opens, and leaving has AST-#R beside it",
+    "its games, at play > TG-#, TG-#, TG-#: from the boat AST-#R rolls to Cog bench, it opens, and leaving has AST-#R beside it",
+    "its games, at play > TG-#, TG-#, TG-#: from the boat AST-#R rolls to Dove rows, it opens, and leaving has AST-#R beside it",
+    "its games, at play > TG-#, TG-#, TG-#: from the boat AST-#R rolls to Number wall, it opens, and leaving has AST-#R beside it",
+    "its games, at play > TG-#, TG-#, TG-#: from the boat AST-#R rolls to Party tables, it opens, and leaving has AST-#R beside it",
+    "its games, at play > TG-#, TG-#: each surprise goes off by name, and says what happened"
+  ],
+  "evenwheel-pranks.test.js": [
+    "TG-#: by its name, AST-#R goes to where the clock can be seen, and it gets to be noon",
+    "Thirteen o’clock > AD-#: Evelyn is back on the cogs afterwards, and her shadow was on the ground all along",
+    "Thirteen o’clock > CG-#: Elsie comes forward, and is back by her door afterwards, looking the same way",
+    "Thirteen o’clock > CG-#: a beep too early is only a beep, and with none in time everybody goes on with their day",
+    "Thirteen o’clock > CG-#: at # by # a tap on the clock’s face is then a stroke as a beep is, clear of what Elsie is saying, and before and after it is none",
+    "Thirteen o’clock > CG-#: dared somewhere else, it waits until the clock can be seen, and a tap tells where to come",
+    "Thirteen o’clock > CG-#: each who came gets a \"?\", and the second time their own watch, Elsie too, and Evelyn neither",
+    "Thirteen o’clock > CG-#: found once the quarter of a minute is over, also for who goes off while Elsie is saying so",
+    "Thirteen o’clock > CG-#: from beyond fifteen units or so nobody takes a beep for the clock’s",
+    "Thirteen o’clock > CG-#: the hands are at noon while it strikes, and back in their own time afterwards",
+    "Thirteen o’clock > CG-#: the mouse and noon leave each other alone",
+    "Thirteen o’clock > CG-#: whoever was still on the way at the thirteenth stroke comes the rest of it at the next noon",
+    "Thirteen o’clock > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Thirteen o’clock > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Thirteen o’clock > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Thirteen o’clock > TS-#: with less movement asked for, it plays to its end all the same",
+    "where it is played > CG-#, TS-#: whoever comes has room there for a chair or a cart, and leaves the way to the door free"
+  ],
+  "evenwheel-props.test.js": [
+    "Evenwheel’s games in the town > TG-#, TG-#: each is in plain sight from the usual view, a little to either side, and at least half of the way round",
+    "Evenwheel’s games in the town > TG-#: none stands in anything else",
+    "Evenwheel’s surprises > CG-#: nothing of the tower hides any of the mouse on the face or at the twelve, and there it stands up and looks out",
+    "Evenwheel’s surprises > CG-#: on the way they stay in the paddock, jump over nothing but the stile, and none jumps in its place",
+    "Evenwheel’s surprises > CG-#: stopped at any moment, each goes on from where it is, and none is somewhere else at once",
+    "Evenwheel’s surprises > TG-#, TG-#: each goes off at once, says so, and keeps that it has been found",
+    "Evenwheel’s surprises > TG-#, TG-#: now and then each stirs by itself, and under reduce motion none does",
+    "Evenwheel’s surprises > the pump > CG-#, CG-#: they come from the grass and go back to it, over no bed, through nothing, and round whoever stands there"
+  ],
+  "evenwheel.test.js": [
+    "nothing cuts through anything > nothing grows in the water, on a way or on the ring",
+    "what is written in it > AD-#, AD-#: from the usual view and from behind, every name is there, whole",
+    "where people go > nobody can stand in a building, in the paddock or in the water",
+    "where people go > nothing solid stands on a way, on the paved way round a cog, or on a spoke"
+  ],
+  "fair-low-finger.test.ts": [
+    "festival-planner on the smallest phones > a finger on anything does what its key does, in # by #",
+    "paddock-builder on the smallest phones > a finger on anything does what its key does, in # by #",
+    "rope-and-tailor on the smallest phones > a finger on anything does what its key does, in # by #",
+    "science-fair on the smallest phones > a finger on anything does what its key does, in # by #"
+  ],
+  "fair-low.test.ts": [
+    "festival-planner on the smallest phones > can be played and read in # by #",
+    "paddock-builder on the smallest phones > can be played and read in # by #",
+    "rope-and-tailor on the smallest phones > can be played and read in # by #",
+    "science-fair on the smallest phones > can be played and read in # by #"
+  ],
+  "feed-barn-shop.test.ts": [
+    "feed-barn, as every shop > SH-#, BK-#: on a later day both buttons start its first round",
+    "feed-barn, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "feed-barn, as every shop > SH-#: the keyboard goes on from Submit to Next, and from Next to the new round",
+    "feed-barn, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "feed-barn.test.ts": [
+    "serving (FE §#) > FE-#, FE-#: a finger that goes the way the hint shows puts a bundle in the trough, in every window",
+    "serving (FE §#) > FE-#, FE-#: every bundle has # px of its own, clear of the others, of the troughs, of Submit and of George",
+    "serving (FE §#) > FE-#, FE-#: every trough’s hay starts on one line, one size for all, and no sign says the number",
+    "serving (FE §#) > FE-#: a wave along the bundles and an arrow show the first move, in every round, until there is one",
+    "serving (FE §#) > FE-#: an empty trough has a `?` where the given one has its number, until something is put in it",
+    "serving (FE §#) > FE-#: between two bundles the nearer one is taken, or the smaller, and no trough or button loses anything",
+    "serving (FE §#) > FE-#: by drags and by taps, in and out again (@)",
+    "serving (FE §#) > FE-#: by drags and by taps, in and out again (low)",
+    "serving (FE §#) > FE-#: no bundle’s tag touches the next one’s, in any window",
+    "serving (FE §#) > FE-#: the arrow comes up between two bundles near the middle of the row, into the nearest empty trough",
+    "serving (FE §#) > SH-#, FE-#: in every window and round the signs are in it, and a bale is @ enough to tell from the next",
+    "serving (FE §#) > SH-#: the letters are never too @ to read, and nothing hangs out of the window",
+    "the result (FE §#) > FE-#: the math of every kind of reason, built up from the @ one or cut from the big one",
+    "the result (FE §#) > FE-#: whoever else went short or had too much has it beside its count, clear of the sign and of the math",
+    "the result (FE §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "the result (FE §#) > a hungry one pulls down the sign that is about it, also from over another trough",
+    "the result (FE §#) > everyone just full: a tick for each as it comes, all asleep, and the last one explained",
+    "the result (FE §#) > is over soon, however it went",
+    "the result (FE §#) > too little: it eats its sign and George’s hat, and the next one finds the flower",
+    "the result (FE §#) > too much: it is buried up to its ears, sneezes, and the line says so",
+    "what is kept, and what is told > EW-#, TS-#: For real? has the spec’s words, a picture for each part, and the round’s own number at its foot",
+    "what is kept, and what is told > SH-#: puts away what doesn’t fit the round"
+  ],
+  "festival-planner-clear.test.ts": [
+    "what is written before Submit > FV-#: keeps # dp from the edges of its ticket, at home and on a full board, in # by #",
+    "what is written before Submit > says when things begin and end, in # by #"
+  ],
+  "festival-planner-fit.test.ts": [
+    "what there is room for > FV-#, FV-#: every name and amount there is keeps # dp from its ticket’s edges, with one to five on a board, in # by #",
+    "what there is room for > the pole and the hatching where it is over are on no number, in # by #"
+  ],
+  "festival-planner-look.test.ts": [
+    "what is where before Submit > FV-#, FV-#: what is on a board stands evenly over all of it, in # by #",
+    "what is where before Submit > everything has its own place, and a ticket its whole way (FR-#), in # by #"
+  ],
+  "festival-planner-shop.test.ts": [
+    "festival-planner, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "festival-planner, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "festival-planner, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "festival-planner-written.test.ts": [
+    "what is written > is big enough, whole and on nothing else, all through, in # by #"
+  ],
+  "festival-planner.test.ts": [
+    "putting acts on (FV §#) > FV-#: a side of the break takes two, and one over a side that has them goes on the other",
+    "putting acts on (FV §#) > FV-#: says \"or here\" on a side that has nothing while the other has some",
+    "the result (FV §#) > plays every kind through at its own pace and hurried, to the same end"
+  ],
+  "fine-print-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch",
+    "where everything is (FP-#) > has every tag and every window in the scene, and none over another",
+    "where everything is (FP-#) > has room for \"goal\" and \"you need\" beside level #’s goal, and for what a miss came to, in every window (TS-#)",
+    "where everything is (FP-#) > has room for what a miss came to with what is needed beside it, where they are in thousands (HS-#)",
+    "where everything is (FP-#) > has the longer name of what is on everything in the scene, whatever the paper has room for (FP-#): [#,#], {\"top\":#,\"right\":#,\"bottom\":#,\"left\":#}",
+    "where everything is (FP-#) > has the whole bill on its paper, and every part big enough for a finger (FP-#)",
+    "where everything is (FP-#) > names every tag, but where the scene is too @ for that",
+    "where everything is (FP-#) > says \"goal\" on the strip’s flag, over the bar and clear of every word (§#)"
+  ],
+  "fine-print-rules.test.ts": [
+    "no giveaway (HS-#) > a rule about the round instead of the math wins well under half of the time",
+    "what a bill comes to > is what its own paper says, whole dollars, whatever is crossed off (HS-#, FP-#, FP-#)"
+  ],
+  "fine-print.test.ts": [
+    "crossing off (FP-#) > FP-#: what stays is no button: a tap or a stroke on it has a soft sound, says so, and does nothing",
+    "crossing off (FP-#) > by a tap on the paper or on a tag in the scene, and again to bring it back",
+    "crossing off (FP-#) > leaves the price in front of the stroke, in full, so that it can still be read",
+    "crossing off (FP-#) > takes a tap on every chip in every window",
+    "fine-print, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the result (§#) > adds itself up in two and a half to six seconds, whatever the round",
+    "the result (§#) > hurried or not, ends the same",
+    "the result (§#) > says and shows of every way to cut what it comes to"
+  ],
+  "fog-maps.test.js": [
+    "a closed road on a world’s map > TS-#: a town with two roads opens by the one whose lanterns are all lit, and the view is there to see it",
+    "a closed road on a world’s map > TS-#: has a board that says so, and is a button that picks the town beyond",
+    "a closed road on a world’s map > TS-#: the lanterns are lit one by one, and with the last one the fog goes and the next road shows",
+    "a closed road on a world’s map > TS-#: where one road gained a lantern and another opened, each is looked at in turn",
+    "a closed road on a world’s map > in Explore there is no fog",
+    "a closed road on a world’s map > nothing happens where nothing was earned, and with motion reduced it is there at once"
+  ],
+  "fourfair-answers.test.js": [
+    "Fourfair answers a tap > four pieces of the tiled map light up that all touch each other, and no two of them have one color",
+    "Fourfair answers a tap > the band plays a flourish, and somebody is at home in each caravan but the acrobats’ wagon",
+    "Fourfair answers a tap > the giant vegetables are the puzzle on their table",
+    "Fourfair answers a tap > the goats by turns: one gets up on the hay and down again, and all six look up and bleat",
+    "Fourfair answers a tap > under reduce motion they answer too (TG-#)",
+    "Fourfair answers a tap > what stands before a tent and is part of it goes to its flap, as the tent does"
+  ],
+  "fourfair-colors.test.ts": [
+    "each of them > TG-#, GF-#: Four colors has nothing smaller than a finger or off the window",
+    "each of them > TG-#, GF-#: Four colors is drawn right to the edges in every window shape",
+    "four colors, up close > FF-#, TG-#: every field can be done with keys alone, and after the last the first comes round",
+    "four colors, up close > FF-#: in a window of #,# a drag from a pot paints the tent it ends on, near the field’s edge too",
+    "four colors, up close > FF-#: in a window of #,# the brush that shows how rests on one tent alone, and what is under a brush keeps its color",
+    "four colors, up close > TG-#: every tent and pot has a finger’s breadth to itself in every window"
+  ],
+  "fourfair-games-play.test.js": [
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Four colors, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Goat in the garden, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Pig pens, it opens, and leaving has AST-#R beside it",
+    "TG-#, TG-#, TG-#: from the boat AST-#R rolls to Three sticks, it opens, and leaving has AST-#R beside it",
+    "its surprises, at play > FF-# to FF-#: AST-#R is in each mirror as it is, twice as @, half as @ and head over heels, and turned round",
+    "its surprises, at play > FF-#: AST-#R doesn’t go out of a mirror as it rolls away from it: it is behind the glass, and before the back, as far as it is seen",
+    "its surprises, at play > FF-#: at its turn AST-#R rolls onto the pad, and the bell rings",
+    "its surprises, at play > TG-#, TG-#: each goes off by name wherever AST-#R is, and says what happened"
+  ],
+  "fourfair-games.test.ts": [
+    "goat in the garden (FF-# to FF-#) > FF-#: for a right answer every plant is well clear of the line where it grows, and none is ever just on it",
+    "pig pens (FF-# to FF-#) > FF-#: a pig in a pen of its own steps aside from its ropes, and stays on its side of them",
+    "pig pens (FF-# to FF-#) > FF-#: every ring starts with no rope across a pig, no two posts near each other, and pigs who share",
+    "pig pens (FF-# to FF-#) > proof #: every ring can be done with room for a finger, and with seven pigs in one way only",
+    "pig pens (FF-# to FF-#) > proof #: three straight ropes make seven pens at most"
+  ],
+  "fourfair-goat.test.ts": [
+    "each of them > TG-#, GF-#: Goat in the garden is drawn right to the edges in every window shape",
+    "goat in the garden, up close > FF-#: a screen reader is told places as they are drawn: in a @ window the lawn lies on its side",
+    "goat in the garden, up close > FF-#: in a window of #,# a tap on an arrow moves the post that way",
+    "goat in the garden, up close > FF-#: in a window of #,# the post is dragged from near it, or from anywhere on the lawn, and a tap puts it on a corner"
+  ],
+  "fourfair-pens-keys.test.ts": ["pig pens, with keys > TG-#: ring # can be done with keys alone"],
+  "fourfair-pens.test.ts": [
+    "each of them > TG-#, GF-#: Pig pens is drawn right to the edges in every window shape",
+    "pig pens, up close > FF-#, FF-#: in a window of #,# the pigs are counted, and when all are alone they dance",
+    "pig pens, up close > FF-#: a post has an arrow each way along the rail, but none that would touch the next post",
+    "pig pens, up close > FF-#: in a window of #,# a picked post goes to a tap on the rail, however near, and a tap on it lets it be",
+    "pig pens, up close > FF-#: in a window of #,# a post slides along the rail with the finger, taken from near it, past the others",
+    "pig pens, up close > FF-#: in a window of #,# what a pig thinks covers no post and no arrow, and a rope on it is in its bubble",
+    "pig pens, up close > FF-#: round after round, asked for with a key, other pigs come in, as many as the card says, and stay",
+    "pig pens, up close > FF-#: round after round, asked for with touch, other pigs come in, as many as the card says, and stay"
+  ],
+  "fourfair-people.test.js": [
+    "Hisako goes from tent to tent, all over the fair",
+    "TS-#: AST-#R rolls up the bandstand’s ramp, stands on its boards, and comes down again",
+    "all ten people are here, and nobody stands in anything"
+  ],
+  "fourfair-play.test.js": [
+    "Fourfair at play, with its games in it > GF-#: a stall out in the @ opens once it is built, and gives the town back",
+    "Fourfair at play, with its games in it > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Fourfair at play, with its games in it > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Fourfair at play, with its games in it > GF-#: the keeper of a stall that isn’t built yet greets AST-#R and says so",
+    "Fourfair at play, with its games in it > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Fourfair at play, with its games in it > TS-#: AST-#R goes in at the door of planner, which swings @ and shut, and out again",
+    "Fourfair at play, with its games in it > TS-#: AST-#R goes in at the door of rope, which swings @ and shut, and out again",
+    "Fourfair at play, with its games in it > TS-#: AST-#R goes in at the door of science, which swings @ and shut, and out again",
+    "Fourfair at play, with its games in it > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Fourfair at play, with its games in it > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Fourfair at play, with its games in it > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name"
+  ],
+  "fourfair-pranks.test.js": [
+    "How many in there? > FF-#, TG-#: left alone for a minute they bow and go by themselves, and it isn’t found till all ten have been out",
+    "How many in there? > FF-#: AST-#R rolls out of the acrobats’ way to where it sees well, and stays where it is when it isn’t in it",
+    "How many in there? > FF-#: a bow they take by themselves is told to a screen reader",
+    "How many in there? > FF-#: each of the two who look on goes to the place that is nearest to them",
+    "How many in there? > FF-#: they go round the wagon and not through it, and when they have gone nobody is left",
+    "How many in there? > FF-#: two come to look, and clap when there are ten",
+    "How many in there? > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "How many in there? > TG-#, TG-#: plays to its end, and is found then and not before",
+    "How many in there? > TG-#: Hisako dares the player, and then says what there is to say",
+    "How many in there? > TG-#: a tap while they are still climbing counts as soon as they are up",
+    "How many in there? > TG-#: going into a stall ends it at once, whatever it has come to",
+    "How many in there? > TS-#: with less movement asked for, it plays to its end all the same"
+  ],
+  "fourfair-props.test.js": [
+    "Fourfair’s games in the town > TG-#, TG-#: each is in plain sight from the usual view, and a little to either side",
+    "Fourfair’s games in the town > TG-#: none stands in anything else",
+    "Fourfair’s surprises > TG-#, TG-#: each goes off at once, says so, and keeps that it has been found",
+    "Fourfair’s surprises > the ribbon goose (FF-#, FF-#) > on her way she walks through nothing"
+  ],
+  "fourfair-sticks.test.ts": [
+    "three sticks, up close > FF-#, FF-#: in a window of #,# it slides into the place it is nearest to, though let go # dp off, by a slow drag or a flick",
+    "three sticks, up close > FF-#, FF-#: in a window of #,# one that lay among the others keeps its place while it is held, and lies there again as it did",
+    "three sticks, up close > TG-#: every length can be done with keys alone"
+  ],
+  "fourfair-view.test.js": [
+    "Fourfair at play, with its games in it: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Fourfair at play, with its games in it: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Fourfair at play, with its games in it: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Fourfair at play, with its games in it: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Fourfair at play, with its games in it: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Fourfair at play, with its games in it: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Fourfair at play, with its games in it: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Fourfair at play, with its games in it: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Fourfair at play, with its games in it: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once"
+  ],
+  "fourfair.test.js": [
+    "what is written in it > AD-#, AD-#: from the usual view and from behind, every name is there, whole",
+    "where people go > nobody can stand in a tent, in the paddock, in the ring or in the water",
+    "where people go > nothing solid stands on a lane, on an apron or on another way"
+  ],
+  "galaxy.test.js": [
+    "the galaxy > TS-#: @, @: the ship follows the route, and never flies through a world",
+    "the galaxy > TS-#: a @ window: the ship follows the route, and never flies through a world",
+    "the galaxy > TS-#: a @, nearly @ window: the ship follows the route, and never flies through a world"
+  ],
+  "game-towns.test.ts": [
+    "a game to earn your way through > GF-#: in Explore everything built is @, and doing well opens nothing",
+    "a game to earn your way through > TS-#, GF-#: the ship goes to a world that is tapped, which is saved, and its card comes",
+    "a game to earn your way through > TS-#, TS-#, TS-#: a new game says what opens the places that are closed",
+    "a game to earn your way through > TS-#, TS-#: doing well is said once, after the result, and the third one opens the town",
+    "a game to earn your way through > TS-#: a closed shop says which one to do well at first, and leads there; in Explore it is @",
+    "a game to earn your way through > TS-#: an offer into a younger world that is still in the fog opens the way there for good",
+    "a game to earn your way through > TS-#: whoever keeps missing is offered another shop once, and comes straight back from it",
+    "a game to earn your way through > TS-#: whoever leaves before it is said hears it once they are out; the card says how far they are",
+    "the game with two towns > GF-#, GF-#: Resume goes back to the town the game was left in, and on the way out nothing changes that",
+    "the game with two towns > GF-#, GF-#: closed before the first landing, a new game comes back at the star chart",
+    "the game with two towns > GF-#: New stops at the star chart, then at the spaceport, and goes nowhere until a place is picked",
+    "the game with two towns > TS-#, TS-#: compass-point, Eulerwick, is ridden to and from like the others, and Resume goes back there",
+    "the game with two towns > TS-#, TS-#: fairgrounds, Fourfair, is ridden to and from like the others, and Resume goes back there",
+    "the game with two towns > TS-#: Escape while AST-#R goes aboard asks for nothing more than the map",
+    "the game with two towns > TS-#: Evenwheel is ridden to and from like the others, and remembered",
+    "the game with two towns > TS-#: either town can be ridden to from the other, and each remembers where AST-#R stood",
+    "the game with two towns > TS-#: going aboard in a town opens the map there, and Resume still goes back to the town",
+    "the game with two towns > TS-#: the back gesture while AST-#R goes aboard asks for nothing more than the map",
+    "the game with two towns > TS-#: the chevron while AST-#R goes aboard asks for nothing more than the map",
+    "the game with two worlds > GF-#, GF-#: a new game and Explore @ with the ship beside Tessera, wherever it was",
+    "the game with two worlds > GF-#: Resume goes back to a town of the second world, and out to that world’s map",
+    "the game with two worlds > GF-#: landing on a world is saved, and Resume names it",
+    "the game with two worlds > GF-#: someone who has been in no town yet is told where to go on the second world too",
+    "the game with two worlds > GF-#: what a saved game goes back into is loaded while the menu is @, and a town’s way out while it is played",
+    "the game with two worlds > TS-#, GF-#: from the chart in Explore, both built worlds can be landed on and the others say so"
+  ],
+  "garden-plots-show.test.ts": [
+    "a bed (GP §#, GP-#) > GP-#: the second bed lies down on the first, turned or not, and that is said",
+    "a bed (GP §#, GP-#) > PT-#: each tray that went well has its tick, also when another didn’t; and the miss is what is shown",
+    "for real (GP-#, TS-#) > ends with a number of the round at every level, in the spec’s words, and gives no bed away",
+    "for real (GP-#, TS-#) > has its button beside Learn how in every window, as high as a finger, clear of all else",
+    "in time > Again starts from nothing, and Next leaves nothing of it behind",
+    "in time > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "in time > is over soon",
+    "the planter’s rows (GP-#) > one left behind gets up and waves, and then hangs at its number",
+    "the planter’s rows (GP-#) > plants every tray it was given in rows, and hangs all five on the string",
+    "where everything is (SH-#, SH-#) > the letters are never too @ to read, at the start and at the end"
+  ],
+  "garden-plots.test.ts": [
+    "a touch on the seedlings (GP-#) > makes them hop and their own spade wiggle, and changes nothing (level #)",
+    "digging (GP-#) > a tap on a @ beside the corner digs to it, though the spade is there (level #)",
+    "garden-plots, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "garden-plots, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "garden-plots, as every shop > SH-#: with reduce motion on, plays through all the same",
+    "garden-plots, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the opening lines (GP-#) > GP-#: at level # it has the length of the round’s own rows, as the planter’s board does",
+    "the opening lines (GP-#) > are short, each in its own round, and the first asks for one hole each",
+    "the planter (GP-#) > a tap loads a tray or takes it off, and so does a drag (@)",
+    "the planter (GP-#) > has room to be seen for four trays at least, and always for one more",
+    "the planter (GP-#) > shows what a full row is: the shape of a seedling under each of its arms",
+    "the shelf (GP-#) > Submit plants the bed that is still in the plot, and judges it with the others",
+    "the shelf (GP-#) > in a @ window a long bed stands up, in the window’s own plot, and turns with the phone",
+    "the trays (GP-#) > every seedling is to be seen, and none stand in rows that give a bed away",
+    "what is kept > SH-#: comes back to every kind of work, and puts away what doesn’t fit the round",
+    "what things are called (GP-#, GP-#) > the long row at level # has its tick from the start, and it covers none of its number",
+    "what things are called (GP-#, GP-#) > the shelf says your beds while there is room, clear of every picture and of the next one’s place",
+    "what things are called (GP-#, GP-#) > the strip says one long row while it is empty, and nothing in it when a tray is there"
+  ],
+  "glass-studio-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch",
+    "the longest results, in the lowest window with a notch (GL-#, GL-#) > every round of level #"
+  ],
+  "glass-studio-rules.test.ts": [
+    "GL-#: nothing that a lesson draws is a stretch of a plan that wins, in any round (TS-#)",
+    "every round (GL-# to GL-#) > GL-#: both of two break where the run has come to what is too much for each, and never one that it hasn’t",
+    "every round (GL-# to GL-#) > says the same of a plan as @ steps down it do",
+    "level #: the gas off as early as it can (GL-#, GL-#, GL-#b) > as cool as the limits let it be by some hour is hardly ever right",
+    "level #: the gas off as early as it can (GL-#, GL-#, GL-#b) > has sixteen rounds or more, and in each only the hottest safe heat is right",
+    "moving a dot (GL-#) > keeps it between its neighbors, on the grid, wherever it is taken",
+    "no lazy way (HS-#, GL-#) > no one plan wins more than a fifth of a level or so"
+  ],
+  "glass-studio.test.ts": [
+    "glass-studio, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "glass-studio, as every shop > SH-#: opens its lessons from the big button, by swipes, keys and buttons, and closes them",
+    "glass-studio, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "glass-studio, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "on the graph (GL-#, GL-#, GL-#) > GL-#: the numbers of the hours never touch",
+    "on the graph (GL-#, GL-#, GL-#) > HS-#a: in @ windows too it leaves the rule of level # to be copied",
+    "on the graph (GL-#, GL-#, GL-#) > a heat by the gas going off very hot is on neither the graph’s name nor its sign",
+    "on the graph (GL-#, GL-#, GL-#) > each limit says that it cracks, in its own band, past the last hour, in letters big enough",
+    "on the graph (GL-#, GL-#, GL-#) > nothing lies on anything, whatever the plan is: # by #",
+    "on the graph (GL-#, GL-#, GL-#) > the limits and the rule stand the same after a run as before it",
+    "on the graph (GL-#, GL-#, GL-#) > there is room for the limits and the rule in every low window, with a notch or none: # @",
+    "what comes of it (§#) > level #: cracks as it opens, is given back, and comes out whole and onto the shelf",
+    "what comes of it (§#) > stops on a tick, where the clock, the heat and the dot all say the same",
+    "what comes of it (§#) > takes # to # seconds, and hears every hour",
+    "what comes of it (§#) > the shelf holds six, and goes on being filled"
+  ],
+  "halflife-hollow-play.test.js": [
+    "GF-#: a game saved inside the Vine Wall opens in the town, with AST-#R at the Glass Studio’s door",
+    "Halflife Hollow at play > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Halflife Hollow at play > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Halflife Hollow at play > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of culture, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of luthier, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of print, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of rumor, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of savings, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of seeds, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of studio, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: AST-#R goes in at the door of timber, which swings @ and shut, and out again",
+    "Halflife Hollow at play > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Halflife Hollow at play > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Halflife Hollow at play > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name",
+    "Halflife Hollow at play: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Halflife Hollow at play: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Halflife Hollow at play: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Halflife Hollow at play: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Halflife Hollow at play: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Halflife Hollow at play: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Halflife Hollow at play: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Halflife Hollow at play: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Halflife Hollow at play: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once",
+    "TS-#, TS-#: the cable is never seen to end, however far the view is moved and in every window",
+    "TS-#: a tap lands where it was meant, on every level and from every side",
+    "TS-#: the view goes down with AST-#R and over the walls without a jump",
+    "TS-#: whatever ground can be seen, on the road or off it, past any building and from any side, is where AST-#R goes",
+    "TS-#: with AST-#R at the Culture Room’s door its whole roof shows, on a phone held @ too"
+  ],
+  "halflife-hollow.test.js": [
+    "nothing cuts through anything > nothing stands on the road, or on a way to a door",
+    "what is written in it > AD-#: every name is there, whole, from in front of it and from behind",
+    "where people go > nobody can stand in a building, in a wall or over the edge of one"
+  ],
+  "harbor-board.test.ts": [
+    "harbor-board, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "painting (HB §#) > SH-#: the nearest @ and the nearest can have the finger, in the lowest window and the narrowest too",
+    "the lines (HB §#) > HB-#, HB-#, HB-#: keep every promise of their level",
+    "the result (HB §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "the result (HB §#) > shows every end in every window, with nothing that can’t be drawn"
+  ],
+  "hollow-close.test.ts": [
+    "ring the bell, up close > GG-#: from where it waits, every bell can be tried: the ball comes back to its holder"
+  ],
+  "hollow-pranks.test.js": [
+    "The fish story > GG-# to GG-#: one, then two, then four picture it, each twice as big, and all come to see and stand with room",
+    "The fish story > GG-#, TG-#: a screen reader is told once a round who pictures it, and how big",
+    "The fish story > GG-#: AST-#R has the tiny fish in mind for as long as it can still be told, and no longer",
+    "The fish story > GG-#: a beep near somebody tells them as well, and before there is a fish to tell of it is only a beep",
+    "The fish story > GG-#: on a @ phone, held either way, a whale is smaller, and nobody who pictures one is right behind another",
+    "The fish story > GG-#: with AST-#R off somewhere else they don’t wait for it for long",
+    "The fish story > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "The fish story > TG-#, TG-#: plays to its end, and is found then and not before",
+    "The fish story > TG-#: Kiyoshi dares the player, and then says what is next",
+    "The fish story > TG-#: going into a stall ends it at once, whatever it has come to",
+    "The fish story > TS-#: with less movement asked for, it plays to its end all the same"
+  ],
+  "hollow-props.test.js": [
+    "Halflife Hollow’s games in the town > TG-#, TG-#: each is in plain sight from the usual view, a little to either side, and at least half of the way round",
+    "Halflife Hollow’s games in the town > TG-#, TS-#: on foot, on wheels or pushing a cart, everyone can still go wherever they could",
+    "Halflife Hollow’s games in the town > TG-#: AST-#R can get near enough to each for it to stir",
+    "Halflife Hollow’s games in the town > TG-#: none stands in anything else, or where nobody can stand",
+    "Halflife Hollow’s tiny touches > TG-#, TG-#: each goes off at once, says so, and keeps that it has been found"
+  ],
+  "juice-stand.test.ts": [
+    "juice-stand, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the jugs > JC-#: outlines every part that is missing or too many, and keeps them clear of the slip",
+    "the jugs > JC-#: says what each part of the order is, and how much the measuring cup holds: # by #"
+  ],
+  "kite-shop-play.test.ts": [
+    "a finger (KS-#, KS-#) > a finger on any thing does what its key does, in every window and at every level",
+    "asking (KS-#, KS-#) > none is left after as many as there are",
+    "handing it over (KS §#) > KS-#: Change it gives the answers and the cards back as they were, and then counts for nothing",
+    "handing it over (KS §#) > another one: it pulls loose and goes back, and the two are told apart without showing the lost one",
+    "handing it over (KS §#) > every round there is can be won by keys with what its answers leave"
+  ],
+  "kite-shop-results.test.ts": [
+    "everything can be read and touched (SH-#, SH-#, FR-#) > beside every result, in # by #"
+  ],
+  "kite-shop-screen.test.ts": [
+    "FR-#: nothing moves or changes size as the notepad opens, in every window",
+    "KS-#, KS-#: each question has an empty place, and its answer comes there",
+    "KS-#, KS-#: in every window but the smallest each question has its plain words, and the kites of level # their names",
+    "KS-#: the peg, the name and the edges of a card are off its kite, and its squares are behind it",
+    "everything can be read and touched (SH-#, SH-#, FR-#) > at the start, with work done, and with every question asked, in # by #"
+  ],
+  "kite-shop-shop.test.ts": [
+    "kite-shop, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "kite-shop, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "kite-shop.test.ts": [
+    "the rounds (KS §#) > KS-#: at level # two questions or more are bad ones to begin with",
+    "the rounds (KS §#) > KS-#: no two kites answer alike, every question splits them, and asking well always leaves one"
+  ],
+  "ledger-office.test.ts": [
+    "a round > SH-#: by keys, each of which says what is there",
+    "ledger-office, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the result (LO §#) > LO-#: a page that is right without strapping is right, and what is loose is strapped first",
+    "the result (LO §#) > LO-#: a wheel that is still turning at Submit shows the digit that is judged",
+    "the result (LO §#) > LO-#: when the ship is wrong the page is ticked by its sum, and no shelf is counted",
+    "the result (LO §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "what things are called (TS-#) > LO-#, LO-#, LO-#, LO-#: the ropes, the buttons and the slip",
+    "what things are called (TS-#) > LO-#: every row of the sum after a miss, in every window and with two sums"
+  ],
+  "lighthouse-look.test.ts": [
+    "what is written (SH-#, FR-#) > LH-#: the longest of what is beside a result has room too",
+    "what is written (SH-#, FR-#) > LH-#: the longest thing Hasan can say has room in every window",
+    "what is written (SH-#, FR-#) > can be read, and lies on nothing else, at every level, before, during and after (# by #)",
+    "what is written (SH-#, FR-#) > can be read, and lies on nothing else, at every level, before, during and after (@)"
+  ],
+  "lighthouse-play.test.ts": [
+    "a flash that misses (LH-#, LH-#) > LH-#: with a boat that was found in the light, he never says that nobody is there",
+    "a flash that misses (LH-#, LH-#) > can be done as many times as it takes",
+    "a flash that misses (LH-#, LH-#) > doesn’t end the round: the fog clears there, Hasan says which way, and the boat calls on",
+    "the round’s end (§#, LH-#) > LH-#: says how far each was, and all three are at the pier, each with its own noise",
+    "the round’s end (§#, LH-#) > by fingers alone, in every window",
+    "the round’s end (§#, LH-#) > counts as right with one miss at most, as a miss with three, and with two as neither",
+    "turning the lamp (LH-# to LH-#) > LH-#: after a miss at level # the turn stands on its slice, until the lamp is moved",
+    "turning the lamp (LH-# to LH-#) > LH-#: the knob says what it is for, and the card what a mark counts",
+    "turning the lamp (LH-# to LH-#) > a tap anywhere on the sea turns the lamp there, and a drag can begin there, but not on the card or Hasan",
+    "turning the lamp (LH-# to LH-#) > by a drag of the knob, all the way round and back, in step with the finger (@)"
+  ],
+  "lighthouse-shop.test.ts": [
+    "lighthouse, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "lighthouse.test.ts": [
+    "a flash (LH-# to LH-#) > LH-#, LH-#: what Hasan says is true of every miss there can be"
+  ],
+  "loading-dock.test.ts": [
+    "the crates themselves > LD-#: any number is set out in stacks, rows and single ones, and fits its box",
+    "§#, LD-#, LD-#: what is kept, and what a round moves > GF-#: an unfinished round comes back as it was, whatever has been done",
+    "§#, LD-#, LD-#: what is kept, and what a round moves > LD-#: right at first try is at most two pulls more than the answer has digits other than #",
+    "§#: a good lift breaks the problem in two > every number is true and adds up at every moment of thousands of games, and each can be finished",
+    "§#: the rounds > LD-#: draws never repeat the last load, leave something over two times in three, and spread over the trucks",
+    "§#: the rounds > every load a level can draw is inside its range and gives more than ten each, with two digits or more that aren’t #"
+  ],
+  "luthier-layout.test.ts": [
+    "where everything is (LU-#) > has a place for every round in a window of # by #",
+    "where everything is (LU-#) > has a place for every round in a window of # by # with a notch"
+  ],
+  "luthier-rules.test.ts": [
+    "the player’s work > SH-#: comes back as it was, and anything else at all is a fresh one",
+    "the words (§# to §#) > say what comes of every try in a line of the spec’s, and out loud"
+  ],
+  "luthier-touch.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch"
+  ],
+  "luthier.test.ts": [
+    "LU-#: opens in half a phone’s screen too, at every level",
+    "luthier, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "luthier, as every shop > SH-#: has more than enough rounds at every level, each once, and the first of each among them",
+    "luthier, as every shop > SH-#: shows a right first move in the first round ever, until the player makes one",
+    "luthier, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "luthier, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the slot (LU-# to LU-#) > LU-#: a finger anywhere on the rack never puts one in, not even along its top",
+    "what comes of it (§#) > for every level, right and missed, in every shape, it all plays out in five seconds",
+    "what comes of it (§#) > the lens looks as close at a right one as at a near one"
+  ],
+  "models.test.js": [
+    "Eulerwick on the map > leaves every lane and every road to it @, and each road runs @ on into its ring of lanes",
+    "Eulerwick on the map > stands on its hill, all of it on the level top, and the lighthouse is the tallest thing there",
+    "Evenwheel on the map > leaves every road to it @, and its road joins the stage straight and level",
+    "Evenwheel on the map > stands on the level, sinks into nothing, and is the tallest of them all",
+    "Fourfair on the map > leaves every road to it @, and each runs @ on into its ring of lanes",
+    "Fourfair on the map > stands on the level and sinks into nothing",
+    "Port Myriad on the map > keeps out of the steamer’s way on every ride",
+    "Port Myriad on the map > leaves the stage, its slope and the road in from the south @",
+    "the map’s roads > join in rounded corners, never in a sharp notch",
+    "the ride > leaves room between the stages for a steamer at any of them",
+    "the ride > passes every stage without touching it, close enough to roll aboard",
+    "the ride > stays between the banks, wherever it goes"
+  ],
+  "number-wall.test.ts": [
+    "the number wall, up close > CG-#, CG-#: every number lights its multiples and no other tile, and leaves the wall as it was",
+    "the number wall, up close > CG-#, CG-#: in a window of #,# all of it shows, and a finger gets the tile nearest to it",
+    "the number wall, up close > CG-#, TG-#: a hundred keys by their numbers, the arrows go along the wall, and what lit is said",
+    "the number wall, up close > CG-#: one over # rings like a bell and rings of light go out, a prime has sparks, and # a sun",
+    "the number wall, up close > TG-#, GF-#: it is drawn right to the edges in every window shape"
+  ],
+  "octus-pranks.test.js": [
+    "Bubble trouble > HG-#, HG-#: from four on people come and stop where the foam ends; the @ is full, Hypatia scrubs AST-#R, and everybody goes back",
+    "Bubble trouble > HG-#: left alone with the soap, or with foam, the soap is back on the tub",
+    "Bubble trouble > HG-#: the fountain is the frog’s but while there is soap or foam",
+    "Bubble trouble > HG-#: with AST-#R far off by the time the @ is full, Hypatia looks at the bubbles, and nobody is scrubbed",
+    "Bubble trouble > Proof #: after any taps on the soap, the fountain and Sophie, in any order, there is a way on to the end",
+    "Bubble trouble > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Bubble trouble > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Bubble trouble > TG-#: Sophie dares the player, and then says what is next",
+    "Bubble trouble > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Bubble trouble > TS-#: with less movement asked for, it plays to its end all the same",
+    "Copycat door > HG-#: a tap while it is answering makes AST-#R wait, and then it can go on",
+    "Copycat door > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Copycat door > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Copycat door > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Copycat door > TS-#: with less movement asked for, it plays to its end all the same",
+    "Winking cottage > HG-#, HG-#: with AST-#R far off all three light up and wave, a girl says good night, and they go out one after another",
+    "Winking cottage > HG-#: left alone for a minute, the lights go out",
+    "Winking cottage > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Winking cottage > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Winking cottage > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Winking cottage > TS-#: with less movement asked for, it plays to its end all the same"
+  ],
+  "octus-valley-play.test.js": [
+    "Octus Valley at play > GF-#: a stall out in the @ opens once it is built, and gives the town back",
+    "Octus Valley at play > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Octus Valley at play > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Octus Valley at play > GF-#: the keeper of a stall that isn’t built yet greets AST-#R and says so",
+    "Octus Valley at play > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Octus Valley at play > TS-#: AST-#R goes in at the door of bakery, which swings @ and shut, and out again",
+    "Octus Valley at play > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Octus Valley at play > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Octus Valley at play > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name",
+    "Octus Valley at play: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Octus Valley at play: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Octus Valley at play: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Octus Valley at play: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Octus Valley at play: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Octus Valley at play: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Octus Valley at play: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Octus Valley at play: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Octus Valley at play: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once"
+  ],
+  "paddock-builder-look.test.ts": [
+    "where things are (FR-#, SH-#) > the words on the cards stay on them, and are big enough to read, in every window and every round"
+  ],
+  "paddock-builder-play.test.ts": [
+    "a field too big to count (PB-#) > FR-#: the fence follows a @ pull too, and what is seen is kept; a tap that shakes is a tap",
+    "plain to somebody new (TS-#) > PB-#: the card says once that extra grass is fine",
+    "pulling the corner (PB-# to PB-#) > FR-#: the grip goes with the finger from its first movement, and a finger that shakes in a tap changes nothing",
+    "pulling the corner (PB-# to PB-#) > a tap on any @ puts the corner there, under the grip as well, and a drag begins on any @",
+    "what is kept > SH-#: comes back as it was, and puts away what the round can’t have"
+  ],
+  "paddock-builder-shop.test.ts": [
+    "paddock-builder, as every shop > SH-#, BK-#: on a later day both buttons start its first round",
+    "paddock-builder, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "paddock-builder, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "paddock-builder, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "paddock-builder-show.test.ts": [
+    "a patch for each (§#) > a result with fourteen of them is over in time, and a tap hurries it to the same end",
+    "a patch for each (§#) > everybody goes in and lies on a patch of its own; the squares to spare bloom; the math has both numbers and the fence",
+    "a patch for each (§#) > they come in one after another, and nothing says how it went before that",
+    "the size and the roll (PB-#) > Change it gives back both the side and the roll",
+    "the size and the roll (PB-#) > a wrong size is asked about first, and a roll that fits what was made has its tick all the same",
+    "too little (§#) > PB-#: Change it gives the paddock back as it was, and the second try counts for nothing",
+    "too little (§#) > comes out the same in every window, with nothing off it, and when the window changes meanwhile",
+    "too little (§#) > says so when there isn’t enough for even one of them, in every window",
+    "too little (§#) > those without a patch stay outside, one chews the headwrap, and the answer isn’t given",
+    "two kinds (PB-#) > each side is counted for itself, and has a tick of its own",
+    "two kinds (PB-#) > names the kind that needs more, and says that the middle fence can move only where that would do",
+    "with reduce motion on (SH-#) > shows only the ends, and the same ones"
+  ],
+  "paddock-builder.test.ts": [
+    "patches (§#) > gives everybody joined squares of their own, as many as they need, and nobody the same",
+    "the judge > PB-#, PB-#: what is left on the roll is what the fence doesn’t take, and it is never less than nothing"
+  ],
+  "pizza-counter.test.ts": [
+    "pizza-counter, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the counter > PZ-#, TS-#: neither where the pizzas lie nor the order of the keys gives the answer away"
+  ],
+  "port-close.test.ts": [
+    "each of them > TG-#, GF-#: the dock ropes is drawn right to the edges in every window shape",
+    "free the cat, up close > PG-#, PG-#: in every window the cat is out of sight before the next yard shows",
+    "leftovers for the cat, up close > no fish is lost: as many lie with the gulls and in the dish as were in the crate"
+  ],
+  "port-games.test.ts": [
+    "dock ropes > PG-#: every floor has one answer, of # to # rectangles that hold # to #",
+    "free the cat > PG-#, PG-#, TG-#: the yards of step # are as long as they should be, and none can get stuck"
+  ],
+  "port-myriad-play.test.js": [
+    "Napier’s rooster, at play > PG-#: AST-#R goes to it first, and pets it once",
+    "Napier’s rooster, at play > PG-#: AST-#R has soot on it for a while, and then none",
+    "Napier’s rooster, at play > PG-#: asked for on the way out of a shop, too",
+    "Napier’s rooster, at play > PG-#: asked for while AST-#R is coming off the boat, it is what comes next, and the town goes on",
+    "Napier’s rooster, at play > PG-#: with somebody standing in its spot, AST-#R pets it from as near as it can",
+    "Port Myriad at play > GF-#: a stall out in the @ opens once it is built, and gives the town back",
+    "Port Myriad at play > GF-#: left where a building stands now, AST-#R starts beside it, free to go",
+    "Port Myriad at play > GF-#: starts again where AST-#R stood, or in the stall it was in",
+    "Port Myriad at play > GF-#: the keeper of a stall that isn’t built yet greets AST-#R and says so",
+    "Port Myriad at play > TS-# to TS-#: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck",
+    "Port Myriad at play > TS-#: AST-#R goes in at the door of counting, which swings @ and shut, and out again",
+    "Port Myriad at play > TS-#: AST-#R goes in at the door of harbor, which swings @ and shut, and out again",
+    "Port Myriad at play > TS-#: AST-#R goes in at the door of ledger, which swings @ and shut, and out again",
+    "Port Myriad at play > TS-#: AST-#R goes in at the door of warehouse, which swings @ and shut, and out again",
+    "Port Myriad at play > TS-#: AST-#R goes in at the door of weigh, which swings @ and shut, and out again",
+    "Port Myriad at play > TS-#: a stall asked for while AST-#R is still coming out of another is where it goes next",
+    "Port Myriad at play > TS-#: a tap on the ride, or anywhere on the pin over it, takes AST-#R back aboard, each time it comes",
+    "Port Myriad at play > TS-#: the ride waits at its stop: AST-#R gets off there and no further, and back on by a tap or by name",
+    "Port Myriad at play: the view > TS-#, TS-#: however far the view is moved, and in every window, the land runs past every edge",
+    "Port Myriad at play: the view > TS-#: Shift with up and down looks further, also when Shift is let go before the arrow",
+    "Port Myriad at play: the view > TS-#: a door that opens in the middle of a swipe has the view at it, there and on the way out",
+    "Port Myriad at play: the view > TS-#: moved again while AST-#R is on its way, or with someone greeted instead, the view stays with the player",
+    "Port Myriad at play: the view > TS-#: moved however far, the view stays in the town; a @ slip goes back by itself",
+    "Port Myriad at play: the view > TS-#: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count",
+    "Port Myriad at play: the view > TS-#: sent to where the view is, AST-#R is waited for there; walking by keyboard or going in, the view is with it",
+    "Port Myriad at play: the view > TS-#: two fingers move the view and never AST-#R, a button brings it back, and it stays turned as it was",
+    "Port Myriad at play: the view > TS-#: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once"
+  ],
+  "port-myriad.test.js": [
+    "what is written in it > AD-#, AD-#, and the owner on the clipped sign: from the usual view and from behind, every name is there, whole",
+    "where people go > nobody can be in the water"
+  ],
+  "port-pranks.test.js": [
+    "Lost count > PG-#: Zu counts out loud for who is near, one by one, and under their breath for who isn’t",
+    "Lost count > PG-#: afterwards Zu is on the next thousand, and a while later it can all be done again",
+    "Lost count > PG-#: everyone near comes to look, each to a place of their own, and Zu asks once more",
+    "Lost count > PG-#: on its own, a tap on the bell rings it and no more",
+    "Lost count > TG-#, TG-#: left alone after any step it ends by itself, AST-#R can go anywhere meanwhile, and everybody is given back",
+    "Lost count > TG-#, TG-#: plays to its end, and is found then and not before",
+    "Lost count > TG-#: Euphemia dares the player, and then says what is next",
+    "Lost count > TG-#: going into a stall ends it at once, whatever it has come to",
+    "Lost count > TG-#: in a stall there is nobody counting",
+    "Lost count > TS-#: with less movement asked for, it plays to its end all the same"
+  ],
+  "port-props.test.js": [
+    "Port Myriad’s games in the town > TG-#, TG-#: each is in plain sight from the usual view, a little to either side, and at least half of the way round",
+    "Port Myriad’s tiny touches > TG-#, TG-#: each goes off at once, says so, and keeps that it has been found"
+  ],
+  "price-tags.test.ts": [
+    "in every window > PT-#, PT-#: says what a @ is and what a fraction is of, in every window, and it touches nothing: # by #",
+    "in every window > SH-#: every letter can be read, and nothing needed is under the top bar or the buttons",
+    "price-tags, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "produce-scale.test.ts": [
+    "produce-scale, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the result (PS §#) > PS-#: says at both ends of the math which way round it was wanted, and that touches nothing",
+    "the stack > PS-#: the nearest crate has the finger all the way up the stack, in the lowest window too"
+  ],
+  "river-valley.test.js": [
+    "the names on the map > and the pins over the @ towns lie clear of each other at # by #",
+    "the names on the map > pick a town once, and tell the game which",
+    "the ride between any two landing stages > GF-#: a tap hurries it",
+    "the ride between any two landing stages > from cogsworth to compass-point",
+    "the ride between any two landing stages > from cogsworth to compass-point takes between # and # seconds",
+    "the ride between any two landing stages > from cogsworth to fairgrounds",
+    "the ride between any two landing stages > from cogsworth to hearthbake",
+    "the ride between any two landing stages > from cogsworth to port-ledger",
+    "the ride between any two landing stages > from cogsworth to spaceport",
+    "the ride between any two landing stages > from compass-point to cogsworth",
+    "the ride between any two landing stages > from compass-point to fairgrounds",
+    "the ride between any two landing stages > from compass-point to fairgrounds takes between # and # seconds",
+    "the ride between any two landing stages > from compass-point to hearthbake",
+    "the ride between any two landing stages > from compass-point to port-ledger",
+    "the ride between any two landing stages > from compass-point to spaceport",
+    "the ride between any two landing stages > from compass-point to spaceport takes between # and # seconds",
+    "the ride between any two landing stages > from fairgrounds to cogsworth",
+    "the ride between any two landing stages > from fairgrounds to cogsworth takes between # and # seconds",
+    "the ride between any two landing stages > from fairgrounds to compass-point",
+    "the ride between any two landing stages > from fairgrounds to hearthbake",
+    "the ride between any two landing stages > from fairgrounds to port-ledger",
+    "the ride between any two landing stages > from fairgrounds to spaceport",
+    "the ride between any two landing stages > from hearthbake to cogsworth",
+    "the ride between any two landing stages > from hearthbake to cogsworth takes between # and # seconds",
+    "the ride between any two landing stages > from hearthbake to compass-point",
+    "the ride between any two landing stages > from hearthbake to compass-point takes between # and # seconds",
+    "the ride between any two landing stages > from hearthbake to fairgrounds",
+    "the ride between any two landing stages > from hearthbake to fairgrounds takes between # and # seconds",
+    "the ride between any two landing stages > from hearthbake to port-ledger",
+    "the ride between any two landing stages > from hearthbake to spaceport",
+    "the ride between any two landing stages > from port-ledger to cogsworth",
+    "the ride between any two landing stages > from port-ledger to cogsworth takes between # and # seconds",
+    "the ride between any two landing stages > from port-ledger to compass-point",
+    "the ride between any two landing stages > from port-ledger to compass-point takes between # and # seconds",
+    "the ride between any two landing stages > from port-ledger to fairgrounds",
+    "the ride between any two landing stages > from port-ledger to fairgrounds takes between # and # seconds",
+    "the ride between any two landing stages > from port-ledger to hearthbake",
+    "the ride between any two landing stages > from port-ledger to spaceport",
+    "the ride between any two landing stages > from spaceport to cogsworth",
+    "the ride between any two landing stages > from spaceport to cogsworth takes between # and # seconds",
+    "the ride between any two landing stages > from spaceport to compass-point",
+    "the ride between any two landing stages > from spaceport to fairgrounds",
+    "the ride between any two landing stages > from spaceport to fairgrounds takes between # and # seconds",
+    "the ride between any two landing stages > from spaceport to hearthbake",
+    "the ride between any two landing stages > from spaceport to hearthbake takes between # and # seconds",
+    "the ride between any two landing stages > from spaceport to port-ledger",
+    "the ride between any two landing stages > goes nowhere to where AST-#R is, or to a place with no stage, and there and back again",
+    "the ride between any two landing stages > turns the wheels the other way round going down the river",
+    "the view of the map > has every town in it at # by #, wherever AST-#R is",
+    "the view of the map > moves by a finger that comes down on a name too, and a tap there still picks",
+    "the view of the map > moves with one finger, comes closer with two, and stops at the edges of the land",
+    "the view of the map > never goes so far out at # by # that the land or the sea ends",
+    "the view of the map > opens on AST-#R in an @ window, and goes back to it after a ride",
+    "the view of the map > says which way a town is that is off the window, and only then",
+    "the view of the map > still takes a tap on a town for what it is"
+  ],
+  "road-crew-look.test.ts": [
+    "RC-#: where the grips rest > RC-#: the signs hide no arrow, and every arrow is all in the field",
+    "RC-#: where the grips rest > hides no house and no other grip, at first and when it is done (@)",
+    "RC-#: where the grips rest > the signs hide no house, no pond and no other sign",
+    "the card > has letters of # dp and more in the seven windows, and a heading in most"
+  ],
+  "road-crew-play.test.ts": [
+    "by keys (SH-#) > every round of every level can be finished so",
+    "by taps (SH-#) > a tap lights a grip, and the next takes it to a peg; the road itself goes over",
+    "pulling a grip (RC-#) > RC-#: an end of the bridge stops where the planks do, and never in the water",
+    "pulling a grip (RC-#) > a @ touch leaves the road as it is, also where the grip rests beside a house (#,#)",
+    "pulling a grip (RC-#) > from beside a house the grip comes to the peg that the finger takes it to",
+    "pulling a grip (RC-#) > takes the road to another peg, by a mouse and by a finger, and every level can be finished so (@)",
+    "what is kept (SH-#, SH-#) > comes back as it was in any window, and puts away what the round can’t have",
+    "what shows meanwhile > RC-#: each corner at the pond is a slice of its own, in its road’s color, and has its name while it is right",
+    "what shows meanwhile > RC-#: every rule of every round is on its card, with its proper word",
+    "what shows meanwhile > RC-#: says how to move a road, by a handle, until the first move"
+  ],
+  "road-crew-read.test.ts": [
+    "nothing that is read touches anything else that is read > @",
+    "the notepad has the corner > in a window of # by #"
+  ],
+  "road-crew-shop.test.ts": [
+    "road-crew, as every shop > SH-#, BK-#: on a later day both buttons start its first round",
+    "road-crew, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "road-crew, as every shop > SH-#: shows a right first move in the first round ever, until the player makes one",
+    "road-crew, as every shop > SH-#: the keyboard goes on from Submit to Next, and from Next to the new round",
+    "road-crew, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "road-crew, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "road-crew-show.test.ts": [
+    "the crew and the traffic (§#) > Again has the same round from its start",
+    "the crew and the traffic (§#) > RC-#: has Elijah say what has come of it, and Next comes",
+    "the crew and the traffic (§#) > has others come from round to round",
+    "the crew and the traffic (§#) > has the snail come last, still on its way when the rest is over, and asleep a little later",
+    "the crew and the traffic (§#) > makes one planned road after the other, and the grips are gone at once",
+    "the crew and the traffic (§#) > sends somebody down every road, another on each, with a sound of their own",
+    "the crew and the traffic (§#) > shows only how it ends where motion is not wanted, and then nothing moves"
+  ],
+  "road-crew-small.test.ts": ["FR-#: the smallest phones > can be played and read in # by #"],
+  "road-crew-why.test.ts": [
+    "why (RC-#) > RC-#: so has each corner while the player works",
+    "why (RC-#) > draws the arrows between two parallel roads straight across, and all of one length",
+    "why (RC-#) > has the name of each corner at the pond in its slice, and the bridge’s right at the bridge, on the smallest phones as well",
+    "why (RC-#) > has the proper word of every rule in every round (@)",
+    "why (RC-#) > leaves every @ corner in sight",
+    "why (RC-#) > stays as it is when the phone is turned or @"
+  ],
+  "road-crew.test.ts": [
+    "the rounds (RC-# to RC-#) > RC-#: each can be finished, and where the spec says so in one way only",
+    "the rounds (RC-# to RC-#) > RC-#: what is beside another is a whole space away",
+    "the rounds (RC-# to RC-#) > RC-#: where two roads belong at a @ corner they cross in sight, in every way to finish and every window",
+    "when they can be opened (RC-#, RC-#) > is what another geometry says, for a great many places, and one peg either side of the answer"
+  ],
+  "rope-and-tailor-empty.test.ts": [
+    "no way is a dead end (RO-#) > with the roll empty a rope is put back by touch and by key, in # by #",
+    "the smallest rope (RO §#) > whoever has it stays inside the frame all the while, in # by #"
+  ],
+  "rope-and-tailor-end.test.ts": [
+    "what comes of it (RO §#) > RO-#: the foot rules lie beside the rope, and the mark is green or red",
+    "what comes of it (RO §#) > every round plays out, right or short or long by turns, in the narrowest window, with nothing off it",
+    "what comes of it (RO §#) > hurried or not it ends as the same picture, with reduce motion on too"
+  ],
+  "rope-and-tailor-low.test.ts": [
+    "on the lowest phones (RO-#, RO-#, RO-#) > RO-#: no name in the reason is over another, however long the rope",
+    "on the lowest phones (RO-#, RO-#, RO-#) > an order is inside its frame, whatever it is, in # by #"
+  ],
+  "rope-and-tailor-screen.test.ts": [
+    "the screen (RO §#, FR-#) > RO-#, RO-#: what a tap takes back shows it, and every pull on the card says where it is, in every window",
+    "the screen (RO §#, FR-#) > RO-#: says what the dashed line is there for, on the order whose turn it is, in every window",
+    "the screen (RO §#, FR-#) > RO-#: the place for a ribbon is pink and that for a rope brown, and no pole is over an end of the ruler",
+    "the screen (RO §#, FR-#) > RO-#: the ruler has its #, and says what it is in after its last number, in every window",
+    "the screen (RO §#, FR-#) > RO-#: the scissors are behind the grip and never off the counter",
+    "the screen (RO §#, FR-#) > every word is big enough to read, before and after, and at every round’s order",
+    "the screen (RO §#, FR-#) > nothing lies over the rope’s way or comes near it, in # by #",
+    "the screen (RO §#, FR-#) > nothing moves or changes size as the notepad opens, in every window and at every level"
+  ],
+  "rope-and-tailor-shop.test.ts": [
+    "rope-and-tailor, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "rope-and-tailor.test.ts": [
+    "the rope (RO-#, RO-#, FR-#) > is dragged by its grip, or from near it, and follows the finger at once to the inch"
+  ],
+  "rumor-mill-graph.test.ts": [
+    "the graph (RM-# to RM-#) > has both lines’ names and every day on it in # by #",
+    "the graph (RM-# to RM-#) > has both lines’ names and every day on it in # by # with a notch"
+  ],
+  "rumor-mill-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch"
+  ],
+  "rumor-mill.test.ts": [
+    "a round (§#) > HS-#: the calculator leaves the tickets alone, and is gone beside a result",
+    "rumor-mill, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "what happens (§#) > RM-#: the crossing is in sight on every graph, and every dot is on the board",
+    "what happens (§#) > plays level # to right and to every not yet"
+  ],
+  "savings-office-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch",
+    "where everything is (SO-#) > SO-#, HS-#: what there is now and what comes of it stand in their stacks in every window, however long",
+    "where everything is (SO-#) > SO-#, SO-#: all that the paper says stays on it, before and after",
+    "where everything is (SO-#) > SO-#: at level # what a miss came to always has its percent beside it, and HS-#: no paper changes its size with the knob",
+    "where everything is (SO-#) > the stacks stand in their panel, as high as anything can be seen, and the slider is a finger high"
+  ],
+  "savings-office-rules.test.ts": [
+    "SO-#: three offers > have one right answer among every way to set them",
+    "the words > are few and fair"
+  ],
+  "savings-office-touch.test.ts": [
+    "SO-#, SO-#: by how much and why both have a place of their own: # by #",
+    "SO-#, SO-#: by how much and why both have a place of their own: # by # with a notch"
+  ],
+  "savings-office.test.ts": [
+    "savings-office, as every shop > SH-#: has more than enough rounds at every level, each once, and the first of each among them",
+    "savings-office, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "three offers (SO-#) > SO-#: the tick is beside the number it is about, on the card and off the calendar, in every window",
+    "three offers (SO-#) > has a coin on each calendar for every time it pays",
+    "what comes of a rate (§#) > HS-#: a miss never shows the rate that would have been right",
+    "what comes of a rate (§#) > plays out in two and a half to five seconds, every stack with its own sound"
+  ],
+  "science-fair-finger.test.ts": [
+    "by a finger, in these windows (SN-# to SN-#, SN-# to SN-#, FR-#) > plays every level through (@, mouse)",
+    "by a finger, in these windows (SN-# to SN-#, SN-# to SN-#, FR-#) > plays every level through (@, touch)"
+  ],
+  "science-fair-missed.test.ts": [
+    "after a miss > SN-#, SN-#: a height that is off is put right in one go, at level # and #",
+    "after a miss > SN-#: after a letter or an amount it is the plot that opens, from wherever it was judged",
+    "after a miss > SN-#: with many letters over the mark, neither the flag nor the letters meet the line of the ledger",
+    "after a miss > SN-#: “You wrote” is clear of what is counted, in every window"
+  ],
+  "science-fair-play.test.ts": [
+    "by a finger (SN-# to SN-#, FR-#) > by taps: a plant, its line, a ribbon and then who gets it",
+    "the line plot (SN-#, SN-#) > a letter goes on top of those that are there, in the place that is outlined and that it doesn’t cover",
+    "the line plot (SN-#, SN-#) > a ribbon on the plot never hides the letter it is on, and is taken from there again",
+    "the line plot (SN-#, SN-#) > all six letters over one mark stay under the heading, one on another, each big enough to read",
+    "the line plot (SN-#, SN-#) > the ribbon waits for the last letter; to and fro loses nothing, and a letter that goes home leaves its ribbon",
+    "the line plot (SN-#, SN-#) > the tray has every letter still to plot, big, with its height; one that isn’t measured goes to the ruler",
+    "the line plot (SN-#, SN-#) > who has gone to the plot leaves its row in the tray, with its height; so do they all",
+    "two ribbons on a card (SN-#) > light up alike, and one that has gone doesn’t"
+  ],
+  "science-fair-result.test.ts": [
+    "nothing lies in the way (FR-#) > what is dragged touches no button, card or label all along its way, at every level in every window",
+    "the result (SN §#, SN-#, SN-#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "the result (SN §#, SN-#, SN-#) > says what is off, and Change it gives everything back as it was"
+  ],
+  "science-fair-shop.test.ts": [
+    "science-fair, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "science-fair, as every shop > SH-#: opens its lessons from the big button, by swipes, keys and buttons, and closes them",
+    "science-fair, as every shop > SH-#: shows a right first move in the first round ever, until the player makes one",
+    "science-fair, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "science-fair, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "science-fair-windows.test.ts": [
+    "by a finger, in these windows (SN-# to SN-#, SN-# to SN-#, FR-#) > plays every level through (@, touch)"
+  ],
+  "science-fair.test.ts": [
+    "the screen (SN §#, FR-#, SH-#, SH-#) > SN-#: a ribbon in the ledger is nearer to its own letter than to anything of another plant",
+    "the screen (SN §#, FR-#, SH-#, SH-#) > SN-#: the larger piece is level with the string wherever it has room, and nothing crosses the ruler’s #",
+    "the screen (SN §#, FR-#, SH-#, SH-#) > SN-#: the ledger has room, and as many whole inches as the ruler",
+    "the screen (SN §#, FR-#, SH-#, SH-#) > has no words under # dp and no numbers under #, before a move or after",
+    "the screen (SN §#, FR-#, SH-#, SH-#) > has the job and every name of the spec’s list, at its level, in every window"
+  ],
+  "seed-bank-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch",
+    "room for everything, and for a finger (SB-#) > SB-#, SB-#: the rule says what it gives on the banner or the paper, but in the lowest window with a notch",
+    "room for everything, and for a finger (SB-#) > SB-#: every plant is in its bed, a hundred of them in rows of ten, and more never look like fewer",
+    "room for everything, and for a finger (SB-#) > SB-#: the label’s numbers and arrows are on the paper and apart, whatever the rule",
+    "room for everything, and for a finger (SB-#) > SB-#: “Tap a number” is there in every window until one is tapped",
+    "room for everything, and for a finger (SB-#) > SB-#: “you need” is on the paper beside a patch that came to far more than the rule",
+    "room for everything, and for a finger (SB-#) > the empty beds are on the paper, and the grown ones in the scene, two beside each other"
+  ],
+  "seed-bank-rules.test.ts": [
+    "the rounds (§#) > levels # to #: one start and one card are right, and everything else is what §# calls it"
+  ],
+  "seed-bank.test.ts": [
+    "seed-bank, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "seed-bank, as every shop > plays every level through in a @ window, with room for a finger (SH-#)",
+    "the label (SB-#) > while the first bed is under straw all plants are one green, and nothing tells which came from it",
+    "what comes of it (§#) > HS-#: Again after a miss has the work back, to put right",
+    "what comes of it (§#) > a miss shows both rows and by how much it is off, says the reason, and never which is right",
+    "what comes of it (§#) > takes between two and a half and five and a half seconds, and still says it all when hurried",
+    "what happens every season (SB-#, SB-#) > SB-#: the goal is on the banner and over the patch from the first second, in every window"
+  ],
+  "shop-story.test.ts": [
+    "CR-#, CR-#: in every window > # by # there is room to press it, and all of the page can be read",
+    "TS-#, CR-#: the page about the real world > closes by its cross, by a tap on that, by one beside the page and by a step back, and gives the focus back",
+    "TS-#, CR-#: the page about the real world > ends with what this round needs, and with # as he has it",
+    "TS-#, CR-#: the page about the real world > has no button while the night runs, and has it again with the result",
+    "TS-#, CR-#: the page about the real world > leaves the round as it was, and the round waits under it",
+    "TS-#: in a shop that has only the words for it > has the button beside Learn how, in every window, and opens in Tessera’s colors"
+  ],
+  "skate-ramp-play.test.ts": [
+    "stacking (SK-#, FR-#) > SK-#: a ramp may lean back past straight up, and be tried",
+    "stacking (SK-#, FR-#) > SK-#: with one picked, a tap on a ramp puts it there, also on a wedge that lies there",
+    "stacking (SK-#, FR-#) > by drags, with a finger and a mouse, in # by #",
+    "stacking (SK-#, FR-#) > every level can be built by keys alone, and by drags alone",
+    "the result (SK §#) > SK-#: the rider and the building change from round to round, and stay as they are in one"
+  ],
+  "skate-ramp-screen.test.ts": [
+    "FR-#: nothing moves or changes size as the notepad opens, in every window",
+    "SK-#: a sum of five numbers is all on its card, before the jump and after it",
+    "everything can be read and touched (SH-#, SH-#, FR-#) > at the start and with work done, in # by #",
+    "everything can be read and touched (SH-#, SH-#, FR-#) > beside every result, in # by #"
+  ],
+  "skate-ramp-shop.test.ts": [
+    "skate-ramp, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "skate-ramp-way.test.ts": [
+    "every angle is what it says (EU §#) > SK-#: the red line stands where the top had to be",
+    "every angle is what it says (EU §#) > in the rack, on the ramps, and on the cards, for every round",
+    "nothing is in the way of a wedge (SK-#, FR-#) > all along its way from the rack to each ramp, in # by #"
+  ],
+  "skate-ramp-why.test.ts": [
+    "SK-#: the lines of a result and their tags > have room for every stack there is, in # by #"
+  ],
+  "slide-repair-clear.test.ts": [
+    "FR-#: what a finger drags has its way to itself > SR-#: the lens hangs clear of the protractor and of the names beside it",
+    "FR-#: what a finger drags has its way to itself > the protractor, the grips and the arm, in @"
+  ],
+  "slide-repair-finger.test.ts": [
+    "by a finger (SR-# to SR-#, FR-#) > SR-#: pulls the foot or the top, and the protractor stays with the foot",
+    "by a finger (SR-# to SR-#, FR-#) > SR-#: turns the free arm to the degree, and the two buttons do the last ones",
+    "by a finger (SR-# to SR-#, FR-#) > lays the protractor on, turns it, and drags the piece there: @"
+  ],
+  "slide-repair-legible.test.ts": [
+    "FR-#: on the smallest phones too > at every level, before, during and after: a",
+    "FR-#: on the smallest phones too > at every level, before, during and after: b",
+    "FR-#: on the smallest phones too > at every level, before, during and after: c",
+    "FR-#: on the smallest phones too > at every level, before, during and after: d",
+    "SH-#: everything can be read and pressed > at every level, before, during and after: @",
+    "the protractor in a round > SR-#: has all of its numbers and START #, however @ it is, in @",
+    "the protractor in a round > SR-#: has all of its numbers and START #, however @ it is, in b"
+  ],
+  "slide-repair-play.test.ts": [
+    "by keys, and for a screen reader (SH-#, GF-#) > level # by keys stops at its ends",
+    "by taps (SH-#) > SR-#: a tap on the groove brings the foot there",
+    "by taps (SH-#) > a corner, then the knob or a part of the slide, then the piece",
+    "the round (§#, §#) > EW-#: nothing tells a right piece from any other before Submit",
+    "the round (§#, §#) > SR-#: Change it gives everything back as it was, and counts for nothing",
+    "the round (§#, §#) > SR-#: after a miss the note says what to do until something has changed",
+    "the round (§#, §#) > SR-#: the big button has its own words, and waits until there is something to try",
+    "the round (§#, §#) > all the rounds of a level @ and play through"
+  ],
+  "slide-repair-shop.test.ts": [
+    "slide-repair, as every shop > SH-#, BK-#: on a later day both buttons start its first round",
+    "slide-repair, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "slide-repair, as every shop > SH-#: opens its lessons from the big button, by swipes, keys and buttons, and closes them",
+    "slide-repair, as every shop > SH-#: shows a right first move in the first round ever, until the player makes one",
+    "slide-repair, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "slide-repair, as every shop > SH-#: with reduce motion on, plays through all the same",
+    "slide-repair, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "slide-repair-show.test.ts": [
+    "the results > EU-#: one that doesn’t: the player’s own number, and never the right one",
+    "the results > PT-#, SR-#: with two, the one that fits has its tick, and the line names the other",
+    "the results > level #: each of its two parts is judged by itself",
+    "the results > level #: too flat, too steep, and exactly",
+    "who rides (§#) > everybody stays in the picture, all the way, in narrow windows and @ ones",
+    "who rides (§#) > seven take turns, and each can sit, stand, and be stuck in the sand"
+  ],
+  "slide-repair-why.test.ts": [
+    "SR-#: the tags beside a result > are all there, clear of each other and of who came down: @",
+    "SR-#: the tags beside a result > are all there, clear of each other and of who came down: a",
+    "SR-#: the tags beside a result > are all there, clear of each other and of who came down: b",
+    "SR-#: the tags beside a result > are all there, clear of each other and of who came down: d"
+  ],
+  "stained-glass-ends.test.ts": [
+    "half panes (SW-#) > a drag takes it as it is turned, in # by #",
+    "the result (§#) > SH-#: with reduce motion on it shows how it ends, and nothing slides",
+    "the result (§#) > SW-#: \"Change it\" gives it back as it was, the line as well",
+    "the result (§#) > SW-#: a miss gives each pair a letter, in the window and on the card, and no answer",
+    "the result (§#) > SW-#: right, it says what it is and how many lines it has, as many as there are",
+    "the result (§#) > every level can be won by keys alone"
+  ],
+  "stained-glass-names.test.ts": [
+    "the line and its names (SW-#) > FR-#: what the tray says is # dp or more from its edge and off its glass, in # by #"
+  ],
+  "stained-glass-play.test.ts": [
+    "putting glass in (SW-#, FR-#) > by drags, with a finger and a mouse, in # by #"
+  ],
+  "stained-glass-results-low.test.ts": [
+    "everything can be read and touched (SH-#, SH-#, FR-#) > beside every result, in # by #"
+  ],
+  "stained-glass-results.test.ts": [
+    "everything can be read and touched (SH-#, SH-#, FR-#) > beside every result, in # by #"
+  ],
+  "stained-glass-screen.test.ts": [
+    "FR-#: nothing moves or changes size as the notepad opens, in every window",
+    "everything can be read and touched (SH-#, SH-#, FR-#) > at the start and with work done, in # by #",
+    "nothing is in the way of a piece of glass (SW-#, FR-#) > from the tray to every place, in # by #"
+  ],
+  "stained-glass-shop.test.ts": [
+    "stained-glass, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "stained-glass, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "stall-signals.test.ts": ["the Bakery > TS-#: a bake says once that its result is there"],
+  "surveyors-tent-look.test.ts": [
+    "FR-#: nothing lies over what is dragged, or comes near it, all along its way > @",
+    "FR-#: the smallest phones > can be played and read in # by #",
+    "FR-#: the smallest phones > nothing Radhanath says comes down over the field, and its compass",
+    "at first > SV-#: every handle is outside the compass, and clear of the others, the barn and the landmarks",
+    "the notepad has the corner > in a window of # by #",
+    "without it > nothing the player reads touches anything else it reads > in a window of # by #"
+  ],
+  "surveyors-tent-play.test.ts": [
+    "the job (SV-#, FR-#) > SV-#: the card says every direction of the round, and how to count",
+    "the job (SV-#, FR-#) > stays as it is until Dig",
+    "the strings (SV-#) > SV-#: a string that is pointed at the barn stops at its wall, and the rooster crows",
+    "the strings (SV-#) > a handle is taken and turned, by a mouse and by a finger, and the string settles on a place (@)",
+    "what is kept (SH-#, SH-#) > comes back as it was, and puts away what the round can’t have",
+    "writing a direction (SV-#, SV-#) > SV-#: both parts of level # are on the card, one direction is there already, and the other is asked"
+  ],
+  "surveyors-tent-shop.test.ts": [
+    "surveyors-tent, as every shop > SH-#, BK-#: on a later day both buttons start its first round",
+    "surveyors-tent, as every shop > SH-#: with reduce motion on, plays through all the same",
+    "surveyors-tent, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "surveyors-tent-show.test.ts": [
+    "a miss (SV-# to SV-#) > SV-#: Change it gives the strings back as they were",
+    "a miss (SV-# to SV-#) > SV-#: what jumps out of a chest lands clear of the compass that says why, and the compass lies over all that is dug up",
+    "a miss (SV-# to SV-#) > something else comes up, and the compass lies where the string is that is named",
+    "the chest (§#) > what is in it differs from time to time, and so does what else comes up",
+    "the mole (SV-#, SV-#) > SV-#, SV-#: the compass shows what was written, never what is right, and no dot lies on a number",
+    "the mole (SV-#, SV-#) > goes where it was told and comes up with the chest",
+    "two chests (SV-#) > once both are found she digs nowhere else, and with one never right beside it"
+  ],
+  "surveyors-tent.test.ts": [
+    "the handles at rest (SV-#) > and wherever one is pulled to",
+    "the handles at rest (SV-#) > with some strings pulled to a number on the card and others not, no handle is on another or on a crossing",
+    "what is right (§#) > EU-#: what is said of every miss is true of it, and never gives the right number",
+    "what is right (§#) > SV-#: no other three directions dig up both",
+    "what is right (§#) > finds every chest with the one answer, in every window, and with no other of a string’s places",
+    "where everything is (SV-#) > EU §#: every direction is that of what is drawn, in every window",
+    "where everything is (SV-#) > SV-#, SV-#: the barn stops the string that it is before, and no other that the card speaks of",
+    "where everything is (SV-#) > SV-#, SV-#: the mole has a clear place for its hill in every round that has one, and every landmark keeps its name",
+    "where everything is (SV-#) > SV-#: where it is right, every handle rests outside the compass and off everything else",
+    "where everything is (SV-#) > has room for the compass round each landmark, clear of everything (@)"
+  ],
+  "timber-lab-layout.test.ts": [
+    "nothing the player reads touches anything else it reads > in a window of # by #",
+    "nothing the player reads touches anything else it reads > in a window of # by # with a notch",
+    "what is said on the bench (TL-#, TL-#, TL-#) > what to do with the boards is said at every level, and which way the shelf is",
+    "where everything is (TL-#, TL-#) > has room for it all in # by #",
+    "where everything is (TL-#, TL-#) > has room for it all in # by # with a notch"
+  ],
+  "timber-lab-rules.test.ts": [
+    "the words (§#, §#, TL-#) > the keeper says the spec’s line for everything that can stand on the shelf"
+  ],
+  "timber-lab.test.ts": [
+    "putting a board on the shelf (TL-#) > in a @ window a finger drags them up, trades two, and brings one back down",
+    "the days go by (§#) > level #: a right one climbs in gold, and each kind of miss is marked",
+    "the days go by (§#) > takes from two and a half to five and a half seconds, with five sounds and more",
+    "timber-lab, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "timber-lab, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "tools.test.ts": [
+    "TS-#: nothing in a stall moves, goes or comes for an @ tool > in [#,#], in every stall that is built",
+    "in every window, over every stall that is built > the buttons are in the corner, and what they @ is where it is in every other stall, in # by #",
+    "in every window, over every stall that is built > the buttons are in the corner, and what they @ is where it is in every other stall, in # by # with a notch"
+  ],
+  "town-games.test.ts": [
+    "proof #: orange pyramid > HG-#: none goes into the crate on its way",
+    "proof #: the quilt > HG-#: whatever is done to it, what is kept can be read again",
+    "proof #: the sliding picture > half of all ways to lay the tiles can never be put right, and those are not read"
+  ],
+  "town-hall-errands-shop.test.ts": [
+    "town-hall-errands, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "town-hall-errands, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "town-hall-errands.test.ts": [
+    "the festivals (§#) > are what the maker draws",
+    "the hands of the tests > win any festival",
+    "the round (§#) > HF-#, HF-#: only as many loads as are waiting come, and the lawn holds so many",
+    "the round (§#) > HF-#: nothing on the screen counts for the player",
+    "what happens (§#) > HF-#, HF-#: shows it: who stands is sad, what is eaten is gone, and a goose comes for what is left",
+    "what happens (§#) > SH-#: hurried, at rest or in a window that changes, it ends the same",
+    "what it looks like (HF-#) > TS-#: For real? has its button in every window, on nothing, and its page has every word",
+    "what it looks like (HF-#) > everything is in the window, big enough to read, and nothing written lies on anything else (#,#)"
+  ],
+  "town-props.test.js": [
+    "the games in the town > HG-#: a stone rings when AST-#R comes onto it, and not while it stands there",
+    "the games in the town > TG-#, TG-#: each is in plain sight from the usual view, a little to either side, and at least half of the way round",
+    "the games in the town > TG-#, TS-#: on foot, on wheels or pushing a cart, everyone can still go wherever they could",
+    "the games in the town > TG-#: a player whose save has them where something now stands is set down close by, with the whole town @ to them",
+    "the games in the town > TG-#: adds at most a tenth more triangles and a sixth more draw calls, with every game at its fullest",
+    "the games in the town > TG-#: none stands in a lane, or in anything else",
+    "the tiny touches > HG-#, HG-#: ducks under water only blow bubbles, and the hat comes with the sixth order",
+    "the tiny touches > HG-#, HG-#: five taps in a hurry @ five flowers, a note higher each, and the next is a sneeze",
+    "the tiny touches > HG-#, TG-#: the hat comes under reduce motion too, with all that goes with it",
+    "the tiny touches > HG-#: a tap at any moment while they are loose makes one of them hop",
+    "the tiny touches > HG-#: all # oranges find room, out of the lane, clear of everything and of AST-#R",
+    "the tiny touches > HG-#: loose oranges roll out of AST-#R’s way",
+    "the tiny touches > HG-#: the ducks stay on the water, apart from each other",
+    "the tiny touches > TG-#, TG-#: each goes off at once, says so, and has settled what is kept",
+    "the tiny touches > TG-#, TG-#: each is shown as it was left",
+    "the tiny touches > TG-#: a tap while the cart or the ladybug is at it hurries it, and does nothing else",
+    "the tiny touches > TG-#: each keeps that it has been found, and nothing before that",
+    "the tiny touches > TG-#: nothing stirs in the middle of what it is doing",
+    "the tiny touches > TG-#: under reduce motion each is at its end at once, and nothing stirs",
+    "the tiny touches > TG-#: what can’t be read is set aside, and the game starts fresh"
+  ],
+  "warehouse-floor.test.ts": [
+    "WF-#: the long quay > WF-#: half of level # is quays, half of those a thousand or longer, with two digits that are not #",
+    "WF-#: the long quay > a string stops on the marks, and a tap goes to the end of a stretch, or to a mark where none is left",
+    "WF-#: what the crew lays > is exactly what was written, in pieces that fit, none over another, for every number up to full",
+    "§#: the rounds > WF-#, WF-#: a side ends in # only from level #, and never both; no lesson size is ever a round, either way round",
+    "§#: the rounds > WF-#: draws never repeat the last bay, either way round, and reach every bay"
+  ],
+  "warehouse-layout.test.ts": [
+    "Warehouse Floor's layout, @, @ > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "Warehouse Floor's layout, @, @ > WF-#: the whole width and the whole depth are always on their tags, each on a line as long as its side, clear of all else",
+    "Warehouse Floor's layout, @, @, with insets > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "Warehouse Floor's layout, a @ phone > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "Warehouse Floor's layout, a @ phone > WF-#: the whole width and the whole depth are always on their tags, each on a line as long as its side, clear of all else",
+    "Warehouse Floor's layout, a @ phone, @ > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "Warehouse Floor's layout, a @, #:# > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "Warehouse Floor's layout, a phone, @ > WF-#: the numbers on a string are the lengths it makes, whole, and off the finger and the totals",
+    "on a narrow phone > WF-#: the numbers on a string don’t run off it",
+    "on the smallest phone > WF-#: the numbers on a string don’t run off it"
+  ],
+  "warehouse-missed.test.ts": [
+    "WF-#, WF-#: after a miss, # by # > the bare patch can be seen past the label, her words and Shakuntala, and the label past her words"
+  ],
+  "warehouse-paint.test.ts": [
+    "WF-#, WF-#: # by # has room for the notes on every bay that can be cut",
+    "Warehouse Floor as it is drawn, # by # > WF-#, WF-#: the notes at the bay are there, and touch nothing that is to be read or pressed",
+    "Warehouse Floor as it is drawn, # by # > WF-#: after a miss the label of a part’s rows hides neither of the bay’s own tags",
+    "Warehouse Floor as it is drawn, # by # > WF-#: after a missed total each part lights with the player’s own number, and her words are off them",
+    "Warehouse Floor as it is drawn, # by # > WF-#: each part lights with its sides and its number, and her words are off them and the bay’s own tags"
+  ],
+  "warehouse-play.test.ts": [
+    "Warehouse Floor, played > WF-#: level # by taps: the parts, then the total on the docket, which Submit waits for",
+    "Warehouse Floor, played > WF-#: level #’s first round, a quay, by taps alone",
+    "Warehouse Floor, played > WF-#: the docket lights the number of each missed part in turn, with its rows"
+  ],
+  "warehouse-touch.test.ts": [
+    "WF-#: a finger on a quay, # by # > a tap on the frame puts a line at the end of a stretch that looks nearest, and every end can be tapped",
+    "WF-#: what a part has written, # by # > is in the part and off every tag, or on a tag of its own, and a tap there chooses the part",
+    "a finger on the floor, # by # > WF-#, WF-#: the whole of the frame is a rail, on every bay: a pull and a tap there each add a line",
+    "a finger on the floor, # by # > WF-#: a pull starts anywhere from the middle of the bay to the frame, the way the finger goes",
+    "a finger on the floor, # by # > WF-#: a tag beside the bay is always its part, over a line’s end too, for a tap and for a drag"
+  ],
+  "weigh-station.test.ts": [
+    "the result (WS §#) > SH-#, SH-#: comes to the same end hurried, or with reduce motion on",
+    "the result (WS §#) > WS-#: past the top the sign turns round, and on the very top both ways are as long",
+    "the result (WS §#) > is over soon: about two seconds for each truck, and a moment for the fog and the reason",
+    "the road > SH-#: the letters on the cards and the signs are never too @ to read",
+    "the road > WS-#, WS-#: what each number on a card is stands with it, and \"halfway\" on every hill, on no other word",
+    "the road > WS-#: a tap on ≈ or on the umbrella says what it means, and moves nothing",
+    "the road > WS-#: the reason names the middle and both distances, on no other word",
+    "weigh-station, as every shop > SH-#: comes back to what was made, and to a round that isn’t only what fits today’s build",
+    "weigh-station, as every shop > SH-#: the keyboard goes on from Submit to Next, and from Next to the new round",
+    "weigh-station, as every shop > SH-#: what the keeper says never lies under the buttons",
+    "weigh-station, as every shop > plays every level through in a @ window, with room for a finger (SH-#)"
+  ],
+  "world-09-map.test.js": [
+    "GF-#: leaves nothing behind when it is closed",
+    "TS-#: the roads > are drawn as they are laid: paving in every corner, edging beside it, and no sand over either",
+    "TS-#: the roads > go round the lake and past every mast, pier and heap of stones",
+    "TS-#: the roads > leave the Hollow’s @ basin its own ground, and its water is one with the channel’s",
+    "TS-#: the roads > lie clear of the rock’s layers as they come up to its top, on a bank that goes back to it",
+    "TS-#: the roads > run onto the platforms: level with them at the edge, as @ as they @ out, with no line across",
+    "draws no more than Tessera’s towns do",
+    "the cable cars > go through no land, mast, building or tree, and neither does AST-#R as it gets in",
+    "the names on the map > and the pin lie clear of each other and of the top bar at # by #",
+    "the names on the map > lie clear of the pin wherever the map is moved to, at # by #",
+    "the names on the map > pick a town, built or not, and say which are not built",
+    "the ride between any two stops > TS-#: from the Hollow’s stop AST-#R can ride on, or leave by the ship",
+    "the ride between any two stops > from data to equations",
+    "the ride between any two stops > from data to functions",
+    "the ride between any two stops > from data to growth",
+    "the ride between any two stops > from data to quadratics",
+    "the ride between any two stops > from data to spaceport",
+    "the ride between any two stops > from equations to data",
+    "the ride between any two stops > from equations to functions",
+    "the ride between any two stops > from equations to growth",
+    "the ride between any two stops > from equations to quadratics",
+    "the ride between any two stops > from equations to spaceport",
+    "the ride between any two stops > from functions to data",
+    "the ride between any two stops > from functions to equations",
+    "the ride between any two stops > from functions to growth",
+    "the ride between any two stops > from functions to quadratics",
+    "the ride between any two stops > from functions to spaceport",
+    "the ride between any two stops > from growth to data",
+    "the ride between any two stops > from growth to equations",
+    "the ride between any two stops > from growth to functions",
+    "the ride between any two stops > from growth to quadratics",
+    "the ride between any two stops > from growth to spaceport",
+    "the ride between any two stops > from quadratics to data",
+    "the ride between any two stops > from quadratics to equations",
+    "the ride between any two stops > from quadratics to functions",
+    "the ride between any two stops > from quadratics to growth",
+    "the ride between any two stops > from quadratics to spaceport",
+    "the ride between any two stops > from spaceport to data",
+    "the ride between any two stops > from spaceport to equations",
+    "the ride between any two stops > from spaceport to functions",
+    "the ride between any two stops > from spaceport to growth",
+    "the ride between any two stops > from spaceport to quadratics",
+    "the ride between any two stops > goes nowhere to where AST-#R is, or to a place with no stop",
+    "the ride between any two stops > in calm, is over at once, with nothing swinging or running",
+    "the ride between any two stops > lands, and rolls from the ship to the stop on the ground all the way",
+    "the ride between any two stops > takes about as long as Tessera’s from the spaceport to the Hollow, and a tap hurries it",
+    "the view of the map > has every town in it at # by #, wherever AST-#R is",
+    "the view of the map > never goes so far out at # by # that the wilderness ends",
+    "the view of the map > opens on AST-#R in an @ window, at data",
+    "the view of the map > opens on AST-#R in an @ window, at growth",
+    "the view of the map > opens on AST-#R in an @ window, at spaceport"
+  ]
+}

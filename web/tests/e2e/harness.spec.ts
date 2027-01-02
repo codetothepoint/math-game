@@ -1,6 +1,7 @@
 // specs/harness.md §7 acceptance, run against the production builds on a phone-sized Chromium: the harness itself is the
 // developer build's, and §5 (install, offline, updates) is checked on the players'.
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test } from './phone.ts'
 import { APP, APPS } from '../../src/app.ts'
 import { town, world } from '../names.ts'
 
@@ -61,7 +62,7 @@ async function tapTargetsAreBigEnough(page: Page): Promise<void> {
   expect(small).toEqual([])
 }
 
-test('Home opens with its four entries, no Menu control, and the boot message gone', async ({
+test('Home opens with its four entries, no Menu control, and the boot message gone @light @once @harness', async ({
   page,
 }) => {
   await page.goto(`${DEV}#/build`)
@@ -73,7 +74,7 @@ test('Home opens with its four entries, no Menu control, and the boot message go
   await tapTargetsAreBigEnough(page)
 })
 
-test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back', async ({
+test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back @once @harness', async ({
   page,
 }) => {
   await page.goto(`${DEV}#/build`)
@@ -106,7 +107,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   expect(page.url()).not.toContain(APP.basePath)
 })
 
-test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bakery', async ({
+test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bakery @once @harness', async ({
   page,
 }) => {
   await page.goto(`${DEV}#/worlds/4`)
@@ -122,7 +123,7 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bake
   await expect(page.getByText('No stalls built yet.')).toHaveCount(0)
 })
 
-test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found', async ({
+test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found @once @harness', async ({
   page,
 }) => {
   await page.goto(`${DEV}#/worlds/4/towns/compass-point/stalls/stained-glass`)
@@ -134,7 +135,7 @@ test('H-13, H-14: deep links open directly and survive a reload; unknown ones ar
   await expect(page.getByTestId('menu')).toBeVisible()
 })
 
-test('acceptance 6: after one visit, the app works offline, including a fresh load', async ({
+test('acceptance 6: after one visit, the app works offline, including a fresh load @light @once @harness', async ({
   page,
   context,
 }) => {
@@ -152,7 +153,7 @@ test('acceptance 6: after one visit, the app works offline, including a fresh lo
   }
 })
 
-test('H-07, H-41: the harness says when it is ready to work offline, and then does', async ({
+test('H-07, H-41: the harness says when it is ready to work offline, and then does @once @harness', async ({
   page,
   context,
 }) => {
@@ -176,7 +177,7 @@ test('H-07, H-41: the harness says when it is ready to work offline, and then do
   }
 })
 
-test('acceptance 7: a newly published version shows on the next open (page is network first)', async ({
+test('acceptance 7: a newly published version shows on the next open (page is network first) @light @once @harness', async ({
   page,
   request,
 }) => {
@@ -195,7 +196,7 @@ test('acceptance 7: a newly published version shows on the next open (page is ne
   expect(await version(page)).toContain('e2e-next')
 })
 
-test('H-42: with no answer within 4 seconds, the installed app opens its offline copy', async ({
+test('H-42: with no answer within 4 seconds, the installed app opens its offline copy @light @once @harness', async ({
   page,
   request,
 }) => {
@@ -209,7 +210,10 @@ test('H-42: with no answer within 4 seconds, the installed app opens its offline
   expect(await version(page)).not.toContain('e2e-next') // the precached (first) version
 })
 
-test('H-43: an update taking over never reloads the open page', async ({ page, request }) => {
+test('H-43: an update taking over never reloads the open page @light @once @harness', async ({
+  page,
+  request,
+}) => {
   await installServiceWorker(page)
   await page.evaluate(() => {
     ;(window as unknown as { mgMarker: string }).mgMarker = 'still here'
@@ -231,7 +235,7 @@ test('H-43: an update taking over never reloads the open page', async ({ page, r
   )
 })
 
-test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) => {
+test('H-12: Back from Home leaves the app, also after Menu @once @harness', async ({ page }) => {
   await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
@@ -245,7 +249,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
   expect(page.url()).not.toContain(APP.basePath)
 })
 
-test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', async ({
+test('H-12: Menu from a deep link lands on Home, and Back then leaves the app @once @harness', async ({
   page,
 }) => {
   await page.goto(`${DEV}#/worlds/4/towns/cogsworth`)
@@ -257,7 +261,7 @@ test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', 
   expect(page.url()).not.toContain(APP.basePath)
 })
 
-test('H-11: the Home crumb also goes back home', async ({ page }) => {
+test('H-11: the Home crumb also goes back home @once @harness', async ({ page }) => {
   await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 2/ }).click()
@@ -267,7 +271,7 @@ test('H-11: the Home crumb also goes back home', async ({ page }) => {
   expect(page.url()).not.toContain(APP.basePath)
 })
 
-test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page }) => {
+test('H-12: Menu after a reload mid-stack still lands on Home @once @harness', async ({ page }) => {
   await page.goto(`${DEV}#/worlds/4/towns/hearthbake`)
   await page.getByRole('link', { name: /Bakery/ }).click()
   await page.reload()
@@ -278,7 +282,7 @@ test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page })
   expect(page.url()).not.toContain(APP.basePath)
 })
 
-test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
+test('H-10: tapping Menu twice quickly stays on Home @once @harness', async ({ page }) => {
   await page.goto(`${DEV}#/build`)
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
@@ -292,7 +296,7 @@ test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
   await expect(heading(page)).toHaveText('Build harness')
 })
 
-test('the manifest is installable', async ({ page, request }) => {
+test('the manifest is installable @light @once @harness', async ({ page, request }) => {
   await page.goto('./')
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
   expect(href).toBe(`${APP.basePath}manifest.webmanifest`)

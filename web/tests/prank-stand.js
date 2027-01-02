@@ -5,8 +5,8 @@ import { WORLDS } from '../src/data/worlds.ts'
 import { BUILT_GAMES, gamesOf } from '../src/town-games/registry.ts'
 import { open, probe, run } from './town-stand.js'
 
-/** The long ones are for the full check, which is asked for: npm test sets MG_TESTS=full. Every change has each prank played to its end, once. */
-export const inFull = always.runIf(process.env.MG_TESTS === 'full')
+/** The long ones: the light set leaves them out (specs/platform/web/README.md "Checks"). Every change that can reach a prank has it played to its end, once. */
+export const inFull = always.runIf(!process.env.MG_LIGHT)
 
 /**
  * make: the town. world, town: where it is. prank: its id. at: where AST-3R starts. wait: seconds to let the town run first.

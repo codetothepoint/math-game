@@ -8,6 +8,7 @@ import {
   registryProblems,
   type BuiltStall,
 } from '../../src/stalls/registry.ts'
+import { builtTowns } from '../names.ts'
 
 const load = (): Promise<never> => Promise.reject(new Error('not opened here'))
 
@@ -88,4 +89,10 @@ describe('stall registry', () => {
     expect(isBuilt(reg, 5, 'bakery')).toBe(false)
     expect(builtStall(reg, 4, 'bakery')).toBe(reg[0])
   })
+})
+
+it('every built stall is among those that the browser tests open', () => {
+  expect(
+    builtTowns.flatMap((t) => t.stalls.map((s) => `${String(s.world)} ${s.id}`)).sort(),
+  ).toEqual(BUILT_STALLS.map((b) => `${String(b.world)} ${b.stall}`).sort())
 })

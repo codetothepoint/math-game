@@ -1,5 +1,6 @@
 // specs/developer-build.md: the developer build beside the players', on a phone-sized Chromium held upright and sideways.
-import { expect as plainExpect, test, type Locator, type Page } from '@playwright/test'
+import { expect as plainExpect, type Locator, type Page } from '@playwright/test'
+import { test } from './phone.ts'
 import { APPS } from '../../src/app.ts'
 import { town, world } from '../names.ts'
 
@@ -54,7 +55,9 @@ test.beforeEach(async ({ request }) => {
   expect((await request.post('/__e2e/serve?build=first')).status()).toBe(204)
 })
 
-test('DB-01: it says what it is, and the players’ game has none of it', async ({ page }) => {
+test('DB-01: it says what it is, and the players’ game has none of it @light @once @developer', async ({
+  page,
+}) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(APPS.players.name)
   await button(page, 'Menu').tap()
@@ -79,7 +82,7 @@ test('DB-01: it says what it is, and the players’ game has none of it', async 
   })
 })
 
-test('DB-03: neither game touches the other’s save, caches or page, with and without a network', async ({
+test('DB-03: neither game touches the other’s save, caches or page, with and without a network @light @once @developer', async ({
   page,
   context,
   request,
@@ -148,7 +151,7 @@ test('DB-03: neither game touches the other’s save, caches or page, with and w
   }
 })
 
-test('DB-10, TS-64: a switch on the map closes the towns, and the last lantern clears the fog', async ({
+test('DB-10, TS-64: a switch on the map closes the towns, and the last lantern clears the fog @once @developer', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -169,7 +172,7 @@ test('DB-10, TS-64: a switch on the map closes the towns, and the last lantern c
   await expect(button(page, `${wheel}, in the fog`)).toHaveCount(0, { timeout: 90_000 })
 })
 
-test('TS-53: a closed shop’s door and its sign each open its card, all on the screen and clear of the sign', async ({
+test('TS-53: a closed shop’s door and its sign each open its card, all on the screen and clear of the sign @developer', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -207,7 +210,7 @@ test('TS-53: a closed shop’s door and its sign each open its card, all on the 
   }
 })
 
-test('DB-12: what there is to play with is awake in Explore', async ({ page }) => {
+test('DB-12: what there is to play with is awake in Explore @once @developer', async ({ page }) => {
   test.setTimeout(240_000)
   await page.goto(DEV)
   await button(page, 'Explore').tap()

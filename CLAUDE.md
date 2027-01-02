@@ -9,7 +9,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
    ```
    python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py
    ```
-4. For `web/`: `cd web && npm ci && npm run check`. Before a merge, `npm run light-check` and the tests of what you changed. The full set (`npm run full-check`) runs only when the owner asks for it (`specs/platform/web/README.md` "Checks").
+4. For `web/`: `cd web && npm ci && npm run check`, which runs the tests that your change can affect; the last time before a merge with `main` merged in. The full set (`npm run full-check`) runs only when the owner asks for it (`specs/platform/web/README.md` "Checks"); how to test a new stall or town is there too.
 
 ## How the specs fit
 - `specs/vision.md` — what the game is for, why towns have small games and stalls have the work, and the galaxies beyond grades 1 to 12 that may come someday. From its §3 on it is not planned work: never build from it.
