@@ -55,7 +55,9 @@ def main() -> None:
     results.append(("real map is valid", errors == [], str(errors)))
     results.append(("real map: 5 towns, 29 stalls", (len(w4["towns"]), len(stalls)) == (5, 29), ""))
     results.append(("real map: 9 open on arrival", sum(s["open_on_arrival"] for s in stalls) == 9, ""))
-    results.append(("real map: 4 roads", len(w4["roads"]) == 4, ""))
+    results.append(("real map: the ring road's four ways, from both its ends",
+                    [(r["from_town"], r["to_town"]) for r in w4["roads"]] == [("hearthbake", "cogsworth"), ("port-ledger", "compass-point"), ("cogsworth", "fairgrounds"), ("compass-point", "fairgrounds")], ""))
+    results.append(("real map: a town opens after three stalls", {t["opens_after"] for t in w4["towns"]} == {3}, ""))
     games = {t["id"]: t["games"] for t in w4["towns"]}
     kinds = [g["kind"] for g in games["hearthbake"]]
     results.append(("real map: 16 games in Octus Valley", len(kinds) == 16, ""))
@@ -77,7 +79,7 @@ def main() -> None:
     kinds = {t["id"]: [g["kind"] for g in t["games"]] for t in w9["towns"]}
     results.append(("world 9: 5 touches and 2 puzzles in Halflife Hollow, and no other games",
                     [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 2] and sum(map(len, kinds.values())) == 7, ""))
-    results.append(("world 9: 9 roads", len(w9["roads"]) == 9, ""))
+    results.append(("real maps: 4 and 9 links between towns", (len(w4["links"]), len(w9["links"])) == (4, 9), ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")
     expect_error("list at top", {"world-04.yaml": "- 1\n"}, "`world` must be the integer 4")
@@ -92,6 +94,17 @@ def main() -> None:
     expect_error("nested too deeply", {"world-04.yaml": "world: 4\nname: " + "[" * 5000 + "]" * 5000 + "\n"}, "nested too deeply")
     expect_error("towns is a mapping", {"world-04.yaml": "world: 4\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
     expect_error("towns empty", {"world-04.yaml": "world: 4\ntowns: []\n"}, "`towns` must be a non-empty list")
+    for bad in ("0", "10", "true", "two", "2.5"):
+        expect_error(f"opens_after: {bad}", real("    subject: Big numbers\n", f"    subject: Big numbers\n    opens_after: {bad}\n"), "`opens_after` must be a whole number from 1 to 9")
+    results.append(("a town may say how many stalls open it", run(real("    subject: Big numbers\n", "    subject: Big numbers\n    opens_after: 2\n")) == [], ""))
+    way = "  - { from: hearthbake, to: cogsworth }\n"
+    expect_error("no roads", real("roads: #", "ways: #"), "missing")
+    expect_error("roads is a mapping", {"world-04.yaml": "world: 4\nroads: {a: 1}\n" + REAL[REAL.index("towns:\n"):]}, "`roads` must be a non-empty list")
+    expect_error("a road to a town that isn't there", real(way, "  - { from: hearthbake, to: nowhere }\n"), "'nowhere' is no town of this world")
+    expect_error("a road to where it starts", real(way, "  - { from: hearthbake, to: hearthbake }\n"), "goes nowhere")
+    expect_error("a road twice, the other way", real(way, way + "  - { from: cogsworth, to: hearthbake }\n"), "have a road already")
+    expect_error("a town on no road", real("  - { from: cogsworth, to: fairgrounds }\n  - { from: compass-point, to: fairgrounds }\n", ""), "fairgrounds is on no road")
+    expect_error("roads that only go round", real(way, way + "  - { from: fairgrounds, to: hearthbake }\n").copy() | {"world-04.yaml": REAL.replace(way, way + "  - { from: fairgrounds, to: hearthbake }\n  - { from: fairgrounds, to: port-ledger }\n", 1)}, "no road comes to hearthbake")
     expect_error("unknown world key", real("world: 4\n", "world: 4\ncolour: blue\n"), "unknown keys ['colour']")
     expect_error("a map names its world", real("world: 4\n", "world: 4\nname: X\n"), "unknown keys ['name']")
     results.append(("every world has a name and a line", all(w["name"] and w["about"] for w in out["worlds"]), ""))
@@ -151,6 +164,10 @@ def main() -> None:
     expect_error("skill shared with nobody", real("        shares: surveyors-tent\n", "        shares: bakery\n"), "shares names no stall of its town")
     expect_error("skill shared with a stall of another skill", real("        shares: surveyors-tent\n", "        shares: lighthouse\n"), "shares names no stall of its town")
     expect_error("second stall of a skill that doesn't say so", real("        shares: surveyors-tent\n", ""), "is two stalls")
+    waits = real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: surveyors-tent\n")
+    results.append(("stall that waits on another of its town", run(waits) == [], str(run(waits))))
+    expect_error("stall that waits on itself", real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: slide-repair\n"), "after names no stall of its town")
+    expect_error("stall that waits on one of another town", real("        shares: surveyors-tent\n", "        shares: surveyors-tent\n        after: bakery\n"), "after names no stall of its town")
     expect_error("skill without a stall", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "w04.nbt.round-multidigit has no stall")
 
     failed = [r for r in results if not r[1]]

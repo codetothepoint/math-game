@@ -1,6 +1,7 @@
 // specs/stalls/w04-skate-ramp.md §2, FR-07: where everything is, in every window, before the jump and after it.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Level } from '../../src/stalls/shop/climb.ts'
+import { building, PLACES } from '../../src/stalls/skate-ramp/park.ts'
 import { ROUNDS, type Work } from '../../src/stalls/skate-ramp/rounds.ts'
 import { LABELS } from '../../src/stalls/skate-ramp/words.ts'
 import { run, setUpHollow, tidy } from '../shop-stand.ts'
@@ -47,6 +48,17 @@ describe('everything can be read and touched (SH-30, SH-31, FR-07)', () => {
           expect(s.y).toBeLessThan(s.tag)
         }
       }
+  })
+  it('SK-01: nothing of a building is drawn inside out, for every round there is, in every window', () => {
+    const bad = new Set<string>()
+    for (const window of [...ALL, [412, 839], [400, 927], [360, 640]] as const)
+      for (const level of LEVELS)
+        for (const j of ROUNDS.pool(level))
+          for (const which of PLACES) {
+            const art = building(which, planOf(window, j).roof)
+            if (/(width|height|r|rx|ry)="-/.test(art)) bad.add(`${window.join(' by ')}: ${which}`)
+          }
+    expect([...bad]).toEqual([])
   })
   it.each(ALL)(
     'beside every result, in %d by %d',

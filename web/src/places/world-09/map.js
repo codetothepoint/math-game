@@ -78,7 +78,7 @@ export const makeWorld9Map = (host, env) =>
     land: { x0: -23.6, x1: 22, z0: -19.2, z1: 17 },
     edge: { x0: -33, x1: 33, z0: -46, z1: 33 },
     nameAt: (n) => PLACES[n.id].name,
-    pins: [[HOLLOW.x + 0.5, 1.2, HOLLOW.z - 3.2]],
+    pins: { growth: [HOLLOW.x + 0.5, 1.2, HOLLOW.z - 3.2] },
     build,
   })
 

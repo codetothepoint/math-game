@@ -91,7 +91,7 @@ At level 1 the first pile is the problem to solve now, and the crane takes from 
 | The leftovers (level 4 up) | LD-15 | Thumb up where it fits, a shrug where it is silly |
 
 ## 5. Words
-- LD-30: The opening line is **"Help Mary load every truck the same"**. It stays until the last truck is loaded (TS-31), and makes way whenever Mary says something else. Where the only place for it is over the trucks, it goes when the first crates come down. Beyond it, §4 and LD-15 have every line there is, and the keeper's offer of TS-68: "Warehouse Floor is good for this. It's across the square." (§10).
+- LD-30: The opening line is **"Help Mary load every truck the same"**. It stays until the last truck is loaded (TS-31), and makes way whenever Mary says something else. Where the only place for it is over the trucks, it goes when the first crates come down. Beyond it, §4 and LD-15 have every line there is, and the keeper's offer of TS-68: "Warehouse Floor is good practice for this." (§10).
 - LD-31: **Learn how** (TS-33 to TS-35) says the same idea with marbles, so that it never works a round:
 
 | Step | Heading | Drawn | Words |
@@ -148,4 +148,4 @@ The owner's:
 ## 10. The rough playable version
 What the owner and a player try next, to find out whether it is clear and fun:
 - **In it:** all five levels with their fixed first rounds, the plates, the leftovers with three cargoes, the docket that splits, the piles and their signs, the wheels with their shutters, the big lever, the crane with two to nine trucks, the end and its joy, **Next load** and **Load it again**, **Learn how**, the small hand and the glow, saving, and everything in §6.
-- **Not in it yet:** the hint, **Learn more**, the pointer to Warehouse Floor (LD-30), the secret goal (what it counts is not kept yet either), stars on the screen (they are counted: TS-14), and sounds of its own: it uses the nearest of the game's sounds.
+- **Not in it yet:** the hint, **Learn more**, the secret goal (what it counts is not kept yet either), stars on the screen (they are counted: TS-14), and sounds of its own: it uses the nearest of the game's sounds.

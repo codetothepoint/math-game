@@ -46,6 +46,69 @@ beforeEach(() => {
   })
 })
 
+/** What the stall says to the game, and when it stores something, in turn (GF-28). */
+function listen(text: string, calm = false) {
+  const log: string[] = []
+  const s = openOn(
+    {
+      open: (box, host) =>
+        open(box, {
+          ...host,
+          write: (kept) => {
+            log.push('write')
+            host.write(kept)
+          },
+          doneWell: () => log.push('well'),
+          shown: () => log.push('shown'),
+        }),
+    },
+    text,
+    calm,
+  )
+  return { s, log, shown: () => log.filter((l) => l === 'shown').length }
+}
+
+describe('Warehouse Floor and the game around it', () => {
+  const at = (stars: FloorState['stars'], run = 0): string =>
+    serializeState({ ...startAtLevel(freshState(), 3, DAY), stars, run })
+
+  it('TS-14: says that the player does well here on opening with the second star, and not with the first', () => {
+    expect(listen(at(2)).log[0]).toBe('well')
+    expect(listen(at(1, 4)).log).not.toContain('well')
+  })
+
+  it.each([false, true])(
+    'TS-64: says once that a result is there, after the star it earned (reduce motion: %s)',
+    (calm) => {
+      const { s, log, shown } = listen(at(1, 4), calm)
+      s.press(/^hundreds/, '3')
+      s.press(/^tens/, '2')
+      s.press(/^ones/, '2')
+      vi.advanceTimersByTime(500)
+      expect(log).not.toContain('shown')
+      log.length = 0
+      s.click('Submit')
+      expect(log).toEqual(['well', 'write'])
+      expect(readState(s.text()!)).toMatchObject({ stars: 2, run: 5 })
+      vi.advanceTimersByTime(8000)
+      expect(s.said()).toContain("That's a floor.")
+      expect(shown()).toBe(1)
+      s.click('Next floor')
+      vi.advanceTimersByTime(3000)
+      expect(shown()).toBe(1)
+    },
+  )
+
+  it('TS-64: left while the crew still lays, it says nothing', () => {
+    const { s, shown } = listen(at(0))
+    s.press(/^ones/, '2')
+    s.click('Submit')
+    s.game.stop()
+    vi.advanceTimersByTime(8000)
+    expect(shown()).toBe(0)
+  })
+})
+
 describe('Warehouse Floor, played', () => {
   it('WF-16: the first round ever, by taps: ten and two on the wheels, Submit, and the next floor', () => {
     const s = setup()

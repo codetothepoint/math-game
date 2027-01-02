@@ -1,8 +1,9 @@
 // The sound settings (specs/towns-and-stalls.md TS-40): one for the whole game, kept on the device apart from the saved
 // game, under `mg-sound` (specs/platform/web/README.md "Hosting and origin").
+import { APP } from '../app.ts'
 import type { TuneId } from './clips.ts'
 
-export const SOUND_KEY = 'mg-sound'
+export const SOUND_KEY = `${APP.storagePrefix}sound`
 
 export interface Group {
   readonly on: boolean

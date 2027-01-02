@@ -1,10 +1,9 @@
 // The top bar and the menu: the back chevron at the top left, the menu button at the top right, and the panel it opens
 // (specs/game-flow.md GF-20 to GF-24). The menu controls the game, never the play. Its sections, in order: Sound
-// everywhere, and About on the start menu only.
+// everywhere, the player's grade on the star chart of a saved game, and About on the start menu only.
 import { BUILD_INFO } from '../build-info.ts'
 import type { Scope } from '../drawing/scope.js'
 import { el } from '../dom.ts'
-import { format } from '../router.ts'
 import { TUNES, type TuneId } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import type { TopBar } from '../stalls/types.ts'
@@ -15,8 +14,8 @@ export const BAR_HTML = `<button class="round" id="up" type="button" aria-label=
 <div id="panel" role="dialog" aria-label="Menu" hidden></div>`
 
 export interface Bar {
-  /** What the bar shows now. `up` names where the chevron goes; null hides it. */
-  show(now: { up: string | null; menu: boolean; about?: boolean }): void
+  /** What the bar shows now. `up` names where the chevron goes; null hides it. `grade` is the player's, where it can be changed. */
+  show(now: { up: string | null; menu: boolean; about?: boolean; grade?: string | null }): void
   /** Where a stall wants the pieces, or null for the corners. */
   place(bar: TopBar | null): void
   readonly open: boolean
@@ -31,6 +30,8 @@ export function createBar(
     opened(open: boolean): void
     /** Whether the touch that closes the menu goes on to what is under it. */
     passes(): boolean
+    /** GF-34: the player wants another grade. */
+    grade?(): void
   },
 ): Bar {
   const find = (id: string): HTMLElement => {
@@ -106,22 +107,34 @@ export function createBar(
   })
   const row = (name: string, input: HTMLInputElement, ...more: Node[]): HTMLElement =>
     el('div', { class: 'row' }, el('label', { for: input.id }, name), input, ...more)
+  const graded = el('p', {})
+  const change = el('button', { class: 'big small', type: 'button' }, 'Change')
+  change.addEventListener('click', () => {
+    on.grade?.() // which puts the menu away
+  })
+  const grade = el(
+    'section',
+    { class: 'about', 'aria-label': 'Grade' },
+    el('h2', {}, 'Grade'),
+    graded,
+    change,
+  )
   const about = el(
     'section',
     { class: 'about', 'aria-label': 'About' },
     el('h2', {}, 'About'),
     el('p', {}, `Version ${BUILD_INFO.version} (${BUILD_INFO.commit})`),
-    el('a', { class: 'big small', href: format({ name: 'home' }) }, 'Build harness'),
   )
   panel.append(
     el(
       'section',
-      { 'aria-label': 'Sound' },
+      { class: 'sound', 'aria-label': 'Sound' },
       el('h2', {}, 'Sound'),
       row('Music', music),
       group,
       row('Effects', effects, effectsOn),
     ),
+    grade,
     about,
   )
   const draw = (): void => {
@@ -192,6 +205,8 @@ export function createBar(
       if (now.up !== null) up.setAttribute('aria-label', now.up)
       menu.hidden = !now.menu
       about.hidden = !now.about
+      grade.hidden = now.grade == null
+      graded.textContent = now.grade ?? ''
       if (!now.menu) set(false)
     },
     place(bar) {

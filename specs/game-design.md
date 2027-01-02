@@ -18,7 +18,7 @@ A math game that carries a player from 1st grade through 12th grade at their own
 
 ## Worlds
 - Twelve worlds, one per grade, 1st–12th.
-- The player picks the grade to start in (`specs/game-flow.md` GF-33). The player can always travel back to earlier worlds; forward travel is through the skill graph.
+- The player picks the grade to start in (`specs/game-flow.md` GF-33). Every other world, earlier or later, is earned by playing well (`specs/towns-and-stalls.md` TS-62, TS-65).
 - Each world has its own visual identity, tone, music, and UI density. Worlds mature with the player — see *Sophistication tiers*.
 - Worlds are a presentation layer over the skill graph. A skill belongs to a world, but prerequisites can cross world boundaries.
 

@@ -12,6 +12,8 @@ export function makeWarehouse(
     day(): string
     save(state: FloorState): void
     play(effect: Effect, step?: number): void
+    /** A submitted round's result has played out, and the player can go on. */
+    shown(): void
     topBar(bar: TopBar): void
   },
 ): StallGame

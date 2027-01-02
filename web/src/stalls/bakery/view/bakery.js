@@ -4,6 +4,7 @@
 //   state, day()       what the Bakery kept, and today's date
 //   save(state)        called at every change
 //   play(name, step)   a sound effect
+//   shown()            a submitted round's result has come out, and Next batch is there
 //   topBar({ menuRight, menuBottom, hidden })  where the bar's pieces go, and whether a lesson covers it
 //   tools              the notepad over it (TS-59)
 //   calm, random
@@ -1092,6 +1093,7 @@ export function makeBakery(host, env) {
       phase = 'why'
       wall = st.slate
       relayout(false)
+      env.shown()
       for (const k of values) {
         jug.push(k)
         drawPanel()

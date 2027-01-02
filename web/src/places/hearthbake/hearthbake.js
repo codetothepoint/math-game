@@ -68,6 +68,14 @@ export const makeHearthbake = makeTown({
   rooms: ROOMS,
   visits: { doors: ['bakery', 'pizza', 'fabric', 'coins', 'tags', 'bulk'], counters },
   plans: { ada: breadRound },
+  closed: {
+    // the farm road east, past the orchard, and all the country on that side of the river
+    cogsworth: {
+      bar: [47.7, 3.1, 47, 7.1],
+      board: [46.2, 1.7, YAW - 0.35],
+      fog: [[30, -100], [33, -75], [38, -55], [42, -38], [46, -24], [49.5, -12], [50, -3], [49.6, 4], [50, 10], [48, 17], [45, 26], [44, 36], [47, 48], [50, 62], [52, 100], [135, 100], [135, -100]], // prettier-ignore
+    },
+  },
   onWay: (w) => w.x > BRIDGE.x0 - 1 && w.x < BRIDGE.x1 + 1 && Math.abs(w.z - BRIDGE.z) < 2,
   people(person, { keepers: K, stalls }) {
     const at = (id) => stalls[id].f.a
