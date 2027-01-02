@@ -581,6 +581,7 @@
       "name": "Port Myriad",
       "subject": "Big numbers",
       "blurb": "A river port where cargo and money move. Cranes, crates, ledgers.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "counting-house",
@@ -748,6 +749,7 @@
       "name": "Evenwheel",
       "subject": "Operations and patterns",
       "blurb": "A workshop town of gears, gardens and machines.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "feed-barn",
@@ -886,6 +888,7 @@
       "name": "Octus Valley",
       "subject": "Fractions and decimals",
       "blurb": "A market town of bakers, cooks and shopkeepers. The busiest town in the world.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "bakery",
@@ -1137,6 +1140,7 @@
       "name": "Fourfair",
       "subject": "Measurement",
       "blurb": "The county fair, where everything gets measured. The crossroads town.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "paddock-builder",
@@ -1262,6 +1266,7 @@
       "name": "Eulerwick",
       "subject": "Geometry and angles",
       "blurb": "A white lighthouse on the bluff, and a town that loves a good turn.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "lighthouse",
@@ -2239,6 +2244,7 @@
       "name": "Balance Bluff",
       "subject": "Equations",
       "blurb": "A windy headland where everything that crosses the world is weighed and priced. Both sides have to stay level.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "weigh-house",
@@ -2402,6 +2408,7 @@
       "name": "Vertex Falls",
       "subject": "Quadratics",
       "blurb": "Arches, fountains and one great waterfall. Everything here goes up, turns over and comes down.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "tile-yard",
@@ -2548,6 +2555,7 @@
       "name": "Domain Mesa",
       "subject": "Functions",
       "blurb": "The rail town on the flat-topped mountain. What goes into a shed comes out changed, the same way every time.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "signal-box",
@@ -2703,6 +2711,7 @@
       "name": "Halflife Hollow",
       "subject": "Growth and decay",
       "blurb": "The lab town, on a ramp that winds down into a sheltered hollow. It grows what the rest of the world is mended with.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "fine-print",
@@ -2895,6 +2904,7 @@
       "name": "Outlier Butte",
       "subject": "Data and evidence",
       "blurb": "A field station on a rock that stands alone. People come here to find out whether what they believe is so.",
+      "opens_after": 3,
       "stalls": [
        {
         "id": "gauge-room",

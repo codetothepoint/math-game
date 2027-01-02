@@ -48,6 +48,10 @@ export interface StallHost {
   setAside(state: string): void
   play(effect: Effect, step?: number): void
   topBar(bar: TopBar): void
+  /** TS-14: the player has met the stall's threshold, now or on an earlier visit. It may be said any number of times. */
+  doneWell?(): void
+  /** TS-64: a submitted round's result has played out, and the player can read it and go on. Once for every one of them. */
+  shown?(): void
   /** Only where the stall's world has them. */
   readonly tools?: StallTools
 }

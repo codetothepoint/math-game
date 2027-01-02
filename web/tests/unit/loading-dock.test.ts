@@ -525,6 +525,76 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     expect(startVisit(kept, '2000-01-02').state).toMatchObject({ level: 2, unfinished: null })
   })
 
+  const run = (state: DockState, results: string): DockState =>
+    [...results].reduce((s, r) => play(s, r === '+'), state)
+
+  it('TS-14, BK-82, BK-83: the first right load earns one star, and five in a row from level 3 on the second', () => {
+    expect(run(freshState(), '+').stars).toBe(0) // the teaching round
+    expect(run(freshState(), '+-+')).toMatchObject({ stars: 1, run: 0 })
+    expect(run(at(3), '++++')).toMatchObject({ level: 4, stars: 1, run: 4, reachedLevel4: true })
+    expect(run(at(3), '+++++')).toMatchObject({ stars: 2, run: 5 })
+    expect(run(at(3), '++++-++++')).toMatchObject({ stars: 1, run: 4 })
+    expect(run(at(3), '++++-+++++')).toMatchObject({ stars: 2, run: 5 })
+    // Once met, it stays met.
+    expect(run(at(3), '+++++------').stars).toBe(2)
+  })
+
+  it('BK-141: loaded again after it went right moves no star', () => {
+    const job: Job = { round: FIXED[3], first: false, counts: 'all' }
+    const end = finishJob(at(3), job, done(job.round, 0))
+    expect(finishJob(end.state, end.again, done(job.round, 0)).state).toMatchObject({
+      stars: 1,
+      run: 1,
+      climb: 1,
+    })
+  })
+
+  it('BK-84 to BK-85a: a later day’s first three rounds earn the third star, or lose it at a miss', () => {
+    const on = (stars: DockState['stars'], level: Level, day = '2000-01-02'): DockState =>
+      startVisit(at(level, { stars }), day).state
+    const s = on(2, 5)
+    expect(s).toMatchObject({ level: 4, dayCheck: { decide: 'earn', rounds: 0 } })
+    const two = readState(serializeState(run(s, '++')))!
+    expect(two).toMatchObject({ stars: 2, dayCheck: { rounds: 2 } })
+    expect(run(two, '+')).toMatchObject({ stars: 3, dayCheck: null })
+    expect(run(s, '+-++')).toMatchObject({ stars: 2, dayCheck: null })
+    expect(on(2, 3).dayCheck).toBeNull() // never at level 4
+    expect(on(1, 5).dayCheck).toBeNull()
+    expect(on(2, 5, DAY).dayCheck).toBeNull() // the same day
+    expect(run(on(3, 5), '-').stars).toBe(2)
+    expect(run(on(3, 5), '+++-').stars).toBe(3)
+  })
+
+  it('LD-50: a game saved before stars were counted keeps its level and its counts, and starts with none', () => {
+    for (const level of LEVELS) {
+      const old = {
+        ...{ level, climb: 2, fall: 0, lastVisitDay: DAY, met: [1, 2, 3] },
+        ...{ lastLoad: '137/4', unfinished: null },
+      }
+      expect(readState(JSON.stringify({ v: 1, ...old }))).toEqual({
+        ...freshState(),
+        ...old,
+        reachedLevel4: level >= 4,
+      })
+    }
+  })
+
+  it('LD-50: the stars come back as they were, and ones that can’t be give nothing', () => {
+    const s = at(4, { stars: 2, run: 7, dayCheck: { day: DAY, decide: 'earn', rounds: 1 } })
+    const text = serializeState(s)
+    expect(JSON.parse(text)).toMatchObject({ v: 1 })
+    expect(readState(text)).toEqual(s)
+    for (const [from, to] of [
+      ['"stars":2', '"stars":4'],
+      ['"run":7', '"run":-1'],
+      ['"reachedLevel4":true', '"reachedLevel4":1'],
+      ['"rounds":1', '"rounds":3'],
+    ] as const) {
+      expect(text).toContain(from)
+      expect(readState(text.replace(from, to)), to).toBeNull()
+    }
+  })
+
   it('GF-10: an unfinished round comes back as it was, whatever has been done', () => {
     const random = seededRandom(4)
     for (const level of LEVELS)

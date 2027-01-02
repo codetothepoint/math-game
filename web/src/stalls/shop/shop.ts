@@ -5,6 +5,7 @@ import { submitAt } from '../../tools/place.ts'
 import { People } from '../../places/hearthbake/people.js'
 import { makeStage, type Edges, type Fit, type Key, type Point } from '../../town-games/stage.ts'
 import { localDay } from '../shared/day.ts'
+import { tellDoneWell } from '../shared/state.ts'
 import { plain } from '../bakery/logic/copy.ts'
 import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
@@ -91,7 +92,9 @@ export function openShop<R extends Round>(
   const kept = text === null ? null : readShop(text, kind.rounds)
   if (text !== null && kept === null) host.setAside(text)
   let state: ShopState = visit(kept ?? freshShop(), day()).state
+  tellDoneWell(host, state)
   const save = (): void => {
+    tellDoneWell(host, state)
     host.write(writeShop(state))
   }
 
@@ -304,6 +307,7 @@ export function openShop<R extends Round>(
         tell(line, told)
         drawButtons()
         if (onKeys) keys.next.node.focus()
+        host.shown?.()
       },
       WHOLE,
     )

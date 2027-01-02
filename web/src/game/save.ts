@@ -2,6 +2,7 @@
 // origin"). Each stall's state is text of its own, which only that stall reads.
 
 import { FIRST_TOWN, FIRST_WORLD, isBuiltTown, WORLD_OF, type TownId } from '../places/town.ts'
+import { worldKey, type Progress } from './open.ts'
 import { isBuiltWorld } from './worlds.ts'
 
 export const SAVE_KEY = 'mg-game'
@@ -18,8 +19,9 @@ export interface Stand {
   readonly dir: number
 }
 export type Where =
-  | { readonly place: 'stars' }
-  /** A world's map. The world is said only where it isn't the first one. */
+  /** The star chart, with the ship beside a world. The world is said only where it isn't the first one. */
+  | { readonly place: 'stars'; readonly world?: number }
+  /** A world's map. The same. */
   | { readonly place: 'valley'; readonly spot: 'spaceport' | TownId; readonly world?: number }
   | { readonly place: 'town'; readonly town: TownId; readonly stall: string | null }
 
@@ -29,6 +31,8 @@ export interface Save {
   readonly stands: Readonly<Partial<Record<TownId, Stand>>>
   /** Each stall's own state, by stall id. */
   readonly stalls: Readonly<Record<string, string>>
+  /** The grade, and what is open (GF-09, TS-62). */
+  readonly progress: Progress
   /** Stall state no stall could read, kept beside the new one (BK-91). */
   readonly aside: Readonly<Record<string, string>>
   /** What is in the notepad and the calculator, as text that only they read, for the stall that the player is in (TS-59). */
@@ -41,6 +45,11 @@ function inPlace({ tools, ...save }: Save): Save {
   return tools && at.place === 'town' && at.stall === tools.stall ? { ...save, tools } : save
 }
 
+/** The star chart, and the world the ship is beside. */
+export const onChart = (world: number): Where => ({
+  place: 'stars',
+  ...(world === FIRST_WORLD ? {} : { world }),
+})
 /** A world's map, and the spot on it. */
 export function onMap(world: number, spot: 'spaceport' | TownId): Where {
   return { place: 'valley', spot, ...(world === FIRST_WORLD ? {} : { world }) }
@@ -48,17 +57,49 @@ export function onMap(world: number, spot: 'spaceport' | TownId): Where {
 /** The world a saved game is in. */
 export function worldOf(where: Where): number {
   if (where.place === 'town') return WORLD_OF[where.town]
-  return (where.place === 'valley' && where.world) || FIRST_WORLD
+  return where.world ?? FIRST_WORLD
 }
 
-/** GF-04, GF-06: a new game, and a look round in Explore, are at the star chart, and the player goes on from there. */
-export function newSave(): Save {
-  return { where: { place: 'stars' }, stands: {}, stalls: {}, aside: {} }
+/**
+ * GF-04, GF-06: a new game in a grade, and a look round in Explore, are at the star chart, and the player goes on from there.
+ */
+export function newSave(grade = FIRST_WORLD): Save {
+  const progress = { grade, well: [], opened: [], news: [] }
+  return { where: onChart(grade), stands: {}, stalls: {}, progress, aside: {} }
+}
+
+/**
+ * GF-09: everything that was built when New began to ask for a grade. It is open for good in a game that says no grade: one saved
+ * before, or begun outside New. Nothing built later belongs here.
+ */
+const BEFORE_GRADES: readonly string[] = [
+  worldKey(4),
+  worldKey(9),
+  'hearthbake',
+  'port-ledger',
+  'cogsworth',
+  'fairgrounds',
+  'compass-point',
+  'growth',
+]
+function beforeGrades(at: Where, stalls: Save['stalls']): Progress {
+  const well = Object.keys(stalls).filter((id) => hasSecondStar(stalls[id]))
+  return { grade: worldOf(at), well, opened: BEFORE_GRADES, news: [] }
+}
+/** Every stall keeps its stars under this name (TS-15). Anything else in its state is its own business. */
+function hasSecondStar(state: string | undefined): boolean {
+  try {
+    const { stars } = obj(JSON.parse(state ?? ''))
+    return typeof stars === 'number' && stars >= 2
+  } catch {
+    return false
+  }
 }
 
 /** One that begins with a stall already played is in the square of its town (GF-13, H-24). */
 export function saveIn(town: TownId, stalls: Save['stalls'] = {}): Save {
-  return { where: { place: 'town', town, stall: null }, stands: {}, stalls, aside: {} }
+  const where: Where = { place: 'town', town, stall: null }
+  return { where, stands: {}, stalls, progress: beforeGrades(where, stalls), aside: {} }
 }
 
 /**
@@ -123,8 +164,10 @@ function texts(x: unknown): Record<string, string> {
 function where(x: unknown): Where {
   const o = obj(x)
   switch (o['place']) {
-    case 'stars':
-      return { place: 'stars' }
+    case 'stars': {
+      const { world } = o
+      return onChart(typeof world === 'number' && isBuiltWorld(world) ? world : FIRST_WORLD)
+    }
     case 'valley': {
       const { world = FIRST_WORLD } = o,
         spot = o['stop'] ?? o['spot']
@@ -167,6 +210,17 @@ function stands(first: unknown, others: unknown): Save['stands'] {
   return out
 }
 
+/** One that can't be read is the one a game from before the grades has, so that nothing closes (GF-09). */
+function progress(x: unknown, at: Where, stalls: Save['stalls']): Progress {
+  const old = beforeGrades(at, stalls)
+  if (typeof x !== 'object' || x === null) return old
+  const { grade, well, opened, news } = x as Obj
+  if (typeof grade !== 'number' || !Number.isInteger(grade) || grade < 1 || grade > 12) return old
+  const ids = (list: unknown): string[] =>
+    Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string'))] : []
+  return { grade, well: ids(well), opened: ids(opened), news: ids(news) }
+}
+
 /** They are worth less than the game they are in: what can't be read is dropped (HS-22b). */
 function tools(x: unknown): Pick<Save, 'tools'> {
   const { stall, text } = (x ?? {}) as Obj
@@ -178,11 +232,14 @@ export function readSave(text: string): Save | null {
   try {
     const o = obj(JSON.parse(text))
     if (o['v'] !== VERSION) return null
+    const at = where(o['where']),
+      stalls = texts(o['stalls'])
     return inPlace(
       without({
-        where: where(o['where']),
+        where: at,
         stands: stands(o['stand'], o['stands']),
-        stalls: texts(o['stalls']),
+        stalls,
+        progress: progress(o['progress'], at, stalls),
         aside: texts(o['aside']),
         ...tools(o['tools']),
       }),

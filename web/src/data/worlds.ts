@@ -37,6 +37,8 @@ export interface Town {
   readonly name: string
   readonly subject: string
   readonly blurb: string
+  /** How many stalls of the town before it open this one (TS-62). */
+  readonly opens_after: number
   readonly stalls: readonly Stall[]
   readonly games: readonly TownGame[]
 }

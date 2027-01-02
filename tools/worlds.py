@@ -20,6 +20,7 @@ Checks, for every world that has a town map:
   * every stall names a skill that exists in the curriculum and lives in that world
   * every skill of that world is one stall (no skill missing), and a second stall of the same skill says whose it shares
     (`shares`: the first one's id, in the same town)
+  * a town's `opens_after` (optional), how many stalls of the town before it open it, is a whole number from 1 to 9
   * a town's `games` (optional, specs/town-games.md TG-60) have exactly the documented keys, ids
     unique in the town, a known kind, and echo a stall of the same town or `none`
 Derives (never hand-written, so the map cannot drift from the skill graph):
@@ -56,6 +57,7 @@ GAME_KINDS = ("touch", "toy", "puzzle")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
 QUIET_KIND = "touch"  # the kind that says nothing (TG-27)
 NO_ECHO = "none"
+OPENS_AFTER = 3  # how many stalls of the town before it open a town (TS-05, TS-62), where the town says nothing else
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -124,7 +126,10 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
         if not isinstance(t, dict):
             errors.append(f"{tw}: must be a mapping")
             continue
-        check_keys(tw, t, TOWN_KEYS, errors, frozenset({"games"}))
+        check_keys(tw, t, TOWN_KEYS, errors, frozenset({"games", "opens_after"}))
+        n = t.get("opens_after", OPENS_AFTER)
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 9:
+            errors.append(f"{tw}: `opens_after` must be a whole number from 1 to 9")
         if "games" in t:
             check_games(tw, t["games"], errors)
         if not is_slug(t.get("id")):
@@ -370,6 +375,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                 "name": t["name"],
                 "subject": t["subject"],
                 "blurb": t["blurb"],
+                "opens_after": t.get("opens_after", OPENS_AFTER),
                 "stalls": out_stalls,
                 "games": [
                     {
