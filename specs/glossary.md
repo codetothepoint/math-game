@@ -123,7 +123,7 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 | **Grade** | What New asks the player for (GF-33). It says which world the ship waits beside and which places are open | | "starting level" |
 | **Fog** | What lies over every place the player can't go to yet: the land round a town (TS-63), and a world on the star chart (TS-67). It stands for what isn't known yet, and learning clears it (TS-69) | | "mist", "dust" |
 | **Lantern** | One of the lights at a closed road, a place for every stall that it takes, lit by doing well at one (TS-63). It stands for understanding | | "star", "counter" |
-| **Beacon** | On a closed world's card, one light for each town of the world before it, lit by doing well at a stall there (TS-65). The card calls the row of them **hyperspace beacons** | | "lantern" for these |
+| **Beacon** | On a closed world's card, one light for each town of the world before it, lit by doing well at a stall there; a younger world has a single one, for any stall further on (TS-65). The card calls the row of them **hyperspace beacons** | | "lantern" for these |
 
 ## Words to keep out of specs
 - **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.

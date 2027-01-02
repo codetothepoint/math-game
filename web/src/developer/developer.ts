@@ -78,37 +78,46 @@ export function createDeveloper(storage: Storage | null): Developer {
         return { what, b, row: el('div', { class: 'row' }, el('span', {}, WORDS[what]), b) }
       })
       const harness = el('a', { class: 'big small', href: format({ name: 'home' }) }, WORDS.harness)
+      const what = el(
+        'div',
+        { class: 'tunes', role: 'radiogroup', 'aria-label': WORDS.open },
+        ...choices.map((c) => c.b),
+      )
       const section = el(
         'section',
         { class: 'dev', 'aria-label': WORDS.tag },
         el('h2', {}, WORDS.tag),
         el('p', {}, WORDS.about),
-        el(
-          'div',
-          { class: 'tunes', role: 'radiogroup', 'aria-label': WORDS.open },
-          ...choices.map((c) => c.b),
-        ),
+        what,
         ...steps.map((s) => s.row),
         ...toggles.map((t) => t.row),
         harness,
       )
+      let exploring = false
       function draw(): void {
+        what.hidden = exploring
         for (const { open, b } of choices) b.setAttribute('aria-checked', String(open === now.open))
         for (const { what, less, more, count, row } of steps) {
-          row.hidden = now.open !== 'start'
+          row.hidden = exploring || now.open !== 'start'
           count.textContent = String(now[what])
           less.disabled = now[what] === 0
           more.disabled = now[what] === MOST[what]
         }
-        for (const { what, b } of toggles) b.setAttribute('aria-checked', String(now[what]))
+        for (const { what, b, row } of toggles) {
+          row.hidden = exploring && what === 'closedShop'
+          b.setAttribute('aria-checked', String(now[what]))
+        }
       }
       draw()
       root.getElementById('panel')?.append(section)
       root.getElementById('title')?.append(el('p', { class: 'dev-tag' }, WORDS.tag))
       return {
-        show(switches, menu) {
-          section.hidden = !switches
-          harness.hidden = !menu // it leaves the game, which asks for a place to come back to
+        show(now) {
+          section.hidden = !now.switches
+          harness.hidden = !now.menu // it leaves the game, which asks for a place to come back to
+          // everything is open in Explore whatever they say (DB-10)
+          exploring = now.explore
+          draw()
         },
       }
     },

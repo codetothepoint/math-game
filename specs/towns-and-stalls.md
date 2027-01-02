@@ -46,7 +46,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 ### 3.1 Universe: spaceships and the star chart
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world that is open to them (TS-62). The chart shows all twelve worlds; the others are seen only as shapes in the galaxy's fog, and have no name yet (TS-67). The chevron on a world map takes the player up to the chart the same way (GF-21).
-- TS-22: From the star chart the player can go back to any world they have been to. As a new game opens on the chart, the ship waits beside the world of the grade the player picked (GF-33).
+- TS-22: From the star chart the player can go back to any world that is open to them (TS-62). As a new game opens on the chart, the ship waits beside the world of the grade the player picked (GF-33).
 - TS-65: **What opens another world** **(proposal)**. It is earned the way a town is.
   - **A later world** than the player's own grade opens once they have done well (TS-14) at one stall or more in every built town of the world before it, whichever they like.
   - **A younger world** opens once they have done well at any one stall in any later world. Somebody who can do 9th-grade math has shown that they are ready for 4th grade, so one good shop is enough, and it opens every younger world at once. Inside it the other towns open by their roads like anywhere else (TS-05). Its card has one beacon, "Any shop on Equilibria", naming the world of their grade.

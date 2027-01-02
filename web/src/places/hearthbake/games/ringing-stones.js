@@ -101,11 +101,11 @@ export function make({ scene, calm, play, keep }) {
   }
   const stone = (x, z) => stoneAt(x - PLAZA.x, z - PLAZA.z, INNER, PLAZA.r)
   return {
-    /** A tap on the floor. True where a stone took it. */
-    tapped(x, z) {
+    /** A tap on the floor. True where it was on a stone, which rings unless it is asleep. */
+    tapped(x, z, asleep) {
       const i = stone(x, z)
       if (i === null) return false
-      ring(i)
+      if (!asleep) ring(i)
       return true
     },
     show(text) {

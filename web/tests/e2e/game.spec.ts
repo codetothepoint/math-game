@@ -1822,9 +1822,9 @@ test('TG-09, TG-31: in Explore a town’s games are asleep, say so, and are left
   for (const name of ['Cake tower, asleep', 'Duck shuffle, asleep']) {
     await press(button(page, name))
     await expect(page.locator('#doze')).toHaveText(/Fast asleep! It wakes up in your own game\.$/)
-    await expect(page.locator('#doze')).toBeVisible()
+    await expect(page.locator('#doze')).not.toHaveClass('gone')
     await expect(toMap).toBeVisible()
-    await expect(page.locator('#doze')).toBeHidden()
+    await expect(page.locator('#doze')).toHaveClass('gone')
   }
   expect(await page.evaluate(() => localStorage.getItem('mg-towns'))).toBe(mine)
   expect(await saved(page)).toMatchObject({ where: BAKERY })
@@ -2135,7 +2135,7 @@ test('GF-13: what was played before the start menu becomes the saved game', asyn
     localStorage.setItem('mg-stall-w04-bakery', '{"v":3,"level":4,"stars":2}')
   })
   await page.goto('./')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About this build')
+  await expect(button(page, 'Explore')).toBeVisible()
   expect(await saved(page)).toMatchObject({
     where: { place: 'town', stall: null },
     stalls: { bakery: '{"v":3,"level":4,"stars":2}' },

@@ -669,6 +669,7 @@ input::-moz-range-thumb {
   text-align: center;
 }
 #grades > div {
+  text-wrap: balance;
   width: min(860px, 100%);
   margin: auto;
 }

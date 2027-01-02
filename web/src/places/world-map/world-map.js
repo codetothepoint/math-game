@@ -489,6 +489,7 @@ export function makeWorldMap(
   for (const r of roads()) door(r)
   /** What the player has earned since the map was drawn: lanterns are lit, and where that was the last one the fog goes (TS-64). */
   async function refresh() {
+    rush = 1 // one tap hurries all of it
     const now = roads(),
       opened = shut.filter((n) => open(n) && fog.gone(n.id) < 1),
       all = [...doors.values()]
@@ -505,7 +506,6 @@ export function makeWorldMap(
     }
     const turnTo = async (d, n = TOWNS.find(({ id }) => id === d.to)) => {
       busyNow = true
-      rush = 1
       near = view = null
       const shot = { ...(d ? gateShot(d, n) : nearShot(n)), ox: 0, oy: 0 }
       follow = () => shot

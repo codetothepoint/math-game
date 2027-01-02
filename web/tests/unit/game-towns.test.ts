@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findStall, findTown, findWorld, WORLDS, type WorldsData } from '../../src/data/worlds.ts'
 import { mountGame } from '../../src/game/game.ts'
 import { createSaveStore, newSave, saveIn, type Save, type SaveStore } from '../../src/game/save.ts'
+import { offerFrom } from '../../src/game/offer.ts'
 import { createTownStore } from '../../src/game/town-store.ts'
 import { TOWNS } from '../../src/game/worlds.ts'
 import type { TownEnv, TownPlace } from '../../src/places/town.ts'
 import type { ClosedRoad } from '../../src/places/world-map/world-map.js'
 import type { Sound } from '../../src/sound/player.ts'
 import { DEFAULTS } from '../../src/sound/settings.ts'
-import { BUILT_STALLS } from '../../src/stalls/registry.ts'
+import { BUILT_STALLS, isBuilt } from '../../src/stalls/registry.ts'
 import type { StallHost } from '../../src/stalls/types.ts'
 import { BUILT_GAMES } from '../../src/town-games/registry.ts'
 
@@ -925,6 +926,48 @@ describe('a game to earn your way through', () => {
     $('up').click()
     await at('Back to town')
     expect(town().stall).toBe('loading-dock')
+  }, 15_000)
+
+  it('TS-68: an offer into a younger world that is still in the fog opens the way there for good', async () => {
+    const where = { place: 'town', town: 'growth', stall: null } as const
+    const [stall, to] =
+      registry
+        .filter((b) => b.world === 9)
+        .map(
+          ({ stall }) =>
+            [
+              stall,
+              offerFrom(
+                WORLDS,
+                { world: 9, town: 'growth', stall },
+                (p) => isBuilt(registry, p.world, p.stall),
+                [],
+              ),
+            ] as const,
+        )
+        .find(([, to]) => to?.world === 4) ?? []
+    if (!stall || !to) throw new Error('no stall of World 9 sends anyone to World 4')
+    start({ ...newSave(9), where }, registry)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    expect(store.load()?.progress.opened).toEqual([])
+    vi.spyOn(town(), 'stall', 'get').mockReturnValue(stall)
+    const host = await play(stall)
+    host.struggles?.(true)
+    host.shown?.()
+    await vi.waitFor(() => {
+      expect($('offer').hidden).toBe(false)
+    }, 3000)
+    expect($('offer').querySelector('p')!.textContent).toContain('on Tessera')
+    $('visit').click()
+    await vi.waitFor(() => {
+      expect($('up').getAttribute('aria-label')).toMatch(/^Back to (?!town|the)/)
+    }, 3000)
+    expect(store.load()?.progress.opened).toEqual(['world-4', to.town])
+    $('up').click()
+    await at('Back to town')
+    expect(town().stall).toBe(stall)
   }, 15_000)
 
   it('TS-63: a town with two ways to it that are open names them both', async () => {

@@ -12,6 +12,7 @@ async function publish(request: APIRequestContext, build: 'first' | 'next'): Pro
 }
 
 async function installServiceWorker(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no intro
   await page.goto('./')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
@@ -23,6 +24,7 @@ async function installServiceWorker(page: Page): Promise<void> {
 }
 /** The version that the page is, from its menu. */
 async function version(page: Page): Promise<string> {
+  test.setTimeout(90_000) // the start menu is drawn without a graphics chip here
   const menu = page.getByRole('button', { name: 'Menu' })
   await expect(page.getByRole('button', { name: 'Explore' })).toBeVisible({ timeout: 30_000 })
   await menu.tap()

@@ -1,9 +1,8 @@
 .dev-tag {
   position: absolute;
   z-index: 2;
-  left: 50%;
-  bottom: calc(8px + var(--sb, 0px));
-  transform: translateX(-50%);
+  left: calc(12px + var(--sl, 0px));
+  bottom: calc(10px + var(--sb, 0px));
   margin: 0;
   padding: 3px 12px 4px;
   border-radius: 999px;
@@ -13,6 +12,9 @@
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
+}
+.dev [hidden] {
+  display: none;
 }
 .dev .row {
   height: auto;

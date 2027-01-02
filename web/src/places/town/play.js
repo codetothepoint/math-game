@@ -1610,8 +1610,10 @@ export const makeTown = (place) => (host, env) => {
         }
       }
     }
-    const rang = !asleep && games.tapped(x, z),
+    const mine = games.tapped(x, z, asleep), // one that is part of the floor
+      rang = mine && !asleep,
       p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
+    if (mine && asleep) doze({ x, z })
     const roll = () => {
       target = null
       V.meet = V.free
@@ -1986,7 +1988,7 @@ export const makeTown = (place) => (host, env) => {
       d.g.rotation.y = d.yaw - d.a * 1.75
     }
     for (const f of town.moving) f(now, dt, agents)
-    games.step(now, dt, asleep ? AWAY : me)
+    games.step(now, dt, asleep ? AWAY : me, me)
     dozeStep(dt)
     closed.step(now, dt)
     boatStep(dt)
@@ -2166,6 +2168,7 @@ export const makeTown = (place) => (host, env) => {
       cell,
       agents,
       closed,
+      games,
       place,
       gap,
       stepAll,
