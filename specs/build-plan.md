@@ -315,7 +315,9 @@ The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, 
 **Scope, first batch:**
 - [ ] AST-3R's beep, in every town (TG-32), and what pranks stand on: speech, dares, borrowing people, ending by themselves (TG-33 to TG-39)
 - [ ] Octus Valley: Bubble trouble, Copycat door, Winking cottage
-- [ ] Port Myriad: Lost count. Evenwheel: Thirteen o'clock. Halflife Hollow: The fish story
+- [ ] Port Myriad: Lost count
+- [x] Evenwheel: Thirteen o'clock
+- [ ] Halflife Hollow: The fish story
 - [x] Fourfair: How many in there?, Goat in the garden
 - [x] Eulerwick: Which way to the sea?, Right turns only
 

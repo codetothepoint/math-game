@@ -28,6 +28,8 @@ export const TOOTH = 20
 const HERS = w(0.5, 2.9), // where Elsie comes to, before her door and to the side of it
   EVELYN = 'evelyn',
   ELSIE = 'clock',
+  YOU = 'So it’s YOU! Go on, ring it yourself.',
+  ASIDE = 5.5, // how far beside the clock a stroke is drawn that would be under what is said before the door
   COMES = 27, // from how far people come
   EARSHOT = 15, // how near AST-3R has to be for the town to take a beep for the clock's
   TAU = Math.PI * 2
@@ -59,7 +61,8 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
     dial = null, // where the hands go, and back: { from, by, t, home }
     own = 0, // what the hour hand shows in the tower's own time
     hour = 0, // and what it shows while it is out of it
-    here = [] // who came
+    here = [], // who came
+    places = new Map() // and where each of them is to stand
   const person = (id) => crew.person(id)
   /* ---- the clock ---- */
   /** Whole hours go by in a whirl: the long hand never goes round more than twice. */
@@ -81,10 +84,17 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
   }
   /** Over its face, or as far up the tower as a phone on its side still shows. */
   const overClock = () => [X, clamp(1 + (5.1 - up(me)) / Math.cos(PITCH), 2.4, FACE.y - 0.6), Z]
-  const stroke = (text) => {
+  /** Or clear of somebody speaking before the door: to the right of it, or up by its hands in a window that is higher than wide. */
+  const clearOf = () => {
+    const a = crew.yaw()
+    return innerHeight > innerWidth
+      ? [X, FACE.y + 1, Z]
+      : [X + Math.cos(a) * ASIDE, overClock()[1], Z - Math.sin(a) * ASIDE]
+  }
+  const stroke = (text, at = overClock()) => {
     play('strike')
     sway = 1
-    act.noise(text, overClock(), true)
+    act.noise(text, at, true)
   }
   /* ---- the people ---- */
   const all = () => [...here, person(ELSIE), person(EVELYN)].filter((w) => w?.lent === act)
@@ -95,12 +105,16 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
     w.face = crew.yaw() + Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(a), Math.cos(a))))
   }
   const feels = (w, mood, secs) => Object.assign(w, { mood, moodT: secs })
+  const comes = (w) => {
+    w.cool = 40 // they are looking at the clock, not at AST-3R
+    act.send(w, places.get(w), () => toClock(w), { v: w.spec.chair ? 2.6 : 2.9 })
+  }
   const gather = () => {
     const taken = new Set(),
       come = (w, to) => {
         if (!act.take(w)) return false
-        w.cool = 40 // they are looking at the clock, not at AST-3R
-        act.send(w, to, () => toClock(w), { v: w.spec.chair ? 2.6 : 2.9 })
+        places.set(w, to)
+        comes(w)
         return true
       }
     for (const w of act.near(X, Z, COMES, { most: SEATS.length })) {
@@ -126,7 +140,13 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
     clock.noon = true
     turnHands(false)
     if (!here.length) gather()
-    for (const w of all()) if (!w.path.length) toClock(w)
+    for (const w of all()) {
+      if (w.path.length) continue
+      const to = places.get(w)
+      // whoever was still on the way when it struck thirteen stopped there, and now comes the rest of it
+      if (to && Math.hypot(to[0] - w.x, to[1] - w.z) > 0.3) comes(w)
+      else toClock(w)
+    }
   }
   /** Somebody who came says it; if nobody did, then Elsie. */
   const wonders = (i) => {
@@ -200,7 +220,7 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
       play('laugh')
       player('glad', 4)
       // with nobody there to say it, it is said from her door
-      act.say(elsie ?? [HERS[0], 2.5, HERS[1]], 'So it’s YOU! Go on, ring it yourself.', 4)
+      act.say(elsie ?? [HERS[0], 2.5, HERS[1]], YOU, 4)
       if (!elsie || elsie.lent !== act || Math.hypot(me.x - HERS[0], me.z - HERS[1]) < 1.3) return
       elsie.waveT = 0
       act.send(elsie, HERS, () => {
@@ -210,13 +230,11 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
     })
   }
   const rung = () => {
+    keep(FOUND) // whoever goes off while Elsie says it has played it to its end
     play('cheer')
     for (const w of all()) act.hop(w)
     act.say(person(ELSIE) ?? [HERS[0], 2.5, HERS[1]], 'Ha! Same time tomorrow?', 3)
-    act.after(3.2, () => {
-      keep(FOUND)
-      act.stop()
-    })
+    act.after(3.2, () => act.stop())
   }
   const missed = () => {
     for (const w of here) act.give(w)
@@ -229,7 +247,9 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
     act.after(3.5, () => act.stop())
   }
   const ring = () => {
-    stroke('BONG')
+    // while Elsie speaks, and when Elsie is about to
+    if (crew.said().includes(YOU) || noon.ringing < 1) stroke('BONG', clearOf())
+    else stroke('BONG')
     player('glad', 1.2)
   }
   const heard = ({ x, z }) => {
@@ -274,12 +294,8 @@ export function make({ town, calm, play, keep, player, crew, dare }) {
           const [evelyn, elsie] = [person(EVELYN), person(ELSIE)]
           for (const w of [...here, evelyn, elsie]) if (w) w.waveT = 0
           here = []
+          places.clear()
           if (evelyn) backToTheCogs(evelyn)
-          // Elsie's own place is so near the wall that the last of the way is a step
-          if (elsie?.then) {
-            const there = elsie.then
-            elsie.then = () => elsie.line([[...elsie.home]], there)
-          }
         },
       })
       // it gets to be noon once she has dared the player, by herself or because she was tapped (CG-1101)

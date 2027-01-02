@@ -5,6 +5,7 @@ import { at, box } from '../../src/places/growth/games/fish-story.js'
 import { picture } from '../../src/places/growth/games/fish-picture.js'
 import { big, gasp, hearers, MOST, story, WHALE } from '../../src/town-games/fish-story/story.ts'
 import { prankStands } from '../prank-stand.js'
+import { opened } from '../town-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 
 /** So many people, here and there. */
@@ -103,6 +104,70 @@ prankStands(
       }
       expect(Math.hypot(at.x - box.x, at.z - box.z)).toBeLessThan(1)
     }, 30_000)
+
+    it('GG-801: AST-3R has the tiny fish in mind for as long as it can still be told, and no longer', async () => {
+      const g = await begin()
+      await fish(g)
+      for (let i = 0; i < 3; i++) {
+        await g.run(80)
+        expect(g.crew.busy()).toEqual(['fish-story'])
+        expect(thoughts()).toEqual([1])
+        g.touch()
+      }
+      await g.run(95)
+      expect(g.crew.busy()).toEqual([])
+      expect(thoughts()).toEqual([])
+    }, 30_000)
+
+    it('GG-803, TG-35: a screen reader is told once a round who pictures it, and how big', async () => {
+      const g = await begin()
+      await fish(g)
+      const heard = document.getElementById('host').shadowRoot.querySelector('#heard'),
+        told = []
+      g.tap(near(g)[0].id)
+      await g.run(25, () => {
+        const now = heard.textContent
+        if (/picture/.test(now) && told.at(-1) !== now) told.push(now)
+      })
+      const name = '[^ ,]+'
+      expect(told).toHaveLength(3)
+      expect(told[0]).toMatch(new RegExp(`^${name} pictures the fish twice as big\\.$`))
+      expect(told[1]).toMatch(new RegExp(`^${name} and ${name} picture the fish twice as big again\\.$`)) // prettier-ignore
+      expect(told[2]).toMatch(new RegExp(`^${name}, ${name}, ${name} and ${name} picture a whale\\.$`)) // prettier-ignore
+    }, 30_000)
+
+    it('GG-803: on a small phone, held either way, a whale is smaller, and nobody who pictures one is right behind another', async () => {
+      const whales = () => [...document.getElementById('host').shadowRoot.querySelectorAll('.think svg')].filter((e) => e.getAttribute('viewBox') === '0 0 100 88') // prettier-ignore
+      for (const [w, h] of [
+        [844, 390],
+        [390, 844],
+      ])
+        for (const [x, z] of [
+          [16.5, -15.5],
+          [13.5, -17],
+          [19, -16.5],
+          [15, -14.5],
+        ]) {
+          vi.stubGlobal('innerWidth', w)
+          vi.stubGlobal('innerHeight', h)
+          const g = await begin({ at: [x, z, 0] })
+          await fish(g)
+          g.tap(near(g)[0].id)
+          for (let i = 0; i < 300 && !whales().length; i++) await g.run(0.1)
+          await g.run(0.5)
+          for (const e of whales()) expect(Number(e.getAttribute('width'))).toBe(66)
+          const over = whales().map((e) => Number(e.parentElement.style.transform.match(/-?[\d.]+(?=px)/)[0])) // prettier-ignore
+          const heads = g.folk
+            .filter((f) => f.lent && !f.path.length)
+            .map((f) => g.probe.onScreen(f.x, f.y + 2.45, f.z).x)
+            .filter((at) => over.some((a) => Math.abs(a - at) < 12))
+            .sort((a, b) => a - b)
+          heads.slice(1).forEach((at, i) => expect(at - heads[i], `${w} by ${h} at ${x}, ${z}`).toBeGreaterThan(45)) // prettier-ignore
+          opened().stop()
+          document.body.innerHTML = '<div id="host"></div>'
+        }
+      await begin()
+    }, 60_000)
 
     it('GG-802: a beep near somebody tells them as well, and before there is a fish to tell of it is only a beep', async () => {
       const g = await begin()
