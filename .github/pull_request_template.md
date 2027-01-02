@@ -8,7 +8,7 @@
 
 ## Light check
 
-<!-- What `npm run light-check` printed for the last commit, with main merged in (specs/platform/web/README.md "Checks"). -->
+<!-- What `npm run check` printed for the last commit, with main merged in (specs/platform/web/README.md "Checks"). -->
 
 ## Spec changes
 

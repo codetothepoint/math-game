@@ -9,6 +9,7 @@ import * as musicalCats from './musical-cats.js'
 import * as numberWall from './number-wall.js'
 import * as partyTables from './party-tables.js'
 import * as pump from './pump.js'
+import * as thirteenOclock from './thirteen-oclock.js'
 // Evenwheel's games as they stand in the town: where each is, is in specs/design/world-04/cogsworth/evenwheel.md §6, and what a file has,
 // in ../../town/games.js.
 export const PROPS = {
@@ -22,5 +23,6 @@ export const PROPS = {
   'party-tables': partyTables,
   pump,
   'number-wall': numberWall,
+  'thirteen-oclock': thirteenOclock,
 }
 export const setOut = gamesFrom(PROPS)

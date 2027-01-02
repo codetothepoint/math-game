@@ -19,7 +19,7 @@ const HOLLOW = { world: 9, id: 'growth', buildTown, setOut }
 theyStand(
   'Halflife Hollow',
   {
-    ...{ ...HOLLOW, buildCountry, props: PROPS, many: 7, yaw: 0 },
+    ...{ ...HOLLOW, buildCountry, props: PROPS, many: 8, yaw: 0 },
     stops: [LAB, ...SAMPLES, ...GROWING],
   },
   (at) => {
@@ -369,7 +369,7 @@ describe('Halflife Hollow’s tiny touches', () => {
   it('TG-12: nobody walks through what stands on the ground', () => {
     // the pond is the town's own, and the mouse's door is in the rock
     for (const [id, prop] of Object.entries(PROPS))
-      if (id !== 'doubling-pond' && id !== 'echo-mouse')
+      if (!['doubling-pond', 'echo-mouse', 'fish-story'].includes(id))
         expect(prop.solids?.length, id).toBeGreaterThan(0)
   })
 

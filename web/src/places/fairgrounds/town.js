@@ -19,24 +19,25 @@ import { buildTailor } from './tailor.js'
 const TREES = [
     ...[[-11.6, -31.4, 1.15], [9.4, -30.6, 1.2], [21.4, -28.6, 1.15], [30.4, -22.6, 1.1], [-17.6, -29.6, 1.2]], // prettier-ignore
     ...[[-27.2, -20.2, 1.1], [-12.2, -6.4, 0.95], [-31.4, -20.6, 1.15], [-37.6, -13.6, 1.05], [-10.6, 13.4, 1]], // prettier-ignore
-    ...[[6.6, 13.2, 1], [-6.4, 28.4, 1.15], [23.6, 25.8, 1.15], [6.2, 29.4, 1.1], [-28.4, 27.6, 1.15]], // prettier-ignore
+    ...[[6.6, 13.2, 1], [-6.4, 28.4, 1.15], [27.4, 27.8, 1.15], [6.2, 29.4, 1.1], [-28.4, 27.6, 1.15]], // prettier-ignore
     ...[[32.6, 7, 1.1], [15.4, -5.6, 0.95], [-36.8, 27.4, 1.1], [31.6, -3.4, 1.05], [-22.6, 23.6, 1.1]], // prettier-ignore
   ],
   PINES = [[15.6, -31.4, 1.25], [27, -29.6, 1.3], [-24.4, -31.6, 1.25], [-36.4, -26, 1.2], [33, 27, 1.2], [-15.4, 30.6, 1.2]], // prettier-ignore
   BUSHES = [
     ...[[-8.6, -23.6, '#7fa8ea'], [5.6, -14.6, '#ff8fa8'], [17.6, -16.4, '#ffffff'], [14.4, 1.4, '#ffd45e']], // prettier-ignore
-    ...[[-12.6, 2.4, '#ff8fa8'], [-13.2, -11.6, '#ffffff'], [3.4, 14.8, '#ffd45e'], [-7.4, 16.2, '#b79df0']], // prettier-ignore
+    ...[[-9.8, -2.6, '#ff8fa8'], [-13.2, -11.6, '#ffffff'], [3.4, 14.8, '#ffd45e'], [-7.4, 16.2, '#b79df0']], // prettier-ignore
     ...[[-26.6, -2.6, '#ffffff'], [-38.6, 12.4, '#ff8fa8'], [26.2, 23, '#7fa8ea'], [17.8, 19.6, null]], // prettier-ignore
     ...[[8.6, 24.6, '#ff8fa8'], [-29.8, -2, null], [24.6, -20.6, '#ffd45e'], [-20.4, 20.4, null]], // prettier-ignore
   ],
   BENCHES = [[7.6, 6.9, -2.2], [-10.5, 2.9, 0.64], [-17.6, 15.4, 2.6], [5.6, -19.2, 3.1], [-20.4, -9, 1.45]] // prettier-ignore
-/** The caravans: [x, z, which way the door looks, the body's colors, the roof's]. And where the roads leave: [x, z, [[name, way]]]. */
+/** The caravans: [x, z, which way the door looks, the body's colors, the roof's, whether it is a small stage]. And where the roads leave: [x, z, [[name, way]]]. */
 const PLACES = {
   caravans: [
     [-29.6, -14.6, 0.75, ['#7cc7c0', '#2f9c93', FAIR.tealI], [FAIR.cream, FAIR.ink]],
     [31, -15.4, -0.35, ['#ffd98a', '#d9503a', FAIR.redI], ['#e4573d', FAIR.redI]],
     [-14.6, 26.8, 0.5, ['#f2a7b4', '#a5425c', '#4c1626'], ['#8fb6e8', FAIR.blueI]],
-    [15, 25.2, 0.35, ['#a9c8f0', '#3f7fcb', FAIR.blueI], ['#fbc231', FAIR.yellowI]],
+    // the acrobats' (./games/how-many.js)
+    [SPOTS.wagon.x, SPOTS.wagon.z, SPOTS.wagon.a, ['#a9c8f0', '#3f7fcb', FAIR.blueI], ['#fbc231', FAIR.yellowI], true], // prettier-ignore
   ],
   signposts: [
     [-19.6, -17.2, [['Evenwheel', Math.PI * 0.94]]],

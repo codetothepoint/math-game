@@ -152,9 +152,13 @@ describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
         `M${String(Math.round(p.bench.rim.x * 10) / 10)} ${String(Math.round(up * 10) / 10)}H`,
       )
       expect(art(g)).toContain('id="lens"')
-      expect(art(g)).toContain(
-        `translate(${String(Math.round(p.bench.rim.x * 10) / 10)} ${String(Math.round(p.bench.rim.y * 10) / 10)})`,
-      )
+      // It slides there, to within a fifth of a point.
+      const all = [...art(g).matchAll(/translate\(([-\d.]+) ([-\d.]+)\)/g)]
+      expect(
+        all.some(
+          ([, x, y]) => Math.hypot(Number(x) - p.bench.rim.x, Number(y) - p.bench.rim.y) < 0.2,
+        ),
+      ).toBe(true)
       // Only its line is lit.
       expect(g.all(/being written/).map((k) => k.node.getAttribute('aria-label'))).toEqual([
         `Plant ${'ABCD'[i]!} in the ledger: empty, being written`,

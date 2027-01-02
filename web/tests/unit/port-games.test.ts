@@ -5,6 +5,7 @@ import * as octopus from '../../src/town-games/crate-octopus/octopus.ts'
 import * as dock from '../../src/town-games/dock-ropes/ropes.ts'
 import * as yard from '../../src/town-games/free-cat/yard.ts'
 import * as gulls from '../../src/town-games/fussy-gulls/gulls.ts'
+import * as count from '../../src/town-games/lost-count/count.ts'
 import * as buoys from '../../src/town-games/ringing-buoys/buoys.ts'
 
 /** The same numbers every time. */
@@ -289,5 +290,62 @@ describe('the tiny touches', () => {
     }
     expect(seen.size).toBe(4)
     expect(gulls.clap(how)).toBe(0)
+  })
+})
+
+describe('Lost count', () => {
+  /** Zu counts on for so many, loses it, and so on. */
+  const after = (c: count.Count, n: number) => {
+    for (let i = 0; i < n; i++) c = count.next(c)
+    return c
+  }
+  const starts = Array.from({ length: count.PLACES }, (_, i) =>
+    count.begin((i + 0.5) / count.PLACES),
+  )
+  it('PG-801: starts at each of 641 to 658, and never gets to seven hundred alone', () => {
+    expect(starts.map((c) => c.n)).toEqual(starts.map((_, i) => 641 + i))
+    expect(count.begin(0).n).toBe(641)
+    expect(count.begin(0.9999999).n).toBe(658)
+    for (const c of starts) {
+      let now = c
+      for (let i = 0; i < 300; i++) {
+        const then = count.next(now)
+        expect(then.n).toBe(now.n === 699 ? 690 : now.n + 1)
+        now = then
+      }
+    }
+  })
+  it('PG-802 to PG-804, Proof 7: back to the ten, then to the hundred, and then four rings are a thousand, whenever it is', () => {
+    for (const c of starts)
+      for (const a of [0, 1, 2, 7, 30, 57, 90])
+        for (const b of [0, 1, 9, 45, 120, 250])
+          for (const d of [0, 3, 99, 100, 180]) {
+            const before = after(c, a),
+              one = count.lose(before)
+            expect(one.n).toBe(Math.floor(before.n / 10) * 10)
+            const two = count.lose(after(one, b))
+            expect(two).toEqual({ n: 600, lost: 2, who: 'zu' })
+            let now = count.lose(after(two, d))
+            expect(now).toEqual({ n: 600, lost: 3, who: 'bell' })
+            expect(count.lose(now)).toBe(now)
+            expect(count.next(now)).toBe(now)
+            const seen = [0, 1, 2, 3].map(() => {
+              now = count.ring(now)
+              return [now.n, count.layers(now), now.who]
+            })
+            expect(seen).toEqual([
+              [700, 7, 'bell'],
+              [800, 8, 'bell'],
+              [900, 9, 'bell'],
+              [1000, 10, 'done'],
+            ])
+            expect(count.ring(now)).toBe(now)
+          }
+  })
+  it('PG-805: the bell counts nothing before it is asked to', () => {
+    for (const c of starts) {
+      expect(count.ring(c)).toBe(c)
+      expect(count.layers(count.lose(c))).toBe(0)
+    }
   })
 })

@@ -4,6 +4,7 @@ import * as almostFrog from './almost-frog.js'
 import * as amoebaDish from './amoeba-dish.js'
 import * as doublingPond from './doubling-pond.js'
 import * as echoMouse from './echo-mouse.js'
+import * as fishStory from './fish-story.js'
 import * as foldingPaper from './folding-paper.js'
 import * as glowingMushrooms from './glowing-mushrooms.js'
 import * as ringTheBell from './ring-the-bell.js'
@@ -17,5 +18,6 @@ export const PROPS = {
   'almost-frog': almostFrog,
   'folding-paper': foldingPaper,
   'glowing-mushrooms': glowingMushrooms,
+  'fish-story': fishStory,
 }
 export const setOut = gamesFrom(PROPS, { kit: newKit })

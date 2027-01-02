@@ -529,6 +529,56 @@ def strike():
     return mix((0, partials(SCALE[0] * 1.0, 1.6, [(0.5, 0.7, 0.8), (1, 1, 0.6 * vary(0.08)), (1.2, 0.35, 0.4), (2, 0.5, 0.3), (3.01, 0.25, 0.12)])), (0, 0.12 * fade(noise(0.03, 900, 3500), 0.007)))
 
 
+def hello(i):
+    """AST-3R's own beep, when it is tapped: two soft tones, the second a little higher."""
+    f = [587.33, 659.26, 523.25][i % 3] * vary(0.01)
+    one = lambda g, n: slide(g * 0.97, g, n) * np.hanning(int(SR * n)) ** 0.35
+    a, b = one(f, 0.11), one(f * 1.335, 0.16)
+    return mix((0, a), (0, 0.18 * np.tanh(3 * a)), (0.13, b), (0.13, 0.18 * np.tanh(3 * b)))
+
+
+def knock():
+    """Knuckles on a wooden door, lightly."""
+    f = 190 * vary(0.08)
+    return mix((0, partials(f, 0.2, [(1, 1, 0.035), (1.62, 0.5, 0.025), (2.9, 0.25, 0.014)])), (0, 0.3 * fade(noise(0.05, 500, 2400), 0.008)))
+
+
+def laugh(i):
+    """A small crowd, or one of them, laughing: soft vowels that fall."""
+    out = []
+    for v in range(1 + i % 2 * 2):
+        f0, at = rng.uniform(240, 420), rng.uniform(0, 0.12)
+        for k in range(5):
+            n = 0.1
+            f = f0 * (1 - 0.05 * k) * vary(0.02)
+            x = t(n)
+            tone = sum(a * np.sin(2 * np.pi * f * h * x) for h, a in ((1, 1), (2, 0.55), (3, 0.3), (4, 0.12)))
+            out.append((at + k * 0.145, tone * np.hanning(len(x)) * (1 - 0.12 * k)))
+    return mix(*out)
+
+
+def cheer():
+    """Everybody at once: a short rising hooray, and a few hands."""
+    out = [(0, 0.3 * noise(0.9, 500, 2600) * np.hanning(int(SR * 0.9)))]
+    for v in range(5):
+        f = rng.uniform(260, 520)
+        y = slide(f, f * 1.22, 0.75, 0.01, 6)
+        out.append((rng.uniform(0, 0.08), (y + 0.4 * np.tanh(2 * y)) * np.hanning(len(y)) * 0.5))
+    for _ in range(9):
+        out.append((rng.uniform(0.15, 0.85), 0.35 * fade(noise(0.05, 900, 4000), 0.012)))
+    return mix(*out)
+
+
+def foam(i):
+    """Suds coming up: a run of tiny bubbles."""
+    out = []
+    for k in range(7 + i % 3):
+        f = rng.uniform(420, 1100)
+        y = slide(f, f * 1.5, 0.07)
+        out.append((k * 0.045 + rng.uniform(0, 0.02), y * np.hanning(len(y)) * rng.uniform(0.5, 1)))
+    return mix(*out)
+
+
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
     ("tick", 10, 0.2, lambda i: tick()),
@@ -605,6 +655,12 @@ SOUNDS = [
     ("steam", 4, 0.2, lambda i: steam()),
     ("munch", 6, 0.26, lambda i: munch()),
     ("strike", 3, 0.4, lambda i: strike()),
+    # The pranks', in every town.
+    ("hello", 6, 0.3, lambda i: hello(i)),
+    ("knock", 8, 0.5, lambda i: knock()),
+    ("laugh", 4, 0.24, lambda i: laugh(i)),
+    ("cheer", 3, 0.32, lambda i: cheer()),
+    ("foam", 6, 0.24, lambda i: foam(i)),
 ]
 
 

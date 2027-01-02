@@ -5,6 +5,7 @@ import { buildHall } from './hall.js'
 import { buildHarbor } from './harbor.js'
 import {
   BARGE,
+  CRATE,
   FLOOR,
   GRID,
   QUAY,
@@ -12,6 +13,7 @@ import {
   SEATS,
   SCALE,
   STAGE,
+  THOUSAND,
   WEST,
   bank,
   blocked,
@@ -366,7 +368,7 @@ export function buildTown(R) {
   /* ---- cargo you can count at a glance: a crate, a row of ten, a layer of a hundred, a block of a thousand ---- */
   {
     const k = zone(),
-      U = 0.27
+      U = CRATE
     const cargo = (x, z, a, b, c) => {
       const [X, Z, H] = [a * U, b * U, c * U],
         cut = (n, f) => {
@@ -395,6 +397,8 @@ export function buildTown(R) {
     cargo(3.6, 12.6, 10, 10, 1)
     cargo(3.6, 15.5, 10, 1, 1)
     cargo(2.4, 17, 1, 1, 1)
+    // and a thousand more that came this morning, for Counting House to count (./games/lost-count.js)
+    cargo(THOUSAND.x, THOUSAND.z, 10, 10, 10)
   }
 
   /* ---- odds and ends of a port, few and where they belong ---- */

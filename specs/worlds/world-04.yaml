@@ -80,6 +80,11 @@ towns:
         name: Fussy gulls
         kind: touch
         echoes: loading-dock
+      - id: lost-count
+        name: Lost count
+        kind: prank
+        dare: "Psst! Beep while Zu is counting. Just once."
+        echoes: counting-house
   - id: cogsworth
     name: Evenwheel
     subject: Operations and patterns
@@ -150,6 +155,11 @@ towns:
         name: Number wall
         kind: touch
         echoes: garden-plots
+      - id: thirteen-oclock
+        name: Thirteen o'clock
+        kind: prank
+        dare: "Psst! Wait for twelve bongs. Then beep!"
+        echoes: clock-tower
   - id: hearthbake
     name: Octus Valley
     subject: Fractions and decimals
@@ -270,6 +280,19 @@ towns:
         kind: puzzle
         opening: Slide the tiles to fix the picture
         echoes: none
+      - id: bubble-trouble
+        name: Bubble trouble
+        kind: prank
+        dare: "Psst! Bet you can’t fill the whole square with bubbles."
+        echoes: bakery
+      - id: copycat-door
+        name: Copycat door
+        kind: prank
+        echoes: none
+      - id: winking-cottage
+        name: Winking cottage
+        kind: prank
+        echoes: none
   - id: fairgrounds
     name: Fourfair
     subject: Measurement
@@ -327,6 +350,16 @@ towns:
         name: Ribbon goose
         kind: touch
         echoes: none
+      - id: how-many
+        name: How many in there?
+        kind: prank
+        dare: "Psst! How many acrobats are in the wagon with the curtain?"
+        echoes: none
+      - id: goat-garden
+        name: Goat in the garden
+        kind: puzzle
+        opening: Reach every weed, but none of the roses
+        echoes: paddock-builder
   - id: compass-point
     name: Eulerwick
     subject: Geometry and angles
@@ -400,3 +433,13 @@ towns:
         name: Weathervane gulls
         kind: touch
         echoes: surveyors-tent
+      - id: which-way
+        name: Which way to the sea?
+        kind: prank
+        dare: "Psst! Give the signpost that says “Sea” a little push."
+        echoes: surveyors-tent
+      - id: right-turns
+        name: Right turns only
+        kind: puzzle
+        opening: Deliver the ice cream with right turns only
+        echoes: road-crew

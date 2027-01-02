@@ -1,6 +1,6 @@
 # Evenwheel's Town Games
 
-Status: **v2** — Dec 30, 2026. Four puzzles and six surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The number wall he said yes to as well, since the big wall of numbers did nothing when it was tapped. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v3** — Jan 1, 2027: a prank (11). v2 Dec 30, 2026. Four puzzles and six surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The number wall he said yes to as well, since the big wall of numbers did nothing when it was tapped. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -14,6 +14,7 @@ Status: **v2** — Dec 30, 2026. Four puzzles and six surprises around Evenwheel
 | 8 | Party tables | puzzle | The festival's tables on the Hall's lawn | Harvest Festival: a seat for everybody. The hidden idea is area and the way round it |
 | 9 | Pump | touch | The pool in the barn's cog | Garden Plots, lightly: 1, 4, 9 and 16 stand in squares |
 | 10 | Number wall | touch, up close | The sieve wall behind the ring | Garden Plots: factors and multiples |
+| 11 | Thirteen o'clock | prank | The clock, and everybody near it | Clock Tower, lightly: a pattern, and one too many |
 
 Feed Barn has none that echoes it: no game was found that honestly fits (TG-05).
 
@@ -103,6 +104,14 @@ The town's wall of a hundred numbers, seen from right in front of it. Touch a nu
 - CG-1009: Under reduce motion all of a number's lights come on together and go out together, and nothing hops, swings or circles.
 - CG-1010: Kept: the number touched last. When the view has leaned back out, its lights run once over the wall in the town.
 
+## 11. Thirteen o'clock
+The clock strikes twelve. Beep right after, and the whole town hears thirteen. Evelyn's dare: "Psst! Wait for twelve bongs. Then beep!" **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- CG-1101: Once Evelyn has dared the player, and AST-3R is where the clock can be seen from, it gets to be noon: the clock's hands whirl round to twelve, and it strikes twelve, a stroke every 0.8 seconds, each drawn on the front of the tower, under its face, with its number, "1" to "12" (the bell itself is off the top of a phone held on its side). People who are out and about come to set their watches by it, up to four of them, and so does Evelyn. A tap on Evelyn brings noon round again at any time; from where the clock can't be seen she says "Come to the clock! It's nearly noon." The mouse (§4) stays in its hole meanwhile, and its own count isn't touched; if it is out, noon waits for it.
+- CG-1102: A beep before the twelfth stroke does what a beep always does, and Evelyn says "Not yet!" A beep up to four seconds after it is the thirteenth stroke: a "13" goes up from AST-3R as the others did from the clock. Without one, people go on with their day, and Evelyn says "Next time, beep after twelve." From further off than about fifteen units nobody takes a beep for the clock's.
+- CG-1103: Everybody who came stops and looks at the clock, Elsie too, with a "?" over each head but Evelyn's, who is only giggling. Then they turn round. The first time somebody says "Was that… thirteen?" The second time each thinks of their own watch, drawn over their head, which says noon; then they look at each other: "Thirteen AGAIN?" Nobody is frightened; they are puzzled, and then they laugh, and Evelyn asks for more. While AST-3R stays there, noon comes round again by itself, and whoever was still on the way comes the rest of it.
+- CG-1104: The third time Elsie, who stands by her door, comes forward with a big smile: "So it's YOU! Go on, ring it yourself." Then each beep is a stroke of the big bell, and so is a tap on the clock's face, and everybody there waves, for a quarter of a minute. A "BONG" that would be under what Elsie is saying is drawn clear of it: to the right of the clock, or up by its hands on a phone held upright. Elsie says "Ha! Same time tomorrow?", and everybody goes on with their day. After that the three begin again.
+- CG-1105: The three are counted for as long as AST-3R is in the town, also when one noon is let go by or left for a stall. Kept: that it has been found (TG-39), once the quarter of a minute is over.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Cog bench: for every bench and every way of placing its cogs, which way the dancer turns, or that it is stuck, agrees with walking the joined cogs; and every bench has a way that is right, found by trying them all.
@@ -111,3 +120,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 4. Party tables: for each party there is a group of that many tables with that many chairs that fits on the lawn in both its shapes; and chairs counted one by one agree with the way round the group.
 5. Pump: after so many taps the ducklings are 1, 4, 9 and 16, no two in one place.
 6. Number wall: for every number from 1 to 100, what lights is just what it goes into, in order, all within 2.5 seconds; and for any place on the wall, in any window, the tile that answers is the nearest.
+7. Thirteen o'clock: a beep counts only between the twelfth stroke and four seconds after; three that count bring Elsie, whatever comes in between; and noon can always be had again.

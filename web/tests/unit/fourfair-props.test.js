@@ -61,13 +61,13 @@ beforeAll(() => {
 
 describe('Fourfair’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(7)
+    expect(built).toHaveLength(9)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
   it('TG-11, TG-12: each puzzle has a spot beside it with room for wheels, clear of every stall', () => {
     for (const { id, stand, at, kind } of games.list) {
-      expect(!!stand, id).toBe(kind !== 'touch')
+      expect(!!stand, id).toBe(kind === 'toy' || kind === 'puzzle')
       if (!stand) continue
       for (const solid of town.solids) expect(gap(solid, ...stand), id).toBeGreaterThan(WHEELS)
       expect(town.blocked(...stand, WHEELS), id).toBe(false)
@@ -261,8 +261,8 @@ describe('Fourfair’s surprises', () => {
     expect(aside).toEqual(kept)
     expect(live('high-striker').touch(far)).toMatch(/A mouse/)
     expect(live('ribbon-goose').touch(far)).toMatch(/She has 1 now/)
-    const puzzles = built.filter((g) => g.kind !== 'touch').map((g) => g.id)
-    expect(puzzles).toHaveLength(3)
+    const puzzles = built.filter((g) => g.kind === 'toy' || g.kind === 'puzzle').map((g) => g.id)
+    expect(puzzles).toHaveLength(4)
     expect(() => some(puzzles, { kept: Object.fromEntries(puzzles.map((id) => [id, 'no'])) })).not.toThrow() // prettier-ignore
   })
 

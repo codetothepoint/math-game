@@ -4,6 +4,7 @@ import * as crateOctopus from './crate-octopus.js'
 import * as dockRopes from './dock-ropes.js'
 import * as freeCat from './free-cat.js'
 import * as fussyGulls from './fussy-gulls.js'
+import * as lostCount from './lost-count.js'
 import * as napiersRooster from './napiers-rooster.js'
 import * as ringingBuoys from './ringing-buoys.js'
 // Port Myriad's games as they stand in the town: where each is, is in specs/design/world-04/port-ledger/port-myriad.md §3.1, and what
@@ -16,5 +17,6 @@ export const PROPS = {
   'ringing-buoys': ringingBuoys,
   'napiers-rooster': napiersRooster,
   'fussy-gulls': fussyGulls,
+  'lost-count': lostCount,
 }
 export const setOut = gamesFrom(PROPS)

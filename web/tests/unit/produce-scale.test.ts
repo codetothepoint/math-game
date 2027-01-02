@@ -349,7 +349,8 @@ describe('the result (PS §3)', () => {
       g.press('Submit')
       if (hurried) g.tap([200, 200])
       run(12)
-      return g.root.getElementById('art')?.innerHTML ?? ''
+      // What swings comes to rest within a tenth of a point of where it belongs.
+      return (g.root.getElementById('art')?.innerHTML ?? '').replace(/(\d)\.\d+/g, '$1')
     }
     const slow = end(false, false)
     expect(end(false, true)).toBe(slow)

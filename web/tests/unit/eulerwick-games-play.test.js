@@ -28,7 +28,7 @@ const say = (root, name) => {
 }
 const heard = (root) => root.getElementById('heard').textContent
 
-it.each(list.filter((g) => g.kind !== 'touch').map((g) => [g.name, g.id]))(
+it.each(list.filter((g) => g.kind === 'puzzle').map((g) => [g.name, g.id]))(
   'TG-11, TG-14, TG-22: from the boat AST-3R rolls to %s, it opens, and leaving has AST-3R beside it',
   async (name, id) => {
     const root = await open(withGames, {
@@ -48,7 +48,7 @@ it.each(list.filter((g) => g.kind !== 'touch').map((g) => [g.name, g.id]))(
     await run(4)
     expect(opened().where().game).toBe(null)
     expect(town.blocked(me.x, me.z, 0)).toBe(false)
-    const { from } = SPOTS[{ lamplighter: 'cart', 'bouncing-light': 'cave', 'fold-and-snip': 'paper' }[id]] // prettier-ignore
+    const { from } = SPOTS[{ lamplighter: 'cart', 'bouncing-light': 'cave', 'fold-and-snip': 'paper', 'right-turns': 'ices' }[id]] // prettier-ignore
     expect(Math.hypot(me.x - from[0], me.z - from[1])).toBeLessThan(1.2)
   },
   30_000,

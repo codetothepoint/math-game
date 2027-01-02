@@ -29,9 +29,11 @@ export interface Stall {
 export interface TownGame {
   readonly id: string
   readonly name: string
-  readonly kind: 'touch' | 'toy' | 'puzzle'
-  /** Its opening line: what the player is there to do. A tiny touch has none (TG-27). */
+  readonly kind: 'touch' | 'toy' | 'puzzle' | 'prank'
+  /** Its opening line: what the player is there to do. A tiny touch and a prank have none (TG-27). */
   readonly opening: string | null
+  /** With which a child of the town dares the player to a prank, where one does (TG-33). */
+  readonly dare: string | null
   /** The stall whose math it echoes, or none (TG-05). */
   readonly echoes: string | null
 }

@@ -1,11 +1,11 @@
 import { rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
-import { SPOTS } from './land.js'
+import { LAWN_EDGE, SPOTS } from './land.js'
 import { pole, roof, valance, walls } from './canvas.js'
 import { flag } from './live.js'
 import { FAIR, cut, fill, rule } from './parts.js'
 // What there is to see between the tents (specs/design/world-04/fairgrounds/fourfair.md §3): the giant vegetables on their table, with the
-// pumpkin on the grass; the show ring; the mirror tent; the prize table. What moves in them belongs to their games.
+// pumpkin on the grass; the show ring; the lawn with a goat on it; the mirror tent; the prize table. What moves in them belongs to their games.
 
 const LEAF = { c: C.leaf, ink: C.leafI }
 
@@ -13,6 +13,7 @@ export function buildSights(town) {
   vegetables(town)
   pumpkin(town)
   ring(town)
+  lawn(town)
   mirrors(town)
   prizes(town)
 }
@@ -284,4 +285,30 @@ function prizes(town) {
   solid(f, -w / 2, w / 2, -d / 2, d / 2)
   for (const s of [-1, 1]) for (const v of [B, T]) round(f, s * W, v, 0.12)
   vol(f, -W, W, B, T, H - 0.2, H + 0.5)
+}
+
+/** A lawn in two greens, 10 squares by 6, with a low border of pale stones. What grows on it, and the goat, belong to its game. */
+function lawn(town) {
+  const { zone, spotFrame, put, solid } = town,
+    k = zone(),
+    { x, z, a, size } = SPOTS.lawn,
+    [nx, nz, e] = [10, 6, LAWN_EDGE],
+    [w, d] = [(nx * size) / 2, (nz * size) / 2],
+    stone = { c: '#efe3c8', ink: '#7d6a48', w: 0.7 },
+    f = spotFrame(x, z, a)
+  put(f, () => {
+    fill(k, [[-w, -d], [w, -d], [w, d], [-w, d]], 0.012, '#aee095') // prettier-ignore
+    for (let i = 0; i < nx; i++)
+      for (let j = i % 2; j < nz; j += 2) {
+        const [u, v] = [i * size - w, j * size - d]
+        k.floor([[u, v], [u + size, v], [u + size, v + size], [u, v + size]], 0.018, '#9bd382') // prettier-ignore
+      }
+    for (const s of [-1, 1]) {
+      k.box(0, 0, s * (d + e / 2), 2 * (w + e), 0.1, e, stone)
+      k.box(s * (w + e / 2), 0, 0, e, 0.1, 2 * d, stone)
+      for (let i = 1; i < nx; i++) k.seg([i * size - w, 0.104, s * d], [i * size - w, 0.104, s * (d + e)], '#a08c66', 0.45) // prettier-ignore
+      for (let j = 1; j < nz; j++) k.seg([s * w, 0.104, j * size - d], [s * (w + e), 0.104, j * size - d], '#a08c66', 0.45) // prettier-ignore
+    }
+  })
+  solid(f, -w - e, w + e, -d - e, d + e)
 }

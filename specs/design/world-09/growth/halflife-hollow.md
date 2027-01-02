@@ -74,6 +74,7 @@ What each is, is in `specs/games/w09-growth.md`. The owner, Dec 27, on where the
 | Echo mouse | the foot of the rock at (-3, -12.3) | The long wall behind the glasshouse. It is hollow and high there, which is where an echo comes from |
 | Folding paper | (1.8, 24.4) | Fine Print, on a small table to the right of its door |
 | Glowing mushrooms | (22.2, -21.8) | The shade of the channel's last arches, near the basin, where the ground is damp |
+| The fish story | the channel's basin, (16.4, -18.3). The fish comes up in front of where the water lands, toward the view; people stand round the edge, on the grass and the near side of the road | The basin. Nothing was added to the town but the fish |
 
 ## 4. What is hidden in it (AD-12)
 The town never says any of this.

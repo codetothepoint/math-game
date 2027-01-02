@@ -2,13 +2,14 @@
 // own comes with it (makeTown, below). specs/towns-and-stalls.md TS-25, TS-43 to TS-47, TS-52, TS-54; specs/game-flow.md GF-07, GF-27, GF-28.
 import * as THREE from 'three'
 import { makeAster } from '../../drawing/aster.js'
-import { makeRender } from '../../drawing/kit.js'
+import { Kit, makeRender } from '../../drawing/kit.js'
 import { makeScope, watchContext } from '../../drawing/scope.js'
 import { makeClosed } from '../fog/in-town.js'
 import { CAM_FAR, PITCH, makeFigures } from '../hearthbake/figures.js'
 import { SIZE, makeFloors } from './floors.js'
 import { makeLimits, twoFingers } from './look.js'
 import { gap } from './parts.js'
+import { makeCrew } from './pranks.js'
 import { PUSH } from './pushed.js'
 import { Rooms } from './rooms.js'
 import css from './town.css?inline'
@@ -21,6 +22,7 @@ const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <div id="doze" class="gone" aria-hidden="true"><b><i>z</i><i>z</i><i>z</i></b>Fast asleep! It wakes up in your own game.</div>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
+<div id="words"></div>
 <button id="center" type="button" aria-label="Back to AST-3R" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><path d="M0 -20V-11M0 20V11M-20 0H-11M20 0H11" stroke="#4a2318" stroke-width="4" stroke-linecap="round"/><circle r="13" fill="#fdedc8" stroke="#4a2318" stroke-width="3.500"/><circle r="5.500" fill="#45bdb1" stroke="#4a2318" stroke-width="2.500"/></svg></button>
 <div id="room" hidden>
 <div id="stage"><canvas id="room-art"></canvas><div id="live"></div><svg id="busy" hidden viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg><div id="card" hidden><div id="who"></div><div id="line"></div></div></div></div>
@@ -31,6 +33,7 @@ const NO_GAMES = {
   get: () => undefined,
   list: [],
   tapped: () => false,
+  claims: () => false,
   show: () => undefined,
   step: () => undefined,
   dispose: () => undefined,
@@ -118,10 +121,20 @@ export const makeTown = (place) => (host, env) => {
     { height, ride, lie = height } = town,
     hilly = lie !== height
   scene.add(town.root)
+  // What its pranks are played with (specs/town-games.md §3.1). The townspeople come later, and the pranks with them
+  const folk = []
+  let crew = null
+  const lateCrew = new Proxy(
+    {},
+    {
+      get: (_, key) => crew[key],
+    },
+  )
   // the town's own games (specs/town-games.md): in place before anyone looks for a way to walk
   const games =
       place.games?.({
         ...{ scene, render: R, town, calm, ...env.games },
+        crew: lateCrew,
         person(id, mood, secs, wait = 0) {
           const w = folk.find((f) => f.id === id)
           if (w) later(() => Object.assign(w, { mood, moodT: secs }), wait)
@@ -789,7 +802,6 @@ export const makeTown = (place) => (host, env) => {
   let now = 0
 
   /* ───────── the townspeople ───────── */
-  const folk = []
   function person(id, x, z, o = {}) {
     const spec = cast[id],
       w = new Walker(x, z, o.v || 1.35)
@@ -819,6 +831,26 @@ export const makeTown = (place) => (host, env) => {
   }
   const ST = town.stalls
   place.people(person, town)
+  crew = makeCrew({
+    ...{ calm, folk, me, hero, scene, R, F, V, onScreen, later, height, feel },
+    kit: look.kit ?? (() => new Kit()),
+    layer: $('words'),
+    create: (tag) => page.createElement(tag),
+    yaw: () => YAW + V.yaw,
+    tell: (said) => tell(said),
+    silent: () => quiet,
+    play: env.games.play,
+    asleep: !!env.games.asleep,
+    /** AST-3R goes somewhere for a prank, unless it is sent somewhere else first. */
+    go(to, then) {
+      target = null
+      me.go(to, then)
+      if (me.path.length) return mark(...to)
+      me.then = null // there already, or as near as it can get
+      then?.()
+    },
+  })
+  games.ready?.()
   const pick = (a) => a[(Math.random() * a.length) | 0]
   // not left standing where someone has to pass: doorways, counters, a bridge
   const onWay = (w) =>
@@ -1014,9 +1046,16 @@ export const makeTown = (place) => (host, env) => {
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   /** Tells a screen reader what happened. The same words again are said again: to it they are new. */
+  let telling = false,
+    quiet = 9 // for how many seconds nothing has been told
   function tell(said) {
-    const heard = $('heard')
-    heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+    const heard = $('heard'),
+      was = heard.textContent
+    // what is told at one go is read out together, so that the last of it doesn't take the place of the rest
+    heard.textContent = telling ? `${was} ${said}` : was === said ? `${said}\u00a0` : said
+    telling = true
+    quiet = 0
+    queueMicrotask(() => (telling = false))
   }
   /** What stands there and is no game answers a tap in a small way of its own (town.answers), wherever AST-3R is. */
   const answers = new Map((town.answers ?? []).map((a) => [a.id, a]))
@@ -1308,6 +1347,7 @@ export const makeTown = (place) => (host, env) => {
   let roomT = 0
   function openRoom(id) {
     room = id
+    crew.close()
     env.onRoom?.(stallOf[id] ?? null)
     keys.clear()
     $('view').inert = $('doors').hidden = true // the town is behind it
@@ -1401,6 +1441,17 @@ export const makeTown = (place) => (host, env) => {
     }
     $('doors').append(b)
   }
+  if (!asleep) {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = 'Beep'
+    b.onclick = () => {
+      if (busy || room || env.isBusy()) return
+      touchFirst()
+      crew.beep()
+    }
+    $('doors').append(b)
+  }
   {
     const b = page.createElement('button')
     b.type = 'button'
@@ -1410,6 +1461,18 @@ export const makeTown = (place) => (host, env) => {
       touchFirst()
       rejoin(calm)
       visit(ride.id)
+    }
+    $('doors').append(b)
+  }
+  // who has more to say than their name: a dare, and then what is next (specs/town-games.md TG-33)
+  for (const w of crew.talkers()) {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = w.spec.name
+    b.onclick = () => {
+      if (busy || room || env.isBusy()) return
+      touchFirst()
+      crew.tapped(w)
     }
     $('doors').append(b)
   }
@@ -1425,7 +1488,7 @@ export const makeTown = (place) => (host, env) => {
     byName.set(way, b)
     $('doors').append(b)
   }
-  // A tap on someone only shows their name (TS-47), so a screen reader is told the names all at once.
+  // A tap on anybody else only shows their name (TS-47), so a screen reader is told the names all at once.
   $('people').textContent = `People here: ${folk.map((f) => f.spec.name).join(', ')}.`
 
   /* taps, turning and zooming */
@@ -1492,7 +1555,7 @@ export const makeTown = (place) => (host, env) => {
       0.55,
       1.35,
       () => {
-        feel('glad', 1.8)
+        crew.beep()
       },
       me,
     )
@@ -1507,7 +1570,7 @@ export const makeTown = (place) => (host, env) => {
           () => {
             if (ST[w.id] && !town.doors[w.id]) return visit(w.id)
             w.waveT = 1.8
-            w.said = 2.6
+            if (!crew.tapped(w)) w.said = 2.6
             if (w.plan && !w.busy && onWay(w)) w.hold = 1.8
             me.path = []
             me.then = null
@@ -1579,6 +1642,7 @@ export const makeTown = (place) => (host, env) => {
       )
     )
       return coming ? undefined : best()
+    if (hit && !coming && games.claims(hit)) return
     if (answers.has(hit)) return answer(answers.get(hit))
     if (hit) return placeOf(hit).stand ? visit(hit) : touch(hit)
     let x, z
@@ -1811,6 +1875,13 @@ export const makeTown = (place) => (host, env) => {
       if (n) visit(n.id)
     }
   })
+  // TG-32
+  addEventListener('keydown', (e) => {
+    if (!/^b$/i.test(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (room || busy || env.isBusy() || from(e)?.closest?.('input,textarea,[role=dialog]')) return
+    touchFirst()
+    crew.beep()
+  })
   addEventListener('keyup', (e) => keys.delete(e.key))
   addEventListener('blur', () => keys.clear())
   document.addEventListener('visibilitychange', () => keys.clear())
@@ -1964,7 +2035,7 @@ export const makeTown = (place) => (host, env) => {
       w.fig.setDoor(w.at || null)
       const wv = w.waveT > 0 && !w.moving
       let face = w.dir
-      if ((wv || w.hold > 0) && dm < 3.4) face = Math.atan2(me.x - w.x, me.z - w.z)
+      if ((wv || w.hold > 0) && (dm < 3.4 || w.heeds > 0)) face = Math.atan2(me.x - w.x, me.z - w.z)
       if (
         w.fig.show(
           {
@@ -1989,6 +2060,8 @@ export const makeTown = (place) => (host, env) => {
     }
     for (const f of town.moving) f(now, dt, agents)
     games.step(now, dt, asleep ? AWAY : me, me)
+    quiet += dt
+    crew.step(dt, !busy && !room)
     dozeStep(dt)
     closed.step(now, dt)
     boatStep(dt)
@@ -2039,6 +2112,7 @@ export const makeTown = (place) => (host, env) => {
         tagOf.delete(w)
       }
     }
+    crew.words(dt)
   }
   let last = 0,
     slow = 0,
@@ -2134,6 +2208,7 @@ export const makeTown = (place) => (host, env) => {
     stop() {
       stall?.stop()
       stall = null
+      crew.close()
       over()
       host.style.removeProperty('--back')
       games.dispose()
@@ -2157,6 +2232,7 @@ export const makeTown = (place) => (host, env) => {
       me,
       hero,
       folk,
+      crew,
       town,
       V,
       cam,

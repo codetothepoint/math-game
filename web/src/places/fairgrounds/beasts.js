@@ -13,6 +13,54 @@ const COATS = [
 ]
 const near0 = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
+/** Where a goat's legs are, from the middle of it: they begin 0.46 up. */
+export const HIPS = [
+  [-0.13, 0.26],
+  [0.13, 0.26],
+  [-0.13, -0.27],
+  [0.13, -0.27],
+]
+const round = (n, m, few) => ({ n: Math.max(5, Math.round(n * few)), m: Math.max(3, Math.round(m * few)) }) // prettier-ignore
+/** A goat's body, in one of the coats, looking along +z with its feet at 0; a leg from its hip down; and its head, whose neck begins
+ *  at 0, 0.66, 0.34. few: with so much of the corners its round parts have, for one that is small. */
+export function goatTrunk(k, coat, few = 1) {
+  const { c, d, ink } = COATS[coat],
+    body = { c, ink, w: 0.8 }
+  k.soft(0, 0.56, 0, 0.23, 0.22, 0.42, 0.85, { ...body, ...round(14, 8, few), at: coat % 2 ? undefined : (_, y, v) => (v < -0.15 && y > -0.3 ? d : c) }) // prettier-ignore
+  k.ball(0, 0.74, -0.42, 0.085, { ...body, ...round(7, 5, few), sy: 1.5, w: 0.6 })
+}
+export function goatLeg(k, coat) {
+  const { c, ink } = COATS[coat],
+    body = { c, ink, w: 0.8 }
+  k.cyl(0, -0.36, 0, 0.05, 0.065, 0.34, 7, { ...body, rim: 0, w: 0.7 })
+  k.cyl(0, -0.46, 0, 0.062, 0.055, 0.11, 7, { c: '#4a3a34', ink, rim: 0, w: 0.6 })
+}
+export function goatHead(k, coat, kid = 1, few = 1) {
+  const { c, d, ink } = COATS[coat],
+    body = { c, ink, w: 0.8 }
+  k.rod([0, -0.08, -0.08], [0, 0.26, 0.12], 0.13, Math.round(9 * few), { ...body, r1: 0.1 })
+  k.push().move(0, 0.33, 0.16)
+  k.soft(0, 0, 0.05, 0.13, 0.13, 0.17, 0.85, { ...body, ...round(12, 8, few) })
+  k.soft(0, -0.05, 0.2, 0.09, 0.08, 0.1, 0.85, { c: d, ink, ...round(10, 6, few), w: 0.6 })
+  for (const s of [-1, 1]) {
+    k.ball(s * 0.118, 0.035, 0.09, 0.034, { c: '#231512', ink, ...round(7, 5, few), w: 0.3 })
+    k.ball(s * 0.128, 0.048, 0.105, 0.011, {
+      c: '#ffffff',
+      ink: '#ffffff',
+      ...round(5, 3, few),
+      w: 0,
+    })
+    k.ball(s * 0.035, -0.02, 0.29, 0.013, { c: '#7a4a3c', ink, ...round(5, 3, few), w: 0.2 })
+    // ears out to the sides, and small horns that go back
+    k.push().move(s * 0.13, 0.07, -0.02).rz(s * -0.45) // prettier-ignore
+    k.ball(s * 0.09, 0, 0, 0.09, { c: d, ink, ...round(8, 5, few), sy: 0.5, sz: 0.55, w: 0.6 })
+    k.pop()
+    if (kid > 0.8) k.tube([[s * 0.05, 0.11, 0.01], [s * 0.07, 0.24, -0.05], [s * 0.09, 0.3, -0.15]], 0.026, 6, { c: '#d8c8a8', ink, w: 0.5 }) // prettier-ignore
+  }
+  if (kid > 0.8) k.cyl(0, -0.27, 0.19, 0.008, 0.045, 0.16, 6, { c: d, ink, rim: 0, w: 0.5 })
+  k.pop()
+}
+
 /**
  * A goat that potters about by itself in a yard. It eats, looks up, chews, and now and then walks a few steps to somewhere else in
  * there. free(x, z, goats): whether it can be there. What the others see of it has look(seconds, x, z), which has it look up at
@@ -21,8 +69,6 @@ const near0 = (a) => Math.atan2(Math.sin(a), Math.cos(a))
  */
 export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
   const { live, out } = town,
-    { c, d, ink } = COATS[coat],
-    body = { c, ink, w: 0.8 },
     all = live.hold(x, 0, z, a),
     late = coat * 1.9
   all.scale.setScalar(kid)
@@ -92,42 +138,13 @@ export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
     return true
   }
   goats.push(me)
-  const trunk = live.add((k) => {
-    k.soft(0, 0.56, 0, 0.23, 0.22, 0.42, 0.85, { ...body, n: 14, m: 8, at: coat % 2 ? undefined : (_, y, v) => (v < -0.15 && y > -0.3 ? d : c) }) // prettier-ignore
-    k.ball(0, 0.74, -0.42, 0.085, { ...body, n: 7, m: 5, sy: 1.5, w: 0.6 })
-  }, all)
-  const legs = [
-    [-0.13, 0.26],
-    [0.13, 0.26],
-    [-0.13, -0.27],
-    [0.13, -0.27],
-  ].map(([u, v]) => {
-    // prettier-ignore
-    const leg = live.add((k) => {
-      k.cyl(0, -0.36, 0, 0.05, 0.065, 0.34, 7, { ...body, rim: 0, w: 0.7 })
-      k.cyl(0, -0.46, 0, 0.062, 0.055, 0.11, 7, { c: '#4a3a34', ink, rim: 0, w: 0.6 })
-    }, all)
+  const trunk = live.add((k) => goatTrunk(k, coat), all)
+  const legs = HIPS.map(([u, v]) => {
+    const leg = live.add((k) => goatLeg(k, coat), all)
     leg.position.set(u, 0.46, v)
     return leg
   })
-  const head = live.add((k) => {
-    k.rod([0, -0.08, -0.08], [0, 0.26, 0.12], 0.13, 9, { ...body, r1: 0.1 })
-    k.push().move(0, 0.33, 0.16)
-    k.soft(0, 0, 0.05, 0.13, 0.13, 0.17, 0.85, { ...body, n: 12, m: 8 })
-    k.soft(0, -0.05, 0.2, 0.09, 0.08, 0.1, 0.85, { c: d, ink, n: 10, m: 6, w: 0.6 })
-    for (const s of [-1, 1]) {
-      k.ball(s * 0.118, 0.035, 0.09, 0.034, { c: '#231512', ink, n: 7, m: 5, w: 0.3 })
-      k.ball(s * 0.128, 0.048, 0.105, 0.011, { c: '#ffffff', ink: '#ffffff', n: 5, m: 3, w: 0 })
-      k.ball(s * 0.035, -0.02, 0.29, 0.013, { c: '#7a4a3c', ink, n: 5, m: 3, w: 0.2 })
-      // ears out to the sides, and small horns that go back
-      k.push().move(s * 0.13, 0.07, -0.02).rz(s * -0.45) // prettier-ignore
-      k.ball(s * 0.09, 0, 0, 0.09, { c: d, ink, n: 8, m: 5, sy: 0.5, sz: 0.55, w: 0.6 })
-      k.pop()
-      if (kid > 0.8) k.tube([[s * 0.05, 0.11, 0.01], [s * 0.07, 0.24, -0.05], [s * 0.09, 0.3, -0.15]], 0.026, 6, { c: '#d8c8a8', ink, w: 0.5 }) // prettier-ignore
-    }
-    if (kid > 0.8) k.cyl(0, -0.27, 0.19, 0.008, 0.045, 0.16, 6, { c: d, ink, rim: 0, w: 0.5 })
-    k.pop()
-  }, all)
+  const head = live.add((k) => goatHead(k, coat, kid), all)
   head.position.set(0, 0.66, 0.34)
   live.moves((t, dt) => {
     const up = flight(dt)

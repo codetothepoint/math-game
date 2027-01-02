@@ -47,9 +47,10 @@ export function buildAbout(town, places) {
       far = Math.hypot(q[0] - p[0], q[1] - p[1])
     bunting(town, [p[0], LAMP - 0.55, p[1]], [q[0], LAMP - 0.55, q[1]], { sag: sag(far), late: i * 1.3 }) // prettier-ignore
   })
+  const homes = places.caravans.map((c) => ({ ...caravan(town, k, ...c), stage: !!c[5] }))
   atHome(
     town,
-    places.caravans.map((c) => caravan(town, k, ...c)),
+    homes.filter((h) => !h.stage),
   )
   for (const c of places.signposts) signpost(town, k, ...c)
 }
@@ -85,11 +86,33 @@ function signpost({ out, paint, word }, k, x, z, arms) {
   out.solids.push({ x, z, r: 0.2 })
 }
 
+/** How high a caravan's floor is, how long it is, and how far its ramp comes out. */
+export const CARAVAN = { floor: 0.52, long: 3.5, ramp: 3.1 }
+/** A curtain in red and white, from u0 to u1, so high from the floor; its folds. */
+export function curtain(k, u0, u1, h) {
+  const n = Math.max(2, Math.round((u1 - u0) / 0.1)),
+    w = (u1 - u0) / n
+  for (let i = 0; i < n; i++)
+    k.slab([[u0 + i * w, 0.02], [u0 + (i + 1) * w, 0.02], [u0 + (i + 1) * w, h], [u0 + i * w, h]], 0, i % 2 ? 0.035 : 0.06, { c: i % 2 ? '#fff6e0' : FAIR.red, ink: FAIR.redI, w: 0.55, edge: 0 }) // prettier-ignore
+}
+/** The opening of one that is a stage, and the yellow pelmet over it. */
+function opening(k, Y) {
+  k.slab([[-0.52, Y + 0.02], [0.52, Y + 0.02], [0.52, Y + 1.66], [-0.52, Y + 1.66]], -0.02, 0.05, { c: '#fffaf0', ink: FAIR.blueI }) // prettier-ignore
+  k.face([[-0.43, Y + 0.03], [0.43, Y + 0.03], [0.43, Y + 1.58], [-0.43, Y + 1.58]], 0.056, '#2b2140') // prettier-ignore
+  const n = 5,
+    w = 1.2 / n
+  k.slab([[-0.62, Y + 1.56], [0.62, Y + 1.56], [0.62, Y + 1.74], [-0.62, Y + 1.74]], 0.06, 0.22, { c: FAIR.yellow, ink: FAIR.yellowI, w: 0.8 }) // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const u = -0.6 + (i + 0.5) * w
+    k.slab([[u - w / 2, Y + 1.58], [u - w / 2, Y + 1.47], [u - w * 0.28, Y + 1.39], [u, Y + 1.36], [u + w * 0.28, Y + 1.39], [u + w / 2, Y + 1.47], [u + w / 2, Y + 1.58]], 0.13, 0.2, { c: i % 2 ? FAIR.cream : FAIR.yellow, ink: FAIR.yellowI, w: 0.6, edge: 0 }) // prettier-ignore
+  }
+}
+
 /** A home on wheels, with a round roof, a door at its end with a ramp up to it, a window on each side and a chimney. */
-function caravan(town, k, x, z, a, [body, dark, ink], [roof, roofI]) {
+function caravan(town, k, x, z, a, [body, dark, ink], [roof, roofI], stage) {
   const { put, spotFrame, solid, vol, win, side, left, rear, apart, flowers } = town,
     f = spotFrame(x, z, a),
-    [W, D, Y, H] = [1.05, 3.5, 0.52, 1.75],
+    [W, D, Y, H] = [1.05, CARAVAN.long, CARAVAN.floor, 1.75],
     trim = { c: FAIR.brass, ink: FAIR.brassI, w: 0.75 },
     pane = { f: '#fffaf0', ink, bars: 0 }
   put(f, () => {
@@ -114,10 +137,13 @@ function caravan(town, k, x, z, a, [body, dark, ink], [roof, roofI]) {
     )
     for (const v of [-0.55, -1.45, -2.35, -3.25]) k.path(bow(W + 0.345, Y + H - 0.015, 0.785).map(([u, y]) => [u, y, v]), roofI, 0.45) // prettier-ignore
     // its door and what is round it
-    k.slab(arch(0.94, 1.68, 9, 0, Y + 0.02), -0.02, 0.06, { c: '#fffaf0', ink })
-    k.slab(arch(0.74, 1.54, 9, 0, Y + 0.04), 0.04, 0.1, { c: dark, ink })
-    k.face(arch(0.42, 0.5, 8, 0, Y + 0.86), 0.104, C.glass)
-    k.ball(0.26, Y + 0.72, 0.13, 0.045, trim)
+    if (stage) opening(k, Y)
+    else {
+      k.slab(arch(0.94, 1.68, 9, 0, Y + 0.02), -0.02, 0.06, { c: '#fffaf0', ink })
+      k.slab(arch(0.74, 1.54, 9, 0, Y + 0.04), 0.04, 0.1, { c: dark, ink })
+      k.face(arch(0.42, 0.5, 8, 0, Y + 0.86), 0.104, C.glass)
+      k.ball(0.26, Y + 0.72, 0.13, 0.045, trim)
+    }
     for (const s of [-1, 1]) k.box(s * (W + 0.02), Y, 0.02, 0.1, H, 0.1, { ...trim, edge: 0 })
     // a long ramp comes down from it
     k.solid([[-0.55, Y, 0.06], [0.55, Y, 0.06], [0.55, 0, 3.1], [-0.55, 0, 3.1], [-0.55, Y - 0.08, 0.06], [0.55, Y - 0.08, 0.06], [0.55, -0.02, 3], [-0.55, -0.02, 3]], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5]], { c: C.woodL, ink: C.woodI, w: 0.8 }) // prettier-ignore
@@ -138,7 +164,14 @@ function caravan(town, k, x, z, a, [body, dark, ink], [roof, roofI]) {
         flank(k)
         k.pop()
       })
-      rear(k, D, (k) => win(k, 0, Y + 0.56, 0.9, 0.76, { ...pane, box: FAIR.brass }))
+      rear(k, D, (k) => {
+        if (!stage) return win(k, 0, Y + 0.56, 0.9, 0.76, { ...pane, box: FAIR.brass })
+        // a way in at the back as well, always with its curtain drawn
+        opening(k, Y)
+        k.push().move(0, Y, 0.06)
+        curtain(k, -0.43, 0.43, 1.56)
+        k.pop()
+      })
     })
     k.cyl(0.6, Y + H + 0.3, -2.5, 0.09, 0.09, 0.7, 8, { c: '#5f7480', ink: '#26333c' })
     k.cyl(0.6, Y + H + 0.98, -2.5, 0.17, 0.04, 0.16, 8, { c: '#5f7480', ink: '#26333c', rim: 0 })
