@@ -19,7 +19,7 @@ const HOLLOW = { world: 9, id: 'growth', buildTown, setOut }
 theyStand(
   'Halflife Hollow',
   {
-    ...{ ...HOLLOW, buildCountry, props: PROPS, many: 8, yaw: 0 },
+    ...{ ...HOLLOW, buildCountry, props: PROPS, many: 9, yaw: 0 },
     stops: [LAB, ...SAMPLES, ...GROWING],
   },
   (at) => {
@@ -115,11 +115,12 @@ describe('Halflife Hollow’s tiny touches', () => {
       'glowing-mushrooms': '0',
       'amoeba-dish': '8:1:',
       'ring-the-bell': '3:20:61',
+      'share-water': '9:l',
     }
     const { aside, live } = some(TOUCHES, { kept: { ...kept } })
     expect(aside).toEqual(Object.fromEntries(TOUCHES.map((id) => [id, kept[id]])))
     expect(live('doubling-pond').touch(me)).toMatch(/pond is full/)
-    expect(() => some(['amoeba-dish', 'ring-the-bell'], { kept })).not.toThrow()
+    expect(() => some(['amoeba-dish', 'ring-the-bell', 'share-water'], { kept })).not.toThrow()
   })
 
   it('GG-301 to GG-303: the pond is half covered, then full, then the ducks leave one patch, and it doubles again', () => {
@@ -338,7 +339,7 @@ describe('Halflife Hollow’s tiny touches', () => {
   })
 
   it('TG-10, TG-50: now and then each stirs by itself, and under reduce motion none does', () => {
-    const all = [...TOUCHES, 'amoeba-dish', 'ring-the-bell']
+    const all = [...TOUCHES, 'amoeba-dish', 'ring-the-bell', 'share-water']
     for (const id of all) {
       const { live, did, run } = some([id])
       run(0.1)

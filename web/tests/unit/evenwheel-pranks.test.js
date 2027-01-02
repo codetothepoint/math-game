@@ -1,4 +1,4 @@
-// specs/games/w04-cogsworth.md CG-1101 to CG-1104, and specs/town-games.md TG-32 to TG-39: Evenwheel's prank.
+// specs/games/w04-cogsworth.md CG-1101 to CG-1104 and CG-1201 to CG-1204, and specs/town-games.md TG-32 to TG-39: Evenwheel's pranks.
 import { describe, expect, it, vi } from 'vitest'
 import { makeCogsworth } from '../../src/places/cogsworth/cogsworth.js'
 import { onTooth } from '../../src/places/cogsworth/days.js'
@@ -11,6 +11,16 @@ import {
 } from '../../src/places/cogsworth/games/thirteen-oclock.js'
 import { COG, COGS, SPOTS } from '../../src/places/cogsworth/land.js'
 import { beep, begin, CAUGHT, LAST, later, leave, NEW, RING, STROKE, struck, TURN, TWELVE, WINDOW } from '../../src/town-games/thirteen-oclock/noon.ts' // prettier-ignore
+import {
+  ALL,
+  closed,
+  NEW as STILL,
+  opens,
+  room,
+  tap,
+  WHOSE,
+} from '../../src/town-games/cuckoo-house/cuckoo.ts'
+import { HOUSE, WINDOWS } from '../../src/places/cogsworth/cuckoo-house.js'
 import { inFull, prankStands } from '../prank-stand.js'
 import { open, probe, run } from '../town-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
@@ -456,3 +466,92 @@ it('TG-15: by its name, AST-3R goes to where the clock can be seen, and it gets 
   expect(inSight(probe().me)).toBe(true)
   expect(probe().crew.busy()).toEqual(['thirteen-oclock'])
 }, 30_000)
+
+describe('the cuckoo house’s rules', () => {
+  it('CG-1202, CG-1203: one, two, three and four, each window once in a go, the last of them Vera’s, and then from one again', () => {
+    let h = STILL
+    for (const time of [1, 2, 3, 4, 1, 2, 3, 4]) {
+      h = tap(h)
+      expect(h).toEqual({ time, going: true, waiting: 0 })
+      const due = opens(time)
+      expect(due).toHaveLength(time)
+      expect(new Set(due).size).toBe(time)
+      expect(due.map((i) => WHOSE[i])).toEqual(['bird', 'bird', 'bird', 'theirs'].slice(0, time))
+      h = closed(h)
+      expect(h.going).toBe(false)
+    }
+    expect(h).toEqual(STILL)
+    expect(WINDOWS).toHaveLength(ALL)
+  })
+  it('CG-1204: a tap while it is going comes after, and there are never more of those than bring it to the fourth, or than one after it', () => {
+    for (let taps = 1; taps < 12; taps++)
+      for (let before = 0; before < ALL; before++) {
+        let h = { ...STILL, time: before }
+        for (let i = 0; i < taps; i++) h = tap(h)
+        const times = [h.time]
+        for (h = closed(h); h.going; h = closed(h)) times.push(h.time)
+        const most = 1 + room(before + 1)
+        expect(times).toEqual(Array.from({ length: Math.min(taps, most) }, (_, i) => ((before + i) % ALL) + 1)) // prettier-ignore
+      }
+  })
+  it('CG-1201: its four pairs of shutters are on its front, and no two of them touch when they are open', () => {
+    for (const a of WINDOWS) {
+      const reach = ({ w }) => w / 2 + (w / 2) * Math.sin(2.3 - Math.PI / 2)
+      expect(Math.abs(a.x) + reach(a)).toBeLessThan(HOUSE.w / 2)
+      for (const b of WINDOWS)
+        if (a !== b && a.y === b.y) expect(Math.abs(a.x - b.x)).toBeGreaterThan(reach(a) + reach(b)) // prettier-ignore
+    }
+  })
+})
+const LATE = 'Oh! Good morning! Is it that late?'
+prankStands(
+  'Cuckoo house',
+  {
+    ...here,
+    stall: 'clock',
+    prank: 'cuckoo-house',
+    at: [-27, -12, 3],
+    quiet: 60,
+    steps: [2, 3.5, 5, 5].map((secs) => async (g) => {
+      g.touch()
+      await g.run(secs)
+    }),
+    says: [...Array.from({ length: 1 + 2 + 3 + 3 }, () => 'Cuckoo!'), 'Cuckoo!', LATE, 'ha ha!'],
+    ends: 15,
+  },
+  (begin) => {
+    inFull(
+      'CG-1204: four taps at once are four times, one after another; left alone for a minute it starts from one',
+      async () => {
+        const g = await begin()
+        const { live } = g.probe.games.get('cuckoo-house')
+        for (let i = 0; i < 4; i++) g.touch()
+        await g.run(1.4 * 6 + 14)
+        expect(g.words.filter((w) => w === 'Cuckoo!')).toHaveLength(1 + 2 + 3 + 4)
+        expect(g.words).toContain(LATE)
+        expect(g.crew.busy()).toEqual([])
+        g.touch()
+        await g.run(3)
+        expect(live.touch(g.me)).toMatch(/^Two/)
+        await g.run(66)
+        expect(g.crew.busy()).toEqual([])
+        expect(live.touch(g.me)).toMatch(/^A pair/)
+      },
+      30_000,
+    )
+    inFull(
+      'CG-1202: each bird has two notes of its own, and no two windows are open at once until the fourth time',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 3; i++) g.touch()
+        let most = 0
+        await g.run(1.4 * 6 + 1, () => {
+          most = Math.max(most, g.crew.said().filter((w) => w === 'Cuckoo!').length)
+        })
+        expect(most).toBe(1)
+        expect(g.heard.filter((s) => s === '(bottle)')).toHaveLength(2 * 6)
+      },
+      30_000,
+    )
+  },
+)

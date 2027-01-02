@@ -1,6 +1,6 @@
 # Fourfair's Town Games
 
-Status: **v2** — Jan 1, 2027: a prank and a puzzle (8 and 9). v1 Dec 31, 2026. Three puzzles and four surprises around Fourfair (World 4). The owner chose them on Dec 30 ("These ideas are great! Let's add them to the plan as-is") and played all seven in a rough build that evening: Four colors "is great! No notes"; Pig pens "is excellent!... It's simple, elegant, and the objective is clear. No notes"; Three sticks "is great. I really like this one. We just need to ensure the mechanics of dragging the sticks is easy"; "The easter eggs are all great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/fairgrounds/fourfair.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v3** — Jan 2, 2027: a second prank (10). v2 Jan 1, 2027: a prank and a puzzle (8 and 9). v1 Dec 31, 2026. Three puzzles and four surprises around Fourfair (World 4). The owner chose them on Dec 30 ("These ideas are great! Let's add them to the plan as-is") and played all seven in a rough build that evening: Four colors "is great! No notes"; Pig pens "is excellent!... It's simple, elegant, and the objective is clear. No notes"; Three sticks "is great. I really like this one. We just need to ensure the mechanics of dragging the sticks is easy"; "The easter eggs are all great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/fairgrounds/fourfair.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -13,6 +13,7 @@ Status: **v2** — Jan 1, 2027: a prank and a puzzle (8 and 9). v1 Dec 31, 2026.
 | 7 | Ribbon goose | touch | The prize table, on the lane between the Science Fair and Rope and Tailor | None |
 | 8 | How many in there? | prank | The acrobats' wagon: the caravan nearest the middle, with a striped curtain for a door | None. One, three, six, ten |
 | 9 | Goat in the garden | puzzle | A lawn with a rose bed, by Paddock Builder | Paddock Builder, lightly: measuring out a place for an animal. The hidden idea is that a circle is everything one lead can reach |
+| 10 | Pump up the pumpkin | prank | The giant pumpkin | Science Fair: measuring, a foot at a time |
 
 What each number and thing on a puzzle's screen is called is said with it (TG-29). Festival Planner has none that echoes it: no game was found that honestly fits (TG-05).
 
@@ -93,6 +94,14 @@ Opening line (TG-27): "Reach every weed, but none of the roses".
 - FF-906: With a keyboard the arrow keys move the post, the way they point on the screen, and the buttons do the rest. A screen reader is told where the post is and where everything grows, from the left and from the top of the lawn as it is drawn, how long the leash, and how many weeds and roses are in reach.
 - FF-907: Kept: which lawn, where the post is, how long the leash, and whether the goat has had its lunch.
 
+## 10. Pump up the pumpkin
+Every time Luther walks off, give the giant pumpkin a puff of air. Luther comes back, measures it, and can't believe it. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- FF-1001: A round green bellows with a soft yellow pad on top, such as balloons are blown up with, stands by the grower's bench, its fat striped hose lying on the grass to the pumpkin. (It is no pump with a handle to push down: with a line leading off from it, that looked like something a blast is set off with; constitution §13.) It has no dare (TG-33). A tap on it sends AST-3R there, and it pushes the pad down: "Pffff!" The pumpkin swells by a foot, round and soft as a balloon. While Luther is right beside the pumpkin AST-3R only leans on the pump and looks at the sky. The tap isn't lost: Luther soon has to go and see to the other vegetables ("Watch my pumpkin for me, Aster?"), and as soon as they are off it is a puff. If AST-3R is sent somewhere else before that, it is none.
+- FF-1002: A pole stands on the pumpkin's other side, marked and numbered in feet up to eight, with an arm that slides down to the pumpkin's top: four, to begin with. Luther comes back, and slides it up: "Five feet! That's one more!" Then Luther goes off to fetch someone to show. The next time it is "SIX?", and then "SEVEN! What did I feed you?", with one more each time who came to see, two in all. The pole is true: the pumpkin is as high as it says, and it is for the player to see first that the arm is too low.
+- FF-1003: After the fourth puff the pumpkin lifts off, as slow as a balloon, with its leaves trailing, and stops as high as a roof, where it turns in the sun. Everyone looks up: "Ooooh!" Luther ties a long ribbon to it and holds the end: "First prize for the highest pumpkin!" and laughs. It never bursts, and nobody thinks that it might. From then on it has been found, however it ends.
+- FF-1004: After a while it sighs, "Pfffff…", and sinks down to its own place and its own size, and the arm of the pole with it. Luther pats it: "There, there. What a day you've had." So it does when it is left alone for a minute and a half. Left for a stall it sinks by itself.
+- FF-1005: The pumpkin is the Inchworm's (§4), who keeps at home while there is air in it, and goes wherever it goes: a tap on the pumpkin is then a puff, too.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Four colors: for every field, what touches what is worked out from the tents' own edges, a way to finish from what is painted already is found by trying, and every field but the first has none with three colors.
@@ -101,3 +110,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 4. How many in there?: after one to four taps there are 1, 3, 6 and 10, each row one shorter than the one below it, and nobody stands on nothing.
 5. Goat in the garden: for every lawn all the right answers are found by trying every corner and every leash; there are as many as FF-905 says, and FF-904 holds for every one, and for how things are drawn from every corner.
 6. High striker and Ribbon goose: after so many taps, whose turn it is and how many ribbons are left are as said here.
+7. Pump up the pumpkin: a puff counts only while Luther is away; each is one foot, and the pole says the height it is drawn at; the fourth lifts it, and it always comes back to its own size.

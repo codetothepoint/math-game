@@ -7,6 +7,8 @@ import * as echo from '../../src/town-games/echo-mouse/echo.ts'
 import * as paper from '../../src/town-games/folding-paper/paper.ts'
 import * as glow from '../../src/town-games/glowing-mushrooms/glow.ts'
 import * as bell from '../../src/town-games/ring-the-bell/bell.ts'
+import { ALL, HILLS } from '../../src/town-games/share-water/hills.ts'
+import * as water from '../../src/town-games/share-water/water.ts'
 
 const chance = (seed = 4321) => {
   let s = seed
@@ -211,4 +213,76 @@ it('Proof 5: each fold is twice as thick, nine of them, and then it is flat', ()
   }
   expect(paper.fold(n)).toBe(0)
   for (const bad of ['', '10', '-1', 'x']) expect(paper.read(bad), bad).toBeNull()
+})
+
+describe('share the water', () => {
+  /** Every way the gates of a hillside can stand. */
+  const every = (hill: number): water.Water[] => {
+    const all = [...water.hillOf(water.fresh(hill)).forks].reduce<water.Water['gates'][]>(
+      (some) => some.flatMap((gates) => water.WAYS.map((w) => [...gates, w])),
+      [[]],
+    )
+    return all.map((gates) => ({ hill, gates }))
+  }
+  const sum = (n: readonly number[]): number => n.reduce((a, b) => a + b, 0)
+
+  it('Proof 8, GG-904, GG-905: all the water always gets there, each hillside can be done and isn’t at first, and needs a gate that shares', () => {
+    expect(HILLS).toHaveLength(8)
+    expect(HILLS.map((h) => h.forks.length)).toEqual([1, 2, 3, 3, 4, 5, 6, 6])
+    HILLS.forEach((h, i) => {
+      const done = every(i).filter((w) => {
+        const have = water.has(w)
+        expect(sum(have)).toBe(ALL)
+        for (const n of have) expect(Number.isInteger(n)).toBe(true) // so the marks on a tank are enough
+        return water.isDone(w)
+      })
+      expect(sum(h.needs), `hillside ${String(i)}`).toBe(ALL)
+      expect(Math.min(...h.needs), `hillside ${String(i)}`).toBeGreaterThan(0)
+      expect(done.length, `hillside ${String(i)}`).toBeGreaterThan(0)
+      for (const { gates } of done) expect(gates).toContain('s')
+      expect(water.isDone(water.fresh(i)), `hillside ${String(i)}`).toBe(false)
+    })
+  })
+
+  it('GG-901: a runnel always goes further down, and every fork and every garden gets one', () => {
+    for (const h of HILLS) {
+      const ends = h.forks.flatMap((f) => f.to)
+      for (const f of h.forks)
+        for (const t of f.to) if (typeof t === 'number') expect(h.forks[t]?.row).toBeGreaterThan(f.row) // prettier-ignore
+      for (let i = 1; i < h.forks.length; i++) expect(ends).toContain(i)
+      expect([...new Set(ends.filter((t) => typeof t === 'string'))].sort()).toEqual([...'ABCD'].slice(0, h.needs.length)) // prettier-ignore
+    }
+  })
+
+  it('GG-902, GG-905: a gate goes round its three ways, and from any way they stand every other can be reached', () => {
+    let w = water.NEW
+    expect(w.gates).toEqual(['l'])
+    w = water.turn(w, 0)
+    expect([w.gates, water.has(w), water.isDone(w)]).toEqual([['s'], [4, 4], true])
+    // once each has its share they stay as they are
+    expect(water.turn(w, 0)).toBe(w)
+    expect(water.set(w, 0, 'r')).toBe(w)
+    const on = water.fresh(6)
+    expect([1, 2, 3].reduce((q) => water.turn(q, 3), on)).toEqual(on)
+    expect(water.set(on, 9, 's')).toBe(on)
+    for (const to of water.WAYS) expect(water.set(on, 3, to).gates[3]).toBe(to)
+  })
+
+  it('GG-904: after the last hillside the first comes round again', () => {
+    let w = water.NEW
+    for (let i = 1; i <= HILLS.length; i++) {
+      w = water.next(w)
+      expect(w).toEqual(water.fresh(i % HILLS.length))
+    }
+  })
+
+  it('GG-903: shares are written in the fewest parts', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(water.share)).toEqual(['none', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'all']) // prettier-ignore
+  })
+
+  it('GG-907: what is kept comes back', () => {
+    for (const [i] of HILLS.entries())
+      for (const w of every(i).slice(0, 90)) expect(water.read(water.write(w))).toEqual(w)
+    for (const bad of ['', '0', '0:', '0:ll', '0:x', '8:l', '1:l', '-1:l', '6:lllll', '0:l ']) expect(water.read(bad), bad).toBeNull() // prettier-ignore
+  })
 })

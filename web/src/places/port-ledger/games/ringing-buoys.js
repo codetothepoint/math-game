@@ -1,6 +1,6 @@
 import { read, rings as ringsOn, TOGETHER } from '../../../town-games/ringing-buoys/buoys.ts'
 import { WATER } from '../harbor.js'
-import { clamp, ease, put, ripple } from '../../town/copies.js'
+import { clamp, ease, put, ripple, spare } from '../../town/copies.js'
 // Two bell buoys out past the dock, and who answers them (specs/games/w04-port-ledger.md PG-501 to PG-504).
 export { read }
 const BUOYS = [
@@ -105,10 +105,10 @@ function fluke(k) {
 
 export function make({ add, many, calm, play, keep, player }) {
   const floats = BUOYS.map((b) => {
-      const g = add((k) => buoy(k, b))
+      const g = add(spare((k) => buoy(k, b)))
       return Object.assign(g, { bell: add(bell) })
     }),
-    [whole, tail] = [add(whale), add(fluke)],
+    [whole, tail] = [add(spare(whale)), add(fluke)],
     spray = many(
       (k) => k.ball(0, 0, 0, 0.09, { c: '#eefaff', ink: '#6fb2d3', n: 6, m: 4, w: 0.5 }),
       14,

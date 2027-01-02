@@ -323,6 +323,14 @@ The owner, Jan 1, 2027: "We need more "stuff" to do in each town. More puzzles, 
 - [x] Fourfair: How many in there?, Goat in the garden
 - [x] Eulerwick: Which way to the sea?, Right turns only
 
+**Scope, second batch** (Jan 2, 2027), one for each town:
+- [x] Octus Valley: The pizza thief
+- [x] Port Myriad: Pen pals
+- [x] Evenwheel: Cuckoo house
+- [x] Fourfair: Pump up the pumpkin
+- [x] Eulerwick: The sneaky gnome
+- [x] Halflife Hollow: Share the water (on the page; "Nesting flowerpots", which was to take the vault's place, turned out to be Cake tower again)
+
 Later batches are chosen from the rest of the page.
 
 **Gate:** every proof the new games owe; every one in its place with the way past it open (TG-12) and its spot reached on wheels (TG-11); each prank played to its end in its own town by `web/tests/prank-stand.js`, with no picture drawn and the clock turned by the test, on every change; and in the full run, which is asked for, that it ends by itself from every step, gives back everyone it borrowed, and never stops AST-3R from being sent anywhere (TG-36); the town's frame rate as it was (TG-16); CI green. The owner plays a preview first, and only his yes puts it on the page.

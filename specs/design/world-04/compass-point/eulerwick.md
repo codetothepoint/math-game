@@ -96,7 +96,7 @@ Named as TS-42 says, cast as AD-08 says.
 Tadataka and Hertha stay round the middle floor and look at everything there, so that somebody is always near the signpost to the sea (CO-802).
 
 ## 6. Small games
-Four puzzles, four surprises and a prank: `specs/games/w04-compass-point.md`.
+Four puzzles, four surprises and two pranks: `specs/games/w04-compass-point.md`.
 
 | | Game | Where (x, z) | What it belongs to, and what of it is seen from the town |
 |---|------|--------------|--------------------|
@@ -109,5 +109,6 @@ Four puzzles, four surprises and a prank: `specs/games/w04-compass-point.md`.
 | 7 | Weathervane gulls | on the Surveyor's Tent, (-30.4, -13.5) | Its weathervane, a red arrow on a brass pole, with N, E, S and W under it. The four sit in a row along the arrow |
 | 8 | Which way to the sea? | (10.5, -4.2) | The signpost to the sea: a white post with coral bands, like those at the roads out, which turns on a foot of chalk by a brass ring with four knobs. AST-3R pushes it from (9.2, -4.7), on the lawn. Its arm is sea blue with waves and "Sea" on both sides, higher than anybody's head. On its foot, in a brass holder, a blue flag is rolled up |
 | 9 | Right turns only | (17.7, -1.5) | The ice cream cart, pink and cream: three tubs under a striped awning, a big cone on its roof, and one red wheel with a white cloth tied round it. Beside it stands its sign, on a square blue board: a white arrow straight on, and one to the right |
+| 10 | The sneaky gnome | by the door of the cottage in the north, (4.4, -48) | The cottage and its garden. His way goes round its west side, behind it and behind the garden's fence, close to both, where AST-3R has no room to go, and then over the lawn to (16.8, -35.3). There a stump stands by a tree, west of the lighthouse, with a blue teapot and a small cake on it and four red toadstools round it. Only he and his friends come and go. AST-3R stops at (14.4, -35.8), where it hides none of them |
 
-The cart and the table are in sight from at least half of the way round, and the cave, which is let into its knoll, from where its mouth looks (TG-17). The signpost and the ice cream cart are in sight from the usual view and well to either side of it. All nine together add 5 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).
+The cart and the table are in sight from at least half of the way round, and the cave, which is let into its knoll, from where its mouth looks (TG-17). The signpost and the ice cream cart are in sight from the usual view and well to either side of it. All ten together add 7 in a hundred to the town's triangles and 6 draw calls, and with them the whole town takes no more than 295 (TG-16).

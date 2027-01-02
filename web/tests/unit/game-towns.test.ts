@@ -381,6 +381,7 @@ describe('the game with two towns', () => {
       'napiers-rooster',
       'fussy-gulls',
       'lost-count',
+      'pen-pals',
     ]) // its own, and none of Octus Valley's
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({
@@ -434,6 +435,7 @@ describe('the game with two towns', () => {
       'pump',
       'number-wall',
       'thirteen-oclock',
+      'cuckoo-house',
     ])
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({
@@ -585,6 +587,7 @@ describe('the game with two worlds', () => {
       'folding-paper',
       'glowing-mushrooms',
       'fish-story',
+      'share-water',
     ])
     // and out again: its own map, then the chart with the ship at World 9, and from there to World 4
     town().onBoard()

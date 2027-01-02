@@ -8,6 +8,7 @@ import {
   CRATE,
   FLOOR,
   GRID,
+  HOMES,
   QUAY,
   ROAD,
   SEATS,
@@ -506,11 +507,12 @@ export function buildTown(R) {
   /* ---- homes, not stalls, and what grows round them ---- */
   {
     const { cottage, tree, pine, bush } = parts,
-      k = zone()
-    cottage(28.6, -23.4, -Math.PI / 2 + 0.2, '#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b')
-    cottage(41, 3.4, -Math.PI / 2 + 0.1, '#fff1d2', C.stoneL, '#d0644a', C.brickI)
-    cottage(29.4, 18.4, -Math.PI / 2 - 0.05, '#bfe0f2', '#2f5f80', '#e0a33a', C.yellowI)
-    cottage(27, 30.6, -Math.PI / 2 + 0.25, '#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668')
+      k = zone(),
+      home = ({ x, z, ry }, ...colors) => cottage(x, z, ry, ...colors)
+    home(HOMES.blue, '#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b')
+    home(HOMES.red, '#fff1d2', C.stoneL, '#d0644a', C.brickI)
+    home(HOMES.gold, '#bfe0f2', '#2f5f80', '#e0a33a', C.yellowI)
+    home(HOMES.rose, '#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668')
     for (const [x, z, s] of [
       ...[
         [23.6, -22.6, 1.2],
@@ -539,7 +541,7 @@ export function buildTown(R) {
     for (const [x, z, c] of [
       ...[
         [30.4, -1.6, '#ffd45e'],
-        [26.6, 16.4],
+        [26, 14.4],
         [16, -22.6, '#ff8fa8'],
         [22.6, 21.6, '#ffffff'],
         [16.4, 23.4],

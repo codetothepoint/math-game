@@ -75,6 +75,7 @@ What each is, is in `specs/games/w09-growth.md`. The owner, Dec 27, on where the
 | Folding paper | (1.8, 24.4) | Fine Print, on a small table to the right of its door |
 | Glowing mushrooms | (22.2, -21.8) | The shade of the channel's last arches, near the basin, where the ground is damp |
 | The fish story | the channel's basin, (16.4, -18.3). The fish comes up in front of where the water lands, toward the view; people stand round the edge, on the grass and the near side of the road | The basin. Nothing was added to the town but the fish |
+| Share the water | the lawn under the rim, east of the basin, (24.5, -17.1); AST-3R stops in front of it, toward the view | The channel. A pipe mended with gold brings some of its water out of the rock to a small hillside of three terraces, edged in stone, 3.9 wide and as high as AST-3R. It has six wooden gates and a bed of flowers for each garden at its foot. No tree stands right in front of it: one cypress went for it. The caps of the glowing mushrooms have fewer corners now, which can't be seen, and so the games together stay within TG-16 |
 
 ## 4. What is hidden in it (AD-12)
 The town never says any of this.

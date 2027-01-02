@@ -36,6 +36,13 @@ export const yard = (z) => {
   const t = Math.min(1, Math.max(0, (z - 9) / 7))
   return 29.4 - 4.9 * t * t * (3 - 2 * t)
 }
+/** The homes behind the stalls: where each stands, and how far round it is turned. Pen pals (PG-9) is played at two of them. */
+export const HOMES = {
+  blue: { x: 28.6, z: -23.4, ry: -Math.PI / 2 + 0.2, s: 1 },
+  red: { x: 41, z: 3.4, ry: -Math.PI / 2 + 0.1, s: 1 },
+  gold: { x: 29.4, z: 18.4, ry: -Math.PI / 2 - 0.05, s: 1 },
+  rose: { x: 27, z: 30.6, ry: -Math.PI / 2 + 0.25, s: 1 },
+}
 /** The harbor crane, and the barge it unloads. */
 export const CRANE = { x: 2.6, z: -14.6 }
 export const BARGE = { x: -4.6, z: -14.6 }

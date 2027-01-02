@@ -64,14 +64,14 @@ const cap = (c, spots, ink) => (k) => {
       [0.075, 0.125],
       [0.001, 0.14],
     ],
-    9,
+    7,
     { c, ink, w: 0.7 },
   )
   for (const [a, y, r] of [
     [0.4, 0.085, 0.024],
     [2.6, 0.07, 0.03],
   ])
-    k.ball(Math.sin(a) * 0.112, y, Math.cos(a) * 0.112, r, { c: spots, n: 5, m: 3, flat: 1 })
+    k.ball(Math.sin(a) * 0.112, y, Math.cos(a) * 0.112, r, { c: spots, n: 4, m: 2, flat: 1 })
 }
 
 export function make({ add, many, calm, play, keep, player }) {

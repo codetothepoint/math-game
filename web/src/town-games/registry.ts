@@ -38,6 +38,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'bubble-trouble' },
   { ...here, game: 'copycat-door' },
   { ...here, game: 'winking-cottage' },
+  { ...here, game: 'pizza-thief' },
   { ...port, game: 'dock-ropes', load: () => import('./dock-ropes/open.ts') },
   { ...port, game: 'cat-leftovers', load: () => import('./cat-leftovers/open.ts') },
   { ...port, game: 'free-cat', load: () => import('./free-cat/open.ts') },
@@ -46,6 +47,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...port, game: 'napiers-rooster' },
   { ...port, game: 'fussy-gulls' },
   { ...port, game: 'lost-count' },
+  { ...port, game: 'pen-pals' },
   { ...wheel, game: 'cog-bench', load: () => import('./cog-bench/open.ts') },
   { ...wheel, game: 'busy-bee', load: () => import('./busy-bee/open.ts') },
   { ...wheel, game: 'dove-rows', load: () => import('./dove-rows/open.ts') },
@@ -57,6 +59,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...wheel, game: 'pump' },
   { ...wheel, game: 'number-wall', load: () => import('./number-wall/open.ts') },
   { ...wheel, game: 'thirteen-oclock' },
+  { ...wheel, game: 'cuckoo-house' },
   { ...fair, game: 'four-colors', load: () => import('./four-colors/open.ts') },
   { ...fair, game: 'three-sticks', load: () => import('./three-sticks/open.ts') },
   { ...fair, game: 'pig-pens', load: () => import('./pig-pens/open.ts') },
@@ -66,6 +69,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...fair, game: 'ribbon-goose' },
   { ...fair, game: 'how-many' },
   { ...fair, game: 'goat-garden', load: () => import('./goat-garden/open.ts') },
+  { ...fair, game: 'pumpkin-pump' },
   { ...point, game: 'lamplighter', load: () => import('./lamplighter/open.ts') },
   { ...point, game: 'bouncing-light', load: () => import('./bouncing-light/open.ts') },
   { ...point, game: 'fold-and-snip', load: () => import('./fold-and-snip/open.ts') },
@@ -75,6 +79,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...point, game: 'weathervane-gulls' },
   { ...point, game: 'which-way' },
   { ...point, game: 'right-turns', load: () => import('./right-turns/open.ts') },
+  { ...point, game: 'sneaky-gnome' },
   { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
   { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
   { ...hollow, game: 'doubling-pond' },
@@ -83,6 +88,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...hollow, game: 'folding-paper' },
   { ...hollow, game: 'glowing-mushrooms' },
   { ...hollow, game: 'fish-story' },
+  { ...hollow, game: 'share-water', load: () => import('./share-water/open.ts') },
 ]
 
 export function builtGame(

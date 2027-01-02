@@ -1122,6 +1122,14 @@
         "opening": null,
         "dare": "Psst! Beep while Zu is counting. Just once.",
         "echoes": "counting-house"
+       },
+       {
+        "id": "pen-pals",
+        "name": "Pen pals",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": null
        }
       ]
      },
@@ -1279,6 +1287,14 @@
         "opening": null,
         "dare": "Psst! Wait for twelve bongs. Then beep!",
         "echoes": "clock-tower"
+       },
+       {
+        "id": "cuckoo-house",
+        "name": "Cuckoo house",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": null
        }
       ]
      },
@@ -1571,6 +1587,14 @@
         "opening": null,
         "dare": null,
         "echoes": null
+       },
+       {
+        "id": "pizza-thief",
+        "name": "The pizza thief",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": "pizza-counter"
        }
       ]
      },
@@ -1720,6 +1744,14 @@
         "opening": "Reach every weed, but none of the roses",
         "dare": null,
         "echoes": "paddock-builder"
+       },
+       {
+        "id": "pumpkin-pump",
+        "name": "Pump up the pumpkin",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": "science-fair"
        }
       ]
      },
@@ -1912,6 +1944,14 @@
         "opening": "Deliver the ice cream with right turns only",
         "dare": null,
         "echoes": "road-crew"
+       },
+       {
+        "id": "sneaky-gnome",
+        "name": "The sneaky gnome",
+        "kind": "prank",
+        "opening": null,
+        "dare": null,
+        "echoes": null
        }
       ]
      }
@@ -3935,6 +3975,14 @@
         "opening": null,
         "dare": "Psst! Seen the fish in the basin? Go and tell someone.",
         "echoes": "rumor-mill"
+       },
+       {
+        "id": "share-water",
+        "name": "Share the water",
+        "kind": "puzzle",
+        "opening": "Give every garden just enough water",
+        "dare": null,
+        "echoes": null
        }
       ]
      },

@@ -1,6 +1,6 @@
 # Port Myriad's Town Games
 
-Status: **v2** — Jan 1, 2027: a prank (8). v1 Dec 27, 2026: the three puzzles and four surprises around Port Myriad (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/port-ledger/port-myriad.md` §3.1. Platform-neutral. The file has the town's id, `port-ledger`.
+Status: **v3** — Jan 2, 2027: a second prank (9). v2 Jan 1, 2027: a prank (8). v1 Dec 27, 2026: the three puzzles and four surprises around Port Myriad (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/port-ledger/port-myriad.md` §3.1. Platform-neutral. The file has the town's id, `port-ledger`.
 
 The first seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Dock ropes and Leftovers for the cat as sketches. Of the last three, with three more for Halflife Hollow, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names.
 
@@ -14,6 +14,7 @@ The first seven are the owner's choice, Dec 27: each was put to him in a line or
 | 6 | Napier's rooster | touch | Napier's Landing, on a crate by the water | None. It is out of an old story about John Napier, whom the Landing is named after |
 | 7 | Fussy gulls | touch | The north corner of the dock, by a free bollard | Loading Dock: twelve go into rows in many ways, and one is always left over |
 | 8 | Lost count | prank | The thousand crates outside Counting House | Counting House, strongly: ones, tens, hundreds, a thousand |
+| 9 | Pen pals | prank | A mailbox by the two houses behind Counting House | None. One, three, nine, twenty-seven |
 
 Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`. Words shown to the player say "dock", never "quay" (the owner, Dec 27, asked what a quay is).
 
@@ -83,6 +84,15 @@ A thousand crates came this morning and stand before Counting House, and Zu is c
 - PG-805: On its own, before Zu asks for it and while they cheer, the bell only rings when it is tapped.
 - PG-806: Nobody and nothing is ever counted but crates (constitution §13).
 
+## 9. Pen pals
+Post one letter, and three friends write back. Answer those, and nine more come. The gulls bring the mail. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- PG-901: A red mailbox stands on the grass by the house with the golden roof, with a letter sticking out of its slot that wags now and then, and a gull with a small blue cap on top. It has no dare (TG-33). A tap on it sends AST-3R there, and it pushes the letter in. The gull takes it out at the back and flies off over the water with it.
+- PG-902: In a few seconds three gulls come, each with a letter, and each leaves it on a windowsill of that house. At each of those windows a light goes on and somebody looks out: "A letter! For us?" Nothing is written on them but a heart, a fish or a star.
+- PG-903: The next tap answers them: three gulls go, and nine come. Then nine go and twenty-seven come, so many that the sky is full of them: every windowsill of that house and the next has letters, and the doorsteps, a roof and the grass round the mailbox, and one lands on AST-3R's head. What came before goes as the answers do, so there are never more than the last lot. A tap while the gulls are on their way counts when they are there, and hurries them (TG-26).
+- PG-904: With twenty-seven, those who live there come out (Ruby and Alonzo at the nearer house, Youyou at the other), and up to two people who are near come too. Each takes a letter, and laughs, and holds it up: "It says hello!" "Mine too!" Ruby reads a letter to AST-3R: "Dear Aster, thank you for writing. Love, everybody." All this while the gulls sit on the nearest roof, caps and all, in three rows of nine, quite out of breath. Then everybody goes on with their day, the letters go one by one, and the gulls fly home over the water. One of them is back on the mailbox, and a letter is in the slot again.
+- PG-905: Left alone for a minute and a half, the letters are taken in and the slot has its one again.
+- PG-906: The gulls are the mail's own. Those of Fussy gulls (§6) take no part, and nobody is swooped at.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Ropes: over many floors, each has exactly one answer, 6 to 10 numbers from 2 to 12 that add up to 36, and its own answer is accepted. From any ropes at all, clearing them leaves the floor as it came.
@@ -92,3 +102,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 5. Buoys: the first beat both ring on is the twelfth.
 6. Gulls: every clap puts twelve in rows, each in a spot of its own, and leaves one.
 7. Lost count: from every starting number, and with beeps at any moment, the first goes to the ten below or stays on it, the second to the hundred, and the bell reaches exactly 1,000 in four.
+8. Pen pals: one letter, then three, nine and twenty-seven come, each time three for each that went; each has a place of its own to lie; and from every step there is a way on.

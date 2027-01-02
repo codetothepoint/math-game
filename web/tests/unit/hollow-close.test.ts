@@ -4,7 +4,10 @@ import * as dishes from '../../src/town-games/amoeba-dish/dish.ts'
 import * as amoeba from '../../src/town-games/amoeba-dish/open.ts'
 import * as bells from '../../src/town-games/ring-the-bell/bell.ts'
 import * as bell from '../../src/town-games/ring-the-bell/open.ts'
-import { holdUpClose, open, run, screen, WINDOWS } from './up-close.ts'
+import { ALL, HILLS } from '../../src/town-games/share-water/hills.ts'
+import * as gardens from '../../src/town-games/share-water/open.ts'
+import * as water from '../../src/town-games/share-water/water.ts'
+import { holdUpClose, moving, open, run, screen, WINDOWS } from './up-close.ts'
 
 type Game = ReturnType<typeof open>
 const words = (g: Game): string[] =>
@@ -425,7 +428,205 @@ describe('ring the bell, up close', () => {
   })
 })
 
+describe('share the water, up close', () => {
+  const hillOf = (i: number) => water.hillOf(water.fresh(i))
+  const now = (g: Game) => water.read(g.wrote.at(-1) ?? '') ?? water.NEW
+  const SIZES = [...WINDOWS, [844, 390], [390, 844], [640, 320], [1180, 820]] as const
+  const gates = (g: Game) =>
+    [...g.root.querySelectorAll('button')].filter((b) => !b.hidden && /^Gate/.test(b.getAttribute('aria-label') ?? '')) // prettier-ignore
+  const gate = (g: Game, i: number) => g.key(new RegExp(`^Gate ${String(i)},`))
+  const next = (g: Game) => g.key('Next garden')
+  /** The sign is there only when it is seen. */
+  const offers = (g: Game): boolean =>
+    [...g.art.querySelectorAll('g[visibility="visible"] text')].some((t) => t.textContent === 'Next garden') // prettier-ignore
+
+  it('GG-903, TG-29: what each garden has and needs is written under it, large enough to read, in every window', () => {
+    for (const size of SIZES)
+      for (let hill = 0; hill < HILLS.length; hill++) {
+        screen.size = [...size]
+        const g = open(gardens, { kept: water.write(water.fresh(hill)) })
+        const what = `hillside ${String(hill)} in ${size.join(' by ')}`
+        const said = words(g).join(' ')
+        const have = water.has(water.fresh(hill))
+        hillOf(hill).needs.forEach((need, i) => {
+          expect(said, what).toMatch(new RegExp(`Has ${water.share(have[i] ?? 0)}, needs ${water.share(need)}`)) // prettier-ignore
+        })
+        expect(words(g).filter((w) => w === 'goal'), what).toHaveLength(hillOf(hill).needs.length) // prettier-ignore
+        const [l = 0, top = 0, w = 1, h = 1] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
+        for (const t of g.art.querySelectorAll('text')) {
+          if (t.textContent === 'Next garden') continue
+          expect((Number(t.getAttribute('font-size')) / w) * size[0], what).toBeGreaterThan(12)
+          const [x, y] = [Number(t.getAttribute('x')), Number(t.getAttribute('y'))]
+          expect(x > l && x < l + w && y > top && y < top + h, what).toBe(true)
+        }
+        g.game.stop()
+      }
+  })
+
+  it('TG-24: each gate has a finger’s room of its own, clear of the corner buttons and of the sign', () => {
+    for (const size of SIZES)
+      for (let hill = 0; hill < HILLS.length; hill++) {
+        screen.size = [...size]
+        const g = open(gardens, { kept: water.write(water.fresh(hill)) })
+        const what = `hillside ${String(hill)} in ${size.join(' by ')}`
+        const all = hillOf(hill).forks.map((_, i) => gate(g, i + 1))
+        expect(gates(g), what).toHaveLength(all.length)
+        const sign = next(g)
+        for (const [i, a] of all.entries()) {
+          for (const b of all.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), what).toBeGreaterThan(48) // prettier-ignore
+          expect(a.y > 60 + 20 || (a.x > 60 + 24 && a.x < size[0] - 60 - 24), what).toBe(true)
+          expect(Math.abs(a.x - sign.x) > (sign.w + a.w) / 2 || Math.abs(a.y - sign.y) > (sign.h + a.h) / 2, what).toBe(true) // prettier-ignore
+        }
+        expect(sign.y - sign.h / 2, what).toBeGreaterThan(56)
+        g.game.stop()
+      }
+  })
+
+  it('GG-902, GG-904: a tap turns a gate, and when every garden has its share they bloom and another hillside comes', () => {
+    for (const size of SIZES) {
+      screen.size = [...size]
+      const g = open(gardens, { kept: '1:rl' })
+      expect(offers(g)).toBe(false)
+      const [one, two] = [gate(g, 1), gate(g, 2)]
+      g.tap(two.x + 8, two.y - 6)
+      expect(now(g).gates.join('')).toBe('rs')
+      expect(g.line()).toBe(false)
+      run(0.1)
+      expect(words(g).join(' ')).toMatch(/Has none, needs 1\/2 .*Has 1\/2, needs 1\/4 .*Has 1\/2, needs 1\/4/) // prettier-ignore
+      // round by the left to the middle
+      g.tap(one.x, one.y)
+      g.tap(one.x, one.y)
+      expect(now(g).gates.join('')).toBe('ss')
+      expect(g.said()).toBe('Gate 1, top: shares. Garden 1 has 1/2, just enough. Garden 2 has 1/4, just enough. Garden 3 has 1/4, just enough. Every garden has just enough, and they all bloom.') // prettier-ignore
+      // the water has to get there first
+      expect(offers(g)).toBe(false)
+      run(4)
+      expect(offers(g)).toBe(true)
+      expect(g.played).toContain('bloom')
+      // the gates stay as they are now
+      g.tap(one.x, one.y)
+      expect(now(g).gates.join('')).toBe('ss')
+      const n = next(g)
+      g.tap(n.x, n.y)
+      expect(now(g)).toEqual(water.fresh(2))
+      expect(offers(g)).toBe(false)
+      expect(gates(g)).toHaveLength(3)
+      g.game.stop()
+    }
+  })
+
+  it('GG-902: a drag leans a gate the way the finger goes, and a cancelled one leaves it', () => {
+    for (const size of SIZES) {
+      screen.size = [...size]
+      const g = open(gardens, { kept: '4:rlsl' })
+      const a = gate(g, 1)
+      g.drag([a.x, a.y], [a.x - 60, a.y + 20])
+      expect(now(g).gates.join('')).toBe('llsl')
+      g.drag([a.x + 10, a.y], [a.x + 70, a.y + 4])
+      expect(now(g).gates.join('')).toBe('rlsl')
+      // over to the left, and back to the middle before it lets go
+      g.send('down', a.x, a.y)
+      g.send('move', a.x - 50, a.y)
+      g.send('move', a.x - 2, a.y + 30)
+      g.send('up', a.x - 2, a.y + 30)
+      expect(now(g).gates.join('')).toBe('slsl')
+      const many = g.wrote.length
+      // beside all of them nothing happens
+      g.drag([size[0] / 2, size[1] - 12], [size[0] / 2 + 80, size[1] - 12])
+      g.tap(size[0] - 6, size[1] - 6)
+      expect(g.wrote).toHaveLength(many)
+      g.game.stop()
+    }
+  })
+
+  it('GG-902, GG-903: the water catches up, from the gate down, and the goal turns to gold once it stands there', () => {
+    const g = open(gardens)
+    /** How high it stands in each tank, in eighths, and how many goals are gold. */
+    const tanks = (): number[] => {
+      const [glass, water] = ['#f4fbfb', '#4fb0d0'].map((c) =>
+        [...g.art.querySelectorAll(`rect[fill="${c}"]`)].map((r) => ({
+          x: r.getAttribute('x'),
+          h: Number(r.getAttribute('height')),
+        })),
+      )
+      return (glass ?? []).map((t) => (ALL * ((water ?? []).find((w) => w.x === t.x)?.h ?? 0)) / t.h) // prettier-ignore
+    }
+    const gold = (): number => g.art.querySelectorAll('path[stroke="#f4c75e"]').length
+    run(1)
+    const first = tanks()
+    expect(first[0]).toBeCloseTo(8, 1)
+    expect(first[1]).toBe(0)
+    gate(g, 1).node.click()
+    run(0.06)
+    expect(tanks()[0]).toBeGreaterThan(5)
+    expect(gold()).toBe(0)
+    run(3)
+    for (const t of tanks()) expect(t).toBeCloseTo(4, 1)
+    expect(gold()).toBe(2)
+  })
+
+  it('GG-906: played with keys alone: each gate is a key by its place, arrows lean it, and only what changes is told', () => {
+    const g = open(gardens, { kept: '7:lrsrll' })
+    expect(gates(g).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Gate 1, top: all to the left',
+      'Gate 2, middle left: all to the right',
+      'Gate 3, middle right: shares',
+      'Gate 4, bottom left: all to the right',
+      'Gate 5, bottom middle: all to the left',
+      'Gate 6, bottom right: all to the left',
+    ])
+    const press = (i: number, key: string): void => {
+      gate(g, i).node.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }))
+    }
+    press(5, 'ArrowRight')
+    expect(g.said()).toBe('Gate 5, bottom middle: shares. Garden 2 has 1/2 and needs 3/8. Garden 3 has 1/2 and needs 1/8.') // prettier-ignore
+    // nothing comes to this one
+    press(6, 'ArrowRight')
+    expect(g.said()).toBe('Gate 6, bottom right: shares. No water comes to it just now.')
+    press(6, 'ArrowRight')
+    const many = g.wrote.length
+    press(6, 'ArrowRight')
+    expect(g.wrote).toHaveLength(many)
+    press(1, 'ArrowRight')
+    press(2, 'ArrowLeft')
+    press(2, 'ArrowLeft')
+    press(4, 'ArrowLeft')
+    expect(g.said()).toMatch(/Every garden has just enough, and they all bloom\.$/)
+    run(4)
+    next(g).node.click()
+    expect(g.said()).toBe('Another hillside, with 1 gate. Gate 1, top: all to the left. Garden 1 has all and needs 1/2. Garden 2 has none and needs 1/2.') // prettier-ignore
+    expect(gates(g)).toHaveLength(1)
+  })
+
+  it('GG-907, TG-26: what is kept is where it was left, done too, and a turn counts before the water is down', () => {
+    const done = open(gardens, { kept: '3:sss' })
+    expect(done.line()).toBe(false)
+    expect(offers(done)).toBe(true)
+    expect(done.art.innerHTML).not.toContain('NaN')
+    const g = open(gardens, { kept: '3:ssr' })
+    gate(g, 3).node.click()
+    gate(g, 3).node.click()
+    expect(g.wrote).toEqual(['3:ssl', '3:sss'])
+    // a tap hurries it
+    g.tap(4, screen.size[1] - 4)
+    expect(offers(g)).toBe(true)
+  })
+
+  it('TG-50: with reduce motion on the water is there at once, and nothing goes on moving', () => {
+    const g = open(gardens, { kept: '2:lls', calm: true })
+    gate(g, 1).node.click()
+    run(0.1)
+    expect(moving()).toBe(false)
+    gate(g, 2).node.click()
+    gate(g, 3).node.click()
+    run(3)
+    expect(moving()).toBe(false)
+    expect(g.art.querySelector('style')).toBeNull()
+  })
+})
+
 holdUpClose([
   ['the amoeba dish', amoeba],
   ['ring the bell', bell],
+  ['share the water', gardens],
 ])

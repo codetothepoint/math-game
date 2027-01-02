@@ -1,6 +1,6 @@
 # Octus Valley's Town Games
 
-Status: **v2** — Jan 1, 2027: three pranks (17 to 19). v1 Dec 25, 2026: the sixteen games, toys and surprises around Octus Valley (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
+Status: **v3** — Jan 2, 2027: a fourth prank (20). v2 Jan 1, 2027: three pranks (17 to 19). v1 Dec 25, 2026: the sixteen games, toys and surprises around Octus Valley (World 4). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
 
 The games are the owner's: he saw their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is from that design. The numbers, limits and small behaviors after it are proposals. The games' names are working names, as the town's is (`specs/worlds/README.md`).
 
@@ -25,6 +25,7 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 17 | Bubble trouble | prank | The fountain, and the washtub by the drying lines | Bakery, lightly: a sixteenth, an eighth, a quarter, a half, the whole |
 | 18 | Copycat door | prank | The blue cottage in the south-west | None. Twice as many |
 | 19 | Winking cottage | prank | The red cottage in the south | None. Three lights count from one to seven |
+| 20 | The pizza thief | prank | A small table in front of the Pizza Counter's counter, beside Hypatia | Pizza Counter: eight slices, and less pizza each time |
 
 Each toy's and puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
 
@@ -189,6 +190,15 @@ Tap the red cottage and a light comes on. Tap again and another one does. **(own
 - HG-1903: With all three lit, somebody waves in each of them. Then the door opens and a small girl looks out: "That's all of us! Good night, Aster!" She goes in, and the lights go out one after another.
 - HG-1904: AST-3R needn't be near. Left alone for a minute, the lights go out.
 
+### 20. The pizza thief
+A pizza cools on a small table beside the Pizza Counter's counter, cut into eight. Take a slice whenever Hypatia looks the other way. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- HG-2001: The pizza steams. Hypatia looks it over, then turns to her oven and hums, a note drawn in the air, then looks again, a few seconds of each, for as long as AST-3R is about. So it is plain which it is. It has no dare: a warm pizza asks for it (TG-33).
+- HG-2002: A tap on the pizza sends AST-3R there. While Hypatia hums, it takes a slice, rolls back a little with it on its head, and "Munch!" it is gone. While she looks, AST-3R only looks up at the sky, and she says "Mm-hm?" Nothing is lost by that. While she is away from her counter for another prank, AST-3R only looks at the sky too.
+- HG-2003: When she looks again she counts: "Five, six, seven… seven?" She looks puzzled, pushes the slices together and cuts the pizza afresh, so that there are eight again, each a little smaller: "There. Eight." So each pizza is seven eighths of the one before, and is drawn so. The second time she says "Is my pizza shrinking?", and the third time nothing at all: she lays her own slice on top, the way she likes it, with a bright red pepper: "And this one's mine."
+- HG-2004: The fourth slice is that one. It was never meant for AST-3R, and nobody has put anything in anybody's food (constitution §13). AST-3R takes it, the lamp on its tail goes red, "TOOT!" goes its steam, and it spins once. Hypatia laughs: "Oh! That was mine. I like it HOT!" She pours it a cup of milk, and AST-3R cools down and beeps. If it has rolled off by then, the cup waits on the table and it cools down all the same. Then she brings out a big new pizza: "Next time, just ask. Who's hungry?" Up to three people who are near come, and everyone has a slice, AST-3R too. So nobody has gone without, and Hypatia has had the best of it (TG-34).
+- HG-2005: Left alone for a minute and a half, or left for a stall, there is a whole pizza on the table again and Hypatia is back at her work. Her counter can be gone into all the while.
+- HG-2006: It is on a table of its own, clear of the Pigeon pizza's (§7).
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Stones: 16 notes; the stone across is the same note an octave apart; a lap backwards is a lap of the same notes.
@@ -210,6 +220,7 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 17. Bubbles: five splashes fill the sixteen stones, each but the first doubling what there is, and no order of taps on the soap, the fountain and Sophie leaves no way on.
 18. Door: every answer is twice the knocks; the door opens at five knocks or at the fourth go, never before.
 19. Cottage: seven taps show seven different sets of lights, no light is ever lit at none, and the eighth starts again.
+20. Pizza thief: after every slice taken there are eight again, together seven eighths of what there was; none can be taken while she looks; the fourth is the pepper's; and from every step there is a way on.
 
 ## Build order
 In batches that each go live (`specs/build-plan.md` W3), the first four being those suggested to him first **(proposal)**:

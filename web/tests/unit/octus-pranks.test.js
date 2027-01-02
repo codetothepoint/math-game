@@ -4,6 +4,7 @@ import { makeHearthbake } from '../../src/places/hearthbake/hearthbake.js'
 import { COTTAGES, PLAZA } from '../../src/places/hearthbake/town.js'
 import { full, lookers, NEW, ORDER, splash, STONES, take } from '../../src/town-games/bubble-trouble/bubbles.ts' // prettier-ignore
 import { answer, gap, LAST_GO, TOO_MANY } from '../../src/town-games/copycat-door/knocks.ts'
+import * as pizza from '../../src/town-games/pizza-thief/slices.ts'
 import { lit, next, say } from '../../src/town-games/winking-cottage/lights.ts'
 import { inFull, prankStands } from '../prank-stand.js'
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
@@ -50,6 +51,26 @@ describe('their rules', () => {
       expect(say(n)).not.toBe(say(next(n)))
     }
     expect(next(7)).toBe(0)
+  })
+  it('Proof 20: eight again after every slice, seven eighths as much; none while she looks; the fourth is the pepper’s', () => {
+    let p = pizza.WHOLE
+    for (let n = 1; n <= pizza.LAST; n++) {
+      expect(pizza.take(p, true)).toBe(p)
+      const was = pizza.left(p)
+      expect(pizza.hot(p), `${n}`).toBe(n === 4)
+      p = pizza.take(p, false)
+      expect(p.taken).toBe(n)
+      if (n === 4) break
+      expect(p.slices).toBe(7)
+      // not before it has been cut again
+      expect(pizza.take(p, false)).toBe(p)
+      p = pizza.cut(p)
+      expect(p.slices).toBe(8)
+      expect(pizza.left(p)).toBeCloseTo((was * 7) / 8)
+      expect(pizza.wide(p) ** 2).toBeCloseTo(pizza.left(p))
+    }
+    expect(pizza.over(p)).toBe(true)
+    expect(pizza.take(p, false)).toBe(p)
   })
 })
 
@@ -390,6 +411,93 @@ prankStands(
         expect(lit()).toEqual([false, false, false])
         expect(live(g, 'winking-cottage').touch(g.me)).toBe('There is a light by the door.')
         expect(g.kept['winking-cottage']).toBeUndefined()
+      },
+      30_000,
+    )
+  },
+)
+
+/** Waits until Hypatia hums (or, once she has laid the pepper on it, hums loudly), and takes a slice. */
+const steal = async (g) => {
+  const humming = () => g.crew.said().some((w) => /♪|♫/.test(w))
+  for (let i = 0; i < 300 && !humming(); i++) await g.run(0.1)
+  const munched = () => g.heard.filter((s) => s === '(munch)').length,
+    before = munched()
+  for (let i = 0; i < 20 && munched() === before; i++) {
+    g.touch()
+    await g.run(2)
+  }
+  expect(munched()).toBe(before + 1)
+  await g.run(7)
+}
+prankStands(
+  'The pizza thief',
+  {
+    ...here,
+    prank: 'pizza-thief',
+    at: [-2.2, -11, 4],
+    steps: [steal, steal, steal, steal],
+    says: [
+      'Munch!',
+      'Five, six, seven… seven?',
+      'There. Eight.',
+      'Is my pizza shrinking?',
+      'And this one’s mine.',
+      'TOOT!',
+      'Oh! That was mine.',
+      'I like it HOT!',
+      'Next time, just ask.',
+      'Who’s hungry?',
+    ],
+  },
+  (begin) => {
+    inFull(
+      'HG-2002: while she looks AST-3R looks at the sky, and nothing is taken',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 200 && !g.crew.said().includes('♪'); i++) await g.run(0.1)
+        // she has hummed her last note of these, and turned round
+        for (let quiet = 0; quiet < 13; quiet++) {
+          if (g.crew.said().length) quiet = 0
+          await g.run(0.1)
+        }
+        g.touch()
+        await g.run(0.8)
+        expect(g.words).toContain('Mm-hm?')
+        expect(g.words).not.toContain('Munch!')
+        await steal(g)
+        expect(g.words).toContain('Munch!')
+      },
+      30_000,
+    )
+    inFull(
+      'HG-2004: with AST-3R far off when the pepper tells, the story goes on to its end without it',
+      async () => {
+        const g = await begin()
+        for (let i = 0; i < 3; i++) await steal(g)
+        for (let i = 0; i < 300 && !g.crew.said().some((w) => /♫/.test(w)); i++) await g.run(0.1)
+        g.touch()
+        await g.run(0.6)
+        g.me.go([...g.probe.town.stalls.fabric.stand])
+        await g.run(40)
+        expect(g.kept['pizza-thief']).toBe('1')
+        inOrder(g, ['TOOT!', 'Oh! That was mine.', 'Who’s hungry?'])
+        g.over()
+        g.home()
+      },
+      30_000,
+    )
+    inFull(
+      'TG-37: while Hypatia is at the square for the bubbles, her pizza is left alone',
+      async () => {
+        const g = await begin()
+        named(g, 'pizza').lent = {}
+        g.touch()
+        await g.run(6)
+        expect(g.words).not.toContain('Munch!')
+        named(g, 'pizza').lent = null
+        await g.run(3)
+        expect(g.crew.busy()).toEqual([])
       },
       30_000,
     )

@@ -128,12 +128,16 @@ function leek(k, long) {
   }
 }
 
-/** As high as a person, on the grass. */
-function pumpkin({ zone, out }) {
-  const k = zone(),
-    { x, z, r, h } = SPOTS.pumpkin,
+/** As high as AST-3R and a little more, on the grass. */
+function pumpkin({ add, out }) {
+  const { x, z, r } = SPOTS.pumpkin
+  // by itself, since it can be pumped up (FF-1001)
+  out.pumpkin = add(grown, x, 0, z, true)
+  out.solids.push({ x, z, r: r + 0.02 })
+}
+function grown(k) {
+  const { r, h } = SPOTS.pumpkin,
     n = 11
-  k.push().move(x, 0, z)
   for (let i = 0; i < n; i++) {
     const t = (i / n) * Math.PI * 2
     k.push().ry(t)
@@ -152,8 +156,6 @@ function pumpkin({ zone, out }) {
     k.ball(s * 0.7, -0.02, 0.05, s * 0.62, { c: C.leafD, ink: C.leafI, n: 7, m: 4, sy: 0.32 })
     k.pop()
   }
-  k.pop()
-  out.solids.push({ x, z, r: r + 0.02 })
 }
 
 /** Sand in the round, raked, and a rail with posts. */

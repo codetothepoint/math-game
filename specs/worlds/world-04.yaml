@@ -85,6 +85,10 @@ towns:
         kind: prank
         dare: "Psst! Beep while Zu is counting. Just once."
         echoes: counting-house
+      - id: pen-pals
+        name: Pen pals
+        kind: prank
+        echoes: none
   - id: cogsworth
     name: Evenwheel
     subject: Operations and patterns
@@ -160,6 +164,10 @@ towns:
         kind: prank
         dare: "Psst! Wait for twelve bongs. Then beep!"
         echoes: clock-tower
+      - id: cuckoo-house
+        name: Cuckoo house
+        kind: prank
+        echoes: none
   - id: hearthbake
     name: Octus Valley
     subject: Fractions and decimals
@@ -293,6 +301,10 @@ towns:
         name: Winking cottage
         kind: prank
         echoes: none
+      - id: pizza-thief
+        name: The pizza thief
+        kind: prank
+        echoes: pizza-counter
   - id: fairgrounds
     name: Fourfair
     subject: Measurement
@@ -360,6 +372,10 @@ towns:
         kind: puzzle
         opening: Reach every weed, but none of the roses
         echoes: paddock-builder
+      - id: pumpkin-pump
+        name: Pump up the pumpkin
+        kind: prank
+        echoes: science-fair
   - id: compass-point
     name: Eulerwick
     subject: Geometry and angles
@@ -443,3 +459,7 @@ towns:
         kind: puzzle
         opening: Deliver the ice cream with right turns only
         echoes: road-crew
+      - id: sneaky-gnome
+        name: The sneaky gnome
+        kind: prank
+        echoes: none

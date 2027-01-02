@@ -1,6 +1,6 @@
 # Halflife Hollow's Town Games
 
-Status: **v3** — Jan 1, 2027: a prank (8). v2 Dec 30, 2026 (new homes for the two puzzles, which play as they did). The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
+Status: **v4** — Jan 2, 2027: a third puzzle (9). v3 Jan 1, 2027: a prank (8). v2 Dec 30, 2026 (new homes for the two puzzles, which play as they did). The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
 
 The first seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names. After playing them in the town he liked both puzzles and asked for better places for them (Dec 29). He played both in the places they have now as sketches: "both excellent" **(owner, Dec 30)**.
 
@@ -14,6 +14,7 @@ The first seven are the owner's choice, Dec 27: each was put to him in a line or
 | 6 | Folding paper | touch | A table outside Fine Print | None. The hidden idea is how soon doubling gets out of hand |
 | 7 | Glowing mushrooms | touch | The damp shade of the channel's last arches, near the basin | Timber Lab: half of them, then half again |
 | 8 | The fish story | prank | The round basin the channel falls into, and everybody near it | Rumor Mill, strongly: each one tells two more |
+| 9 | Share the water | puzzle | A small hillside of terraces under the rim, near the basin, which the channel waters | None. Half, a quarter, an eighth |
 
 Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-09.yaml`.
 
@@ -83,6 +84,18 @@ A tiny fish lives in the basin. Tell somebody you saw it, and by the time the wh
 - GG-805: It is quiet. The tiny fish hops out, and in again: "plip". They look at each other, and laugh. The one who told it first, of those who are there, says "It WAS bigger when I told it." The fish hops once more, they all wave at it, and Kiyoshi says "Hello, little fish!" Then they go on with their day.
 - GG-806: The story is about a fish, never about somebody (constitution §13), and it is a jolly fish at every size. Everybody who is out and about hears it, wherever they are: those who are far off hear it on their way, and go straight to the basin. There are never seven of them, so those who keep a shop near by make up the number. They hear it where they stand, and stay there. Where there are still fewer, it doubles as far as there are people.
 
+## 9. Share the water
+Water runs down from the channel and forks, and forks again. Turn the gates so that every garden gets just its share. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+
+Opening line (TG-27): "Give every garden just enough water".
+- GG-901: A hillside of small terraces is seen from the front. Water comes in at the top and runs down through stone runnels, one to three rows of forks, to two to four gardens at the bottom. At each fork is a gate: a wooden wheel with pegs round it, and on it a spout that the water runs down. It points left, right or straight down, and sends the water all left, all right, or half to each side. Two runnels that meet run on together. How wide a stream is shows how much water is in it.
+- GG-902: A tap on a gate turns it to the next of its three ways, and a drag leans it the way the finger goes. The water follows at once (TG-26), and the picture catches up, from that gate down. Until the first turn the top gate stirs a little by itself (TG-25).
+- GG-903: Each garden has a glass tank beside it, marked in eighths from end to end, with a dashed line across it and a small flag beside that with "goal" on it. Full, it holds all of the water. The water in it stands at its share, and the card under it says both: "Has 1/4, needs 3/8", or "Has none", or "Has all". At the goal the line is solid gold, as everywhere in the Hollow. Too little, and the plants hang their heads; too much, and they hang them too, and stand in a puddle with a duck on it; just enough, and they stand up and flower.
+- GG-904: When every garden has just its share they all bloom, the gates stay as they are, bees come, and **Next garden** comes up. There are eight hillsides, from one fork to six, and every one has at least one gate that must share. After the last the first comes round again.
+- GG-905: All the water always goes to the gardens, so what is too much in one is too little in another. From any way the gates stand every other can be reached, so nothing can go wrong (TG-04).
+- GG-906: With a keyboard each gate is a key by its place: "Gate 3, middle right: shares", and the arrow keys to the left and right lean it. A screen reader is told what each garden has and needs as the puzzle opens, and then as it changes, the ones that changed only.
+- GG-907: Kept: which hillside, and how its gates stand. In the town the water runs as it was left: as many gardens, a stream to each as wide as its share, and flowers that stand up where it is right.
+
 ## Sources
 - Amoebas are kept cool and dim: 15 to 20 °C under low light (Culture Collection of Algae and Protozoa, strain sheet for *Amoeba proteus* 1503/9); at room temperature, in the dark, and "very sensitive to higher temperatures" (OpenWetWare, Pelling lab, "Amoeba proteus Culture").
 - How high a tennis ball comes back: 135 to 147 cm for a usual one, up to 151 for a fast one and from 122 for one made for high places (International Tennis Federation, *ITF Ball Approval Procedures* 2026). It is dropped from 254 cm, 100 inches, onto granite (ITF, *Ball Approval Tests*), so that is 48 to 59 in a hundred.
@@ -96,3 +109,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 4. The echo, the frog and the mushrooms: each step is exactly half of the one before.
 5. The paper: each fold is twice as thick, the ninth is above the roof, and the one after brings it back.
 6. The fish story: with seven or more people, one, two and four are told, nobody twice, each by somebody who heard it the round before; to each round the fish is twice as long as to the last, and the third has a whale. With fewer, all of them are told, and it ends.
+8. Share the water: for every hillside the shares add up to one whole whichever way the gates stand, a way to give each garden its goal is found by trying them all, none starts finished, and each needs a gate that shares.

@@ -635,6 +635,8 @@ export function makeAster(R) {
     face(m, blink, s.look * 0.7, cur ? 0.3 : 0)
   }
   out.pose = pose
+  /** What AST-3R wears goes on this: the top of it is 0.2 up. */
+  out.head = head
   out.state = s
   out.setMood = (m) => {
     s.mood = m

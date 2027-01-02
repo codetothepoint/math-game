@@ -7,6 +7,7 @@ import { makeRender } from '../../src/drawing/kit.js'
 import { buildCountry } from '../../src/places/compass-point/country.js'
 import * as days from '../../src/places/compass-point/days.js'
 import { PROPS, setOut } from '../../src/places/compass-point/games/index.js'
+import { STOPS as STOPS_OF_HIS } from '../../src/places/compass-point/games/sneaky-gnome.js'
 import { SPOTS, YAW } from '../../src/places/compass-point/land.js'
 import { buildTown } from '../../src/places/compass-point/town.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
@@ -67,7 +68,7 @@ beforeAll(() => {
 
 describe('Eulerwick’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(9)
+    expect(built).toHaveLength(10)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
@@ -169,6 +170,18 @@ describe('Eulerwick’s games in the town', () => {
       if (id !== 'lamplighter' && id !== 'fold-and-snip') continue
       const round = [1, 2, 3, 4, 5, 6, 7].map((i) => (i / 4) * Math.PI)
       expect(round.filter((turn) => hides(turn) <= 1).length, id).toBeGreaterThanOrEqual(4)
+    }
+    // CO-1001: and wherever the gnome stands still on his way, his hat and his face are, with AST-3R free to come near
+    const { G, spot } = makeFloors(town)
+    const free = [...G.w.keys()].filter((c) => !G.w[c]).map((c) => spot(c))
+    const look = [Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)]
+    ray.ray.direction.set(...look)
+    for (const [i, { p }] of STOPS_OF_HIS.entries()) {
+      for (const y of [0.5, 0.95]) {
+        ray.ray.origin.set(p[0] + look[0] * 0.3, y, p[1] + look[2] * 0.3)
+        expect(solid.some((o) => ray.intersectObject(o, false).length), `stop ${i}, ${y} up`).toBe(false) // prettier-ignore
+      }
+      expect(Math.min(...free.map(([x, z]) => Math.hypot(x - p[0], z - p[1]))), `stop ${i}`).toBeLessThan(2.5) // prettier-ignore
     }
   })
 

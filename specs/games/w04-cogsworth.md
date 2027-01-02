@@ -1,6 +1,6 @@
 # Evenwheel's Town Games
 
-Status: **v3** — Jan 1, 2027: a prank (11). v2 Dec 30, 2026. Four puzzles and six surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The number wall he said yes to as well, since the big wall of numbers did nothing when it was tapped. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v4** — Jan 2, 2027: a second prank (12). v3 Jan 1, 2027: a prank (11). v2 Dec 30, 2026. Four puzzles and six surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The number wall he said yes to as well, since the big wall of numbers did nothing when it was tapped. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -15,6 +15,7 @@ Status: **v3** — Jan 1, 2027: a prank (11). v2 Dec 30, 2026. Four puzzles and 
 | 9 | Pump | touch | The pool in the barn's cog | Garden Plots, lightly: 1, 4, 9 and 16 stand in squares |
 | 10 | Number wall | touch, up close | The sieve wall behind the ring | Garden Plots: factors and multiples |
 | 11 | Thirteen o'clock | prank | The clock, and everybody near it | Clock Tower, lightly: a pattern, and one too many |
+| 12 | Cuckoo house | prank | One of the houses | None. One more each time |
 
 Feed Barn has none that echoes it: no game was found that honestly fits (TG-05).
 
@@ -112,6 +113,13 @@ The clock strikes twelve. Beep right after, and the whole town hears thirteen. E
 - CG-1104: The third time Elsie, who stands by her door, comes forward with a big smile: "So it's YOU! Go on, ring it yourself." Then each beep is a stroke of the big bell, and so is a tap on the clock's face, and everybody there waves, for a quarter of a minute. A "BONG" that would be under what Elsie is saying is drawn clear of it: to the right of the clock, or up by its hands on a phone held upright. Elsie says "Ha! Same time tomorrow?", and everybody goes on with their day. After that the three begin again.
 - CG-1105: The three are counted for as long as AST-3R is in the town, also when one noon is let go by or left for a stall. Kept: that it has been found (TG-39), once the quarter of a minute is over.
 
+## 12. Cuckoo house
+Tap the house, and a shutter pops open with a cuckoo in it. Next time two do, then three, then four. **(owner, Jan 1, 2027: "I like them all" of the ideas this is one of; the numbers, words and small behaviors are proposals)**
+- CG-1201: One of the town's houses has four pairs of shutters on its front, painted like a cuckoo clock's, and a small carved bird over its door: three pairs by the door for the birds, and one under the roof. A tap anywhere on it sets it off, wherever AST-3R is, and AST-3R looks. It has no dare (TG-33).
+- CG-1202: The first tap opens one pair: out pops a wooden cuckoo on a spring arm, "Cuckoo!", and in again, and the shutters clap to. At the second tap two come, one after the other, each from a window of its own; at the third, three. Each bird has its own color and its own two notes, and the whole keeps time, like a clock.
+- CG-1203: The fourth time there are four, and the last isn't a bird: it is Vera, who lives there, in a nightcap, and leans out of the window under the roof and sings "Cuckoo!" too. They see AST-3R: "Oh! Good morning! Is it that late?" All three birds look round at them and laugh. They wave, and everything closes.
+- CG-1204: A tap while it is going counts, and comes after: as many of them as bring it to the fourth time, or one if that is going already, so that it never runs on for long by itself. Left alone for a minute it starts again from one.
+
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 1. Cog bench: for every bench and every way of placing its cogs, which way the dancer turns, or that it is stuck, agrees with walking the joined cogs; and every bench has a way that is right, found by trying them all.
@@ -121,3 +129,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 5. Pump: after so many taps the ducklings are 1, 4, 9 and 16, no two in one place.
 6. Number wall: for every number from 1 to 100, what lights is just what it goes into, in order, all within 2.5 seconds; and for any place on the wall, in any window, the tile that answers is the nearest.
 7. Thirteen o'clock: a beep counts only between the twelfth stroke and four seconds after; three that count bring Elsie, whatever comes in between; and noon can always be had again.
+8. Cuckoo house: one, two, three and four, each window once in a go; the last of the fourth is the one who lives there, and it starts again after that.

@@ -1,6 +1,7 @@
 import { C, makeParts } from '../town/parts.js'
 import { buildBarn } from './barn.js'
 import { buildClockTower } from './clock-tower.js'
+import { buildCuckooHouse } from './cuckoo-house.js'
 import { buildFestival } from './festival.js'
 import { buildGarden } from './garden.js'
 import { buildGround } from './ground.js'
@@ -21,7 +22,7 @@ const TREES = [
     ...[[-1.6, 27, 1.15], [23.6, 28, 1.1], [-34, -21.6, 1.2], [29.4, -28, 1.15], [27, -17.4, 1.05]], // prettier-ignore
     ...[[-35.6, -3, 1.1], [-9.4, 26.4, 1.1], [16.6, -22.4, 1], [26.6, -3.8, 1.05], [21.2, -5, 0.9]], // prettier-ignore
   ],
-  PINES = [[-26.4, -27.6, 1.3], [-15, -29.4, 1.25], [6.4, -29.6, 1.3], [-30, -9.6, 1.15], [33.4, -27, 1.2], [29.6, 25.8, 1.2], [-37, 9.6, 1.2]], // prettier-ignore
+  PINES = [[-26.4, -27.6, 1.3], [-15, -29.4, 1.25], [6.4, -29.6, 1.3], [-35.2, -10.6, 1.15], [33.4, -27, 1.2], [29.6, 25.8, 1.2], [-37, 9.6, 1.2]], // prettier-ignore
   BUSHES = [
     ...[[-22, -11.4, '#7fa8ea'], [-7.2, -23, '#ffffff'], [3.4, -20.4, '#ff8fa8'], [16.6, -20, null]], // prettier-ignore
     ...[[-19.4, -0.8, '#ffffff'], [17.2, -3.4, '#ffd45e'], [-1.2, 14.6, '#ff8fa8'], [13.6, 12.2, '#ffffff']], // prettier-ignore
@@ -50,7 +51,7 @@ export function buildTown(R) {
 
   /* ---- homes, not stalls ---- */
   const k = zone()
-  cottage(-31, -14.4, 0.6, '#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b')
+  buildCuckooHouse(town)
   cottage(4, 25.6, -0.2, '#fff1d2', C.stoneL, '#4fb0a6', C.tealI)
   cottage(28.6, -22, -0.45, '#bfe0f2', '#2f5f80', '#e0a33a', C.yellowI)
   cottage(18.2, 26, 0.3, '#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668')

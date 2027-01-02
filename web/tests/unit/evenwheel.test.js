@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeRender } from '../../src/drawing/kit.js'
 import { WORKS, hands, turned } from '../../src/places/cogsworth/clock-tower.js'
 import { buildCountry } from '../../src/places/cogsworth/country.js'
+import { HOUSE } from '../../src/places/cogsworth/cuckoo-house.js'
 import { CALLS, MIDDLE, ROWS, WORKSHOP, onTooth } from '../../src/places/cogsworth/days.js'
 import { CHAIRS, GAP, PUSHED, TABLES, spotOf } from '../../src/places/cogsworth/festival.js'
 import { PLOTS, plants } from '../../src/places/cogsworth/garden.js'
@@ -205,7 +206,8 @@ describe('where people go', () => {
 
   it('TS-45: at least five units lie open between any two buildings, homes and all', () => {
     const homes = own.filter((s) => s.w === 1.9 && Math.abs(s.d - 1.7) < 1e-9)
-    expect(homes).toHaveLength(4)
+    expect(homes).toHaveLength(3)
+    homes.push(own.find((s) => Math.abs(s.w - HOUSE.w / 2 - 0.12) < 1e-9)) // and the one that is a cuckoo clock
     const all = [
       ...Object.values(town.stalls).map(({ name, box }) => ({ name, ...box })),
       ...homes.map((h, i) => ({ name: `home ${i}`, ...h })),
