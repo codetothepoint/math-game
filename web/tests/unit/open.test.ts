@@ -43,10 +43,7 @@ describe('a new game', () => {
   })
 
   it('TS-05: any three stalls of the town before it open a town', () => {
-    expect(openIn(well(grade(4), 4, VALLEY.slice(-3)), 4)).toEqual([
-      ...START,
-      'fairgrounds',
-    ])
+    expect(openIn(well(grade(4), 4, VALLEY.slice(-3)), 4)).toEqual([...START, 'fairgrounds'])
     for (const three of [PORT.slice(0, 3), PORT.slice(-3)])
       expect(openIn(well(grade(4), 4, three), 4)).toHaveLength(5)
     // two here and two there are not three anywhere
