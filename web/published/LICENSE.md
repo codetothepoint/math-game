@@ -12,7 +12,7 @@ The owner claims every right the law gives in the work, and no more. That leaves
 
 ## 2. What you may do
 
-1. **Play.** Play the game at its official address, for personal, non-commercial use, alone or with family and friends: <https://codetothepoint.github.io/math-game-app/>. That includes the copies your browser or device makes to run it, to install it from that address, or to play it offline.
+1. **Play.** Play the game at its official address, for personal, non-commercial use, alone or with family and friends: <https://codetothepoint.github.io/countless-worlds/>. That includes the copies your browser or device makes to run it, to install it from that address, or to play it offline.
 2. **Look.** View this repository on GitHub.
 
 GitHub's Terms of Service give GitHub, and other GitHub users, certain rights in public repositories, such as viewing and forking them on GitHub. This license does not take those rights away, and it adds nothing to them. A fork gives you no other right in the work.
@@ -31,7 +31,7 @@ Apart from what sections 2 and 7 describe, you may not do any of these with the 
 
 ## 4. Permission
 
-Only the owner can give permission, and only in writing. To ask, [open an issue](https://github.com/codetothepoint/math-game-app/issues) that says what you want to use and how. No answer means no.
+Only the owner can give permission, and only in writing. To ask, [open an issue](https://github.com/codetothepoint/countless-worlds/issues) that says what you want to use and how. No answer means no.
 
 Any right not clearly given in section 2 is reserved. If you break any of these terms, your permission under this license ends at once. You must then stop using the work and delete every copy you have that GitHub's terms do not allow.
 

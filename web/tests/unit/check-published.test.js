@@ -32,9 +32,9 @@ describe('what gives the source away', () => {
 describe('what is fine', () => {
   it.each([
     ['a.js', 'let a=`http://www.w3.org/2000/svg`,b={"//":`beside`},c=`blue//red; yellow+red`'],
-    ['a.js', 'let a=`/math-game-app/`,b=`w04.md.area`'],
+    ['a.js', 'let a=`/countless-worlds/`,b=`w04.md.area`'],
     ['three-DXZ_kvon.js', 'let f=`\n// Hammersley sequence\n`'],
-    ['README.md', 'Play at https://codetothepoint.github.io/math-game-app/.'],
+    ['README.md', 'Play at https://codetothepoint.github.io/countless-worlds/.'],
     ['a.js', 'let a=b(H-43),c=`M-22 ${d}V-18`'],
     ['icon.png', '/* not text */'],
   ])('%s: %s', (name, text) => {

@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# The public repository the game is published to. Its name is also the game's address
+# (APP.basePath in web/src/app.ts); web/tests/unit/address.test.ts holds the two together.
+env:
+  PUBLIC_REPOSITORY: codetothepoint/countless-worlds
+
 concurrency:
   group: web-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -114,7 +119,7 @@ jobs:
 
       # One commit with no history, put in place of the one before, so the public repository doesn't
       # grow with every build.
-      - name: Publish to math-game-app
+      - name: Publish to the public repository
         if: env.GO == 'yes'
         working-directory: published
         env:
@@ -133,5 +138,5 @@ jobs:
           git commit -q -m "Deploy ${GITHUB_SHA::7}"
           git -c credential.helper= \
             -c credential.helper='!f() { echo username=x-access-token; echo "password=$KEY"; }; f' \
-            push --force https://github.com/codetothepoint/math-game-app.git main ||
+            push --force "https://github.com/$PUBLIC_REPOSITORY.git" main ||
             { echo "::error::Not published: GitHub refused the key in APP_DEPLOY_TOKEN, or could not be reached. docs/publishing.md says how to make a new one."; exit 1; }

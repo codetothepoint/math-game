@@ -6,11 +6,11 @@ Nobody else makes, sees or stores the key: no session asks for it, and it is in 
 
 ## The key
 
-The publish step needs a key that can change math-game-app and nothing else.
+The publish step needs a key that can change countless-worlds and nothing else.
 
 1. GitHub › your picture › **Settings** › **Developer settings** › **Personal access tokens** › **Fine-grained tokens** › **Generate new token**.
 2. Name: math-game publish. Expiration: No expiration.
-3. Repository access: **Only select repositories**, and only math-game-app.
+3. Repository access: **Only select repositories**, and only countless-worlds.
 4. Permissions: **Contents**, Read and write.
 5. **Generate token**, and copy it.
 6. In math-game: **Settings** › **Secrets and variables** › **Actions** › **New repository secret**, named `APP_DEPLOY_TOKEN`.
@@ -19,7 +19,7 @@ If publishing ever fails with "Not published", the key was deleted or has run ou
 
 ## The order, once
 
-1. The first publish to math-game-app.
+1. The first publish to countless-worlds.
 2. Pages on, as below, and the new address tried on the phone.
 3. Only then the page at the old address that says the game has moved.
 4. Every phone or tablet with the old icon opens it once, and gets the new icon.
@@ -27,7 +27,7 @@ If publishing ever fails with "Not published", the key was deleted or has run ou
 
 ## Pages, once
 
-In math-game-app, **Settings** › **Pages** › Source: **Deploy from a branch** › Branch: **main**, folder **/ (root)** › **Save**.
+In countless-worlds, **Settings** › **Pages** › Source: **Deploy from a branch** › Branch: **main**, folder **/ (root)** › **Save**.
 
 ## Making math-game private, once
 

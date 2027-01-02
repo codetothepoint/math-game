@@ -23,7 +23,7 @@ const TELLING = [
     /(?<![\w$.-])(?!UTF|ISO|SHA)[A-Z]{2,3}-\d{2,3}(?![\w*/+.-])|\bADR \d{4}\b|§/,
   ],
   ['a document', /\b[\w-]+\.md\b(?<!README\.md|LICENSE\.md|w\d\d\.md)/],
-  ['the private repository', /codetothepoint\/math-game(?!-app)/],
+  ['the private repository', /codetothepoint\/math-game\b/],
   ['a sign-in key', /\b(?:gh[pousr]_|github_pat_)\w{10}|-----BEGIN [A-Z ]*PRIVATE KEY/],
 ]
 
