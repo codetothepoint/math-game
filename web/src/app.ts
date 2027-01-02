@@ -6,8 +6,9 @@ export const APP = {
   name: 'AST-3R',
   shortName: 'AST-3R',
   description: 'A math game: travel with a small robot and help the people you meet.',
-  // ADR 0006, specs/platform/web/README.md "Hosting and origin": this repository's Pages path.
-  basePath: '/math-game/',
+  // ADR 0006, specs/platform/web/README.md "Hosting and origin": the Pages path of the public
+  // repository that holds the published game (codetothepoint/math-game-app), not of this one.
+  basePath: '/math-game-app/',
   // Every cache, storage key and database name starts with this; the Pages origin is shared.
   storagePrefix: 'mg-',
   // The night the intro opens in (GF-02), so the phone's opening picture runs into it.

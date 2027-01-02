@@ -96,6 +96,9 @@ export function makeStarChart(
         depthWrite: false,
         uniforms: skyU,
         vertexShader: 'void main(){gl_Position=vec4(position.xy,1.,1.);}',
+        // The sky in flat bands, and the galaxy (from `vec2 g`) in flat bands too: its two arms follow the route's own curve, one
+        // with the worlds and one across from it, then the bright middle (`w0`), then a dust of small stars, thick in the arms.
+        // Nothing is explained inside a shader: its text ships as it is (specs/platform/web/README.md "Deploy").
         fragmentShader: `
     uniform vec2 res,off,mid,unit;uniform float t,px,warp,turn,near;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -105,7 +108,6 @@ export function makeStarChart(
       vec3 c=mix(vec3(1.,.95,.8),mix(vec3(.72,.88,1.),vec3(1.,.78,.6),step(.5,h(i+2.2))),.55);return c*a*tw;}
     void main(){vec2 p=gl_FragCoord.xy/px;float s=min(res.x,res.y);vec2 q=(p+off*.12)/420.;float v=n(q*1.3)*.62+n(q*2.9+7.)*.38;float w=fwidth(v)+.001;
       vec3 c=vec3(.075,.10,.205);c=mix(c,vec3(.098,.13,.262),smoothstep(.42-w,.42+w,v));c=mix(c,vec3(.135,.165,.33),smoothstep(.60-w,.60+w,v));c=mix(c,vec3(.185,.19,.39),smoothstep(.74-w,.74+w,v));
-      // The galaxy is flat bands too. Its two arms follow the route's own curve, one with the worlds and one across from it.
       vec2 g=(p-mid)/unit;float R=length(g);
       if(R<5.4){float a=atan(-g.y,g.x)-turn,m=n(g*1.7+3.)*.6+n(g*4.3)*.4;
         float phase=a-(FAST*R+BEND/max(R,.35)+FROM)+(m-.5)*1.15;
@@ -113,9 +115,7 @@ export function makeStarChart(
         float fade=1.-smoothstep(2.7,4.9,R+(m-.5)*1.1),D=(arm*.78+.24)*fade+exp(-R*1.5)*.9,e=fwidth(D)+.002;if(e>.3)e=.02;
         c=mix(c,vec3(.150,.155,.345),smoothstep(.20-e,.20+e,D));c=mix(c,vec3(.205,.185,.435),smoothstep(.42-e,.42+e,D));
         c=mix(c,vec3(.275,.225,.530),smoothstep(.66-e,.66+e,D));c=mix(c,vec3(.375,.275,.610),smoothstep(.88-e,.88+e,D));
-        // the bright middle
         float w0=fwidth(R)+.001,q0=R+(m-.5)*.10;c=mix(c,vec3(.62,.42,.66),smoothstep(.62+w0,.62-w0,q0));c=mix(c,vec3(.93,.64,.58),smoothstep(.44+w0,.44-w0,q0));c=mix(c,vec3(1.,.86,.64),smoothstep(.27+w0,.27-w0,q0));c=mix(c,vec3(1.,.97,.86),smoothstep(.13+w0,.13-w0,q0));
-        // dust of small stars, thick in the arms
         vec2 d=(p-mid)/near;c+=stars(d,9./1.,.62/near,D*.42)*.8;c+=stars(d+50.,23.,1.05/near,D*.34)*.9;
       }
       c+=stars(p+off*.16,46.,.85,.42)*.75;c+=stars(p+off*.3+31.,92.,1.35,.42);c+=stars(p+off*.5+77.,190.,2.1,.45);gl_FragColor=vec4(min(c,1.),1.);}`

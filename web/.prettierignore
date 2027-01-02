@@ -5,3 +5,4 @@ test-results
 package-lock.json
 public/icons
 dist-next
+dist-published

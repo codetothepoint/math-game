@@ -265,7 +265,10 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
       void (async () => {
         const cache = await win.caches.open(TUNE_CACHE)
         const mine = new Set(TUNES.map((t) => new URL(t.url, win.location.href).href))
-        for (const { url } of await cache.keys()) if (!mine.has(url)) await cache.delete(url)
+        // The cache is shared with the game's other addresses (ADR 0006): only this one's are dropped.
+        const here = new URL('assets/', new URL(import.meta.env.BASE_URL, win.location.href)).href
+        for (const { url } of await cache.keys())
+          if (url.startsWith(here) && !mine.has(url)) await cache.delete(url)
         const saving = (win.navigator as { connection?: { saveData?: boolean } }).connection
           ?.saveData
         if (saving) return

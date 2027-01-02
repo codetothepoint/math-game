@@ -1,9 +1,23 @@
 name: ci
 
+# The Kotlin core (ADR 0005). Nothing in the web app uses it, so it is tested only when it, or the
+# specs it reads, changes; the spec validators run for every change in web.yml.
 on:
   push:
     branches: [main]
+    paths: &core
+      - 'core/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'specs/mastery.md'
+      - 'specs/curriculum/**'
+      - 'specs/mechanics/**'
+      - 'tools/mastery_ref.py'
+      - 'tools/test_mastery.py'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths: *core
 
 jobs:
   specs-and-core:

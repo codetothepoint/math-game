@@ -1,0 +1,78 @@
+name: full
+
+# Every test, on GitHub's own computers: by hand (Actions > full > Run workflow), and once a month
+# to see that nothing holds only on the computers the sessions use. One run uses about two hours
+# of GitHub's minutes, so it is not for every change (specs/platform/web/README.md "Checks").
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 1 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full
+  cancel-in-progress: true
+
+jobs:
+  units:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Unit tests
+        working-directory: web
+        run: npm test
+
+  # Once for a phone held upright and once for one held sideways. The browser tests draw everything
+  # without a graphics chip, so each takes more than half an hour.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      matrix:
+        phone: [phone-portrait, phone-landscape]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Build, and a second build for the update test
+        working-directory: web
+        run: npm run build && npm run build:next
+
+      - name: Browser tests against the build
+        working-directory: web
+        run: npx playwright test --project=${{ matrix.phone }}
