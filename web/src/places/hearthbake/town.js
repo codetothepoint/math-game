@@ -76,6 +76,11 @@ export function height(x, z) {
 export { gap }
 export const spotFrame = (x, z, a = 0, y = height(x, z)) => frameAt(x, z, a, y)
 
+/** The two cottages that are pranks (HG-18, HG-19): where each stands, how far round it is turned, and its size. */
+export const COTTAGES = {
+  copycat: { x: -18.7, z: 18.2, ry: 1.3, s: 1 },
+  winking: { x: 2.1, z: 31.2, ry: 0.34, s: 1 },
+}
 /** The tiled wall on the north-west side of the square, facing the fountain. */
 export const MONUMENT = spotFrame(-6.2, -4.2, Math.PI / 4)
 
@@ -476,6 +481,10 @@ export function buildTown(R) {
     1.2,
   ) // over the river, east
   road(curve([16.2, 13.4], [18.6, 17], [22.2, 21.4], [26, 21.7]), 1.05) // the quay lane, to the landing stage
+  road(
+    curve([-11.9, 2.6], [-11, 6.2], [-12.5, 9.6], [-15.5, 11.9], [-17, 14.6], [-17.1, 17.4]),
+    0.62,
+  ) // the blue cottage's garden path
   road(curve([-2.9, 14], [0, 15.8], [3.9, 15.7], [8.3, 16.1]), 0.9) // the short cut behind the square
   // All the roads and the square are drawn as one shape: near a point, its distance to each of them is worked out and the
   // distances are melted together, so that they join in curves and end round, with no corner anywhere.
@@ -2097,10 +2106,10 @@ export function buildTown(R) {
     BLUE = ['#bfe0f2', '#2f5f80', '#e07a52', C.brickI],
     TEAL = ['#fff1d2', C.stoneL, '#4fb0a6', C.tealI],
     ROSE = ['#ffd9a8', '#7a4a1c', '#d0644a', C.brickI]
-  cottage(-18.7, 18.2, 1.3, ...PEACH)
+  cottage(COTTAGES.copycat.x, COTTAGES.copycat.z, COTTAGES.copycat.ry, ...PEACH)
   cottage(7, -26, 0.12, ...TEAL)
   cottage(38.5, 14.5, 0.2, ...BLUE)
-  cottage(2.1, 31.2, 0.34, ...ROSE)
+  cottage(COTTAGES.winking.x, COTTAGES.winking.z, COTTAGES.winking.ry, ...ROSE)
 
   /* ---- fountain ---- */
   K.at(PLAZA.x, 0, PLAZA.z, (k) => {
@@ -2712,9 +2721,20 @@ export function buildTown(R) {
   tree(K, -32.4, -8.1, 1.0)
   bed(-22.6, 21.3, 1.4, 2, 1.3, 3, 3, 'cabbage')
   fenceRun([
-    [-16.6, 15.6],
-    [-16.4, 21],
+    [-16.1, 15.4],
+    [-15.8, 21],
   ])
+  // its garden is fenced to the north as well, where the path goes in by a gate that always stands open (HG-1803)
+  fenceRun([
+    [-18.2, 15],
+    [-21.4, 14.2],
+  ])
+  put(spotFrame(-18.2, 15, 1.9), (k) => {
+    const w = { c: C.white, ink: C.woodI, w: 0.8 }
+    for (const y of [0.24, 0.5]) k.box(0.62, y, 0, 1.1, 0.07, 0.06, w)
+    for (let i = 0; i < 4; i++)
+      k.box(0.16 + i * 0.31, 0.12, 0.05, 0.11, 0.56 + Math.sin((i + 0.5) * 0.78) * 0.12, 0.05, w)
+  })
   /* the watermill, just upstream: flour for the Bakery */
   // set square to the river, its wall at the water's edge, so that the whole wheel hangs over the river
   const WM = (() => {
@@ -3048,6 +3068,7 @@ export function buildTown(R) {
       Math.hypot(x - 1.3, z + 1.6) < 23.4 ||
       Math.hypot(x + 19.5, z + 5.5) < 12.4 ||
       Math.hypot(x - 3.9, z - 16.6) < 17.6 ||
+      Math.hypot(x + 17.1, z - 16.2) < 4 || // the blue cottage's garden
       Math.hypot(x - 37, z - 3.6) < 11 ||
       Math.hypot(x - 27.3, z - BRIDGE.z) < 5.2 ||
       Math.hypot(x - 23, z - 21) < 8 || // the quay

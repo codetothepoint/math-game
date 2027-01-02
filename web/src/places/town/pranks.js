@@ -2,10 +2,10 @@
 // (./play.js) and every prank of its own gets it as `crew`. A prank is a file in the town's games folder, as ./games.js says, with
 // its rules apart, and this beside them:
 //
-//   const act = crew.act({ id, child, dare, hears, quiet, end })
+//   const act = crew.act({ id, child, dare, answer, quiet, end })
 //     id      the prank's own
 //     child, dare   who dares the player, by their short name in the town, and with what (TG-33): dare is what make() was given
-//     answer  what the child says to a tap once it is under way: () => the words, or nothing for the dare again
+//     answer  what the child says to a tap after having dared: () => the words, or nothing for the dare again
 //     quiet   seconds left alone after which it ends by itself (TG-36)
 //     end     puts away what it put out. It is called once however the act ends, and by then everybody has been given back
 //   act.start()  from now on it is under way; again while it is, it only counts as not left alone. act.on says whether it is
@@ -29,7 +29,26 @@ const HEARD = 4.6, // how far a beep is heard
 export const answersBack = (times) => times > 0 && times % 3 === 0
 
 export function makeCrew(env) {
-  const { calm, folk, me, hero, scene, R, F, V, layer, create, onScreen, later, yaw, height, tell, feel, play, go } = env
+  const {
+    calm,
+    folk,
+    me,
+    hero,
+    scene,
+    R,
+    F,
+    V,
+    layer,
+    create,
+    onScreen,
+    later,
+    yaw,
+    height,
+    tell,
+    feel,
+    play,
+    go,
+  } = env
   const acts = [],
     beeps = [],
     asks = new Map(),
@@ -56,7 +75,9 @@ export function makeCrew(env) {
     if (i >= 0) words.splice(i, 1)
   }
   const overHead = (who, up) =>
-    Array.isArray(who) ? () => who : () => [who.x, (who.yOff ?? who.y ?? 0) + up * (who.spec?.size ?? 1), who.z]
+    Array.isArray(who)
+      ? () => who
+      : () => [who.x, (who.yOff ?? who.y ?? 0) + up * (who.spec?.size ?? 1), who.z]
   const say = (who, text, secs = Math.max(2.4, 1.1 + text.length * 0.065), own) => {
     for (const w of words.filter((w) => w.who === who)) drop(w)
     const w = put('say', text, overHead(who, 2.5), secs, { who })
@@ -143,19 +164,22 @@ export function makeCrew(env) {
       const times = (heard.get(w) ?? 0) + 1,
         first = n++ === 0
       heard.set(w, times)
-      later(() => {
-        if (!out(w)) return
-        if (!w.moving) w.waveT = Math.max(w.waveT, 1.2)
-        w.hold = Math.max(w.hold || 0, 1.2)
-        if (answersBack(times)) {
-          say(w, BACK, 1.8)
-          play('hello')
-          feel('curious', 1.6)
-        } else {
-          hop(w)
-          if (first) say(w, CHEER[Math.floor(Math.random() * CHEER.length)], 1.5)
-        }
-      }, 0.1 + d * 0.06)
+      later(
+        () => {
+          if (!out(w)) return
+          if (!w.moving) w.waveT = Math.max(w.waveT, 1.2)
+          w.hold = Math.max(w.hold || 0, 1.2)
+          if (answersBack(times)) {
+            say(w, BACK, 1.8)
+            play('hello')
+            feel('curious', 1.6)
+          } else {
+            hop(w)
+            if (first) say(w, CHEER[Math.floor(Math.random() * CHEER.length)], 1.5)
+          }
+        },
+        0.1 + d * 0.06,
+      )
     }
   }
 
@@ -226,7 +250,14 @@ export function makeCrew(env) {
         const was = lent.get(w)
         if (!was) return
         lent.delete(w)
-        Object.assign(w, { lent: null, plan: was.plan, v: was.v, path: [], then: null, rest: 0.6 + Math.random() * 2.5 })
+        Object.assign(w, {
+          lent: null,
+          plan: was.plan,
+          v: was.v,
+          path: [],
+          then: null,
+          rest: 0.6 + Math.random() * 2.5,
+        })
         w.moodT = 0
         // somebody who keeps a shop stands where they stood
         if (!was.plan && Math.hypot(w.x - w.home[0], w.z - w.home[1]) > 0.3)
@@ -248,7 +279,20 @@ export function makeCrew(env) {
       hop,
       someone(spec, at = {}) {
         const fig = F.person(spec),
-          w = { spec, fig, x: 0, y: 0, z: 0, phi: 0, mood: 'calm', wave: false, walking: false, age: Math.random() * 9, step: 0, ...at }
+          w = {
+            spec,
+            fig,
+            x: 0,
+            y: 0,
+            z: 0,
+            phi: 0,
+            mood: 'calm',
+            wave: false,
+            walking: false,
+            age: Math.random() * 9,
+            step: 0,
+            ...at,
+          }
         scene.add(fig)
         w.gone = () => {
           extras.delete(w)
@@ -261,7 +305,10 @@ export function makeCrew(env) {
             }
           })
         }
-        Object.defineProperty(w, 'shown', { get: () => fig.visible, set: (v) => (fig.visible = v) })
+        Object.defineProperty(w, 'shown', {
+          get: () => fig.visible,
+          set: (v) => void (fig.visible = v),
+        })
         extras.add(w)
         return w
       },
@@ -295,10 +342,11 @@ export function makeCrew(env) {
       let told = false
       self.dare = () => {
         if (!out(kid)) return
+        const before = told
         told = true
         kid.waveT = 1.8
         if (!kid.busy) kid.hold = Math.max(kid.hold || 0, 2.2)
-        say(kid, (on && answer?.()) || dare, DARE.secs, null)
+        say(kid, (before && answer?.()) || dare, DARE.secs, null)
       }
       asks.set(child, () => {
         self.asked?.()
@@ -306,7 +354,8 @@ export function makeCrew(env) {
         return true
       })
       self.watch = () => {
-        if (!told && !on && out(kid) && Math.hypot(kid.x - me.x, kid.z - me.z) < DARE.near) self.dare()
+        if (!told && !on && out(kid) && Math.hypot(kid.x - me.x, kid.z - me.z) < DARE.near)
+          self.dare()
       }
     }
     acts.push(self)
@@ -319,6 +368,11 @@ export function makeCrew(env) {
     calm,
     beeped: (f) => beeps.push(f),
     asked: (id, f) => asks.set(id, f),
+    /** Somebody who lives here, by their short name, if they are out and about. */
+    person(id) {
+      const w = folk.find((w) => w.id === id)
+      return w && out(w) ? w : null
+    },
     /** Somebody was tapped. True if a prank had something for them to say. */
     tapped: (w) => !!asks.get(w.id)?.(w),
     /** AST-3R has gone into a stall, or is leaving (TG-36). */
@@ -340,9 +394,12 @@ export function makeCrew(env) {
       }
     },
     words: wordStep,
-    /** For tests: what is being said. */
+    /** For tests: which are under way, and what is being said. */
+    busy: () => acts.filter((a) => a.on).map((a) => a.id),
     said: () => words.map((w) => w.e.textContent),
     hero,
+    /** How far round the view looks, now. */
+    yaw,
     height,
   }
 }

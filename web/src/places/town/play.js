@@ -803,7 +803,9 @@ export const makeTown = (place) => (host, env) => {
     go(to, then) {
       target = null
       me.go(to, then)
-      if (me.path.length) mark(...to)
+      if (me.path.length) return mark(...to)
+      me.then = null // there already, or as near as it can get
+      then?.()
     },
   })
   games.ready?.()

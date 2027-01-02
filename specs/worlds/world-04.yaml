@@ -278,7 +278,7 @@ towns:
       - id: bubble-trouble
         name: Bubble trouble
         kind: prank
-        dare: "Psst! Bet you can't fill the whole square with bubbles."
+        dare: "Psst! Bet you can’t fill the whole square with bubbles."
         echoes: bakery
       - id: copycat-door
         name: Copycat door

@@ -286,7 +286,7 @@ describe('Evenwheel’s surprises', () => {
     expect(aside).toEqual(Object.fromEntries(TOUCHES.map((id) => [id, kept[id]])))
     expect(live('mouse-and-clock').touch(me)).toMatch(/strikes one/)
     // a puzzle reads its own when it opens, and until then stands as it does for a new player
-    const puzzles = built.filter((g) => g.kind !== 'touch').map((g) => g.id)
+    const puzzles = built.filter((g) => g.kind === 'toy' || g.kind === 'puzzle').map((g) => g.id)
     expect(puzzles).toHaveLength(4)
     expect(() => some(puzzles, { kept })).not.toThrow()
   })
